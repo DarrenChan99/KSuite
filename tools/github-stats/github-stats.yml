@@ -1,0 +1,40 @@
+# Saves GitHub views, clones, stars and downloads every day. GitHub deletes views and clones after 14 days.
+# Put this in a PRIVATE repo: anything committed to a public one is public.
+# Setup: create a fine-grained token for the repos below with "Administration: read",
+# then save it in this repo as Settings > Secrets > Actions > STATS_TOKEN.
+name: github-stats
+on:
+  schedule: [{ cron: "17 9 * * *" }]
+  workflow_dispatch:
+permissions: { contents: write }
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.STATS_TOKEN }}
+      REPOS: "DarrenChan99/KTools DarrenChan99/KAutos DarrenChan99/KalipScout"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p data; day=$(date -u +%F)
+          for r in $REPOS; do
+            f="data/${r//\//_}"
+            for kind in views clones; do
+              touch "$f.$kind.csv"
+              gh api "repos/$r/traffic/$kind" --jq ".$kind[] | [.timestamp[0:10], .count, .uniques] | @csv" | tr -d '"' > new.csv
+              # New numbers win, because today's count is still growing.
+              cat new.csv "$f.$kind.csv" | awk -F, 'NF==3 && !seen[$1]++' | sort > all.csv && mv all.csv "$f.$kind.csv"
+            done
+            gh api "repos/$r/traffic/popular/referrers" --jq ".[] | [\"$day\", .referrer, .count, .uniques] | @csv" >> "$f.referrers.csv"
+            stars=$(gh api "repos/$r" --jq '[.stargazers_count, .forks_count] | @csv')
+            dl=$(gh api --paginate "repos/$r/releases" --jq '.[].assets[].download_count' | awk '{n+=$1} END {print n+0}')
+            echo "$day,$stars,$dl" >> "$f.totals.csv"
+          done
+          rm -f new.csv
+      - name: Commit
+        run: |
+          git config user.name stats-bot; git config user.email stats-bot@users.noreply.github.com
+          git add data; git diff --cached --quiet || { git commit -m "stats $(date -u +%F)"; git push; }

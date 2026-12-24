@@ -1,0 +1,5 @@
+{
+  "pass": true,
+  "message": "kS and kV predict most of the motor power from the target speed. kP only corrects what is left, using the measured speed.",
+  "problems": []
+}

@@ -1,0 +1,33 @@
+---
+title: When a sensor lies
+description: A dead sensor often says zero, and zero looks like an answer.
+status: draft
+result: Two sensors failed on our robot in December, and the code believed both
+testedOn: Kalipso 23346
+date: December 11 and 21, 2026
+notTested: The heading fallback on the robot
+---
+
+<Write about="the auto where the position jumped">
+
+- December 11: the OctoQuad stopped answering in auto. The position then jumped 12.6 degrees and 25 mm in 50 ms.
+- December 21: the hub's gyro dropped out three times in one run. The SDK returned 0 degrees and threw no error. The log had "Failed to retrieve valid quaternion" 4,032 times.
+
+</Write>
+
+## What it looks like
+
+<SensorLies />
+
+## Three rules
+
+1. **Never use a reading you can't check.** Look for a status, an error flag or an exact repeat.
+2. **Reject steps the robot can't make.** If it can only turn so fast, a bigger jump isn't real.
+
+$$
+|\theta_t - \theta_{t-1}| > \omega_\text{max}\,\Delta t \;\Rightarrow\; \text{reject}
+$$
+
+3. **Count the bad readings and show the driver.** Quiet failures are the expensive ones.
+
+<Write about="what the driver should do when the warning shows" />

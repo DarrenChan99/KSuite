@@ -1,0 +1,19 @@
+#!/bin/sh
+# Everything about K Dash that can be checked without a robot. FTC_JARS: folder with the SDK's classes.jar files, optional.
+set -e
+cd "$(dirname "$0")"
+rm -rf build/classes; mkdir -p build/classes
+javac --release 8 -Xlint:-options -d build/classes $(find core/src sim/src test/java -name '*.java')
+(cd ui && npm run -s build >/dev/null)
+java -cp build/classes org.ksuite.dash.Scan build/scan.txt build/classes 2>/dev/null
+grep -q 'use Flywheel Tuner' build/scan.txt
+java -cp build/classes org.ksuite.dash.ConstantsTest 2>/dev/null
+java -cp build/classes org.ksuite.dash.LogTest 2>/dev/null
+node test/logs.mjs
+node test/test.mjs & bridge=$!
+node test/ui.mjs
+wait $bridge
+if [ -n "$FTC_JARS" ]; then
+  mkdir -p build/android; javac --release 8 -Xlint:-options -nowarn -cp "build/classes:$(find "$FTC_JARS" -name '*.jar' | tr '\n' ':')" -d build/android $(find android/src -name '*.java')
+  echo "ok  the robot adapter compiles against the FTC SDK"
+else echo "SKIPPED: robot adapter compile. Set FTC_JARS to a folder with the SDK jars."; fi

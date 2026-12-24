@@ -1,0 +1,42 @@
+---
+title: When to trust the camera
+description: A camera fix can save your position or wreck it. Decide before you use it.
+status: draft
+result: The rules below are in our robot code
+testedOn: Kalipso 23346, logs from December 11 and 12, 2026
+date: December 24, 2026
+notTested: The new rules in a match
+---
+
+<Write about="the first time a camera fix made things worse">
+
+- Parked, single fixes jumped 100 to 400 mm and 15 to 20 degrees.
+- Heading was the worst part. Fixes moved it up to 20 degrees either way.
+
+</Write>
+
+## Far tags are worse than they look
+
+A camera sees size, not distance. Similar triangles turn one into the other:
+
+$$
+z = \frac{f\,s}{p}
+\qquad\Rightarrow\qquad
+\Delta z \approx \frac{z^2}{f\,s}\,\Delta p
+$$
+
+Twice as far away means one pixel costs four times as much.
+
+<TagDistance />
+
+## Five checks
+
+Turn one off and see what the robot does.
+
+<RezeroGates />
+
+<Write about="how you picked the limits">
+
+The limits in our code: 6 samples in the last second, spread under 50 mm and 3 degrees, robot slower than 20 mm/s and 5 degrees/s. The 5 degree limit on heading is marked in the code as not measured yet.
+
+</Write>

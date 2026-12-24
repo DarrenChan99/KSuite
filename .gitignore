@@ -1,0 +1,23 @@
+# Planning notes, team logs and teammate details. The GitHub repo is public, so these stay local.
+private/
+node_modules/
+.next/
+out/
+!tools/k-draw/out/
+dist/
+build/
+.gradle/
+.source/
+*.tsbuildinfo
+*.pem
+.env*
+.DS_Store
+*.step
+*.stp
+# Shows the whole 2026-27 robot. Remove this line only when Ken says it can be public.
+site/public/robot.glb
+# Waiting for Ken's yes: team log formats, code adapted from the team's private repo, a write-up of the robot's faults, a real auto route.
+debug/
+tune/
+tools/k-draw/examples/sources/
+site/public/img/autos.jpg

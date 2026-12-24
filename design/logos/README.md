@@ -1,0 +1,1 @@
+From the npm package @lobehub/icons-static-svg 1.107.0 (MIT). Unmodified, except codex.svg: its white tile is removed and the view is cropped to the mark, so it sits on black like the others. The logos are trademarks of Anthropic, OpenAI and Google. Use them only to show which agents work with K Suite, and check each company's brand rules before launch.

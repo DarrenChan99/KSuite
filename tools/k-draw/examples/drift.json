@@ -1,0 +1,197 @@
+{
+ "message": "A small heading error turns into a big sideways miss that grows with distance, so fix heading before tuning anything else.",
+ "sources": {
+  "2.5": {
+   "file": "sources/drift.md",
+   "find": "2.5° over 3 m"
+  },
+  "130": {
+   "file": "sources/drift.md",
+   "find": "130 mm",
+   "calc": "3000*tan(2.5*deg)"
+  }
+ },
+ "elements": [
+  {
+   "type": "text",
+   "id": "h",
+   "x": 40,
+   "y": 20,
+   "text": "A tiny heading error becomes a big miss",
+   "fontSize": 32,
+   "strokeColor": "#1e1e1e"
+  },
+  {
+   "type": "rectangle",
+   "id": "start",
+   "x": 60,
+   "y": 110,
+   "width": 110,
+   "height": 80,
+   "backgroundColor": "#f1f3f5",
+   "label": {
+    "text": "Start",
+    "fontSize": 20
+   }
+  },
+  {
+   "type": "rectangle",
+   "id": "think",
+   "x": 760,
+   "y": 110,
+   "width": 200,
+   "height": 80,
+   "backgroundColor": "#f1f3f5",
+   "label": {
+    "text": "Where the\nrobot thinks it is",
+    "fontSize": 20
+   }
+  },
+  {
+   "type": "rectangle",
+   "id": "real",
+   "x": 760,
+   "y": 290,
+   "width": 200,
+   "height": 80,
+   "backgroundColor": "#e4dcff",
+   "label": {
+    "text": "Where it\nreally is",
+    "fontSize": 20
+   }
+  },
+  {
+   "type": "arrow",
+   "id": "p1",
+   "from": "start",
+   "to": "think",
+   "sides": [
+    "right",
+    "left"
+   ],
+   "strokeStyle": "dashed"
+  },
+  {
+   "type": "arrow",
+   "id": "p2",
+   "from": "start",
+   "to": "real",
+   "sides": [
+    "right",
+    "left"
+   ],
+   "strokeColor": "#5f4bb0"
+  },
+  {
+   "type": "text",
+   "id": "d1",
+   "x": 420,
+   "y": 112,
+   "text": "3 m drive",
+   "fontSize": 20,
+   "strokeColor": "#1e1e1e"
+  },
+  {
+   "type": "arrow",
+   "id": "arc",
+   "points": [
+    [
+     438.0,
+     150.0
+    ],
+    [
+     437.8125494472543,
+     159.87112707435284
+    ],
+    [
+     437.2504680790921,
+     169.72802070081102
+    ],
+    [
+     436.31456637599916,
+     179.55646795507727
+    ],
+    [
+     435.00619384021826,
+     189.34229693045594
+    ],
+    [
+     433.32723704986495,
+     199.07139717271232
+    ],
+    [
+     431.28011693861913,
+     208.72974002632233
+    ],
+    [
+     428.86778530491466,
+     218.30339886277432
+    ],
+    [
+     426.0937205556603,
+     227.77856916175529
+    ]
+   ],
+   "free": true,
+   "endArrowhead": null,
+   "over": [
+    "p1",
+    "p2"
+   ],
+   "strokeColor": "#5f4bb0"
+  },
+  {
+   "type": "text",
+   "id": "ang",
+   "x": 462,
+   "y": 166,
+   "text": "2.5° heading error\n(drawn bigger)",
+   "fontSize": 20,
+   "strokeColor": "#5f4bb0"
+  },
+  {
+   "type": "arrow",
+   "id": "dim",
+   "points": [
+    [
+     990,
+     152
+    ],
+    [
+     990,
+     328
+    ]
+   ],
+   "free": true,
+   "startArrowhead": "arrow",
+   "strokeColor": "#c92a2a"
+  },
+  {
+   "type": "text",
+   "id": "dt",
+   "x": 1006,
+   "y": 212,
+   "text": "130 mm\noff",
+   "fontSize": 22,
+   "strokeColor": "#c92a2a"
+  },
+  {
+   "type": "text",
+   "id": "n",
+   "x": 60,
+   "y": 310,
+   "text": "Heading is the way the robot faces.",
+   "fontSize": 20,
+   "strokeColor": "#1e1e1e"
+  },
+  {
+   "type": "text",
+   "id": "n2",
+   "x": 60,
+   "y": 420,
+   "text": "Drive twice as far, miss by twice as much. Fix heading before other tuning.",
+   "fontSize": 24,
+   "strokeColor": "#1e1e1e"
+  }
+ ]
+}

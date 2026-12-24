@@ -1,0 +1,76 @@
+---
+title: Hold a flywheel at speed
+description: Measure kS and kV first. After that, kP has little left to fix.
+status: draft
+result: Steady error at 15 RPS fell from 0.97 to 0.10
+testedOn: Kalipso 23346, one wheel, one run
+date: December 23, 2026
+notTested: With balls going through
+stillFails: Moving targets. The error is 0.89 RPS and our goal is 0.5
+---
+
+<Write about="what the shooter was doing before this">
+
+- kV and kP were tuned. kS was never measured.
+- Slow speeds were the worst.
+
+</Write>
+
+| Target speed | Error before | Error after |
+| --- | --- | --- |
+| 15 RPS | 0.97 | 0.10 |
+| 33 RPS | 0.65 | 0.12 |
+| 50 RPS | 0.25 | 0.15 |
+
+RPS is motor turns per second.
+
+## The idea
+
+$$
+\text{power} = k_S + k_V\,v + k_A\,\dot v
+$$
+
+<Write about="what kS and kV feel like on a real wheel">
+
+- kS is the push needed to beat friction before anything moves.
+- kV is the extra push for each extra turn per second.
+- Friction is about the same at every speed, so it is a bigger share of a small power. That is why slow speeds were worst.
+
+</Write>
+
+## Fit it yourself
+
+Each dot is about one second of our run. Drag the line onto them.
+
+<FlywheelFit />
+
+## Do it on your robot
+
+1. Put the guard on. Keep hands away and load no balls. Know your wheel's speed limit.
+2. Charge the battery and write down its voltage.
+3. Hold several steady powers. Record speed and voltage each time. Wait until the speed stops climbing.
+4. Multiply each power by voltage and divide by 12. This keeps a tired battery from bending the line.
+5. Fit a line. Where it starts is kS. How steep it is gives kV.
+6. Raise kP until the error stops shrinking or the speed starts to swing.
+7. Take turns between old and new numbers on the same battery. Keep the new ones only if they win every pair.
+
+```java
+// Our wheel on December 23, 2026. Yours will be different.
+double kS = 0.17607, kV = 0.01246, kP = 0.28499;
+double power = kS + kV * target + kP * (target - speed);
+motor.setPower(Range.clip(power * 12.0 / voltage, 0, 1));
+```
+
+## Check the numbers yourself
+
+A second fit of the same log, done separately, gave kS 0.163 and kV 0.0129. The tuner said 0.176 and 0.01246. Close, and a good reminder that the third digit means nothing.
+
+## What still fails
+
+<Write about="what you would try next">
+
+- When the target keeps moving, error only went from 1.02 to 0.89 RPS.
+- Spinning up took 1,354 ms. The best this motor could do was 1,334 ms, so the motor is the limit.
+- kP landed at the top of the range it was allowed to try. It may not be the best value.
+
+</Write>

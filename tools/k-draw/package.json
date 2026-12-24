@@ -1,0 +1,1 @@
+{"name":"k-draw","private":true,"type":"module","scripts":{"setup":"npm install && npx playwright install chromium && node scripts/kdraw.mjs setup","test":"node scripts/test.mjs"},"dependencies":{"@excalidraw/excalidraw":"0.18.0","esbuild":"^0.25.0","mathjax-full":"3.2.2","playwright":"^1.49.0","react":"18.3.1","react-dom":"18.3.1"}}

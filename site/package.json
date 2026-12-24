@@ -1,0 +1,43 @@
+{
+  "name": "k-suite-site",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "dev": "next dev",
+    "build": "node scripts/check.mjs && next build",
+    "start": "npx serve out",
+    "page": "node scripts/new-page.mjs",
+    "check": "node scripts/check.mjs",
+    "dash": "npm --prefix ../dash/ui run build && rm -rf public/dash-demo && cp -r ../dash/ui/dist public/dash-demo"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "fumadocs-core": "^17.0.6",
+    "fumadocs-mdx": "^16.1.6",
+    "fumadocs-ui": "^17.0.6",
+    "geist": "^1.10.0",
+    "katex": "^0.16.47",
+    "lucide-react": "^1.96.0",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "rehype-katex": "^7.0.1",
+    "remark-math": "^6.0.0",
+    "roughjs": "^4.6.6",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/mdx": "^2.0.14",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "postcss": "^8.5.35",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3"
+  },
+  "private": true
+}

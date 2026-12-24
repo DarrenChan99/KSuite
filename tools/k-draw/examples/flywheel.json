@@ -1,0 +1,310 @@
+{
+ "message": "kS and kV predict most of the motor power from the target speed. kP only corrects what is left, using the measured speed.",
+ "sources": {
+  "0.97": {
+   "file": "sources/flywheel-run.md",
+   "find": "0.968",
+   "note": "rounded"
+  },
+  "0.10": {
+   "file": "sources/flywheel-run.md",
+   "find": "0.095",
+   "note": "rounded"
+  }
+ },
+ "elements": [
+  {
+   "type": "text",
+   "id": "h",
+   "x": 40,
+   "y": 20,
+   "text": "What sets the motor power for a flywheel?",
+   "fontSize": 32,
+   "strokeColor": "#1e1e1e"
+  },
+  {
+   "type": "rectangle",
+   "id": "target",
+   "x": 40,
+   "y": 210,
+   "width": 150,
+   "height": 80,
+   "backgroundColor": "#f1f3f5",
+   "label": {
+    "text": "Target\nspeed",
+    "fontSize": 20
+   }
+  },
+  {
+   "type": "rectangle",
+   "id": "ff",
+   "x": 290,
+   "y": 100,
+   "width": 290,
+   "height": 150,
+   "backgroundColor": "#e4dcff",
+   "label": {
+    "text": "",
+    "fontSize": 20
+   }
+  },
+  {
+   "type": "text",
+   "id": "fft",
+   "x": 395,
+   "y": 112,
+   "text": "Predict",
+   "fontSize": 24,
+   "strokeColor": "#1e1e1e",
+   "on": [
+    "ff"
+   ]
+  },
+  {
+   "type": "math",
+   "id": "m1",
+   "on": [
+    "ff"
+   ],
+   "x": 435,
+   "y": 155,
+   "center": true,
+   "tex": "k_S + k_V\\,\\omega_{\\text{target}}",
+   "size": 24
+  },
+  {
+   "type": "text",
+   "id": "ffn",
+   "x": 342,
+   "y": 212,
+   "text": "does most of the work",
+   "fontSize": 18,
+   "strokeColor": "#1e1e1e",
+   "on": [
+    "ff"
+   ]
+  },
+  {
+   "type": "rectangle",
+   "id": "fb",
+   "x": 290,
+   "y": 300,
+   "width": 290,
+   "height": 150,
+   "backgroundColor": "#f1f3f5",
+   "label": {
+    "text": "",
+    "fontSize": 20
+   }
+  },
+  {
+   "type": "text",
+   "id": "fbt",
+   "x": 392,
+   "y": 312,
+   "text": "Correct",
+   "fontSize": 24,
+   "strokeColor": "#1e1e1e",
+   "on": [
+    "fb"
+   ]
+  },
+  {
+   "type": "math",
+   "id": "m2",
+   "on": [
+    "fb"
+   ],
+   "x": 435,
+   "y": 355,
+   "center": true,
+   "tex": "k_P\\,(\\omega_{\\text{target}}-\\omega)",
+   "size": 24
+  },
+  {
+   "type": "text",
+   "id": "fbn",
+   "x": 328,
+   "y": 412,
+   "text": "small if Predict is good",
+   "fontSize": 18,
+   "strokeColor": "#1e1e1e",
+   "on": [
+    "fb"
+   ]
+  },
+  {
+   "type": "ellipse",
+   "id": "sum",
+   "x": 680,
+   "y": 208,
+   "width": 84,
+   "height": 84,
+   "backgroundColor": "#f1f3f5",
+   "label": {
+    "text": "+",
+    "fontSize": 32
+   }
+  },
+  {
+   "type": "ellipse",
+   "id": "wheel",
+   "x": 890,
+   "y": 190,
+   "width": 150,
+   "height": 120,
+   "backgroundColor": "#f1f3f5",
+   "label": {
+    "text": "Flywheel",
+    "fontSize": 22
+   }
+  },
+  {
+   "type": "arrow",
+   "id": "a1",
+   "from": "target",
+   "to": "ff",
+   "sides": [
+    "right",
+    "left"
+   ],
+   "via": [
+    [
+     240,
+     250
+    ],
+    [
+     240,
+     175
+    ]
+   ]
+  },
+  {
+   "type": "arrow",
+   "id": "a2",
+   "from": "target",
+   "to": "fb",
+   "sides": [
+    "right",
+    "left"
+   ],
+   "via": [
+    [
+     240,
+     250
+    ],
+    [
+     240,
+     375
+    ]
+   ]
+  },
+  {
+   "type": "arrow",
+   "id": "a3",
+   "from": "ff",
+   "to": "sum",
+   "sides": [
+    "right",
+    "left"
+   ],
+   "via": [
+    [
+     630,
+     175
+    ],
+    [
+     630,
+     250
+    ]
+   ]
+  },
+  {
+   "type": "arrow",
+   "id": "a4",
+   "from": "fb",
+   "to": "sum",
+   "sides": [
+    "right",
+    "bottom"
+   ],
+   "via": [
+    [
+     722,
+     375
+    ]
+   ]
+  },
+  {
+   "type": "arrow",
+   "id": "a5",
+   "from": "sum",
+   "to": "wheel"
+  },
+  {
+   "type": "text",
+   "id": "pow",
+   "x": 786,
+   "y": 184,
+   "text": "motor\npower",
+   "fontSize": 18,
+   "strokeColor": "#1e1e1e"
+  },
+  {
+   "type": "arrow",
+   "id": "a6",
+   "from": "wheel",
+   "to": "fb",
+   "sides": [
+    "bottom",
+    "bottom"
+   ],
+   "via": [
+    [
+     965,
+     500
+    ],
+    [
+     435,
+     500
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "id": "meas",
+   "x": 620,
+   "y": 508,
+   "text": "measured speed, ω",
+   "fontSize": 20,
+   "strokeColor": "#1e1e1e"
+  },
+  {
+   "type": "text",
+   "id": "k1",
+   "x": 40,
+   "y": 560,
+   "text": "kS: power to beat friction        kV: extra power per unit of speed",
+   "fontSize": 20,
+   "strokeColor": "#1e1e1e"
+  },
+  {
+   "type": "text",
+   "id": "k2",
+   "x": 40,
+   "y": 594,
+   "text": "kP: push per unit of error        ω: motor speed",
+   "fontSize": 20,
+   "strokeColor": "#1e1e1e"
+  },
+  {
+   "type": "text",
+   "id": "res",
+   "x": 40,
+   "y": 650,
+   "text": "On our robot, measuring kS and kV cut the error at 15 RPS from 0.97 to 0.10 RPS.",
+   "fontSize": 20,
+   "strokeColor": "#5f4bb0"
+  }
+ ]
+}

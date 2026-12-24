@@ -1,0 +1,25 @@
+// Add to the bottom of TeamCode/build.gradle:   apply from: '../ksuite/dash/kdash.gradle'
+// It adds K Dash's code, its page, and the list of constants each OpMode uses.
+def kdash = file("${buildscript.sourceFile.parentFile}")
+def out = layout.buildDirectory.dir('generated/kdash')
+
+android.sourceSets.main.java.srcDirs += ["${kdash}/core/src", "${kdash}/android/src"]
+android.sourceSets.main.assets.srcDirs += [out.get().asFile]
+
+android.applicationVariants.all { v ->
+    def name = v.name.capitalize()
+    def compile = v.javaCompileProvider
+    def scan = tasks.register("kdashScan${name}", JavaExec) {
+        dependsOn compile
+        classpath = files(compile.map { it.destinationDirectory })
+        mainClass = 'org.ksuite.dash.Scan'
+        def dir = out.get().asFile
+        outputs.dir(dir)
+        args "${dir}/kdash/scan.txt", compile.get().destinationDirectory.get().asFile
+        doFirst {
+            if (!file("${kdash}/ui/dist/index.html").exists()) throw new GradleException('Build the page first: cd dash/ui && npm install && npm run build')
+            copy { from "${kdash}/ui/dist"; into "${dir}/kdash" }
+        }
+    }
+    v.mergeAssetsProvider.configure { dependsOn scan }
+}

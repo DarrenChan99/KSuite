@@ -1,0 +1,56 @@
+---
+title: Why your position drifts
+description: A small heading error turns into a big miss.
+status: draft
+result: Heading was off by 2.0 to 2.7 degrees at four corner checks
+testedOn: Kalipso 23346, logs from December 11, 2026
+date: December 19, 2026
+notTested: The fix. The cause is still open
+---
+
+<Write about="how long we spent measuring the wrong numbers">
+
+- We kept measuring track width. The board never uses it for position, so it could not have been the cause.
+- Parked for 257 seconds, the position moved 3 mm or less. The sensor itself wasn't wandering.
+
+</Write>
+
+## One degree costs 17 mm a meter
+
+$$
+\text{miss} = d\,\sin(\Delta\theta)
+$$
+
+<HeadingMiss />
+
+## Why each step is an arc
+
+The pods measure how far the robot moved. If it turned at the same time, it drove a curve.
+
+$$
+\begin{aligned}
+\Delta x &= \frac{\sin\Delta\theta}{\Delta\theta}\,d_x - \frac{1-\cos\Delta\theta}{\Delta\theta}\,d_y \\[4pt]
+\Delta y &= \frac{1-\cos\Delta\theta}{\Delta\theta}\,d_x + \frac{\sin\Delta\theta}{\Delta\theta}\,d_y
+\end{aligned}
+$$
+
+<PodArc />
+
+## Which numbers can cause drift
+
+| Number | Reaches the position? | What it can do |
+| --- | --- | --- |
+| Counts per mm | Yes | Grows with distance. 0.5% over 3.6 m is 18 mm |
+| Heading scale | Yes | 17 mm per meter for each degree |
+| Pod offset | Yes | A fixed shift. It doesn't grow |
+| Track width | No | Nothing |
+
+This is for an OctoQuad with one X pod, one Y pod and its own gyro. Check what your board uses.
+
+## What we still don't know
+
+<Write about="the next test drive and what each result would mean">
+
+Three explanations are open: the heading scale is off on real turns, the auto start angle doesn't match how the robot is placed, or the corner doesn't hold the robot as square as we think.
+
+</Write>

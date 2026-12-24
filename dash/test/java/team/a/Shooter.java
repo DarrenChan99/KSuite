@@ -1,0 +1,1 @@
+package team.a; @com.acmerobotics.dashboard.config.Config public class Shooter { public static double kP = 1; public static final double FIXED = 2; public static int count = 3; public static double read() { return kP; } }

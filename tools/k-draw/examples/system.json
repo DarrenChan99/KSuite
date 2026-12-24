@@ -1,0 +1,372 @@
+{
+ "message": "The robot is described once, in robot.json. Tools read it, K Tune writes measured numbers back, and run logs feed the simulator and dashboard.",
+ "elements": [
+  {
+   "type": "text",
+   "id": "h",
+   "x": 40,
+   "y": 20,
+   "text": "Describe the robot once, then share it",
+   "fontSize": 32,
+   "strokeColor": "#1e1e1e"
+  },
+  {
+   "type": "rectangle",
+   "id": "site",
+   "x": 40,
+   "y": 90,
+   "width": 920,
+   "height": 70,
+   "backgroundColor": "#f1f3f5",
+   "label": {
+    "text": "One website links to them all",
+    "fontSize": 22
+   }
+  },
+  {
+   "type": "rectangle",
+   "id": "tools",
+   "x": 40,
+   "y": 250,
+   "width": 160,
+   "height": 90,
+   "backgroundColor": "#f1f3f5",
+   "label": {
+    "text": "K Tools\nCAD parts",
+    "fontSize": 20
+   }
+  },
+  {
+   "type": "rectangle",
+   "id": "autos",
+   "x": 230,
+   "y": 250,
+   "width": 160,
+   "height": 90,
+   "backgroundColor": "#f1f3f5",
+   "label": {
+    "text": "K Autos\nplan autos",
+    "fontSize": 20
+   }
+  },
+  {
+   "type": "rectangle",
+   "id": "tune",
+   "x": 420,
+   "y": 250,
+   "width": 160,
+   "height": 90,
+   "backgroundColor": "#f1f3f5",
+   "label": {
+    "text": "K Tune\ntune motors",
+    "fontSize": 20
+   }
+  },
+  {
+   "type": "rectangle",
+   "id": "sim",
+   "x": 610,
+   "y": 250,
+   "width": 160,
+   "height": 90,
+   "backgroundColor": "#f1f3f5",
+   "label": {
+    "text": "K Sim\ntest runs",
+    "fontSize": 20
+   }
+  },
+  {
+   "type": "rectangle",
+   "id": "dash",
+   "x": 800,
+   "y": 250,
+   "width": 160,
+   "height": 90,
+   "backgroundColor": "#f1f3f5",
+   "label": {
+    "text": "K Dashboard\nfind faults",
+    "fontSize": 20
+   }
+  },
+  {
+   "type": "rectangle",
+   "id": "robot",
+   "x": 40,
+   "y": 460,
+   "width": 660,
+   "height": 100,
+   "backgroundColor": "#e4dcff",
+   "label": {
+    "text": "robot.json\nsize, which way is forward, motors, tuned numbers",
+    "fontSize": 22
+   }
+  },
+  {
+   "type": "rectangle",
+   "id": "logs",
+   "x": 730,
+   "y": 460,
+   "width": 230,
+   "height": 100,
+   "backgroundColor": "#e4dcff",
+   "label": {
+    "text": "Run logs\nsaved by the robot",
+    "fontSize": 22
+   }
+  },
+  {
+   "type": "arrow",
+   "id": "s40",
+   "points": [
+    [
+     120,
+     244
+    ],
+    [
+     120,
+     168
+    ]
+   ],
+   "free": true,
+   "endArrowhead": null,
+   "strokeStyle": "dotted"
+  },
+  {
+   "type": "arrow",
+   "id": "s230",
+   "points": [
+    [
+     310,
+     244
+    ],
+    [
+     310,
+     168
+    ]
+   ],
+   "free": true,
+   "endArrowhead": null,
+   "strokeStyle": "dotted"
+  },
+  {
+   "type": "arrow",
+   "id": "s420",
+   "points": [
+    [
+     500,
+     244
+    ],
+    [
+     500,
+     168
+    ]
+   ],
+   "free": true,
+   "endArrowhead": null,
+   "strokeStyle": "dotted"
+  },
+  {
+   "type": "arrow",
+   "id": "s610",
+   "points": [
+    [
+     690,
+     244
+    ],
+    [
+     690,
+     168
+    ]
+   ],
+   "free": true,
+   "endArrowhead": null,
+   "strokeStyle": "dotted"
+  },
+  {
+   "type": "arrow",
+   "id": "s800",
+   "points": [
+    [
+     880,
+     244
+    ],
+    [
+     880,
+     168
+    ]
+   ],
+   "free": true,
+   "endArrowhead": null,
+   "strokeStyle": "dotted"
+  },
+  {
+   "type": "arrow",
+   "id": "r120",
+   "points": [
+    [
+     120,
+     452
+    ],
+    [
+     120,
+     348
+    ]
+   ],
+   "free": true
+  },
+  {
+   "type": "arrow",
+   "id": "r310",
+   "points": [
+    [
+     310,
+     452
+    ],
+    [
+     310,
+     348
+    ]
+   ],
+   "free": true
+  },
+  {
+   "type": "arrow",
+   "id": "r460",
+   "points": [
+    [
+     460,
+     452
+    ],
+    [
+     460,
+     348
+    ]
+   ],
+   "free": true
+  },
+  {
+   "type": "arrow",
+   "id": "r650",
+   "points": [
+    [
+     650,
+     452
+    ],
+    [
+     650,
+     348
+    ]
+   ],
+   "free": true
+  },
+  {
+   "type": "arrow",
+   "id": "r745",
+   "points": [
+    [
+     745,
+     452
+    ],
+    [
+     745,
+     348
+    ]
+   ],
+   "free": true
+  },
+  {
+   "type": "arrow",
+   "id": "r880",
+   "points": [
+    [
+     880,
+     452
+    ],
+    [
+     880,
+     348
+    ]
+   ],
+   "free": true
+  },
+  {
+   "type": "arrow",
+   "id": "w",
+   "points": [
+    [
+     540,
+     348
+    ],
+    [
+     540,
+     452
+    ]
+   ],
+   "free": true,
+   "strokeColor": "#5f4bb0"
+  },
+  {
+   "type": "text",
+   "id": "t120",
+   "x": 130,
+   "y": 390,
+   "text": "reads",
+   "fontSize": 18,
+   "strokeColor": "#1e1e1e"
+  },
+  {
+   "type": "text",
+   "id": "t310",
+   "x": 320,
+   "y": 390,
+   "text": "reads",
+   "fontSize": 18,
+   "strokeColor": "#1e1e1e"
+  },
+  {
+   "type": "text",
+   "id": "t650",
+   "x": 660,
+   "y": 390,
+   "text": "reads",
+   "fontSize": 18,
+   "strokeColor": "#1e1e1e"
+  },
+  {
+   "type": "text",
+   "id": "t880",
+   "x": 890,
+   "y": 390,
+   "text": "reads",
+   "fontSize": 18,
+   "strokeColor": "#1e1e1e"
+  },
+  {
+   "type": "text",
+   "id": "t745",
+   "x": 755,
+   "y": 408,
+   "text": "reads",
+   "fontSize": 18,
+   "strokeColor": "#1e1e1e"
+  },
+  {
+   "type": "text",
+   "id": "t460",
+   "x": 400,
+   "y": 390,
+   "text": "reads",
+   "fontSize": 18,
+   "strokeColor": "#1e1e1e"
+  },
+  {
+   "type": "text",
+   "id": "l4",
+   "x": 550,
+   "y": 378,
+   "text": "writes\nback",
+   "fontSize": 18,
+   "strokeColor": "#5f4bb0"
+  }
+ ]
+}

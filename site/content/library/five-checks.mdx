@@ -1,0 +1,31 @@
+---
+title: Five checks for a fix
+description: Say which check a fix has passed. "It compiles" is only the first.
+status: draft
+notTested: This is a method, not a measurement
+---
+
+<Write about="a fix that compiled and didn't work" />
+
+<FiveChecks />
+
+| Check | What it proves | Who does it |
+| --- | --- | --- |
+| Compiles | The code is valid Java | Agent |
+| Laptop test | The logic is right. The test failed before the fix | Agent |
+| Replay | The new code gives the right answer on the bad run's log | Agent |
+| Bench | The part does the right thing, wheels off the floor, low power | You press start |
+| Robot run | The number you wanted is met | You drive, the agent reads the log |
+
+## Give your agent the truth first
+
+```markdown
+## Flywheel
+- Does: launches balls
+- Should do: hold speed within 0.5 RPS at 15, 33 and 50 RPS
+- Last measured: 0.10, 0.12, 0.15 RPS. December 23, 2026, one run, no balls
+- Not known: how much speed a ball takes
+- How to check: run FlywheelTuner and read the COMPARE rows
+```
+
+"Unknown" is a good answer. A guess written as a fact is the worst one.

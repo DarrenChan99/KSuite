@@ -1,0 +1,37 @@
+---
+title: PID, in one picture
+description: Guess the power first. Then correct what is left.
+status: draft
+notTested: This page explains the idea. The numbers come from the flywheel page.
+---
+
+<Write about="how you explain PID to a new teammate">
+
+- The part people skip is the guess. Most of the power should come from kS and kV, before any error exists.
+- kP only pushes when there is an error. Alone, it always leaves some error behind.
+
+</Write>
+
+<PidLoop />
+
+## The math
+
+$$
+\text{power} = \underbrace{k_S + k_V\,v_\text{target}}_{\text{the guess}} + \underbrace{k_P\,(v_\text{target} - v)}_{\text{the correction}}
+$$
+
+## Try it
+
+Start with everything wrong. Fix kS first and watch how little is left for kP.
+
+<StepResponse />
+
+<Write about="when to add kI and kD, and when not to">
+
+With kP alone, the leftover error is what the guess missed, shared between kP and kV:
+
+$$
+e = \frac{\text{missing power}}{k_P + k_V}
+$$
+
+</Write>

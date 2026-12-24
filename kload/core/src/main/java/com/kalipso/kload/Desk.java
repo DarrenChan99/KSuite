@@ -1,0 +1,116 @@
+package com.kalipso.kload;
+
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * The shared folder where a laptop hands over bundles and reads answers.
+ *
+ * <pre>
+ * upload/   adb writes here. The robot never reads it, so a cut-off copy is harmless.
+ * inbox/    the laptop moves finished uploads here in one step, named bundle-id.install.kload.
+ * taken/    the robot moves a bundle here before it reads it. So a laptop that manages to delete
+ *           its file from inbox/ knows the robot never had it.
+ * answers/  the robot writes one small file per bundle, replaced whole, ending in "end".
+ * status    what is running, for the laptop to read before it deploys.
+ * </pre>
+ *
+ * Anyone with adb can write here, so nothing in it is trusted until {@link Engine#accept}.
+ */
+public final class Desk {
+    private static final String END = ".kload";
+    private final Fs shared;
+    private final Engine engine;
+    private final Map<String, String> written = new HashMap<String, String>();
+    private final Set<String> watched = new HashSet<String>();
+    private boolean open = false;
+
+    public Desk(Fs shared, Engine engine) {
+        this.shared = shared;
+        this.engine = engine;
+    }
+
+    /** Gets the folder ready. If it fails, {@link #poll} tries again. */
+    public void open() throws IOException {
+        for (String d : new String[]{"upload", "inbox", "taken", "answers"}) shared.mkdirs(d);
+        for (String d : new String[]{"upload", "taken", "answers"}) {
+            for (String f : shared.list(d)) shared.delete(d + "/" + f);
+        }
+        written.clear();
+        watched.addAll(engine.known());
+        report();
+        open = true;
+    }
+
+    /** What a laptop calls a bundle in inbox/. */
+    public static String inboxName(String id, String app) {
+        return id + "." + app + END;
+    }
+
+    /**
+     * One look at the inbox. While an OpMode runs, K Load only says that something came in: reading
+     * and checking a bundle would take time from the robot's loop.
+     */
+    public void poll(boolean opModeActive) throws IOException {
+        if (!open) open();
+        for (String name : shared.list("inbox")) {
+            if (!name.endsWith(END)) continue;
+            String[] parts = name.substring(0, name.length() - END.length()).split("\\.");
+            if (parts.length != 2 || !Bytes.isSha256(parts[0])) {
+                shared.delete("inbox/" + name);
+                continue;
+            }
+            String id = parts[0];
+            if (opModeActive) {
+                answer(id, "unchecked", "an OpMode is running. The robot checks it when that stops");
+                continue;
+            }
+            try {
+                shared.rename("inbox/" + name, "taken/" + id);
+            } catch (IOException gone) {
+                continue; // The laptop took it back, or it is there again at the next look.
+            }
+            try {
+                // Sent before a full install. The code in that install is newer.
+                if (!parts[1].equals(engine.app())) throw new Refused("the app was installed again since you sent it. Deploy again");
+                engine.note("received " + Engine.brief(id));
+                engine.accept(shared.read("taken/" + id, Bundle.MAX_SIZE), id);
+                watched.add(id);
+            } catch (Refused e) {
+                answer(id, "refused", e.getMessage());
+            } catch (IOException e) {
+                answer(id, "refused", "the robot could not read the upload: " + e.getMessage());
+            } finally {
+                shared.delete("taken/" + id);
+            }
+        }
+        if (!opModeActive) engine.tick();
+        report();
+    }
+
+    /** Brings answers and status up to date. Writes only what changed. */
+    public void report() throws IOException {
+        for (String id : watched) {
+            String[] p = engine.phase(id);
+            answer(id, p[0], p[1]);
+        }
+        put("status", "loader 2\nlibs " + engine.libs() + "\napp " + engine.app() + "\nhighest " + engine.highest()
+                + "\nrunning " + engine.running() + "\nend\n");
+    }
+
+    private void answer(String id, String phase, String why) throws IOException {
+        String text = "phase " + phase + "\nwhy " + Bytes.oneLine(why) + "\nend\n";
+        if (put("answers/" + id, text)) engine.note("told the laptop about " + Engine.brief(id) + ": " + phase + (why.isEmpty() ? "" : ", " + why));
+    }
+
+    private boolean put(String path, String text) throws IOException {
+        if (text.equals(written.get(path))) return false;
+        shared.write(path + ".new", text.getBytes(Bytes.UTF8));
+        shared.rename(path + ".new", path);
+        written.put(path, text);
+        return true;
+    }
+}

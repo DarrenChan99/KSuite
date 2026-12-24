@@ -1,0 +1,5 @@
+{
+  "pass": true,
+  "message": "The robot is described once, in robot.json. Tools read it, K Tune writes measured numbers back, and run logs feed the simulator and dashboard.",
+  "problems": []
+}
