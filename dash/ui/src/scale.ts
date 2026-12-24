@@ -29,15 +29,19 @@ export function label(v: number, step: number): string {
   return v.toFixed(Math.max(0, -Math.floor(Math.log10(step) + 1e-9)));
 }
 
-function fit(lo: number, hi: number, pixels: number): Range {
+/** `low` and `high` are old edges worth keeping. They get no extra room. */
+function fit(lo: number, hi: number, pixels: number, low = Infinity, high = -Infinity): Range {
   if (!(lo <= hi)) return [0, 1];
   let pad = (hi - lo) * 0.05;
   // A flat line gets room around it, in proportion to its size.
   if (hi - lo <= Math.max(Math.abs(lo), Math.abs(hi)) * 1e-9) pad = lo === 0 ? 1 : Math.abs(lo) * 0.05;
   // Rounding out to a grid line can call for a wider grid, so check once more.
-  let step = stepFor(hi - lo + 2 * pad, pixels), a = 0, b = 0;
+  if (lo >= 0 && hi > 0) low = Math.max(0, low);
+  if (hi <= 0 && lo < 0) high = Math.min(0, high);
+  const l = Math.min(lo - pad, low), h = Math.max(hi + pad, high);
+  let step = stepFor(h - l, pixels), a = 0, b = 0;
   for (let i = 0; i < 4; i++) {
-    a = Math.floor((lo - pad) / step + 1e-6) * step; if (lo >= 0 && hi > 0 && a < 0) a = 0; b = Math.ceil((hi + pad) / step - 1e-6) * step;
+    a = Math.floor(l / step + 1e-6) * step; if (lo >= 0 && hi > 0 && a < 0) a = 0; b = Math.ceil(h / step - 1e-6) * step;
     const wider = stepFor(b - a, pixels); if (wider <= step) break; step = wider;
   }
   return [clean(a), clean(b)];
@@ -48,8 +52,8 @@ export type Auto = { range: Range; since: number | null };
 export function auto(was: Auto | null, lo: number, hi: number, pixels: number, now: number): Auto {
   const want = fit(lo, hi, pixels); if (!was || !(lo <= hi)) return { range: want, since: null };
   const [a, b] = was.range, tall = b - a, need = want[1] - want[0];
-  if (lo < a || hi > b) {
-    const both = fit(Math.min(a, lo), Math.max(b, hi), pixels);
+  if (lo < a || hi > b || (a < 0 && lo >= 0 && hi > 0 && a > -tall * 0.6)) {
+    const both = fit(lo, hi, pixels, a, b);
     return { range: both[1] - both[0] <= need * 2 ? both : want, since: null };
   }
   if (need >= tall * 0.6) return { range: was.range, since: null };
