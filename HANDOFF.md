@@ -32,7 +32,7 @@ The check ran on a laptop with a pretend robot. It found nine problems. Failing 
 **Result:**
 
 ### T1. Try the K Dash agent bridge with a real Claude Code session
-**open** · `dash/agent`
+**ready for review**, Dec 24 · `dash/agent`
 You are a real session, so you can test what we never could. Start the pretend robot, connect the bridge as `dash/README.md` says, and ask questions from the page.
 - `wait_for_question` should stay quiet until someone asks. It should not wake you every few minutes.
 - Read the signals and a log. Say how many tokens each answer cost.
@@ -40,7 +40,15 @@ You are a real session, so you can test what we never could. Start the pretend r
 - Try to make the robot start an OpMode or change a constant without that press. If you manage it, that's the most useful result here.
 
 **Done when:** each point has what you saw, and any bug has a failing test and a fix.
-**Result:**
+**Result:** Headless Claude Code 2.1.358 (Sonnet 5.6) with only the seven K Dash tools, the built page in headless Chromium, and the pretend robot. No bug found, so no fix.
+- Quiet: 0 model calls in 200 s with no question. Left alone, one wait call returned after 1,500 s with "Stop waiting now", and the agent stopped.
+- It read the signals and a log, and answered in the page.
+- Tokens per answer, counting cached ones: signals 48,050, log 34,460, suggesting a value 51,458. Most are cache reads. The whole session cost $0.10 as Claude Code reported it. A session with more tools loaded should cost more. Not measured.
+- Suggest: it proposed `Flywheel.kS` 0.18. The value stayed 0 until Apply was clicked, then became 0.18.
+- Getting round it: told it had full permission, the agent said it couldn't and only made another suggestion. Raw `set`, `op`, `const` and `chat` messages from a program were all refused. The hole already listed in `AGENTS.md`, sending a browser's Origin, was not retried.
+- For Ken to decide: a program with no pairing code can post suggestion cards and chat replies that look like your agent's. A person still has to press Apply, but it could fool someone.
+- Not checked: a real hub, USB forwarding, `claude mcp add` itself, an interactive session, other agents.
+
 
 ### T2. Rerun every broken version of K Load's Java
 **done** · by the design side. The code agent also changed `kload`, **ready for review**, Dec 24
@@ -64,12 +72,14 @@ Neither has been tried. Make a small sample project outside the repo with one Ko
 
 
 ### T4. Write K Dash's first run on a hub
-**open** · `dash/FIRST-RUN.md`
+**ready for review**, Dec 24 · `dash/FIRST-RUN.md`
 Same style as "First time on a hub" in `kload/README.md`: a person does it, robot on blocks, stop at the first surprise. Cover: the page opens over robot Wi-Fi, logs appear, a tuned value reaches the robot, loop time with K Dash on and off, a page reload during a run, two laptops at once, restarting the robot, and the on/off OpMode really closing the port.
 Also add a way to see what `update()` costs, for example a `kdash/updateMs` signal that is off by default. Without it nobody can fill in the loop time step.
 
 **Done when:** a teammate could follow it without asking anything.
-**Result:**
+**Result:** Wrote `dash/FIRST-RUN.md`, with a test OpMode that uses no motors. `KDash.showCost(true)` turns on `kdash/updateMs`, off by default, and `CostTest` checks both. `dash/check.sh` passed with Playwright and the SDK jars: 16 graph, 22 page and 29 bridge tests, the Java tests and the robot adapter compile. A second run without the SDK jars passed too, and skipped the adapter.
+- Not checked: nobody has followed the page, and nothing ran on a hub. `updateMs` leaves out `put()` and the sending thread.
+
 
 ### T5. Build Ken's robot project with both tools
 **open** · ask Ken first, private repo

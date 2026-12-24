@@ -10,6 +10,7 @@ grep -q 'use Flywheel Tuner' build/scan.txt
 java -cp build/classes org.ksuite.dash.ConstantsTest 2>/dev/null
 java -cp build/classes org.ksuite.dash.LogTest 2>/dev/null
 java -cp build/classes org.ksuite.dash.HistoryTest 2>/dev/null
+java -cp build/classes org.ksuite.dash.CostTest 2>/dev/null
 java -Xmx256m -cp build/classes org.ksuite.dash.LoopTest 2>/dev/null
 node test/logs.mjs
 node --no-warnings test/scale.mjs
