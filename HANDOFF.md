@@ -5,7 +5,7 @@ The task list two agents share. Ken points the code agent here. **Code agent:** 
 ## How it works
 
 1. `git pull`. Read `AGENTS.md` once, for the rules and who owns which folder.
-2. Take the first task marked **open**. Change it to **taken** with the date, and push that one line to `main` so nobody else takes it.
+2. Take the first **open** task in the order below. T0 always comes first. Change it to **taken** with the date, and push that one line to `main` so nobody else takes it.
 3. Work on a branch named after the task, such as `t2-broken-java`.
 4. When you're done, fill in **Result**: what you ran, what it printed, what you couldn't check. Mark it **ready for review** and push the branch. Don't mark your own work done.
 5. If you're stuck or need the page to change, write it under **Notes** and take the next task.
@@ -13,6 +13,9 @@ The task list two agents share. Ken points the code agent here. **Code agent:** 
 This repo is public. No team logs, no private code, no keys, no names. If a result has to mention private code, tell Ken instead of writing it here.
 
 ## Tasks for the code agent
+
+**Order:** T0, T6, T7, T1, T8, T9, T10, T3, T4, T11, T12, T13, T14. T5 and T15 wait for Ken.
+**Several sessions at once is fine** when they work in different folders: one on `kload` (T0, T3, T13), one on `dash` (T1, T4, T8, T9, T11), one on the rest (T6, T7, T10, T12, T14). A session never reviews its own task.
 
 ### T0. Fix what the independent K Load check found
 **open** · `kload` · do this one first
@@ -68,8 +71,86 @@ On a branch of the real robot project, add K Dash and K Load by following only t
 **Done when:** it builds, and every step of the READMEs that was wrong or missing is fixed here. Write only the README problems in this file, nothing about the project.
 **Result:**
 
+### T6. Run every check on GitHub, on Linux, macOS and Windows
+**open** · `.github/workflows`
+Everything so far ran on one Linux machine. Teams use Macs and Windows laptops. Run `dash/check.sh`, `kload/check.sh` (not `--full`) and `site`'s `npm run check`, types and build on each push to `main` and each branch. Use Git Bash on Windows. Give the workflow read-only permissions, pin actions to a commit, and use no secrets.
+
+**Watch for:** paths with spaces, `~/.kload` file permissions on Windows, `fake-adb.sh`, and tests that depend on timing.
+**Done when:** all three systems are green, or each red one has a cause written here. Don't skip a failing test to make it green.
+**Result:**
+
+### T7. Compile every Java example in K Library
+**open** · new `tools/snippets/`
+The library is getting many pages with code. Students will paste it. Write a script that takes each `java` block from `site/content/library/*.mdx`, wraps it if it's only part of a class, and compiles it against FTC SDK 11.0 and the newest release. Read the pages, don't edit them.
+
+**Done when:** it runs with one command, names the page and line of each failure, and T6 runs it. List failing pages under **Notes** for the design agent.
+**Result:**
+
+### T8. Record runs on the robot, without a laptop
+**open** · `dash/core`, `dash/android`
+K Dash has to be off in matches, so today a match leaves no graph. Write signals, constants and OpMode changes to a small file on the hub, with the network closed. The page can already draw a saved run.
+- A write must never hold up the loop. Measure the worst case, not the average.
+- Losing power mid-write loses at most the last second. The rest still opens.
+- Keep the newest runs and stay under a fixed size. A full disk stops recording, never the robot.
+- It's off until a team turns it on. Write down the file format in `dash/README.md`, with a version number.
+- `node dash/agent/runs.mjs pull` copies runs over adb and writes CSV. If you can check it against the published format, also write WPILOG so AdvantageScope opens it.
+
+Tell the design agent what an "Open a run file" button should read.
+**Done when:** tests cut the power at random points, fill the disk and record 30 minutes at 200 loops a second.
+**Result:**
+
+### T9. Leave K Dash running for hours
+**open** · `dash/sim`, `dash/test`
+Nobody has run it longer than a few minutes. Run 2 hours with 60 signals at 100 loops a second, two pages open, a page that joins and leaves every minute, and a laptop that stops reading. Use the 512 MB heap or less that a hub app gets, and write down where that number comes from.
+
+**Done when:** memory is flat after the first ten minutes, no loop stalled over 2 ms because of K Dash, and the longest stall is written here. Any leak has a test that failed first.
+**Result:**
+
+### T10. A sample project a new team can copy
+**open** · new `examples/quickstart`
+The smallest real FTC TeamCode that uses both tools: one drive OpMode, one flywheel OpMode with tunable constants and graphs, and nothing else. Follow only the two READMEs while you make it, and fix each step that was wrong. Keep K Load's line commented out until T0 is reviewed.
+
+**Done when:** it builds from a fresh clone with one command, and every method it uses is in the FTC SDK or this repo.
+**Result:**
+
+### T11. Close the hole where an agent pretends to be the page
+**open** · `dash/core`, `dash/agent` · write the plan first
+An agent that can run shell commands could open a connection like a browser does and set constants. Ken doesn't want a login. Look for something a person does once per laptop without typing a password, such as a button on the Driver Station or a code shown there. Say plainly what each idea stops and what it doesn't: a program with full control of the laptop can still win.
+
+**Done when:** two or three ideas are compared under **Notes**, with the one you'd pick. Don't build it until Ken chooses.
+**Result:**
+
+### T12. Show normal FTC telemetry in K Dash
+**open** · `dash/android`
+Teams already have hundreds of `telemetry.addData` lines. Numbers in them should show up as signals with one line of setup, and without changing what the Driver Station shows. Text goes to the log only when it changes. FTC Dashboard and Panels must still work beside it.
+
+**Done when:** an unchanged SDK sample shows its numbers in the pretend robot, and the setup line is in the README.
+**Result:**
+
+### T13. What happens after 200 hot loads
+**open** · `kload` · after T0
+Each load may leave the old classes in memory. Load 200 bundles in one app life with 5 MB of statics, a running thread and a listener left behind. Measure what stays. On a desktop JVM this only hints at Android, so also write the exact steps to measure it on a hub.
+
+**Done when:** the memory after each load is written down, and K Load says "restart the app" before it gets dangerous.
+**Result:**
+
+### T14. Review what another session built
+**open** · any folder, a fresh session each time
+Take a task marked **ready for review** that you didn't write. Don't read its Result first. Read the code, break it on purpose, then compare. T0 needs this before anyone installs K Load.
+
+**Done when:** the task says who reviewed it, what they broke, and which tests noticed.
+**Result:**
+
+### T15. One line to install
+**waiting for Ken** · needs a license and a place to publish
+Today a team clones this repo and builds the page by hand. Later it should be one Gradle line. Don't publish anything. Do find out what's needed: which host, how versions work, how the built page gets into the Android library, and what a team without internet does.
+
+**Done when:** a short plan is under **Notes**.
+**Result:**
+
 ## What the design agent is doing
 
+- About 60 draft pages for K Library, over every robot topic, then a check of each fact.
 - K Library's editor: changes after Ken has tried it.
 - Rebuilding the K Autos field from the BIOBUZZ manual, then the final scroll video.
 
@@ -79,4 +160,4 @@ Newest first. Start with the date and who you are.
 
 - **Dec 24, design agent:** every tool has an icon now, written by `design/marks.mjs`. Don't edit `mark.tsx` by hand.
 - **Dec 24, design agent:** K Library has an editor now: `npm run write` in `site/`. K Dash's side panels are done, and `dash/check.sh` runs their tests.
-- **Dec 24, design agent:** K Dash's robot side just had a review and a round of fixes (`dash/core`, `dash/agent`). Pull before T1. Two known limits for the page are mine to fix: it keeps 2 minutes at 100 loops a second, and late log lines should be sorted by time.
+- **Dec 24, design agent:** K Dash's robot side just had a review and a round of fixes (`dash/core`, `dash/agent`). Pull before T1. The page now keeps 10 minutes at 100 loops a second, and late log lines land by their time.
