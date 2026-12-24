@@ -38,19 +38,24 @@ public final class KDashRobot implements OpModeManagerNotifier.Notifications, KD
 
     @OnCreateEventLoop
     public static void attach(Context context, FtcEventLoop loop) {
-        if (current != null) current.manager.unregisterListener(current);
-        current = new KDashRobot(loop.getOpModeManager());
-        current.manager.registerListener(current);
-        current.open(context);
+        try {
+            if (current != null) current.manager.unregisterListener(current);
+            current = new KDashRobot(loop.getOpModeManager());
+            current.manager.registerListener(current);
+            current.open(context);
+        } catch (Throwable e) { Log.e(TAG, "K Dash did not start", e); }
     }
 
     static void toggle(Context context) throws IOException {
-        if (OFF.exists()) { if (OFF.delete()) current.open(context); }
-        else if (OFF.createNewFile()) { LogReader.stop(); KDash.setEnabled(false); }
+        if (OFF.exists()) { if (!OFF.delete()) throw new IOException("could not delete " + OFF); current.open(context); }
+        // Off comes first. If the file can't be written it is still off until the app restarts.
+        else { off(); if (!OFF.createNewFile()) throw new IOException("could not write " + OFF); }
     }
 
+    private static void off() { LogReader.stop(); KDash.setEnabled(false); }
+
     private void open(Context context) {
-        if (OFF.exists()) { LogReader.stop(); KDash.setEnabled(false); return; }
+        if (OFF.exists()) { off(); return; }
         try {
             KDash.setEnabled(true);
             try (InputStream in = context.getAssets().open("kdash/scan.txt")) { readScan(in); }
@@ -58,8 +63,9 @@ public final class KDashRobot implements OpModeManagerNotifier.Notifications, KD
             KDash.start(this, "Control Hub", KDash.PORT, path -> { try { return context.getAssets().open("kdash/" + path); } catch (FileNotFoundException e) { return null; } });
             // Everything the app logs, including Log.d and RobotLog from team code. "-T 1" starts from now.
             LogReader.start("logcat", "-v", "tag", "-T", "1");
-        } catch (Exception e) {
+        } catch (Throwable e) {
             // A dashboard must never stop a robot from starting.
+            LogReader.stop();
             Log.e(TAG, "K Dash did not start", e);
         }
     }
@@ -95,9 +101,16 @@ public final class KDashRobot implements OpModeManagerNotifier.Notifications, KD
     public void start() { manager.startActiveOpMode(); }
     public void stop() { manager.stopActiveOpMode(); }
 
-    @Override public void onOpModePreInit(OpMode op) { name = manager.getActiveOpModeName(); if (!isIdle() && op.getClass().getClassLoader() != from) load(op.getClass().getClassLoader()); volts(op); KDash.state(isIdle() ? "" : name, isIdle() ? "stopped" : "init"); }
-    @Override public void onOpModePreStart(OpMode op) { if (!isIdle()) KDash.state(name, "running"); }
-    @Override public void onOpModePostStop(OpMode op) { KDash.state(name, "stopped"); }
+    /** These run inside the SDK's own loop, where an exception would stop the robot. */
+    @Override public void onOpModePreInit(OpMode op) {
+        try {
+            name = manager.getActiveOpModeName();
+            if (!isIdle()) { if (op.getClass().getClassLoader() != from) load(op.getClass().getClassLoader()); volts(op); }
+            KDash.state(isIdle() ? "" : name, isIdle() ? "stopped" : "init");
+        } catch (Throwable e) { Log.w(TAG, "before init", e); }
+    }
+    @Override public void onOpModePreStart(OpMode op) { try { if (!isIdle()) KDash.state(name, "running"); } catch (Throwable e) { Log.w(TAG, "before start", e); } }
+    @Override public void onOpModePostStop(OpMode op) { try { KDash.state(isIdle() ? "" : name, "stopped"); } catch (Throwable e) { Log.w(TAG, "after stop", e); } }
     private boolean isIdle() { return OpModeManager.DEFAULT_OP_MODE_NAME.equals(name); }
 
     /** Read once at init. Reading it every loop costs a hub command, so that choice stays with the team. */

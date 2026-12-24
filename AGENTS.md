@@ -1,6 +1,6 @@
 # For coding agents
 
-Read this, then `CLAUDE.md` for the owner's rules, then the README of the folder you work in. State: December 24, 2026.
+Your tasks are in `HANDOFF.md`. Read this first, then `CLAUDE.md` for the owner's rules, then the README of the folder you work in. State: December 24, 2026.
 
 K Suite is a set of open tools for FTC robotics teams and their AI agents, by Kalipso Robotics 23346. The owner is Ken. **Nothing here has ever run on a real Control Hub.** Every result comes from a laptop, a simulator or a pretend robot. Keep saying so until a person has run it on one.
 
@@ -16,7 +16,7 @@ Design happens in a separate Claude session, where Ken gives feedback on picture
 
 If your change needs a change in `dash/ui`, write down what the page should receive or show. Don't edit it.
 
-Pull before you start. The design session also pushes to `main`. Work on a branch and let Ken merge it. **Two parts are being changed there right now, so look for new commits before touching them:** `dash/core` with `dash/agent`, and the side panels in `dash/ui`.
+Pull before you start. The design session also pushes to `main`. Work on a branch and let Ken merge it. **The side panels in `dash/ui` are being changed there right now**.
 
 ## Rules that are easy to break
 
@@ -58,7 +58,7 @@ The laptop signs a bundle and pushes it with adb. The robot checks the signature
 
 Check: `./check.sh`. `./check.sh --full` adds the big model run, which is slow and needs a lot of memory. Four rows in its README say "Final run not finished yet". Fill them only from a run that ends in `ALL PASSED`.
 
-An independent review found eight problems, and all were fixed. **Those fixes haven't been reviewed by anyone but their author.**
+An independent review found eight problems, and all were fixed. **An independent check of those fixes is running now. Until it's back, don't put K Load on a hub.**
 
 ### `site/`: the website and K Library
 
@@ -68,19 +68,15 @@ Next.js static export, Fumadocs, three.js. `npx tsc --noEmit` shows two type err
 
 K Debug (reads real logs and names the fault) and K Tune (measures a flywheel's kS, kV, kA and kP) exist but stay private. Ken decided that. They hold team log formats and code adapted from the team's private repo. Don't add them or remove their lines from `.gitignore`.
 
-## What to do next, best first
+## What to do next
 
-1. **Review the K Load fixes.** Try to break them: an old bundle after a newer full install, a changed file in FtcRobotController, lost adb replies, a shared folder that can't be written, non-ASCII Windows paths.
-2. **Rerun all 15 broken Java versions in K Load.** Only the 3 newest have been rerun since the fixes.
-3. **Get both apps ready for the first hub run.** Follow "First time on a hub" in `kload/README.md`. A person does it, robot on blocks. K Dash has no such list yet, so write one: the page opens, logs appear, tuning changes a value, the loop time doesn't rise, hot reload keeps tuning, and the on/off OpMode really stops it.
-4. **Measure what K Dash costs a robot loop** on a hub: `update()` time with 20 signals and a team that logs 2,500 lines a second.
-5. **Test K Load with Kotlin team code** and with the normal FTC Dashboard. Neither has been tried.
-6. **Test the agent bridge with a real Claude Code session.** So far only a test client has used it. Check that `wait_for_question` stays quiet for 25 minutes.
+Take the first open task in `HANDOFF.md`.
 
 ## Known weak spots
 
-- `dash`: if a robot loop takes over 250 ms, a changed constant can land in the middle of it. Being fixed.
-- `dash`: at 100 loops a second the hub keeps about one minute of samples, so a reloaded page can't fill a 3 minute graph. Being fixed.
+- `dash`: while an OpMode runs, a changed constant waits for `update()`. An OpMode that never calls it gets the change about 2 seconds after Start.
+- `dash`: samples older than 30 seconds are thinned on the robot, so a very short spike can be missing after the page is reloaded.
+- `dash`: log lines that look like a password are hidden on the robot by keyword. That can't catch every secret.
 - `dash`: an agent that can run shell commands could pretend to be a browser and set values.
 - `kload`: "confirmed" means the app stayed up for 10 seconds, not that the code is right.
 - FTC rule R704 doesn't allow this kind of streaming at competitions. Read the current manual yourself.

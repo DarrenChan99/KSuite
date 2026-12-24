@@ -20,28 +20,51 @@ public final class KDash {
     }
 
     public static final int PORT = 8003;
-    private static final int HISTORY = 6000, SEND_EVERY_MS = 50, LOGS = 2000, LOGS_PER_SEND = 100;
+    private static final int SEND_EVERY_MS = 50, LOGS = 2000, LOGS_PER_SEND = 100, KINDS = 2000, MAX_SIGNALS = 1000;
     private static final KDash I = new KDash();
 
-    private final Constants constants = new Constants();
-    private final Map<String, Integer> ids = new LinkedHashMap<>();
-    private final Map<Integer, Double> now = new LinkedHashMap<>();
-    private final ArrayDeque<String> history = new ArrayDeque<>();
-    private final ArrayDeque<Object> logs = new ArrayDeque<>();
-    private List<String> pending = new ArrayList<>();
-    private List<Object> pendingLogs = new ArrayList<>();
-    private final Map<String, Kind> kinds = new HashMap<>();
-    private int tooMany;
-    private final Queue<Runnable> changes = new ConcurrentLinkedQueue<>();
+    /**
+     * The robot loop takes this in put() and update(). Never build text, send, or call other code while holding it.
+     * Order: {@link #applying} or {@link #sending} first, then this. {@link #logLock} is taken alone.
+     */
     private final Object lock = new Object();
-    /** Held while samples or a hello go out, so a page never gets a sample twice. Take it before {@link #lock}. */
-    private final Object sending = new Object();
-    private Map<String, Object> uses = new LinkedHashMap<>();
-    private Server server;
-    private Robot robot;
-    private String opMode = "", phase = "stopped", name = "Robot";
+    private final Map<String, Integer> ids = new HashMap<>();
+    private final List<String> names = new ArrayList<>();
+    /** This loop's values by signal id, and the ids in the order they came. */
+    private double[] value = new double[32];
+    private boolean[] has = new boolean[32];
+    private int[] order = new int[32], same = new int[0];
+    private int count;
+    /** What happened since the last send, in order: a Frame for each loop, or a message. */
+    private List<Object> out = new ArrayList<>();
+    private Map<String, List<String>> uses = new LinkedHashMap<>();
+    private String opMode = "", phase = "stopped";
     private double battery = Double.NaN;
-    private volatile long lastUpdate;
+
+    /** A robot loop that only calls put() and update() never waits for this one. */
+    private final Object logLock = new Object();
+    private final Map<Long, Kind> kinds = new HashMap<>();
+    private List<Line> pendingLogs = new ArrayList<>();
+    private int tooMany;
+
+    /** Held while something goes out, so a page gets everything once and in order. Threads of the robot app never take it. */
+    private final Object sending = new Object();
+    private final History history = new History();
+    private final ArrayDeque<Line> logs = new ArrayDeque<>();
+    private String lastState;
+    private volatile boolean helloAll;
+
+    /** Held while constants change. */
+    private final Object applying = new Object();
+    private final Queue<Runnable> changes = new ConcurrentLinkedQueue<>();
+    /** True from the first update() of an OpMode until it stops. */
+    private volatile boolean looping;
+    private volatile long lastUpdate, phaseSince;
+
+    private final Constants constants = new Constants();
+    private volatile Server server;
+    private volatile Robot robot;
+    private volatile String name = "Robot";
     private final long zero = System.nanoTime();
     private volatile boolean enabled = true;
     private int proposal;
@@ -53,7 +76,7 @@ public final class KDash {
     /** Record one number for this loop. Use "group/name" to group signals. */
     public static void put(String signal, double value) {
         if (!I.enabled) return;
-        synchronized (I.lock) { I.now.put(I.id(signal), value); }
+        I.record(signal, value);
     }
 
     public static void put(String signal, boolean value) { put(signal, value ? 1 : 0); }
@@ -61,7 +84,7 @@ public final class KDash {
     /** Draw the robot on the field. Metres and radians, x forward, y left. */
     public static void pose(double x, double y, double heading) { put("pose/x", x); put("pose/y", y); put("pose/heading", heading); }
 
-    /** Call once at the end of each loop. Changes from the dashboard land here, so a value never changes halfway through a loop. */
+    /** Call once at the end of each loop. Changes from the dashboard land here, so a value never changes halfway through a loop, however long the loop takes. */
     public static void update() { I.frame(); }
 
     public static void log(String level, String tag, String text) { I.addLog(level, tag, text); }
@@ -73,7 +96,9 @@ public final class KDash {
         I.robot = robot;
         I.name = name;
         I.server = new Server(port, I.new Talk(), files == null ? null : files::open);
-        Thread t = new Thread(I::sendLoop, "k-dash batch");
+        I.postState();
+        final Server mine = I.server;
+        Thread t = new Thread(() -> I.sendLoop(mine), "k-dash batch");
         t.setDaemon(true);
         t.start();
     }
@@ -84,96 +109,178 @@ public final class KDash {
     public static int port() { return I.server.port(); }
 
     /** Off means no server and nothing recorded. Use it at events. */
-    public static void setEnabled(boolean on) { I.enabled = on; if (!on) stop(); }
+    public static synchronized void setEnabled(boolean on) { I.enabled = on; if (!on) stop(); }
 
     public static void constants(Class<?>... classes) { for (Class<?> c : classes) I.constants.add(c); }
     /** Sends the constants again, after a hot reload. */
-    public static void refresh() { I.broadcastHello(); }
+    public static void refresh() { I.helloAll = true; }
     public static void clearConstants() { I.constants.clear(); }
 
     /** OpMode name to the constants its code can reach, from dash/scan. */
-    public static void uses(Map<String, List<String>> map) { synchronized (I.lock) { I.uses = new LinkedHashMap<String, Object>(map); } I.broadcastHello(); I.all(I.stateJson()); }
+    public static void uses(Map<String, List<String>> map) { synchronized (I.lock) { I.uses = new LinkedHashMap<>(map); } I.helloAll = true; I.postState(); }
 
     public static void state(String opMode, String phase) {
-        synchronized (I.lock) { I.opMode = opMode; I.phase = phase; }
-        I.all(I.stateJson());
+        synchronized (I.applying) {
+            synchronized (I.lock) { I.opMode = opMode; I.phase = phase; }
+            if (!phase.equals("running")) I.looping = false;
+            I.phaseSince = System.nanoTime();
+        }
+        I.postState();
     }
 
     public static void battery(double volts) { synchronized (I.lock) { I.battery = volts; } put("robot/battery", volts); }
 
     // ---- inside ----
 
-    private int id(String signal) {
-        Integer i = ids.get(signal);
-        if (i != null) return i;
-        i = ids.size();
-        ids.put(signal, i);
-        all(Json.write(Json.obj("k", "name", "id", i, "name", signal)));
-        return i;
+    private long clock() { return (System.nanoTime() - zero) / 1000000; }
+
+    private void record(String signal, double v) {
+        synchronized (lock) {
+            Integer known = ids.get(signal);
+            int i = known != null ? known : names.size();
+            if (known == null) {
+                if (i > MAX_SIGNALS) return;
+                // One more than the limit, so the page shows why the rest is missing.
+                if (i == MAX_SIGNALS) signal = "K Dash: too many signals. Is there a number in the name?";
+                ids.put(signal, i);
+                names.add(signal);
+                if (i >= value.length) { value = Arrays.copyOf(value, i * 2); has = Arrays.copyOf(has, i * 2); order = Arrays.copyOf(order, i * 2); }
+                post(Json.obj("k", "name", "id", i, "name", signal));
+            }
+            if (!has[i]) { has[i] = true; order[count++] = i; }
+            value[i] = v;
+        }
     }
 
     private void frame() {
         lastUpdate = System.nanoTime();
-        drain();
+        looping = true;
+        if (!changes.isEmpty()) synchronized (applying) { apply(); }
         if (!enabled) return;
         synchronized (lock) {
-            if (now.isEmpty()) return;
-            StringBuilder b = new StringBuilder("[").append((System.nanoTime() - zero) / 1000000);
-            for (Map.Entry<Integer, Double> e : now.entrySet()) { b.append(',').append(e.getKey()).append(','); Json.number(b, e.getValue()); }
-            now.clear();
-            String f = b.append(']').toString();
-            if (server != null) pending.add(f);
-            history.add(f);
-            if (history.size() > HISTORY) history.poll();
+            if (count == 0) return;
+            boolean match = same.length == count;
+            for (int i = 0; match && i < count; i++) match = same[i] == order[i];
+            if (!match) same = Arrays.copyOf(order, count);
+            double[] v = new double[count];
+            for (int i = 0; i < count; i++) { v[i] = value[same[i]]; has[same[i]] = false; }
+            count = 0;
+            if (server != null) out.add(new Frame(clock(), same, v));
         }
     }
 
-    private void drain() { for (Runnable r; (r = changes.poll()) != null; ) r.run(); }
+    private void apply() { for (Runnable r; (r = changes.poll()) != null; ) r.run(); }
 
-    private void sendLoop() {
-        Server mine = server;
-        int n = 0;
-        while (server == mine && mine != null) {
+    /** Changes can only wait for update() if a loop calls it. This is for a stopped robot, for init, and for an OpMode that never calls it. */
+    private void applyWithoutLoop() {
+        if (changes.isEmpty()) return;
+        synchronized (applying) {
+            long t = System.nanoTime();
+            boolean running;
+            synchronized (lock) { running = phase.equals("running"); }
+            if (running ? !looping && t - phaseSince > 2_000_000_000L : t - lastUpdate > 250_000_000L) apply();
+        }
+    }
+
+    /** Sends a message in its place between the samples. */
+    private void post(Object message) { synchronized (lock) { if (server != null) out.add(message); } }
+
+    private void postState() {
+        synchronized (lock) {
+            int pages = 0;
+            boolean agent = false;
+            Server s = server;
+            if (s != null) for (Server.Client c : s.clients) { if (c.agent) agent = true; if (c.browser) pages++; }
+            post(Json.obj("k", "state", "t", clock(), "op", opMode, "phase", phase, "battery", battery, "agent", agent, "pages", pages, "uses", uses.get(opMode)));
+        }
+    }
+
+    private void sendLoop(Server mine) {
+        for (int n = 1; server == mine; n++) {
             try { Thread.sleep(SEND_EVERY_MS); } catch (InterruptedException e) { return; }
-            if (System.nanoTime() - lastUpdate > 250_000_000L) drain();
-            synchronized (sending) {
-                List<String> out;
-                List<Object> said;
-                synchronized (lock) {
-                    if (n % 10 == 0) flushLogs(false);
-                    if (tooMany > 0) { int left = tooMany; tooMany = 0; pendingLogs.add(keep(line(clock(), "W", "K Dash", left + " different log lines came too fast and were left out", 1))); }
-                    out = pending; pending = new ArrayList<>();
-                    said = pendingLogs; pendingLogs = new ArrayList<>();
+            try {
+                applyWithoutLoop();
+                if (n % 20 == 0) postState();
+                Object ops = helloAll ? opModes() : null;
+                synchronized (sending) {
+                    if (server != mine) return;
+                    sendWaiting(mine, n % 10 == 0);
+                    if (ops != null) { helloAll = false; for (Server.Client c : mine.clients) if (c.ready) greet(c, ops); }
                 }
-                if (!said.isEmpty()) mine.sendAll(Json.write(Json.obj("k", "logs", "l", said)));
-                if (!out.isEmpty()) mine.sendAll("{\"k\":\"s\",\"f\":" + join(out) + "}");
-            }
-            if (++n % 20 == 0) mine.sendAll(stateJson());
+            } catch (Throwable e) { /* On Android this would close the robot app. The next round tries again. */ }
         }
     }
 
-    private static String join(Collection<String> l) {
-        StringBuilder b = new StringBuilder("[");
-        for (String s : l) { if (b.length() > 1) b.append(','); b.append(s); }
-        return b.append(']').toString();
+    /** Only with {@link #sending} held. */
+    private void sendWaiting(Server to, boolean flush) {
+        List<Object> now;
+        synchronized (lock) { now = out; out = new ArrayList<>(); }
+        // After the samples, so every line from before a message is here when that message goes out.
+        List<Line> said = takeLogs(flush);
+        List<Frame> frames = new ArrayList<>();
+        int at = 0, newNames = 0;
+        for (Object o : now) if (o instanceof Map && ((Map<?, ?>) o).get("k").equals("name")) newNames++;
+        // One hello with every name, not a thousand small messages. They would fill a page's queue and drop it.
+        if (newNames > 100) helloAll = true;
+        for (Object o : now) {
+            if (o instanceof Frame) { frames.add((Frame) o); history.add((Frame) o); continue; }
+            Map<?, ?> m = (Map<?, ?>) o;
+            if (newNames > 100 && m.get("k").equals("name")) continue;
+            boolean state = m.get("k").equals("state");
+            if (state) at = send(to, said, at, (Long) m.get("t"), frames);
+            String text = Json.write(m);
+            if (state) lastState = text;
+            to.sendAll(text);
+        }
+        send(to, said, at, Long.MAX_VALUE, frames);
     }
+
+    /** The log lines up to a moment, then the samples. Returns where the next line is. */
+    private int send(Server to, List<Line> said, int at, long until, List<Frame> frames) {
+        int end = at;
+        List<Object> l = new ArrayList<>();
+        for (; end < said.size() && said.get(end).t <= until; end++) { l.add(said.get(end).json()); logs.add(said.get(end)); if (logs.size() > LOGS) logs.poll(); }
+        if (!l.isEmpty()) to.sendAll(Json.write(Json.obj("k", "logs", "l", l)));
+        if (frames.isEmpty()) return end;
+        StringBuilder b = new StringBuilder("{\"k\":\"s\",\"f\":[");
+        for (int i = 0; i < frames.size(); i++) { if (i > 0) b.append(','); frames.get(i).write(b); }
+        to.sendAll(b.append("]}").toString());
+        frames.clear();
+        return end;
+    }
+
+    /** Everything so far. Only with {@link #sending} held, right after {@link #sendWaiting}. */
+    private void greet(Server.Client c, Object ops) {
+        List<String> all;
+        synchronized (lock) { all = new ArrayList<>(names); }
+        List<Line> said = new ArrayList<>(logs);
+        Collections.sort(said, Line.BY_TIME);
+        c.send(new Hello(Json.obj("k", "hello", "v", 1, "robot", name, "names", all, "ops", ops, "constants", constants.json()), said, history.all()));
+        c.ready = true;
+        if (lastState != null) c.send(lastState);
+    }
+
+    private Object opModes() { try { return robot.opModes(); } catch (RuntimeException e) { return new ArrayList<>(); } }
 
     /** Lines that differ only in their numbers. A loop can print thousands a second, so each kind gets three at once, then two a second. */
     private static final class Kind { double free = 3; long seen; int skipped; String level, tag, text; }
 
-    private long clock() { return (System.nanoTime() - zero) / 1000000; }
-
     private void addLog(String level, String tag, String text) {
         if (!enabled) return;
-        if (text.length() > 1000) text = text.substring(0, 1000) + "...";
-        StringBuilder key = new StringBuilder(level).append(tag).append('\n');
-        for (int i = 0; i < text.length(); i++) { char c = text.charAt(i); if (c < '0' || c > '9') key.append(c); }
-        synchronized (lock) {
+        level = String.valueOf(level); tag = String.valueOf(tag); text = String.valueOf(text);
+        if (text.length() > 1000) text = text.substring(0, Character.isHighSurrogate(text.charAt(999)) ? 999 : 1000) + "...";
+        // A 64 bit hash (FNV-1a) in place of the text itself. Two kinds with the same one would only share a limit.
+        long h = 0xcbf29ce484222325L;
+        for (int i = 0; i < level.length(); i++) h = (h ^ level.charAt(i)) * 0x100000001b3L;
+        for (int i = 0; i < tag.length(); i++) h = (h ^ tag.charAt(i)) * 0x100000001b3L;
+        h = (h ^ '\n') * 0x100000001b3L;
+        for (int i = 0; i < text.length(); i++) { char c = text.charAt(i); if (c < '0' || c > '9') h = (h ^ c) * 0x100000001b3L; }
+        synchronized (logLock) {
             long t = clock();
-            Kind k = kinds.get(key.toString());
+            Kind k = kinds.get(h);
             if (k == null) {
-                if (kinds.size() >= 2000) { flushLogs(true); kinds.clear(); }
-                kinds.put(key.toString(), k = new Kind());
+                if (kinds.size() >= KINDS) { flushLogs(true); kinds.clear(); }
+                kinds.put(h, k = new Kind());
             } else k.free = Math.min(3, k.free + (t - k.seen) / 500.0);
             k.seen = t; k.level = level; k.tag = tag; k.text = text;
             if (k.free < 1) { k.skipped++; return; }
@@ -182,17 +289,14 @@ public final class KDash {
         }
     }
 
-    /** The count says how many lines this one stands for. */
+    /** The count says how many lines this one stands for. In a flood, warnings and errors still have room. */
     private void push(long t, Kind k) {
-        int count = k.skipped + 1;
+        int n = k.skipped + 1;
         k.skipped = 0;
-        if (server != null && pendingLogs.size() >= LOGS_PER_SEND) { tooMany += count; return; }
-        Object l = keep(line(t, k.level, k.tag, k.text, count));
-        if (server != null) pendingLogs.add(l);
+        if (server == null) return;
+        if (pendingLogs.size() >= ("WEFA".contains(k.level) ? 2 : 1) * LOGS_PER_SEND) { tooMany += n; return; }
+        pendingLogs.add(new Line(t, k.level, k.tag, k.text, n));
     }
-
-    private static Object line(long t, String level, String tag, String text, int count) { return Json.obj("t", t, "level", level, "tag", tag, "text", text, "n", count); }
-    private Object keep(Object l) { logs.add(l); if (logs.size() > LOGS) logs.poll(); return l; }
 
     /** A burst that stopped still has its last line and its count waiting. */
     private void flushLogs(boolean all) {
@@ -200,44 +304,45 @@ public final class KDash {
         for (Kind k : kinds.values()) if (k.skipped > 0 && (all || t - k.seen > 500)) { k.skipped--; push(k.seen, k); }
     }
 
-    private void all(String text) { Server s = server; if (s != null) s.sendAll(text); }
-
-    private String stateJson() {
-        synchronized (lock) { return Json.write(Json.obj("k", "state", "op", opMode, "phase", phase, "battery", battery, "agent", agentHere(), "uses", uses.get(opMode))); }
-    }
-
-    private boolean agentHere() { if (server != null) for (Server.Client c : server.clients) if (c.agent) return true; return false; }
-
-    private String helloJson() {
-        synchronized (lock) {
-            String head = Json.write(Json.obj("k", "hello", "v", 1, "robot", name, "names", new ArrayList<>(ids.keySet()), "ops", robot.opModes(), "constants", constants.json(), "logs", new ArrayList<>(logs).subList(0, Math.max(0, logs.size() - pendingLogs.size()))));
-            // The newest samples and log lines are still waiting to go to everyone.
-            return head.substring(0, head.length() - 1) + ",\"f\":" + join(new ArrayList<>(history).subList(0, Math.max(0, history.size() - pending.size()))) + "}";
+    private List<Line> takeLogs(boolean flush) {
+        List<Line> l;
+        synchronized (logLock) {
+            if (flush) flushLogs(false);
+            if (tooMany > 0) { pendingLogs.add(new Line(clock(), "W", "K Dash", tooMany + " different log lines came too fast and were left out", 1)); tooMany = 0; }
+            l = pendingLogs; pendingLogs = new ArrayList<>();
         }
+        for (int i = 0; i < l.size(); i++) { Line x = l.get(i); String safe = Line.hide(x.text); if (!safe.equals(x.text)) l.set(i, new Line(x.t, x.level, x.tag, safe, x.n)); }
+        Collections.sort(l, Line.BY_TIME);
+        return l;
     }
 
-    private void broadcastHello() { Server s = server; if (s != null) synchronized (sending) { s.sendAll(helloJson()); } }
+    private boolean agentHere() { Server s = server; if (s != null) for (Server.Client c : s.clients) if (c.agent) return true; return false; }
 
     private void toRole(boolean agent, Object msg) { String t = Json.write(msg); Server s = server; if (s != null) for (Server.Client c : s.clients) if (c.agent == agent) c.send(t); }
 
     private final class Talk implements Server.Handler {
-        public void open(Server.Client c) { synchronized (sending) { synchronized (lock) { c.send(helloJson()); } } c.send(stateJson()); }
-        public void close(Server.Client c) { if (c.agent) all(stateJson()); }
+        public void open(Server.Client c) {
+            Object ops = opModes();
+            synchronized (sending) { Server s = server; if (s == null) { c.close(); return; } sendWaiting(s, false); greet(c, ops); }
+            postState();
+        }
+        public void close(Server.Client c) { postState(); }
 
         public void message(final Server.Client c, String text) {
             Object o = Json.parse(text);
             if (!(o instanceof Map)) throw new IllegalArgumentException("expected an object");
             final Map<?, ?> m = (Map<?, ?>) o;
             String k = String.valueOf(m.get("k"));
-            if (k.equals("agent")) { if (c.browser) throw new IllegalArgumentException("a web page can't be the agent"); c.agent = true; all(stateJson()); return; }
+            if (k.equals("agent")) { if (c.browser) throw new IllegalArgumentException("a web page can't be the agent"); Object code = m.get("code"); c.code = code instanceof String ? (String) code : null; c.agent = true; postState(); return; }
             if (!c.browser) {
                 // The whole list of things an agent, or any program that isn't a web page, may do. It can suggest and talk. It can't change a value or run an OpMode.
                 if (k.equals("reply")) toRole(false, Json.obj("k", "reply", "text", str(m, "text")));
                 else if (k.equals("reading")) toRole(false, Json.obj("k", "reading", "what", str(m, "what")));
                 else if (k.equals("propose")) {
                     Constants.Entry e = entry(m);
-                    synchronized (lock) { proposal++; }
-                    try { toRole(false, Json.obj("k", "propose", "n", proposal, "id", e.id, "from", e.get(), "to", m.get("value"), "why", str(m, "why"))); } catch (IllegalAccessException x) { throw new IllegalStateException(x); }
+                    int n;
+                    synchronized (this) { n = ++proposal; }
+                    try { toRole(false, Json.obj("k", "propose", "n", n, "id", e.id, "from", e.get(), "to", m.get("value"), "why", str(m, "why"))); } catch (IllegalAccessException x) { throw new IllegalStateException(x); }
                 } else throw new IllegalArgumentException("An agent can't do that. A person has to.");
                 return;
             }
@@ -245,8 +350,8 @@ public final class KDash {
                 final Constants.Entry e = entry(m);
                 final Object v = m.get("value");
                 changes.add(new Runnable() { public void run() {
-                    try { e.set(v); all(Json.write(Json.obj("k", "const", "id", e.id, "value", e.get(), "t", (System.nanoTime() - zero) / 1000000))); }
-                    catch (Exception x) { c.send(Json.write(Json.obj("k", "error", "text", x.getMessage(), "id", e.id))); }
+                    try { e.set(v); post(Json.obj("k", "const", "id", e.id, "value", e.get(), "t", clock())); }
+                    catch (Throwable x) { c.send(Json.write(Json.obj("k", "error", "text", x.getMessage(), "id", e.id))); }
                 } });
             } else if (k.equals("op")) {
                 String cmd = str(m, "cmd");
@@ -254,8 +359,20 @@ public final class KDash {
                 else throw new IllegalArgumentException("unknown command " + cmd);
             } else if (k.equals("chat")) {
                 if (!agentHere()) throw new IllegalArgumentException("No agent is connected");
-                toRole(true, Json.obj("k", "chat", "code", str(m, "code"), "text", str(m, "text"), "context", m.get("context")));
+                chat(str(m, "code"), str(m, "text"), m.get("context"));
             } else throw new IllegalArgumentException("unknown message " + k);
+        }
+
+        /** With two agents connected, the code says which one is asked. A code that fits nobody goes to all, so each counts the wrong guess, and one answers. */
+        private void chat(String code, String text, Object context) {
+            Server s = server;
+            if (s == null) return;
+            boolean found = false, quiet = false;
+            for (Server.Client c : s.clients) if (c.agent && code.equals(c.code)) found = true;
+            for (Server.Client c : s.clients) if (c.agent && (!found || code.equals(c.code))) {
+                c.send(Json.write(Json.obj("k", "chat", "code", code, "text", found || c.code == null ? text : "", "context", found || c.code == null ? context : null, "quiet", quiet)));
+                quiet = true;
+            }
         }
 
         private Constants.Entry entry(Map<?, ?> m) { Constants.Entry e = constants.get(str(m, "id")); if (e == null) throw new IllegalArgumentException("No constant called " + m.get("id")); return e; }

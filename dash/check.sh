@@ -9,7 +9,11 @@ java -cp build/classes org.ksuite.dash.Scan build/scan.txt build/classes 2>/dev/
 grep -q 'use Flywheel Tuner' build/scan.txt
 java -cp build/classes org.ksuite.dash.ConstantsTest 2>/dev/null
 java -cp build/classes org.ksuite.dash.LogTest 2>/dev/null
+java -cp build/classes org.ksuite.dash.HistoryTest 2>/dev/null
+java -Xmx256m -cp build/classes org.ksuite.dash.LoopTest 2>/dev/null
 node test/logs.mjs
+node --no-warnings test/scale.mjs
+if node -e "require('playwright')" 2>/dev/null; then node test/graph.mjs; else echo "SKIPPED: graph tests. Install Playwright to run them."; fi
 node test/test.mjs & bridge=$!
 node test/ui.mjs
 wait $bridge

@@ -39,14 +39,14 @@ public final class ConstantsTest {
     /** K Dash off and on again, as the switch OpMode does. Also a robot where the port was taken, so nothing is listening. */
     private static void restart() throws Exception {
         KDash.Robot none = new KDash.Robot() { public java.util.List<java.util.Map<String, Object>> opModes() { return new java.util.ArrayList<>(); } public void init(String n) { } public void start() { } public void stop() { } };
-        java.lang.reflect.Field all = KDash.class.getDeclaredField("I"), held = KDash.class.getDeclaredField("pending"), old = KDash.class.getDeclaredField("history");
+        java.lang.reflect.Field all = KDash.class.getDeclaredField("I"), held = KDash.class.getDeclaredField("out"), old = KDash.class.getDeclaredField("history");
         all.setAccessible(true); held.setAccessible(true); old.setAccessible(true);
         for (int i = 0; i < 20000; i++) { KDash.put("x", i); KDash.update(); }
         check(((java.util.List<?>) held.get(all.get(null))).isEmpty(), "with no server running, samples don't pile up in memory");
         KDash.start(none, "a", 0, null); Thread.sleep(300); KDash.put("x", 1); KDash.update();
         KDash.setEnabled(false); KDash.setEnabled(true); KDash.start(none, "a", 0, null); KDash.put("x", 2); KDash.update(); KDash.stop();
         long last = -1; boolean ordered = true;
-        for (Object f : (Iterable<?>) old.get(all.get(null))) { long t = Long.parseLong(f.toString().substring(1).split(",")[0]); ordered &= t >= last; last = t; }
+        for (Frame f : ((History) old.get(all.get(null))).all()) { ordered &= f.t >= last; last = f.t; }
         check(ordered, "turning K Dash off and on doesn't send time backwards");
     }
 

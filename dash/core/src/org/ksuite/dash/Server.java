@@ -12,7 +12,7 @@ final class Server implements Closeable {
     interface Handler { void open(Client c); void message(Client c, String text); void close(Client c); }
     interface Files { InputStream open(String path) throws IOException; }
 
-    private static final int MAX_MESSAGE = 256 * 1024, MAX_QUEUE = 400, MAX_CLIENTS = 8;
+    private static final int MAX_MESSAGE = 256 * 1024, MAX_QUEUE = 800, MAX_CLIENTS = 8;
     private final ServerSocket socket;
     private final Handler handler;
     private final Files files;
@@ -29,13 +29,17 @@ final class Server implements Closeable {
 
     int port() { return socket.getLocalPort(); }
 
-    private static void thread(String name, Runnable r) { Thread t = new Thread(r, name); t.setDaemon(true); t.start(); }
+    /** On Android an error that nobody catches, on any thread, closes the whole robot app. */
+    private static void thread(String name, Runnable r) { Thread t = new Thread(() -> { try { r.run(); } catch (Throwable ignored) { } }, name); t.setDaemon(true); t.start(); }
 
     private void accept() {
         while (!socket.isClosed()) try {
             Socket s = socket.accept();
-            thread("k-dash client", () -> { try { serve(s); } catch (Exception ignored) { quiet(s); } });
-        } catch (IOException e) { if (socket.isClosed()) return; }
+            thread("k-dash client", () -> { try { serve(s); } catch (Throwable e) { quiet(s); } });
+        } catch (Throwable e) {
+            // Out of files or threads. Trying again at once would use a whole core.
+            if (!socket.isClosed()) try { Thread.sleep(200); } catch (InterruptedException x) { return; }
+        }
     }
 
     static void quiet(Closeable c) { try { c.close(); } catch (IOException ignored) { } }
@@ -65,8 +69,13 @@ final class Server implements Closeable {
         out.flush();
         Client c = new Client(s, out, origin != null);
         clients.add(c);
-        thread("k-dash send", c::sendLoop);
-        try { handler.open(c); c.readLoop(in); } finally { clients.remove(c); c.close(); handler.close(c); }
+        try {
+            // K Dash may have been turned off just now. close() did not see this one.
+            if (socket.isClosed()) return;
+            thread("k-dash send", c::sendLoop);
+            handler.open(c);
+            c.readLoop(in);
+        } finally { clients.remove(c); c.close(); handler.close(c); }
     }
 
     static boolean sameHost(String origin, String host) {
@@ -119,45 +128,59 @@ final class Server implements Closeable {
         return b.toString();
     }
 
-    void sendAll(String text) { for (Client c : clients) c.send(text); }
+    /** To every page and agent that already got its first message. The rest will find this in theirs. */
+    void sendAll(String text) { byte[] d = null; for (Client c : clients) if (c.ready) c.add(d != null ? d : (d = text(text))); }
+
+    private static byte[] text(String s) { return frame(0x81, s.getBytes(StandardCharsets.UTF_8)); }
+
+    private static byte[] frame(int first, byte[] d) {
+        ByteArrayOutputStream b = new ByteArrayOutputStream(d.length + 10);
+        b.write(first);
+        if (d.length < 126) b.write(d.length);
+        else if (d.length < 65536) { b.write(126); b.write(d.length >> 8); b.write(d.length); }
+        else { b.write(127); for (int k = 7; k >= 0; k--) b.write((int) ((long) d.length >> (8 * k))); }
+        b.write(d, 0, d.length);
+        return b.toByteArray();
+    }
 
     @Override public void close() { quiet(socket); for (Client c : clients) c.close(); }
 
     final class Client {
         private final Socket s;
         private final OutputStream out;
-        private final BlockingQueue<byte[]> queue = new ArrayBlockingQueue<>(MAX_QUEUE);
+        private final BlockingQueue<Object> queue = new ArrayBlockingQueue<>(MAX_QUEUE);
         /** True for a web page, false for a program such as the agent bridge. */
         final boolean browser;
-        volatile boolean agent;
+        volatile boolean agent, ready;
+        /** An agent's pairing code. Only that agent gets the questions typed with it. */
+        volatile String code;
+        private long asked = System.nanoTime();
 
         Client(Socket s, OutputStream out, boolean browser) { this.s = s; this.out = out; this.browser = browser; }
 
-        void send(String text) { frame(1, text.getBytes(StandardCharsets.UTF_8)); }
+        void send(String text) { add(text(text)); }
+        /** One message in pieces. They are made on this client's own thread, as it takes them. */
+        void send(Iterator<String> pieces) { add(pieces); }
 
-        private void frame(int op, byte[] d) {
-            ByteArrayOutputStream b = new ByteArrayOutputStream(d.length + 10);
-            b.write(0x80 | op);
-            if (d.length < 126) b.write(d.length);
-            else if (d.length < 65536) { b.write(126); b.write(d.length >> 8); b.write(d.length); }
-            else { b.write(127); for (int k = 7; k >= 0; k--) b.write((int) ((long) d.length >> (8 * k))); }
-            b.write(d, 0, d.length);
-            if (!queue.offer(b.toByteArray())) close();
-        }
+        private void add(Object o) { if (!queue.offer(o)) close(); }
 
         void sendLoop() {
             try {
-                long asked = System.nanoTime();
                 while (!s.isClosed()) {
-                    byte[] d = queue.poll(1, TimeUnit.SECONDS);
-                    // A page that only watches never sends anything. Its answer to this keeps the read from timing out.
-                    if (System.nanoTime() - asked > 5_000_000_000L) { asked = System.nanoTime(); frame(9, new byte[0]); }
-                    if (d == null) continue;
-                    out.write(d);
+                    Object o = queue.poll(1, TimeUnit.SECONDS);
+                    ping();
+                    if (o instanceof byte[]) out.write((byte[]) o);
+                    else if (o != null) {
+                        Iterator<?> p = (Iterator<?>) o;
+                        for (int op = 1; p.hasNext(); op = 0) { byte[] d = ((String) p.next()).getBytes(StandardCharsets.UTF_8); out.write(frame(p.hasNext() ? op : 0x80 | op, d)); ping(); }
+                    }
                     if (queue.isEmpty()) out.flush();
                 }
-            } catch (Exception e) { close(); }
+            } catch (Throwable e) { close(); }
         }
+
+        /** A page that only watches never sends anything. Its answer to this keeps the read from timing out. */
+        private void ping() throws IOException { if (System.nanoTime() - asked > 5_000_000_000L) { asked = System.nanoTime(); out.write(frame(0x89, new byte[0])); } }
 
         void readLoop(InputStream raw) throws IOException {
             DataInputStream in = new DataInputStream(raw);
@@ -172,7 +195,7 @@ final class Server implements Closeable {
                 in.readFully(d);
                 for (int k = 0; k < d.length; k++) d[k] ^= mask[k & 3];
                 if (op == 8) return;
-                if (op == 9) { frame(10, d); continue; }
+                if (op == 9) { add(frame(0x8A, d)); continue; }
                 if (op == 10) continue;
                 msg.write(d, 0, d.length);
                 if ((a & 128) == 0) continue;

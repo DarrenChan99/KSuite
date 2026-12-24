@@ -59,6 +59,8 @@ claude mcp add k-dash -- node "$PWD/dash/agent/server.mjs"
 
 Ask it for the K Dash code, type that into the Agent panel, then tell it to wait for K Dash questions. Waiting is one long call, so it doesn't use tokens. After 25 quiet minutes it stops. Say "check K Dash" to start again.
 
+Interrupted your agent? A question it took and never answered comes back once when it waits again. Two agents can be connected at the same time. Each has its own code, and the code you type picks the one you ask.
+
 No connection, or another agent? The arrow next to Copy to agent has two choices:
 
 - **Logs** puts the last run and its log in the prompt. It works in any chat.
@@ -67,6 +69,8 @@ No connection, or another agent? The arrow next to Copy to agent has two choices
 ## Logs
 
 K Dash reads the app's own Android log, so `Log.d` and `RobotLog` lines show up without any change. Android and FTC system lines are hidden unless they report a problem. Lines that differ only in numbers are thinned to about two a second on the hub, with a count, so a loop that prints thousands of lines doesn't fill the connection. The full log is still in `/sdcard/FIRST/matchlogs`.
+
+The SDK writes the hub's Wi-Fi password in the log. K Dash replaces passwords and long keys with `[hidden]` before a line leaves the hub. It goes by words like "password", so it can't catch every secret. The files on the hub are not changed.
 
 ## What the agent can do
 
@@ -79,7 +83,10 @@ Run the "K Dash on/off" OpMode and turn it off. FTC rule R704 doesn't allow this
 ## Limits
 
 - Reading the hub's log is tested with a stand-in program, not on a hub.
-- The list of system tags comes from Kalipso's logs. A tag from a library they don't use will show as yours. Add it in `dash/agent/logs.mjs`.
+- System tags come from Kalipso's logs, the class files of FTC SDK 11.0, and a few libraries. Tags a team could also pick, like `StateMachine`, stay visible. Add yours in `dash/agent/logs.mjs`.
+- While an OpMode runs, a changed constant waits for the next `KDash.update()`. An OpMode that never calls it gets changes about two seconds after Start, at any moment.
+- The hub keeps at least three minutes for a page that connects late. The last 30 seconds are complete (less above 100 loops a second). Older samples are thinned to 20 a second or fewer, so a very short spike can be missing after a reload.
+- At most 1,000 signal names. Don't put a changing number in a name.
 - The Tune panel finds constants by reading your compiled code. It misses constants reached through reflection.
 - A changed constant lasts until the app restarts. Use "Copy as Java" to keep it.
 - `kdash.gradle` builds Kalipso's real robot app (Android Gradle plugin 8.13.2, SDK 11.0). It hasn't been installed on a hub.

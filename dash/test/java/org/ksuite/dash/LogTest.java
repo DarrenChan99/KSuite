@@ -4,33 +4,40 @@ import java.util.*;
 
 /** The log on its way out of the hub. A shell script stands in for logcat. */
 public final class LogTest {
-    static final List<Map<?, ?>> got = Collections.synchronizedList(new ArrayList<Map<?, ?>>());
-    static void check(boolean ok, String what) { if (!ok) { System.out.println("FAILED  " + what + "  " + got); System.exit(1); } System.out.println("ok  " + what); }
-    static int total(String tag) { int n = 0; synchronized (got) { for (Map<?, ?> l : got) if (l.get("tag").equals(tag)) n += ((Number) l.get("n")).intValue(); } return n; }
-    static int lines(String tag) { int n = 0; synchronized (got) { for (Map<?, ?> l : got) if (l.get("tag").equals(tag)) n++; } return n; }
-    static String last(String tag) { String s = ""; synchronized (got) { for (Map<?, ?> l : got) if (l.get("tag").equals(tag)) s = String.valueOf(l.get("text")); } return s; }
+    static Page page;
+    static void check(boolean ok, String what) { if (!ok) System.out.println(page.all("logs")); ConstantsTest.check(ok, what); }
+    static int total(String tag) { int n = 0; for (Map<?, ?> l : page.lines(tag)) n += ((Number) l.get("n")).intValue(); return n; }
+    static int lines(String tag) { return page.lines(tag).size(); }
+    static String last(String tag) { List<Map<?, ?>> l = page.lines(tag); return l.isEmpty() ? "" : String.valueOf(l.get(l.size() - 1).get("text")); }
+    static long threads() { int n = 0; for (Thread t : Thread.getAllStackTraces().keySet()) if (t.getName().equals("k-dash log")) n++; return n; }
 
     public static void main(String[] a) throws Exception {
         KDash.start(new KDash.Robot() { public List<Map<String, Object>> opModes() { return new ArrayList<>(); } public void init(String n) { } public void start() { } public void stop() { } }, "t", 0, null);
-        java.net.Socket s = new java.net.Socket("localhost", KDash.port());
-        s.getOutputStream().write("GET / HTTP/1.1\r\nHost: localhost\r\nSec-WebSocket-Key: x\r\n\r\n".getBytes());
-        java.io.DataInputStream in = new java.io.DataInputStream(new java.io.BufferedInputStream(s.getInputStream()));
-        int nl = 0; while (nl < 4) { int c = in.read(); nl = c == '\r' || c == '\n' ? nl + 1 : 0; }
-        Thread t = new Thread(() -> { try { while (true) {
-            in.readByte(); long n = in.readByte() & 127; if (n == 126) n = in.readUnsignedShort(); else if (n == 127) n = in.readLong();
-            byte[] d = new byte[(int) n]; in.readFully(d); if (n == 0) continue;
-            Map<?, ?> m = (Map<?, ?>) Json.parse(new String(d, "UTF-8")); if (m.get("k").equals("logs")) for (Object l : (List<?>) m.get("l")) got.add((Map<?, ?>) l);
-        } } catch (Exception e) { } });
-        t.setDaemon(true); t.start(); Thread.sleep(200);
+        page = new Page(true); page.want("hello");
 
-        LogReader.start("sh", "-c", "echo '--------- beginning of main'; echo 'D/KLog_Up CELL (seen): cell: B'; echo 'E/Shooter : it: broke'; echo junk; echo 'I/Empty   :'; sleep 60");
+        LogReader.start("sh", "-c", "echo '--------- beginning of main'; echo 'D/KLog_Up CELL (seen): cell: B'; echo 'E/Shooter : it: broke'; echo junk; echo 'I/Empty   :'; exec sleep 60");
         Thread.sleep(400);
-        check(got.size() == 2 && last("KLog_Up CELL (seen)").equals("cell: B") && last("Shooter").equals("it: broke"), "logcat lines are read, with spaces in tags and colons in text");
-        LogReader.start("sh", "-c", "echo 'D/Again   : hi'");
+        check(lines("junk") == 0 && lines("Empty") == 0 && last("KLog_Up CELL (seen)").equals("cell: B") && last("Shooter").equals("it: broke"), "logcat lines are read, with spaces in tags and colons in text");
+        LogReader.start("sh", "-c", "echo 'D/Again   : hi'; echo \"D/Again   : pid $$ x\" | tr 0-9 a-j; sleep 0.1");
         Thread.sleep(2600);
-        check(lines("Again") == 2, "if logcat ends, it is started again");
+        check(total("Again") == 4, "if logcat ends, it is started again");
         LogReader.stop(); int before = lines("Again"); Thread.sleep(2500);
         check(lines("Again") == before, "and it stays stopped after K Dash is turned off");
+
+        LogReader.start("sh", "-c", "echo 'D/Same    : the newest line'");
+        Thread.sleep(2600); LogReader.stop();
+        check(total("Same") == 1, "a line that logcat repeats after a restart is not sent twice");
+        check(lines("K Dash") == 0, "a logcat that worked doesn't cause a warning");
+        LogReader.start("no-such-logcat"); Thread.sleep(2700);
+        check(lines("K Dash") == 1 && last("K Dash").contains("no-such-logcat"), "without logcat the page says why, once");
+        LogReader.stop(); Thread.sleep(200);
+        check(threads() == 0, "no reader thread stays behind, not even one that was waiting to try again");
+        LogReader.start("sh", "-c", "printf 'D/Utf     : Gr\\303\\274\\303\\237e \\350\\205\\225 \\360\\237\\230\\200\\n'; printf 'D/Long    : '; head -c 3000000 /dev/zero | tr '\\0' x; echo; printf 'D/Bad     : a\\377b\\rD/Fake : c\\n'; echo 'D/After   : ok'; exec sleep 60"); Thread.sleep(700);
+        check(last("Utf").equals("Grüße 腕 😀") && last("Long").length() == 1003 && last("After").equals("ok"), "any script, a 3 MB line and broken bytes are read, and the next line is fine");
+        check(lines("Fake") == 0 && last("Bad").startsWith("a"), "a carriage return can't fake a second line");
+        for (int i = 0; i < 20; i++) LogReader.start("sh", "-c", "exec sleep 61.7");
+        Thread.sleep(500); int left = 0; for (String s : new String(read(new ProcessBuilder("ps", "-eo", "args").start().getInputStream())).split("\n")) if (s.trim().equals("sleep 61.7")) left++;
+        check(threads() == 1 && left == 1, "after 20 starts there is one reader and one logcat"); LogReader.stop();
 
         long t0 = System.nanoTime();
         for (int i = 0; i < 100000; i++) KDash.log("D", "Loop", "rps " + i + " power 0." + i);
@@ -40,4 +47,5 @@ public final class LogTest {
         check(last("Loop").startsWith("rps 99999") || lines("Loop") > 1, "the last line of a burst arrives");
         KDash.stop(); System.exit(0);
     }
+    private static byte[] read(java.io.InputStream in) throws java.io.IOException { java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream(); for (int c; (c = in.read()) >= 0; ) b.write(c); return b.toByteArray(); }
 }
