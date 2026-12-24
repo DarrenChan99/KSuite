@@ -4,7 +4,7 @@
 
 A live dashboard for an FTC robot. Graphs in the middle, tools on the sides, logs when you want them.
 
-**Tested on a simulated robot. Not run on a Control Hub yet.**
+**Tested on a simulated robot. Not run on a Control Hub yet.** The first time on a real one, follow [FIRST-RUN.md](FIRST-RUN.md).
 
 ## Try it without a robot
 
@@ -73,6 +73,10 @@ No connection, or another agent? The arrow next to Copy to agent has two choices
 K Dash reads the app's own Android log, so `Log.d` and `RobotLog` lines show up without any change. Android and FTC system lines are hidden unless they report a problem. Lines that differ only in numbers are thinned to about two a second on the hub, with a count, so a loop that prints thousands of lines doesn't fill the connection. The full log is still in `/sdcard/FIRST/matchlogs`.
 
 The SDK writes the hub's Wi-Fi password in the log. K Dash replaces passwords and long keys with `[hidden]` before a line leaves the hub. It goes by words like "password", so it can't catch every secret. The files on the hub are not changed.
+
+## What K Dash costs your loop
+
+Unknown on a hub. To see it, call `KDash.showCost(true);` once. It is off unless you do. The signal `kdash/updateMs` is how long the `update()` before took, in ms. It doesn't count `put()` or the thread that sends, so also time your whole loop with K Dash on and off. It stays on until the app restarts or you call `KDash.showCost(false)`.
 
 ## What the agent can do
 

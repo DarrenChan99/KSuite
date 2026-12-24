@@ -66,7 +66,7 @@ public final class KDash {
     private volatile Robot robot;
     private volatile String name = "Robot";
     private final long zero = System.nanoTime();
-    private volatile boolean enabled = true;
+    private volatile boolean enabled = true, showCost;
     private int proposal;
 
     private KDash() { }
@@ -85,7 +85,15 @@ public final class KDash {
     public static void pose(double x, double y, double heading) { put("pose/x", x); put("pose/y", y); put("pose/heading", heading); }
 
     /** Call once at the end of each loop. Changes from the dashboard land here, so a value never changes halfway through a loop, however long the loop takes. */
-    public static void update() { I.frame(); }
+    public static void update() {
+        if (!I.showCost) { I.frame(); return; }
+        long t = System.nanoTime();
+        I.frame();
+        put("kdash/updateMs", (System.nanoTime() - t) / 1e6);
+    }
+
+    /** Off by default. On, the signal kdash/updateMs is how long the update() before took. It does not count put() or the sending thread. */
+    public static void showCost(boolean on) { I.showCost = on; }
 
     public static void log(String level, String tag, String text) { I.addLog(level, tag, text); }
 
