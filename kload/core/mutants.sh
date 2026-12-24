@@ -2,9 +2,11 @@
 # Breaks the real Java one rule at a time and requires the tests to notice.
 # Usage: core/mutants.sh <classpath with junit> <compiled tests>
 set -u
-command -v timeout >/dev/null || timeout() { shift; "$@"; }   # Macs have no timeout
+command -v timeout >/dev/null || timeout() { perl -e 'alarm shift; exec @ARGV' "$@"; }   # Macs have no timeout
 HERE="$(cd "$(dirname "$0")" && pwd)"; JUNIT="$1"; TESTS="$2"; W="$(mktemp -d)"
 SRC="$HERE/src/main/java/com/kalipso/kload"
+# A variant counts as caught only if it compiled and a test failed. Anything else is "not caught".
+run_tests() { timeout 300 java -Dkload.seed=1 -Dkload.lives=150 -cp "$1:$TESTS:$JUNIT" com.kalipso.kload.AllTests > "$2" 2>&1; }
 # name | file | exact text | replacement | and maybe a second pair
 one() {
   local n="$1" f="$2"; mkdir -p "$W/$n/src" "$W/$n/out"; cp "$SRC"/*.java "$W/$n/src/"
@@ -16,11 +18,21 @@ for a,b in zip(rest[::2],rest[1::2]):
     s=s.replace(a,b)
 open(p,'w').write(s)
 P
-  javac -Xlint:-options --release 8 -d "$W/$n/out" "$W/$n"/src/*.java || { echo x > "$W/$n/missed"; return; }
-  if timeout 300 java -Dkload.seed=1 -Dkload.lives=150 -cp "$W/$n/out:$TESTS:$JUNIT" com.kalipso.kload.AllTests > "$W/$n/log" 2>&1; then
-    echo "  MISSED $n"; echo x > "$W/$n/missed"
-  else echo "  broken on purpose, $n -> $(grep -m1 -oE 'FAILED [A-Za-z]+' "$W/$n/log" || echo 'FAILED (no answer)')"; fi
+  javac -Xlint:-options --release 8 -d "$W/$n/out" "$W/$n"/src/*.java > "$W/$n/log" 2>&1 ||
+    { echo "  ERROR $n: does not compile, update mutants.sh"; cat "$W/$n/log"; echo x > "$W/$n/missed"; return; }
+  run_tests "$W/$n/out" "$W/$n/log"; local code=$?
+  # AllTests exits 1 after printing its count when a test failed. A crash or a hang looks different.
+  local by; by="$(grep '^FAILED ' "$W/$n/log" | grep -v '^FAILED initializationError' | head -1 | cut -c8- | cut -d: -f1)"
+  if [ "$code" = 0 ]; then echo "  MISSED $n"
+  elif [ "$code" = 1 ] && grep -q '^COUNT core tests: ' "$W/$n/log" && [ -n "$by" ]; then echo "  caught  $n -> $by"; return
+  else echo "  ERROR $n: the tests did not finish (exit $code)"; tail -5 "$W/$n/log"; fi
+  echo x > "$W/$n/missed"
 }
+# If the real code does not pass, every variant would look caught.
+mkdir -p "$W/real"
+javac -Xlint:-options --release 8 -d "$W/real" "$SRC"/*.java && run_tests "$W/real" "$W/real.log" ||
+  { cat "$W/real.log" 2>/dev/null; echo "The tests do not pass on the real code, so no variant was tried"; exit 1; }
+rm -rf "$W/real" "$W/real.log"
 one no-file-sync   Engine.java 'fs.sync(staged);' '' &
 one no-folder-sync Engine.java 'fs.syncDir(BUNDLES);' '' &
 one state-in-place Engine.java 'fs.write(STATE_NEW, next.encode());' 'fs.write(STATE, next.encode()); fs.write(STATE_NEW, next.encode());' &
@@ -42,6 +54,8 @@ one install-app-on-fallback Engine.java 's.current = s.previous;' 's.current = S
 one old-inbox      Desk.java   'if (!parts[1].equals(engine.app())) throw' 'if (false) throw' &
 one confirm-needs-desk Watch.java 'trouble = "deploys are off, because the shared folder failed: " + e.getMessage();' 'return "deploys are off";' &
 wait
-MISSED=$(ls "$W"/*/missed 2>/dev/null | wc -l)
-echo "COUNT broken Java variants caught: $((15 - MISSED)) of 15"
+TOTAL=0; MISSED=0
+for d in "$W"/*/; do TOTAL=$((TOTAL + 1)); [ -f "$d/missed" ] && MISSED=$((MISSED + 1)); done
+rm -rf "$W"
+echo "COUNT broken Java variants caught: $((TOTAL - MISSED)) of $TOTAL"
 [ "$MISSED" = 0 ]

@@ -49,6 +49,20 @@ public class PackTest {
                 Collections.emptyList(), Collections.singleton(classes), TEAM, cache);
     }
 
+    /** With Kotlin in a project, the compiled team classes are on the compile classpath too. */
+    @Test
+    public void teamClassesOnTheClasspathDoNotEmptyTheCache() throws Exception {
+        Assume.assumeTrue("no D8 given", System.getProperty("d8.jar") != null);
+        Path cache = tmp.newFolder().toPath(), classes = compile(drive(1), OLD);
+        Path d8 = Path.of(System.getProperty("d8.jar")), android = Path.of(System.getProperty("android.jar"));
+        Pack.dex(d8, Collections.singleton(android), Collections.singleton(classes), Collections.singleton(classes), TEAM, cache);
+        Path edited = compile(drive(2), OLD);
+        Files.copy(edited.resolve(TEAM.replace('.', '/') + "/Drive.class"), classes.resolve(TEAM.replace('.', '/') + "/Drive.class"),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        Pack.dex(d8, Collections.singleton(android), Collections.singleton(classes), Collections.singleton(classes), TEAM, cache);
+        assertEquals("only the edited class is done again", 1, Pack.lastDexed);
+    }
+
     private static String drive(int speed) {
         return "package " + TEAM + "; public class Drive { public static int speed = " + speed
                 + "; Runnable r = () -> System.out.println(speed); static class In { int x; } }";
@@ -115,6 +129,16 @@ public class PackTest {
         String a = Pack.fingerprint(Collections.singleton(asset));
         Files.write(asset.resolve("lut.json"), new byte[]{2});
         assertNotEquals("an asset", a, Pack.fingerprint(Collections.singleton(asset)));
+    }
+
+    /** Kotlin lists the files with top-level code here. Adding one must not ask for a full install. */
+    @Test
+    public void aNewKotlinFileDoesNotForceAFullInstall() throws Exception {
+        Path classes = compile(drive(1));
+        String before = Pack.fingerprint(Collections.emptyList(), Collections.singleton(classes), TEAM);
+        Files.createDirectories(classes.resolve("META-INF"));
+        Files.write(classes.resolve("META-INF/TeamCode_debug.kotlin_module"), "HelpersKt".getBytes("UTF-8"));
+        assertEquals(before, Pack.fingerprint(Collections.emptyList(), Collections.singleton(classes), TEAM));
     }
 
     /** The FTC SDK's FtcRobotController module puts the time of the build in its classes. */

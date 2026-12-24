@@ -12,7 +12,9 @@ import com.kalipso.kload.Desk;
 import com.kalipso.kload.Keys;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.security.PrivateKey;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -211,7 +213,14 @@ public class DeployTest {
             Files.write(robot.shared.resolve("upload/" + id), raw);
             Files.move(robot.shared.resolve("upload/" + id), inbox);
             Thread.sleep(random.nextInt(25));
-            boolean mine = Files.deleteIfExists(inbox);
+            // The robot runs Linux, where only one of rm and the robot's rename can win. On a Mac
+            // both can, so here the laptop takes the file back with a rename too.
+            boolean mine = true;
+            try {
+                Files.move(inbox, robot.shared.resolve("upload/back"), StandardCopyOption.ATOMIC_MOVE);
+            } catch (NoSuchFileException theRobotHasIt) {
+                mine = false;
+            }
             Thread.sleep(45);
             if (mine) {
                 back++;

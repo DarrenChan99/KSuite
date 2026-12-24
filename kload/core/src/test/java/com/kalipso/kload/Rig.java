@@ -148,6 +148,8 @@ final class Rig implements Host {
     @Override
     public void tell(String message) {
         tells++;
+        // The one allowed way to lose confirmed code: it never stayed up, this many starts in a row.
+        if (message.endsWith("did not stay up after " + new Engine.Limits().goodStarts + " starts")) everGood.clear();
     }
 
     @Override

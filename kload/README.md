@@ -70,7 +70,7 @@ FTC Dashboard's `@Config` values follow the new code. Other tools can do the sam
 ./check.sh
 ```
 
-About four minutes on a busy 4-core machine. `./check.sh --full` adds the big model, the broken variants and the Sloth bugs. That needs `GRADLE_HOME`.
+About four minutes on a busy 4-core machine. `./check.sh --mutants` breaks the Java 15 ways, one at a time, and prints which test caught each. `./check.sh --full` adds the big model, the broken variants and the Sloth bugs. That needs `GRADLE_HOME`.
 
 | Claim | How it was checked |
 | --- | --- |
@@ -84,6 +84,7 @@ About four minutes on a busy 4-core machine. `./check.sh --full` adds the big mo
 | A broken log never breaks a load | Tested: the engine tests all run with a log that throws, and the command runs without a usable log folder on either side |
 | OpModes swap correctly | Tested on the real `RegisteredOpModes` class from SDK 11.0.0 and 12.0.0, on a laptop |
 | It builds | Kalipso's real app, SDK 11.0.0, Android Gradle plugin 8.13.2, Sloth removed |
+| Kotlin team code and the normal FTC Dashboard | A small sample on FIRST's SDK 11.0.0 project, Kotlin 2.0.21, Android Gradle plugin 8.7.0, dashboard 0.5.1. Edits were hot loaded onto the pretend robot, which doesn't load the classes. The classes were loaded separately on a laptop's Java |
 
 The model leaves out: laptops taking an upload back, lost replies, storage that gives errors, a damaged state file, a power cut in the middle of loading new code, and the limit of 8 starts for confirmed code. Only the Java tests cover those. The logs are outside it too, because they never change what the engine does.
 
@@ -101,8 +102,7 @@ Everything that needs a hub:
 - Speed over the robot's Wi-Fi, and memory after many reloads. Old code may stay in memory until a restart.
 - The Driver Station's list after a swap.
 - What the robot's log costs. It writes a few lines per send, on K Load's own thread.
-
-Also Kotlin team code. The Gradle script tries, but nothing has run it.
+- Kotlin and FTC Dashboard on Android itself.
 
 ## Weak spots
 

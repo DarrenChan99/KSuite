@@ -106,6 +106,8 @@ public final class Pack {
             for (Path f : filesIn(dir)) {
                 String name = dir.relativize(f).toString().replace('\\', '/');
                 byte[] data = Files.readAllBytes(f);
+                // Kotlin's list of files with top-level code. Only the compiler reads it.
+                if (name.endsWith(".kotlin_module")) continue;
                 if (!name.startsWith(prefix)) {
                     kept.put(name, content(name, data));
                 } else if (name.endsWith(".class")) {
@@ -151,7 +153,9 @@ public final class Pack {
             java8 &= data.length > 7 && data[7] <= 52;
         }
         List<Path> tools = new ArrayList<>(android);
-        tools.addAll(classpath);
+        // AGP puts the team's own Kotlin output on the classpath. It changes with every edit, so it must
+        // not count here, or nothing would ever be reused.
+        for (Path p : classpath) if (!classDirs.contains(p)) tools.add(p);
         tools.add(d8Jar);
         String setup = "setup " + fingerprint(tools);
         Path index = cache.resolve("index");

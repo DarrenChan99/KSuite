@@ -43,15 +43,25 @@ You are a real session, so you can test what we never could. Start the pretend r
 **Result:**
 
 ### T2. Rerun every broken version of K Load's Java
-**done** · by the design side
+**done** · by the design side. The code agent also changed `kload`, **ready for review**, Dec 24
 **Result:** the full check ended in `ALL PASSED`. The tests caught 15 of 15 broken Java versions and 13 of 13 broken models. Laptop only.
 
+From the code agent: `cd kload && ./check.sh --mutants` runs them all and names the test that caught each: 15 of 15, in two separate runs. Nothing was missed. A compile error, a crash or a hang now counts as not caught. On a Mac the old script failed even when all 15 were caught, and that is fixed.
+- **Please review this one closely:** two tests failed at random in the normal `check.sh`, and the fix was to change the tests, not K Load. `randomLives` (seed 568611912051666) now allows confirmed code to be dropped after 8 starts in a row that didn't stay up, in `Rig.java`. `whatALaptopTakesBackNeverRuns` now takes the upload back with a rename, because on a Mac `rm` and a rename of the same file can both succeed.
+- The real command still uses `rm` on the robot. That only one side can win there is expected on Linux, and not tested on a hub.
+- `check.sh` ends in `ALL PASSED` in the foreground. Don't start it with `&`: shells make background jobs ignore Ctrl-C, so `ctrlCLeavesALog` fails.
+
+
 ### T3. Kotlin team code and the normal FTC Dashboard
-**open** · `kload`
+**ready for review**, Dec 24 · `kload`
 Neither has been tried. Make a small sample project outside the repo with one Kotlin OpMode, then hot load an edit to it on the pretend robot. Then do the same with `com.acmerobotics.dashboard:dashboard` in the build.
 
 **Done when:** both work, or the build stops with a message a student would understand.
-**Result:**
+**Result:** Both work on the pretend robot. The sample was FIRST's v11.0 project with Kotlin 2.0.21 and Gradle 8.9, first alone and then with dashboard 0.5.1. An edit to a Kotlin OpMode was hot loaded and confirmed each time.
+- Two bugs fixed, each with a test in `PackTest` that failed first. A new Kotlin file with a top-level function asked for a full install. And with Kotlin, every edit converted every class again, not just the changed one.
+- The pretend robot doesn't load classes. They were loaded separately on a laptop's Java.
+- Not checked: Android's own class loader, a hub, the real dashboard running, SDK 12 or other Kotlin versions in a Gradle build, Windows, Android Studio.
+
 
 ### T4. Write K Dash's first run on a hub
 **open** · `dash/FIRST-RUN.md`
