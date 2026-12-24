@@ -82,11 +82,21 @@ Also add a way to see what `update()` costs, for example a `kdash/updateMs` sign
 
 
 ### T5. Build Ken's robot project with both tools
-**open** · ask Ken first, private repo
+**ready for review**, Dec 24
 On a branch of the real robot project, add K Dash and K Load by following only their READMEs. Build it. Don't install it on a robot.
 
 **Done when:** it builds, and every step of the READMEs that was wrong or missing is fixed here. Write only the README problems in this file, nothing about the project.
-**Result:**
+**Result:** done on a project Ken chose for this, not the team's competition code. Debug APK built with `./gradlew assembleDebug` three ways: K Dash alone, K Load alone, both. All ended in `BUILD SUCCESSFUL`, and both `apply from` orders worked. Java was JDK 17. JDK 21 failed with `Unsupported class file major version 65` before either tool was added, because of that project's Gradle version.
+
+README problems found, now fixed in `dash/README.md` and `kload/README.md`:
+- Neither said how to get K Suite or where `../ksuite` has to be.
+- The K Dash Java samples had no `import` lines. As written, the build stopped with `cannot find symbol ... class KTune`.
+- "Connect your agent" skipped `npm install` in `dash/agent`. Without it `server.mjs` stops with `ERR_MODULE_NOT_FOUND`.
+- Too-new Java was not mentioned.
+- `kloadKey` refuses when the home folder is a git repo. The message says what to do, the README didn't.
+- The `assets` folder for `kload.keys` may not exist.
+
+Not checked: nothing was installed or run on a hub. `./gradlew kload`, `kloadLog`, the Android Studio install, `claude mcp add` and "Try it without a robot" were not run. `kloadKey` was run with a temporary home folder, so this laptop has no K Load key yet. The new README text has not been followed again from a fresh start. No `.gradle` file changed, so the check scripts were not rerun.
 
 ## What the design agent is doing
 

@@ -8,19 +8,27 @@ Sends new team code to an FTC robot without a full install. If the upload dies, 
 
 ## Install
 
+Get K Suite first. In your robot project's folder (the one with `gradlew`):
+
+```bash
+git clone https://github.com/DarrenChan99/ksuite
+```
+
+Then add the line `ksuite/` to your project's `.gitignore`. Every laptop that builds the robot app needs this clone.
+
 1. Add this to the bottom of `TeamCode/build.gradle`, with your own path:
 
 ```groovy
 apply from: '../ksuite/kload/kload.gradle'
 ```
 
-2. Make this laptop's key. Give every laptop its own name. The private half goes in `~/.kload` and must never go in a repo.
+2. Make this laptop's key, from your project's folder. Give every laptop its own name. The private half goes in `~/.kload` and must never go in a repo. If your home folder is itself a git repo, the command refuses until you add `.kload/` to the home folder's `.gitignore`.
 
 ```bash
 ./gradlew kloadKey -Pkload.laptop=pit-laptop-1
 ```
 
-3. Put the line it prints in `TeamCode/src/main/assets/kload.keys`. One line per laptop. These are public, so commit them.
+3. Put the line it prints (it starts with your laptop's name) in `TeamCode/src/main/assets/kload.keys`. Make the `assets` folder if it isn't there. One line per laptop. These are public, so commit them.
 4. Do one normal install from Android Studio.
 
 After that, this sends your code:
@@ -30,6 +38,8 @@ After that, this sends your code:
 ```
 
 It says "Running on the robot" only after the robot said so itself. If an OpMode is running, the new code waits for it to stop. If the Wi-Fi breaks at a bad moment, it says "I can't tell which code will run". Then check the robot before you drive.
+
+If `./gradlew` stops with `Unsupported class file major version`, your Java is too new for your project's Gradle. Point `JAVA_HOME` at JDK 17 and run it again.
 
 ## Logs
 

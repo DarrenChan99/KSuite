@@ -20,7 +20,17 @@ Open http://localhost:8003. The flywheel uses kS, kV and kA measured on Kalipso'
 
 ## Put it on your robot
 
-1. Build the page once: `cd dash/ui && npm install && npm run build`
+Get K Suite first. In your robot project's folder (the one with `gradlew`):
+
+```bash
+git clone https://github.com/DarrenChan99/ksuite
+```
+
+Then add the line `ksuite/` to your project's `.gitignore`. Every laptop that builds the robot app needs this clone, and needs step 1.
+
+You need Node and npm.
+
+1. Build the page once, from your project's folder: `cd ksuite/dash/ui && npm install && npm run build`
 2. Add this to the bottom of `TeamCode/build.gradle`, with your own path:
 
 ```groovy
@@ -30,6 +40,8 @@ apply from: '../ksuite/dash/kdash.gradle'
 3. Send numbers from any OpMode:
 
 ```java
+import org.ksuite.dash.KDash;   // at the top of the file
+
 KDash.put("target", target);
 KDash.put("speed", speed);
 KDash.update();   // once per loop
@@ -38,11 +50,15 @@ KDash.update();   // once per loop
 4. Make constants tunable. **Already using `@Config` (FTC Dashboard) or `@Configurable` (Panels)? Skip this, K Dash reads both.** Otherwise:
 
 ```java
+import org.ksuite.dash.KTune;
+
 @KTune
 public class Flywheel {
     public static double kS = 0.176, kV = 0.0125;
 }
 ```
+
+5. Build and install the app as usual. If `./gradlew` stops with `Unsupported class file major version`, your Java is too new for your project's Gradle. Point `JAVA_HOME` at JDK 17 and run it again.
 
 ## Open it
 
@@ -55,7 +71,10 @@ Use USB when you want your agent. Claude needs the internet, and the robot's Wi-
 
 ## Connect your agent
 
+Run these in the `ksuite` folder. The first line is needed once.
+
 ```bash
+(cd dash/agent && npm install)
 claude mcp add k-dash -- node "$PWD/dash/agent/server.mjs"
 ```
 
