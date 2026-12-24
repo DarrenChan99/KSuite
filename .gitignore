@@ -16,7 +16,7 @@ build/
 *.stp
 # Shows the whole 2026-27 robot. Remove this line only when Ken says it can be public.
 site/public/robot.glb
-# Waiting for Ken's yes: team log formats, code adapted from the team's private repo, a write-up of the robot's faults, a real auto route.
+# Private, Ken's decision: team log formats, code adapted from the team's private repo, a write-up of the robot's faults, a real auto route.
 debug/
 tune/
 tools/k-draw/examples/sources/

@@ -64,9 +64,9 @@ An independent review found eight problems, and all were fixed. **Those fixes ha
 
 Next.js static export, Fumadocs, three.js. `npx tsc --noEmit` shows two type errors in `components/figures.tsx`; the design session has them. All six library pages are drafts. Without `robot.glb` it draws a plain cart. `site/public/img/autos.jpg` isn't in the repo, so that picture is missing from the K Autos chapter.
 
-### Not here yet
+### Private, not in this repo
 
-K Debug (reads real logs and names the fault) and K Tune (measures a flywheel's kS, kV, kA and kP) exist but are not pushed. They hold team log formats and code adapted from the team's private repo, so Ken has to approve them first.
+K Debug (reads real logs and names the fault) and K Tune (measures a flywheel's kS, kV, kA and kP) exist but stay private. Ken decided that. They hold team log formats and code adapted from the team's private repo. Don't add them or remove their lines from `.gitignore`.
 
 ## What to do next, best first
 
@@ -88,5 +88,5 @@ K Debug (reads real logs and names the fault) and K Tune (measures a flywheel's 
 ## Open questions, only Ken can answer
 
 - Which license.
-- Whether K Debug and K Tune are separate apps, and whether they may be public.
+- Whether K Debug and K Tune are separate apps or part of K Dash.
 - The site's final name and address.
