@@ -1,13 +1,32 @@
 # K Suite site and K Library
 
+## Write in K Library
+
 ```bash
-npm install && npm run dev
+npm install
+npm run write
 ```
 
-- **Write a page:** open `content/library/`. Amber "Ken writes" boxes are gaps for you. The facts inside are sourced; the sentence is yours. Replace the whole `<Write>` block.
-- **New page:** `npm run page "Aim a turret"`, then add its name to `content/library/meta.json`.
+It opens the editor in your browser. Click and type, as in GitBook.
+
+- **`/`** adds a heading, list, equation, diagram, table, picture, code or note. Markdown works too: `## `, `- `, `$x$`, `$$ `, and pasted Markdown.
+- **Select text** for bold, links, code and inline math. Hover left of a block for **+** and a grip that moves, copies or deletes it.
+- **Pages** on the left: drag to reorder, or press Alt with an arrow key. The amber dot means draft.
+- **It saves as you type** into `content/library`. Nothing is uploaded and there's no login: commit and push when you're happy. Older copies and deleted pages stay in `.history` on your computer.
+- **Amber boxes** are gaps for you. The facts inside are sourced, the sentence is yours. Press **Filled in** to drop the box.
+- **Pictures** go to `public/img/library` and into the repo, so they become public when you push.
+- **View page** opens the real site in another tab and starts it the first time. Each library page there has an **Edit** button.
+- The editor only runs on your computer. The site you upload doesn't contain it.
+
+The same files can be edited by hand. If one changes while it's open in the editor, you're asked which version to keep.
+
+## The rest
+
+`npm run dev` runs the whole site.
+
 - **Finish a page:** set `status: ready`. The build stops if a gap or its proof is missing.
-- **Public build:** `PUBLIC=1 npm run build` leaves out every draft.
-- **Math:** `$$ ... $$`. **Diagrams:** `<FlywheelFit />`, `<StepResponse />`, `<PidLoop />`, `<HeadingMiss />`, `<PodArc />`, `<TagDistance />`, `<RezeroGates />`, `<SensorLies />`, `<FiveChecks />`. They live in `components/figures.tsx`.
-- **Robot model:** `public/robot.glb` stays out of git. A build without it draws the plain robot in `components/simple-robot.ts`.
+- **Public build:** `PUBLIC=1 npm run build` leaves out every draft. With no ready pages, the site says the library isn't open yet.
+- **Diagrams** live in `components/figures.tsx`. A new one shows up in the `/` menu by itself.
+- **The sums behind them:** `lib/physics.ts`. `npm run check` works each one out a second way.
+- **Robot model:** `public/robot.glb` stays out of git. A build without it draws the plain robot in `components/simple-robot.ts`, which also stands in while the model downloads.
 - **K Dash on the front page** is a copy. After changing K Dash, run `npm run dash`.

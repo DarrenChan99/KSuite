@@ -73,11 +73,11 @@ About four minutes on a busy 4-core machine. `./check.sh --full` adds the big mo
 | Claim | How it was checked |
 | --- | --- |
 | The protocol survives power cuts, cut-off uploads, several laptops and bad bundles | **Model checked** with TLA+: 50,375,138 states with 3 bundles, 2 power cuts and 4 uploads. Only true inside those limits |
-| Confirmed code is only replaced by newer code or a full install, and a full install beats anything sent before it | Model checked: final run not finished yet, with 2 bundles, 2 power cuts, 3 uploads and 2 full installs |
-| It never gets stuck | Model checked: final run not finished yet, 2 bundles |
-| The model can fail | 13 broken versions of it. Final run not finished yet |
+| Confirmed code is only replaced by newer code or a full install, and a full install beats anything sent before it | Model checked: 23,193,402 states with 2 bundles, 2 power cuts, 3 uploads and 2 full installs |
+| It never gets stuck | Model checked: 5,340,104 states with 2 bundles and 1 full install |
+| The model can fail | 13 broken versions of it, all caught |
 | The Java does the same | **Tested**: 3,864 power cuts at every storage step, 4,019 runs with a second cut during recovery, random lives, every truncation and bit flip of a bundle, errors from full private and shared storage, 6 laptops at once |
-| The Java tests can fail | 15 broken versions of the Java. Final run not finished yet |
+| The Java tests can fail | 15 broken versions of the Java, all caught |
 | The deploy command doesn't say false things | Tested through a stand-in adb. The link breaks at each of its first 9 calls, in 3 ways, with and without an OpMode: 81 runs. Each time the answer is compared with what the robot runs |
 | A broken log never breaks a load | Tested: the engine tests all run with a log that throws, and the command runs without a usable log folder on either side |
 | OpModes swap correctly | Tested on the real `RegisteredOpModes` class from SDK 11.0.0 and 12.0.0, on a laptop |

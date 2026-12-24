@@ -7,7 +7,7 @@ const rad = Math.PI / 180;
 type Spin = { kS: number; kV: number; kP: number; target: number; volts?: number; seconds?: number; ball?: number; hub?: boolean };
 /**
  * Spin-up of that wheel, stepped 1 ms at a time. Same equation as dash/sim FlywheelOp.
- * hub: false reads the true speed every 10 ms. true copies the fake motor in tune/test/java/org/ksuite/tune/FakeMotor.java: a 20 ms loop, speed counted over 50 ms, power acting one loop late.
+ * hub: false reads the true speed every 10 ms. true is an example of a slower one: a 20 ms loop, speed counted over 50 ms, power acting one loop late. Not measured on a robot.
  */
 export function spin({ kS, kV, kP, target, volts = 12, seconds = 6, ball = 4, hub = false }: Spin): [number, number][] {
   const out: [number, number][] = [], loop = hub ? 20 : 10; let v = 0, turns = 0, counted = 0, seen = 0, power = 0, next = 0;
@@ -22,8 +22,8 @@ export function spin({ kS, kV, kP, target, volts = 12, seconds = 6, ball = 4, hu
 }
 /** Leftover error with kP alone: the power the guess missed, over kP + the wheel's real kV. */
 export const leftover = (kS: number, kV: number, kP: number, target: number) => (WHEEL.kS - kS + (WHEEL.kV - kV) * target) / (kP + WHEEL.kV);
-/** Speed the wheel settles at with the right kS and kV, when the battery is not at 12 V and the code does not correct for it. */
-export const settled = (volts: number, kP: number, target: number) => { const u = volts / 12; return Math.max(0, (Math.min(u, u * (WHEEL.kS + (WHEEL.kV + kP) * target)) - WHEEL.kS) / (WHEEL.kV + (u * (WHEEL.kS + (WHEEL.kV + kP) * target) > u ? 0 : u * kP))); };
+/** Speed the wheel settles at with the right kS and kV when the battery is not at 12 V and the code ignores that. Only true while power stays under 1. */
+export const settled = (volts: number, kP: number, target: number) => { const u = volts / 12; return (u * (WHEEL.kS + (WHEEL.kV + kP) * target) - WHEEL.kS) / (WHEEL.kV + u * kP); };
 
 export type Pose = [x: number, y: number, h: number];
 /** Two pods and a gyro. x is forward, y is left, both in mm, turns are in radians. */
@@ -62,6 +62,6 @@ export const pixel = (z: number, f: number, size: number) => z * z / (f * size);
 export const lucky = (rate: number, n: number) => (1 - rate) ** n;
 export const runsFor = (rate: number, chance = 0.05) => Math.ceil(Math.log(chance) / Math.log(1 - rate) - 1e-9);
 /** The biggest turn, in degrees, that a rate limit allows in one step. With a second limit, also from a robot that was turning at `before`. */
-export const reach = (dt: number, maxRate: number, maxChange = Infinity, before = 0) => Math.min(maxRate, before + maxChange * dt) * dt;
+export const reach = (dt: number, maxRate: number, maxChange = Infinity, before = 0) => dt && Math.min(maxRate, before + maxChange * dt) * dt;
 /** What the wheel needs, and what a guess made only of kV gives when it was tuned at one speed. */
 export const kvOnly = (tunedAt: number, v: number) => ({ need: WHEEL.kS + WHEEL.kV * v, guess: (WHEEL.kV + WHEEL.kS / tunedAt) * v });

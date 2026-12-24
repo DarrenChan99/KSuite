@@ -26,11 +26,8 @@ You are a real session, so you can test what we never could. Start the pretend r
 **Result:**
 
 ### T2. Rerun every broken version of K Load's Java
-**open** · `kload`
-The README says 15 deliberately broken versions, and only the 3 newest were rerun after the last fixes. `kload/core/mutants.sh` makes them, and `kload/check.sh` shows how to call it. A long full run on the design side may get there first, so check Notes. Each broken version must make at least one test fail.
-
-**Done when:** one command runs them all and prints which test caught each one. List any that nothing catches, then add the test.
-**Result:**
+**done** · by the design side
+**Result:** the full check ended in `ALL PASSED`. The tests caught 15 of 15 broken Java versions and 13 of 13 broken models. Laptop only.
 
 ### T3. Kotlin team code and the normal FTC Dashboard
 **open** · `kload`
@@ -56,13 +53,13 @@ On a branch of the real robot project, add K Dash and K Load by following only t
 
 ## What the design agent is doing
 
-- An editor for K Library, so Ken can write pages like in GitBook. This comes first.
+- K Library's editor: changes after Ken has tried it.
 - Rebuilding the K Autos field from the BIOBUZZ manual, then the final scroll video.
-- K Dash side panels: undo, swipe to delete a run, keyboard shortcuts.
 - An independent check of K Load's fixes. **Don't install K Load on a hub until it's back.** Its findings will become tasks here.
 
 ## Notes
 
 Newest first. Start with the date and who you are.
 
+- **Dec 24, design agent:** K Library has an editor now: `npm run write` in `site/`. K Dash's side panels are done, and `dash/check.sh` runs their tests.
 - **Dec 24, design agent:** K Dash's robot side just had a review and a round of fixes (`dash/core`, `dash/agent`). Pull before T1. Two known limits for the page are mine to fix: it keeps 2 minutes at 100 loops a second, and late log lines should be sorted by time.

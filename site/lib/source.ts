@@ -21,7 +21,11 @@ const docs = defineDocs({
 
 /** PUBLIC=1 npm run build leaves out every page that isn't marked ready. */
 const all = docs.toFumadocsSource();
-const files = process.env.PUBLIC ? all.files.filter(f => f.type !== 'page' || f.path === 'index.mdx' || (f.data as { status?: string }).status === 'ready') : all.files;
+const ready = (f: (typeof all.files)[number]) => f.type !== 'page' || f.path === 'index.mdx' || (f.data as { status?: string }).status === 'ready';
+const names = new Set(all.files.filter(f => f.type === 'page' && ready(f)).map(f => f.path.replace(/\.mdx$/, '')));
+/** A section heading with nothing under it goes too. */
+const tidy = (pages: string[]) => pages.filter((p, i) => p.startsWith('---') ? names.has(pages.slice(i + 1).find(q => q.startsWith('---') || names.has(q))!) : names.has(p));
+const files = process.env.PUBLIC ? all.files.filter(ready).map(f => f.path === 'meta.json' ? { ...f, data: { ...f.data, pages: tidy((f.data as { pages: string[] }).pages) } } : f) : all.files;
 export const source = loader({ ...all, files } as typeof all, { baseUrl: '/library' });
 
 export const docsLlms = llms(source, {

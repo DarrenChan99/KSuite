@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { DockviewReact, type DockviewApi, type IDockviewPanelProps } from 'dockview-react';
-import { Activity, SlidersHorizontal, ScrollText, Bot, History, Map as MapIcon, Square, Play, Power, LineChart, X } from 'lucide-react';
+import { Activity, SlidersHorizontal, ScrollText, Bot, History, Map as MapIcon, Square, Play, Power, LineChart, X, Keyboard } from 'lucide-react';
 import 'dockview-react/dist/styles/dockview.css';
 import 'uplot/dist/uPlot.min.css';
 import './style.css';
-import { S, useStore, connect, cmd, isDemo } from './store';
+import { S, useStore, connect, cmd, isDemo, hush, linger } from './store';
 import { Graph } from './Graph';
 import { Signals, Tune, Runs, Logs, Agent, Field } from './panels';
 import { CopyToAgent } from './Copy';
+import { Help, useKeys, STOP } from './keys';
 
 const GraphPanel = (p: IDockviewPanelProps<{ signals: string[] }>) => {
-  const [signals, set] = useState(p.params.signals ?? []);
-  return <Graph signals={signals} onChange={s => { set(s); p.api.updateParameters({ signals: s }); p.api.setTitle(title(s)); }} />;
+  return <Graph signals={p.params.signals ?? []} onChange={s => { p.api.updateParameters({ signals: s }); p.api.setTitle(title(s)); }} />;
 };
 const title = (s: string[]) => s.length ? s.map(n => n.split('/').pop()).join(', ') : 'Graph';
 const views = { graph: GraphPanel, field: () => <Field /> };
@@ -23,8 +23,19 @@ const TOOLS: Record<Tool, { side: 'left' | 'right' | 'bottom'; name: string; ico
   tune: { side: 'left', name: 'Tune', icon: SlidersHorizontal }, signals: { side: 'left', name: 'Signals', icon: Activity },
   agent: { side: 'right', name: 'Agent', icon: Bot }, runs: { side: 'right', name: 'Runs', icon: History }, logs: { side: 'bottom', name: 'Logs', icon: ScrollText },
 };
+const SIZE = { left: { usual: 280, least: 210, most: () => 560 }, right: { usual: 320, least: 210, most: () => 560 }, bottom: { usual: 200, least: 110, most: () => innerHeight * 0.6 } };
 type Sides = { left: Tool | null; right: Tool | null; bottom: Tool | null; w: { left: number; right: number; bottom: number } };
 const load = <T,>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k)!) ?? d; } catch { return d; } };
+
+/**
+ * A button that waits half a second before it works. Init, Start and Stop take each other's place,
+ * so without this the second click of a double click would press the next one.
+ */
+function Slow(p: React.ComponentProps<'button'>) {
+  const [ready, set] = useState(false);
+  useEffect(() => { const t = setTimeout(() => set(true), 500); return () => clearTimeout(t); }, []);
+  return <button {...p} disabled={p.disabled || !ready} />;
+}
 
 function App() {
   useStore();
@@ -34,26 +45,40 @@ function App() {
   const n = useRef(Date.now());
   const addGraph = useCallback((signals: string[]) => dock.current?.addPanel({ id: `g${n.current++}`, component: 'graph', title: title(signals), params: { signals } }), []);
   const addField = () => { const f = dock.current?.getPanel('field'); if (f) f.api.setActive(); else dock.current?.addPanel({ id: 'field', component: 'field', title: 'Field' }); };
-  const toggle = (t: Tool) => setSides(s => { const side = TOOLS[t].side; const next = { ...s, [side]: s[side] === t ? null : t }; if (small && side !== 'bottom' && next[side]) next[side === 'left' ? 'right' : 'left'] = null; if (small && t === 'logs' && next.bottom) next.left = next.right = null; return next; });
+  const recent = useRef<Tool | null>(null), [snap, setSnap] = useState<Tool | null>(null), [help, setHelp] = useState(false), bar = useRef<HTMLElement>(null);
+  const toggle = (t: Tool) => setSides(s => { const side = TOOLS[t].side; const next = { ...s, [side]: s[side] === t ? null : t }; recent.current = next[side]; if (small && side !== 'bottom' && next[side]) next[side === 'left' ? 'right' : 'left'] = null; if (small && t === 'logs' && next.bottom) next.left = next.right = null; return next; });
+  /** The keyboard goes back to the button that opened the panel. */
+  const close = (t: Tool) => { const inside = document.querySelector('.tool.' + TOOLS[t].side)?.contains(document.activeElement); toggle(t); if (inside) document.querySelector<HTMLElement>(`[data-tool=${t}]`)?.focus(); };
+  const shown = [sides.left, sides.right, sides.bottom].filter(t => t != null);
+  useKeys({ close: () => { const at = document.activeElement?.closest<HTMLElement>('.tool')?.dataset.name as Tool | undefined, t = at ?? shown.find(t => t === recent.current); if (t) close(t); return !!t; }, first: recent.current, help: () => setHelp(h => !h) });
+  // Init, Start and Stop share one place. The keyboard moves to the bar itself, so a second Enter does nothing.
+  const op_ = (c: 'init' | 'start' | 'stop', name?: string) => { cmd.op(c, name); bar.current?.focus(); };
+  const graphs = () => (dock.current?.panels ?? []).filter(p => p.view.contentComponent === 'graph').map(p => ({ id: p.id, title: p.title ?? 'Graph', signals: (p.params?.signals ?? []) as string[] }));
+  const addTo = (id: string, n: string) => { const p = dock.current?.getPanel(id), had = (p?.params?.signals ?? []) as string[]; if (!p || had.includes(n)) return; const signals = [...had, n]; p.api.updateParameters({ signals }); p.api.setTitle(title(signals)); p.api.setActive(); };
   const [choice, setChoice] = useState(''), op = S.phase === 'stopped' ? choice || S.op || S.ops[0]?.name || '' : S.op;
 
   // Plain functions, not components. A component made here is a new one on every sample, so its buttons would be replaced mid-click.
   const stripe = (side: 'left' | 'right') => <nav className={'stripe ' + side} aria-label={`${side} tools`}>
     {(Object.keys(TOOLS) as Tool[]).filter(t => TOOLS[t].side === side).map(tab)}
     <span className="sp" />{side === 'left' && tab('logs')}</nav>;
-  const tab = (t: Tool) => { const I = TOOLS[t].icon, on = sides[TOOLS[t].side] === t; return <button key={t} className={'tab' + (t === 'agent' && S.agent ? ' live' : '')} aria-pressed={on} onClick={() => toggle(t)}><I size={19} strokeWidth={1.6} /><span>{TOOLS[t].name}</span></button>; };
+  const tab = (t: Tool) => { const I = TOOLS[t].icon, on = sides[TOOLS[t].side] === t; return <button key={t} data-tool={t} className={'tab' + (t === 'agent' && S.agent ? ' live' : '')} aria-pressed={on} onClick={() => toggle(t)}><I size={19} strokeWidth={1.6} /><span>{TOOLS[t].name}</span></button>; };
   const tool = (side: 'left' | 'right' | 'bottom') => { const t = sides[side]; if (!t) return null;
-    const drag = (e: React.PointerEvent) => { const a = side === 'bottom' ? e.clientY : e.clientX, w = sides.w[side]; e.currentTarget.setPointerCapture(e.pointerId); const el = e.currentTarget as HTMLElement;
-      el.onpointermove = m => { const d = (side === 'bottom' ? m.clientY : m.clientX) - a; setSides(s => ({ ...s, w: { ...s.w, [side]: Math.max(side === 'bottom' ? 110 : 210, Math.min(side === 'bottom' ? innerHeight * 0.6 : 560, w + (side === 'left' ? d : -d))) } })); }; el.onpointerup = () => { el.onpointermove = null; }; };
-    return <aside className={'tool ' + side} style={side === 'bottom' ? { height: sides.w.bottom } : { width: sides.w[side] }}><header><h2>{TOOLS[t].name}</h2><button className="ic" aria-label={`Close ${TOOLS[t].name}`} onClick={() => toggle(t)}><X size={15} /></button></header>
-      {t === 'signals' ? <Signals open={s => addGraph([s])} /> : t === 'tune' ? <Tune /> : t === 'agent' ? <Agent /> : t === 'runs' ? <Runs /> : <Logs />}<div className="grip" onPointerDown={drag} /></aside>; };
+    const z = SIZE[side], w = sides.w[side], resize = (to: (w: number) => number) => setSides(s => ({ ...s, w: { ...s.w, [side]: Math.max(z.least, Math.min(z.most(), to(s.w[side]))) } })), out = side === 'left' ? 1 : -1;
+    // Narrower than half the smallest width closes it, like VS Code. Dragging back out before letting go brings it back.
+    const drag = (e: React.PointerEvent<HTMLElement>) => { if (e.button) return; const at = (m: PointerEvent | React.PointerEvent) => side === 'bottom' ? m.clientY : m.clientX, a = at(e), el = e.currentTarget; el.setPointerCapture(e.pointerId); let shut = false;
+      el.onpointermove = m => { const to = w + (at(m) - a) * out; shut = to < z.least / 2; setSnap(shut ? t : null); if (!shut) resize(() => to); };
+      el.onlostpointercapture = () => { el.onpointermove = el.onlostpointercapture = null; setSnap(null); if (shut) { setSides(s => ({ ...s, [side]: s[side] === t ? null : s[side], w: { ...s.w, [side]: w } })); recent.current = null; } }; };
+    const nudge = (e: React.KeyboardEvent) => { const k = side === 'bottom' ? { ArrowUp: 1, ArrowDown: -1 }[e.key] : { ArrowRight: out, ArrowLeft: -out }[e.key]; if (k) { e.preventDefault(); resize(w => w + k * 16); } else if (e.key === 'Enter') resize(() => z.usual); };
+    return <aside className={'tool ' + side + (snap === t ? ' snap' : '')} data-name={t} aria-label={TOOLS[t].name} style={side === 'bottom' ? { height: w } : { width: w }}><header><h2>{TOOLS[t].name}</h2><button className="ic" aria-label={`Close ${TOOLS[t].name}`} title="Close (Esc)" onClick={() => close(t)}><X size={15} /></button></header>
+      {t === 'signals' ? <Signals open={s => addGraph([s])} graphs={graphs} add={addTo} /> : t === 'tune' ? <Tune /> : t === 'agent' ? <Agent /> : t === 'runs' ? <Runs /> : <Logs />}
+      <div className="grip" role="separator" tabIndex={0} aria-orientation={side === 'bottom' ? 'horizontal' : 'vertical'} aria-label={`Resize ${TOOLS[t].name}`} aria-valuenow={Math.round(w)} aria-valuemin={z.least} aria-valuemax={Math.round(z.most())} title="Drag to resize, double click to reset" onPointerDown={drag} onMouseDown={e => e.preventDefault() /* or a double click selects text, and the next drag drags that */} onDoubleClick={() => resize(() => z.usual)} onKeyDown={nudge} /></aside>; };
 
   return <div className="app">
-    <header className="top"><b className="logo">K Dash</b>
+    <header className="top" ref={bar} tabIndex={-1} aria-label="Robot controls"><b className="logo">K Dash</b>
       <select className="op" aria-label="OpMode" value={op} disabled={S.phase !== 'stopped'} onChange={e => setChoice(e.target.value)}>{S.ops.map(o => <option key={o.name}>{o.name}</option>)}{!S.ops.length && <option>No OpModes</option>}</select>
-      {S.phase === 'stopped' && <button className="btn" disabled={!op || S.link !== 'live'} onClick={() => cmd.op('init', op)}><Power size={15} />Init</button>}
-      {S.phase === 'init' && <button className="btn go" onClick={() => cmd.op('start')}><Play size={15} />Start</button>}
-      {S.phase !== 'stopped' && <button className="btn stop" onClick={() => cmd.op('stop')}><Square size={14} />Stop</button>}
+      {S.phase === 'stopped' && <Slow key="init" className="btn" disabled={!op || S.link !== 'live'} onClick={() => op_('init', op)}><Power size={15} />Init</Slow>}
+      {S.phase === 'init' && <Slow key="start" className="btn go" onClick={() => op_('start')}><Play size={15} />Start</Slow>}
+      {S.phase !== 'stopped' && <button className="btn stop" title={`Stop (${STOP})`} aria-keyshortcuts="Shift+Space" onClick={() => op_('stop')}><Square size={14} />Stop</button>}
       <span className={'phase ' + S.phase}>{S.phase === 'running' ? 'Running' : S.phase === 'init' ? 'Ready' : 'Stopped'}</span>
       <span className="sp" />
       <button className="btn ghosty" onClick={() => addGraph([])}><LineChart size={15} /><span>Graph</span></button><button className="btn ghosty" onClick={addField}><MapIcon size={15} /><span>Field</span></button>
@@ -72,8 +97,9 @@ function App() {
         if (!isDemo) e.api.onDidLayoutChange(() => localStorage.setItem(LAYOUT, JSON.stringify(e.api.toJSON())));
       }} /></div>{tool('bottom')}</main>
       {tool('right')}{stripe('right')}</div>
-    <footer className="status"><span className={'link ' + S.link}>{S.link === 'live' ? S.robot : S.link === 'lost' ? 'Lost the robot. Trying again every second.' : 'Looking for the robot'}</span>{isDemo && <span>Physics from one real Kalipso wheel. The ball dip is invented.</span>}<span className="sp" /><span className={S.battery != null && S.battery < 11 ? 'low' : ''}>{S.battery == null ? '' : `${S.battery.toFixed(2)} V`}</span></footer>
-    {S.toast && <div className="toast" role="status">{S.toast}</div>}
+    <footer className="status"><span className={'link ' + S.link}>{S.link === 'live' ? S.robot : S.link === 'lost' ? 'Lost the robot. Trying again every second.' : 'Looking for the robot'}</span>{isDemo && <span>Physics from one real Kalipso wheel. The ball dip is invented.</span>}<span className="sp" /><span className={S.battery != null && S.battery < 11 ? 'low' : ''}>{S.battery == null ? '' : `${S.battery.toFixed(2)} V`}</span><button className="ic keys" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)" onClick={() => setHelp(true)}><Keyboard size={15} strokeWidth={1.6} /></button></footer>
+    <div role="status">{S.toast && <div className="toast" key={S.toast} style={sides.bottom ? { bottom: sides.w.bottom + 44 } : undefined} onPointerEnter={() => linger(true)} onPointerLeave={() => linger(false)} onFocus={() => linger(true)} onBlur={() => linger(false)}><span>{S.toast}</span>{S.act && <button onPointerDown={e => e.preventDefault()} onClick={() => { const a = S.act; hush(); a?.run(); }}>{S.act.label}</button>}</div>}</div>
+    {help && <Help close={() => setHelp(false)} />}
   </div>;
 }
 connect();

@@ -1,0 +1,37 @@
+/* Side panels, number boxes, runs, log, menus and the shortcut list. The rest of the look is in style.css. */
+.top:focus,.runs:focus{outline:none}
+.tool .find{position:relative}.find .clear{flex:none;border:0;background:none;color:var(--text-3);width:20px;height:20px;margin-right:-4px;border-radius:50%;display:grid;place-items:center;padding:0}.find .clear:hover{background:var(--raised);color:var(--text)}
+.find:focus-within,.num:focus-within,.ask:focus-within{border-color:var(--text-3)}
+.logs:focus-visible,.run:focus-visible,.sig:focus-visible,summary:focus-visible{outline-offset:-2px}
+.num input::selection{background:#565656}
+
+.grip:hover{transition:background .12s .15s}.grip:focus-visible{outline:none;background:var(--text-3)}
+.tool.snap{overflow:hidden;opacity:.35}.tool.left.snap,.tool.right.snap{width:6px!important}.tool.bottom.snap{height:6px!important}.tool.snap>:not(.grip){visibility:hidden}
+
+.toast{z-index:40;display:flex;align-items:center;gap:14px;max-width:calc(100vw - 24px);width:max-content}
+.toast button{border:0;background:none;font-weight:500;padding:4px 8px;margin:-4px -8px -4px 0;border-radius:6px;white-space:nowrap}.toast button:hover{background:#3d3d3d}
+
+.runs{overflow-x:hidden}.swipe{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+.run{position:relative;border-bottom:0;background:var(--canvas);touch-action:pan-y;transition:transform .17s ease-out}.held .run{transition:none;user-select:none}.run>b{font-weight:500;justify-self:start;overflow-wrap:anywhere;cursor:text}.run .late{color:var(--text-3);font-size:12.5px}
+.del{position:absolute;inset:0 auto 0 0;border:0;background:#a8382b;color:#fff;display:flex;align-items:center;justify-content:flex-start;gap:6px;padding:0 14px;overflow:hidden;font-weight:500;font-size:13px}.del.r{inset:0 0 0 auto;justify-content:flex-end}.del span{white-space:nowrap}
+.rename{justify-self:stretch;height:28px;margin:-4px 0 -3px -8px;padding:0 7px;border:1px solid var(--text-3);border-radius:6px;background:var(--panel);outline:0;font-weight:500;font-size:14px}
+.tool>footer p{line-height:1.45}
+
+.logbox{position:relative;flex:1;min-height:0;display:flex}.logs{overflow-anchor:none;padding:0}
+.logs ul{list-style:none;margin:0;padding:0}.logs li{display:flex;gap:12px;color:var(--text-2);padding:0 12px;cursor:pointer}.logs li:hover{background:var(--panel)}.logs li:active{background:var(--raised)}
+.logs .empty{font:14px/1.55 var(--font);padding:10px 12px}
+.logs mark{background:#5a4a1c;color:#ffe2a3;border-radius:2px}
+.newest{position:absolute;right:18px;bottom:12px;background:var(--raised);border-color:var(--line-strong);box-shadow:0 6px 18px #0007;font-variant-numeric:tabular-nums}.newest:hover{background:#363636}
+.count{align-self:center;color:var(--text-3);font-size:12.5px;font-variant-numeric:tabular-nums}
+
+.sig{user-select:none;-webkit-touch-callout:none}
+.kmenu{position:fixed;z-index:50;min-width:180px;max-width:min(320px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;background:var(--raised);border:1px solid var(--line-strong);border-radius:10px;padding:5px;box-shadow:0 12px 32px #0008;outline:0}
+.kmenu button{display:flex;align-items:center;gap:9px;width:100%;border:0;background:none;text-align:left;padding:7px 9px;border-radius:6px;outline:0}.kmenu button svg{color:var(--text-3)}.kmenu button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kmenu button:hover,.kmenu button:focus{background:#3a3a3a}.kmenu h3{padding:8px 9px 3px;font-size:12px}
+
+.status .keys{height:22px;margin-right:-6px}
+.help{border:1px solid var(--line-strong);border-radius:14px;background:var(--card);color:var(--text);padding:0;width:min(400px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-shadow:0 20px 60px #000a}.help::backdrop{background:#0008}
+.help>div{padding:14px 18px 18px}.help header{display:flex;align-items:center;justify-content:space-between;margin-right:-6px}.help h2{font-size:15px}.help h3{padding:14px 0 4px}.help dl{margin:0}.help dl div{display:flex;justify-content:space-between;align-items:center;min-height:30px;gap:12px}.help dt{color:var(--text-2)}.help dd{margin:0;display:flex;gap:4px;flex:none}.help p{margin-top:14px;color:var(--text-3);font-size:12.5px}
+kbd{font:12px var(--font);min-width:24px;height:23px;padding:0 6px;display:inline-grid;place-items:center;border:1px solid var(--line-strong);border-radius:6px;background:var(--raised);color:var(--text)}
+@media(max-width:900px){.status .keys{display:none}}
+@media(pointer:coarse){.newest{min-height:40px}.kmenu button{padding-block:11px}}
+@media(max-width:500px){.bar .find{flex:1 0 100%;max-width:none}.bar select{flex:0 1 112px;width:112px}.bar .count{display:none}.logs li{flex-wrap:wrap;gap:0 8px;padding-block:2px}.logs li span,.logs li b{min-width:0}.logs li p{order:1;flex:1 0 100%}}

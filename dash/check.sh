@@ -13,7 +13,7 @@ java -cp build/classes org.ksuite.dash.HistoryTest 2>/dev/null
 java -Xmx256m -cp build/classes org.ksuite.dash.LoopTest 2>/dev/null
 node test/logs.mjs
 node --no-warnings test/scale.mjs
-if node -e "require('playwright')" 2>/dev/null; then node test/graph.mjs; else echo "SKIPPED: graph tests. Install Playwright to run them."; fi
+if node -e "require('playwright')" 2>/dev/null; then node test/graph.mjs; node --no-warnings test/panels.mjs; else echo "SKIPPED: graph and panel tests. Install Playwright to run them."; fi
 node test/test.mjs & bridge=$!
 node test/ui.mjs
 wait $bridge

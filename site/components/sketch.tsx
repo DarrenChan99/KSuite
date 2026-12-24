@@ -44,5 +44,5 @@ export function Axes({ a, xs, ys, xl, yl, fx = String, fy = String }: { a: Retur
   return <><path d={`M${a.L} ${a.B}H${a.R}`} stroke="#4a4a4a" strokeWidth={1.4} />
     {ys.map(v => <text key={v} x={a.L - 10} y={a.Y(v) + 4} className="tick" textAnchor="end">{fy(v)}</text>)}
     {xs.map(v => <text key={v} x={a.X(v)} y={a.B + 20} className="tick" textAnchor="middle">{fx(v)}</text>)}
-    <Label x={(a.L + a.R) / 2} y={a.B + 39} size={16} color="#a8a8a8">{xl}</Label><Label x={a.L + 4} y={a.T + 4} size={16} anchor="start" color="#a8a8a8">{yl}</Label></>;
+    <Label x={(a.L + a.R) / 2} y={a.B + 39} size={16} color="#a8a8a8">{xl}</Label><Label x={a.L + 12} y={a.T + 4} size={16} anchor="start" color="#a8a8a8">{yl}</Label></>;
 }
