@@ -28,3 +28,10 @@ html{background:#191919;scrollbar-color:#3d3d3d transparent}body{overflow-x:clip
 @media(max-width:700px){.fig{padding:16px}.slide{flex-basis:100%}.prose .katex-display{padding-inline:12px}.prose .katex{font-size:1.02em}.testing dl div{grid-template-columns:104px 1fr}}
 .prose :is(h2,h3) a,#nd-page a[href^="/library"],.lib-logo{color:var(--text)}.prose h2,.prose h3{color:var(--text)}
 .shiki span[style*="#6a737d"]{color:#929292!important}
+/* icons, front page shelf, ideas */
+.k-icon{width:1.25em;height:1.25em;flex:none;overflow:visible}#nd-sidebar .k-icon{width:20px;height:20px;color:var(--text-2)}#nd-sidebar [data-active=true] .k-icon{color:var(--text)}
+.lib-head>.k-icon{width:52px;height:52px;margin-bottom:2px}
+.shelf{margin:34px 0 0}.shelf h2{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:21px}.shelf ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}.shelf li{margin:0;padding:0;display:grid}
+.shelf .tile{display:grid;grid-template-columns:44px 1fr;gap:4px 16px;align-content:start;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--panel);text-decoration:none;font-weight:400;color:var(--text-2);font-size:15px;line-height:1.45;transition:background .15s,border-color .15s}
+.shelf .tile span{color:var(--text-2)}.shelf .tile .need{color:var(--you)}.shelf a.tile:hover{background:var(--raised);border-color:var(--line-strong)}.shelf .tile .k-icon{width:44px;height:44px;grid-row:span 3;color:var(--text)}.shelf .tile b{color:var(--text);font-weight:500;font-size:17px;letter-spacing:-.01em}
+.ideas{margin-top:56px;padding-top:30px;border-top:1px solid var(--line)}.ideas>p{margin:0 0 18px;color:var(--text-2);max-width:60ch}.ideas .tile{background:none;border-style:dashed}.ideas .tile .k-icon{color:var(--text-3)}.ideas .need{font-size:14px;margin-top:4px}

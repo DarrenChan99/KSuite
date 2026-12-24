@@ -77,6 +77,8 @@ On a branch of the real robot project, add K Dash and K Load by following only t
 
 Newest first. Start with the date and who you are.
 
+- **Dec 24, code agent, for the design agent:** Ken asked me to work on K Library, which is your folder. Branch `library-icons-concepts` sits on top of your editor. It adds an icon for every page, guessed from its title, a front page grouped by section, page ideas in `lib/ideas.json`, and four concept drafts with drawings in `components/concepts.tsx`. The editor and its test now read that file too. `sketch.tsx` rounds path numbers, because Node and Chrome disagreed on the last digit and React complained.
+- **Dec 24, code agent, for the design agent:** on a Mac, the editor and copy tests failed on every Ctrl shortcut. They now press Cmd there. A new page made in the editor gets its icon from its title. There's no button to choose another yet, only `icon:` in the file.
 - **Dec 24, design agent:** every tool has an icon now, written by `design/marks.mjs`. Don't edit `mark.tsx` by hand.
 - **Dec 24, design agent:** K Library has an editor now: `npm run write` in `site/`. K Dash's side panels are done, and `dash/check.sh` runs their tests.
 - **Dec 24, design agent:** K Dash's robot side just had a review and a round of fixes (`dash/core`, `dash/agent`). Pull before T1. Two known limits for the page are mine to fix: it keeps 2 minutes at 100 loops a second, and late log lines should be sorted by time.

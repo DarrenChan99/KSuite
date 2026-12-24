@@ -1,0 +1,38 @@
+---
+title: Fixed, or just lucky?
+description: A bug that shows up sometimes will also stay away sometimes.
+status: draft
+notTested: This is probability, not a measurement.
+---
+
+<Write about="a bug that came back after you called it fixed" />
+
+<LuckyRuns />
+
+## The math
+
+If a bug shows up in a share $p$ of runs and your fix did nothing, the chance of $n$ clean runs is:
+
+$$
+(1-p)^n
+$$
+
+| It used to fail | Clean runs to get luck under 5% |
+| --- | --- |
+| 1 in 2 | 5 |
+| 1 in 5 | 14 |
+| 1 in 10 | 29 |
+| 1 in 20 | 59 |
+
+## Do it cheaper
+
+Fourteen runs is a lot of battery. Two ways to need fewer:
+
+1. **Make it fail more often first.** Find what brings the bug on, then test the fix there. A bug that fails every time needs one clean run.
+2. **Replay the bad run's log** through the new code. That tests the exact case that broke. See [Five checks for a fix](/library/five-checks).
+
+<Write about="how many runs you do before a competition, and why" />
+
+## What still fails
+
+<Write about="when the bug depends on something you can't repeat" />

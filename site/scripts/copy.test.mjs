@@ -18,6 +18,6 @@ try {
     const got = await p.evaluate(async () => { const f = await (await navigator.clipboard.read())[0].getType('image/png'), a = new Uint8Array(await f.arrayBuffer()); let s = ''; for (const x of a) s += String.fromCharCode(x); return btoa(s); });
     const far = await compare(see, got), ok = tex === EQ[i] && far < .004; if (!ok) bad++; console.log(`${ok ? 'ok ' : 'FAILED'} ${(far * 100).toFixed(2)}% different  ${EQ[i].slice(0, 60)}`); if (!ok && process.env.OUT) { writeFileSync(`${process.env.OUT}/a${i}.png`, Buffer.from(see, 'base64')); writeFileSync(`${process.env.OUT}/b${i}.png`, Buffer.from(got, 'base64')); }
   }
-  await p.evaluate(() => getSelection().selectAllChildren([...document.querySelectorAll('.prose p')].find(e => e.textContent.startsWith('In a'))));  await p.keyboard.press('Control+c'); await p.waitForTimeout(100); assert.equal((await p.evaluate(() => navigator.clipboard.readText())).trim(), 'In a sentence, $k_S$ ends.'); console.log('ok  selecting a sentence copies its LaTeX');
+  await p.evaluate(() => getSelection().selectAllChildren([...document.querySelectorAll('.prose p')].find(e => e.textContent.startsWith('In a'))));  await p.keyboard.press('ControlOrMeta+c'); await p.waitForTimeout(100); assert.equal((await p.evaluate(() => navigator.clipboard.readText())).trim(), 'In a sentence, $k_S$ ends.'); console.log('ok  selecting a sentence copies its LaTeX');
 } finally { rmSync(f); await b.close(); }
 console.log(bad ? `${bad} FAILED` : 'All copied equations match the screen.'); process.exit(bad ? 1 : 0);

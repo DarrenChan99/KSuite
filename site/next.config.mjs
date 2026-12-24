@@ -8,6 +8,7 @@ const config = {
   trailingSlash: true,
   images: { unoptimized: true },
   reactStrictMode: true,
+  agentRules: false, // the repo has its own AGENTS.md
 };
 
 export default withMDX(config);

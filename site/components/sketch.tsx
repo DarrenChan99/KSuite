@@ -8,8 +8,9 @@ export const INK = '#d6d6d6', DIM = '#7d7d7d', BLUE = '#7cc8ff', AMBER = '#f5b83
 type S = { stroke?: string; width?: number; fill?: string; dash?: string; seed?: number; rough?: number };
 const gen = rough.generator();
 const opts = (s: S) => ({ stroke: s.stroke ?? INK, strokeWidth: s.width ?? 1.8, roughness: s.rough ?? 0.9, bowing: 0.8, seed: s.seed ?? 7, fill: s.fill, fillStyle: 'solid' as const, preserveVertices: true });
+/** Rounded, because the server and the browser disagree on the last decimals and React then reports a mismatch. */
 function Draw({ d, dash }: { d: ReturnType<typeof gen.line>; dash?: string }) {
-  return <>{gen.toPaths(d).map((p, i) => <path key={i} d={p.d} stroke={p.stroke} strokeWidth={p.strokeWidth} fill={p.fill ?? 'none'} strokeDasharray={p.stroke === 'none' ? undefined : dash} strokeLinecap="round" />)}</>;
+  return <>{gen.toPaths(d).map((p, i) => <path key={i} d={p.d.replace(/-?\d+\.\d+/g, n => (+n).toFixed(2))} stroke={p.stroke} strokeWidth={p.strokeWidth} fill={p.fill ?? 'none'} strokeDasharray={p.stroke === 'none' ? undefined : dash} strokeLinecap="round" />)}</>;
 }
 export const Line = ({ p, ...s }: { p: [number, number][] } & S) => <Draw d={gen.linearPath(p, opts(s))} dash={s.dash} />;
 export const Box = ({ x, y, w, h, ...s }: { x: number; y: number; w: number; h: number } & S) => { const r = Math.min(10, w / 4, h / 4); return <Draw d={gen.path(`M${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${y + h - r}Q${x + w} ${y + h} ${x + w - r} ${y + h}H${x + r}Q${x} ${y + h} ${x} ${y + h - r}V${y + r}Q${x} ${y} ${x + r} ${y}Z`, opts(s))} />; };
