@@ -16,7 +16,7 @@ Design happens in a separate Claude session, where Ken gives feedback on picture
 
 If your change needs a change in `dash/ui`, write down what the page should receive or show. Don't edit it.
 
-Pull before you start. The design session also pushes to `main`. Work on a branch and let Ken merge it. **Two parts are being changed there right now, so look for new commits before touching them:** the log reader and message sending in `dash/core`, and the graphs and side panels in `dash/ui`.
+Pull before you start. The design session also pushes to `main`. Work on a branch and let Ken merge it. **Two parts are being changed there right now, so look for new commits before touching them:** `dash/core` with `dash/agent`, and the side panels in `dash/ui`.
 
 ## Rules that are easy to break
 

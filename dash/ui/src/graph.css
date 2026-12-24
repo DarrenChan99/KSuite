@@ -1,0 +1,20 @@
+.graph{user-select:none;-webkit-user-select:none}
+.ghead{gap:2px 4px!important}
+.key .name{border:0;background:none;color:inherit;display:inline-flex;align-items:center;gap:6px;padding:4px 2px;border-radius:6px}
+.key .name:hover{color:var(--text)}.key.off{opacity:.45}.key.off .name{text-decoration:line-through}.key{gap:0!important;margin-right:6px}
+.key .x{color:transparent!important}.key:hover .x,.key .x:focus-visible{color:var(--text-3)!important}
+.menu-b{gap:4px;font-size:12px}.ic.back{gap:5px;color:var(--text);background:var(--raised);font-size:12px;padding:0 9px 0 7px}
+.plot{position:relative;touch-action:none;cursor:crosshair;outline-offset:-2px}.plot.moving,.plot.moving .u-over{cursor:grabbing}.plot .u-over{cursor:inherit}
+.plot .u-axis:nth-of-type(1){cursor:ew-resize}
+.rubber{display:none;position:absolute;z-index:5;border:1px solid #b6b6b6;background:#ffffff14;border-radius:3px;pointer-events:none}
+.zoom{position:absolute;right:16px;bottom:40px;display:grid;border:1px solid var(--line-strong);border-radius:8px;background:var(--panel);overflow:hidden;opacity:0;transition:opacity .15s ease-out}
+.graph:hover .zoom,.zoom:focus-within{opacity:1}.zoom button{border:0;background:none;color:var(--text-2);width:28px;height:26px;display:grid;place-items:center}.zoom button:hover{background:var(--raised);color:var(--text)}.zoom button+button{border-top:1px solid var(--line)}
+@media(hover:none){.zoom{display:none}.key .x{color:var(--text-3)!important}}
+.gmenu{position:fixed;z-index:60;width:max-content;max-width:min(290px,calc(100vw - 16px));max-height:min(420px,calc(100vh - 16px));overflow:auto;background:var(--raised);border:1px solid var(--line-strong);border-radius:12px;padding:6px;box-shadow:0 12px 32px #0008;font-size:13px}
+.gmenu>p{padding:8px 10px;color:var(--text-2);font-size:12px;line-height:1.5}
+.gmenu .list button{display:flex;align-items:center;gap:9px;width:100%;border:0;background:none;text-align:left;padding:7px 10px;border-radius:7px}.gmenu .list button:hover,.gmenu .list button:focus-visible{background:#363636}.gmenu .list i{width:8px;height:8px;border-radius:2px;flex:none}
+.opt{display:grid;gap:1px;width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:8px 10px}.opt b{font-weight:500}.opt>span{color:var(--text-2);font-size:12px}button.opt:hover{background:#363636}.opt[aria-pressed=true],.opt[data-on=true]{background:#363636}
+.opt div{display:flex;align-items:center;gap:7px;margin-top:6px}.opt i{font-style:normal;color:var(--text-2)}.opt input{width:68px;height:30px;border:1px solid var(--line-strong);border-radius:7px;background:var(--canvas);text-align:center;font:12.5px var(--mono)}.opt input[aria-invalid=true]{border-color:var(--stuck)}.opt .btn{min-height:30px;margin-left:auto}
+/* In a small graph the words go and the icons stay. */
+.graph{container-type:size}@container (max-width:430px){.ic.back span,.menu-b>span{display:none}.ic.back{padding:0 7px}.menu-b svg:nth-of-type(2){display:none}.key .name b{min-width:0}}
+@container (max-width:320px){.ghead select{display:none}.ghead{gap:0!important;padding:6px 4px 2px 8px}.key{margin-right:0}.key .name{gap:5px}.ghead .ic{padding:0 6px}}
