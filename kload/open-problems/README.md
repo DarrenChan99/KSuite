@@ -1,0 +1,1 @@
+These tests fail on purpose. Each shows a known problem from task T0 in `../../HANDOFF.md`. `check.sh` doesn't run them. When a fix makes one pass, move it to the normal test folder: `core/src/test`, `cli/src/test` or the Android tests. `ClaimTest` and `ApkRobot` use the pretend adb in `cli/src/test/fake-adb.sh`.

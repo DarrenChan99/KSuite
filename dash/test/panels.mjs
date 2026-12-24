@@ -59,13 +59,18 @@ try {
     for (let i = 0; i < 3; i++) await q.keyboard.press('Control+z'); await exactly('3.0'); await q.keyboard.press('Control+z'); await q.getByText('Nothing to undo').waitFor();
     assert.ok((await q.evaluate(() => window.sent)).every(m => m.k === 'set' && Object.keys(m).join() === 'k,id,value'));
   });
+  await test('undo pressed before the robot answers undoes the newest change', async () => {
+    // Every answer from the robot reaches this page 300 ms late.
+    const q = await open(1440, 900, () => { const d = Object.getOwnPropertyDescriptor(WebSocket.prototype, 'onmessage'); Object.defineProperty(WebSocket.prototype, 'onmessage', { ...d, set(f) { d.set.call(this, f && (e => setTimeout(() => f.call(this, e), 300))); } }); });
+    await put(q, '7'); await exactly('7.0'); await sleep(500); await put(q, '8'); await q.keyboard.press('Control+z'); await sleep(900); await exactly('7.0'); await q.keyboard.press('Control+Shift+Z'); await exactly('8.0'); await put(q, '3'); await exactly('3.0');
+  });
   await test('one drag is one undo', async () => {
     const q = await open(); await put(q, '5'); await exactly('5.0'); const l = await q.locator('.nm.drag').first().boundingBox(); await q.mouse.move(l.x + 5, l.y + 8); await q.mouse.down(); await q.mouse.move(l.x + 90, l.y + 8, { steps: 12 }); await q.mouse.up(); await sleep(150); assert.notEqual((await values())[0], '5.0'); await q.keyboard.press('Control+z'); await exactly('5.0');
   });
   await test('undo leaves text you are typing alone, and works in a box where nothing is typed', async () => {
     const q = await open(); await put(q, '4'); await exactly('4.0'); await box(q, 'exact').pressSequentially('77'); await q.keyboard.press('Control+z'); await sleep(150); assert.equal((await values())[0], '4.0', 'typing'); await box(q, 'exact').press('Escape');
     await panel(q, 'Logs'); await q.getByPlaceholder('Search the log').fill('abc'); await q.keyboard.press('Control+z'); await sleep(150); assert.equal((await values())[0], '4.0', 'search box');
-    await put(q, '6'); await exactly('6.0'); await q.keyboard.press('Control+z'); await exactly('4.0'); assert.equal(await box(q, 'exact').inputValue(), '4');
+    await put(q, '6'); await exactly('6.0'); await q.keyboard.press('Control+z'); await exactly('4.0'); await eventually(() => box(q, 'exact').inputValue(), '4');
   });
   await test('undo does not wipe out a newer change from another browser unless you say so', async () => {
     const a = await open(), b = await open(); await put(a, '10'); await exactly('10.0'); await put(b, '20'); await exactly('20.0'); await a.locator('.logo').click();

@@ -58,7 +58,7 @@ The laptop signs a bundle and pushes it with adb. The robot checks the signature
 
 Check: `./check.sh`. `./check.sh --full` adds the big model run, which is slow and needs a lot of memory. Four rows in its README say "Final run not finished yet". Fill them only from a run that ends in `ALL PASSED`.
 
-An independent review found eight problems, and all were fixed. **An independent check of those fixes is running now. Until it's back, don't put K Load on a hub.**
+An independent review found eight problems, and all were fixed. **An independent check found nine more problems. They are task T0 in `HANDOFF.md`. Don't put K Load on a hub until the first four are fixed and checked.**
 
 ### `site/`: the website and K Library
 

@@ -23,7 +23,7 @@ async function bundle() {
   const r = await build({ entryPoints: [at('components/editor/main.tsx')], bundle: true, write: false, outdir: '/', entryNames: 'editor', assetNames: 'a/[name]-[hash]', absWorkingDir: ROOT, minify: true, target: 'es2022', jsx: 'automatic', tsconfig: at('tsconfig.json'), define: { 'process.env.NODE_ENV': '"production"' }, loader: { '.woff2': 'file', '.woff': 'empty', '.ttf': 'empty' }, plugins: [css], logLevel: 'error', logOverride: { 'module-level-directive': 'silent' } });
   return new Map(r.outputFiles.map(f => ['/' + path.relative(path.parse(f.path).root, f.path).replace(/\\/g, '/'), f.contents]));
 }
-const HTML = `<!doctype html><html lang="en" class="dark"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Write | K Library</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/editor.css"><style>
+const HTML = `<!doctype html><html lang="en" class="dark"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Write | K Library</title><link rel="icon" href="/logos/k-library-tile.svg"><link rel="stylesheet" href="/editor.css"><style>
 @font-face{font-family:Geist;src:url(/geist/geist-sans/Geist-Variable.woff2) format("woff2");font-weight:100 900}@font-face{font-family:"Geist Mono";src:url(/geist/geist-mono/GeistMono-Variable.woff2) format("woff2");font-weight:100 900}:root{--font-geist-sans:Geist;--font-geist-mono:"Geist Mono"}</style><body><div id="root"></div><script type="module" src="/editor.js"></script>`;
 const TYPES = { js: 'text/javascript', css: 'text/css', woff2: 'font/woff2', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml' };
 

@@ -1,4 +1,5 @@
 'use client';
+import { CopyFigure } from './copy';
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import rough from 'roughjs';
 
@@ -27,7 +28,8 @@ export function useWidth() {
   return { ref, w, phone: w < 560 };
 }
 export function Figure({ w = 680, h, svg, label, children, controls, note }: { w?: number; h: number; svg?: RefObject<SVGSVGElement | null>; label: string; children: ReactNode; controls?: ReactNode; note?: ReactNode }) {
-  return <figure className="fig not-prose"><svg ref={svg} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label}>{children}</svg>{controls && <div className="controls">{controls}</div>}{note && <figcaption>{note}</figcaption>}</figure>;
+  const own = useRef<SVGSVGElement>(null), r = svg ?? own;
+  return <figure className="fig not-prose copybox"><CopyFigure svg={() => r.current} /><svg ref={r} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label}>{children}</svg>{controls && <div className="controls">{controls}</div>}{note && <figcaption>{note}</figcaption>}</figure>;
 }
 export function Slide({ name, value, set, min, max, step, unit = '', digits = 0 }: { name: string; value: number; set: (n: number) => void; min: number; max: number; step: number; unit?: string; digits?: number }) {
   return <label className="slide"><span>{name}</span><input type="range" min={min} max={max} step={step} value={value} aria-valuetext={value.toFixed(digits) + unit} onChange={e => set(+e.target.value)} style={{ '--p': `${(value - min) / (max - min) * 100}%` } as any} /><output>{value.toFixed(digits)}{unit}</output></label>;

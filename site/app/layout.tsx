@@ -9,6 +9,7 @@ import './global.css';
 
 export const metadata: Metadata = {
   title: { default: 'K Suite', template: '%s | K Suite' },
+  icons: { icon: '/logos/k-suite-tile.svg' },
   description: 'Open tools and tested methods for FTC teams and their agents, by Kalipso Robotics 23346.',
 };
 export const viewport: Viewport = { themeColor: '#191919', viewportFit: 'cover' };

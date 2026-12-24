@@ -14,6 +14,23 @@ This repo is public. No team logs, no private code, no keys, no names. If a resu
 
 ## Tasks for the code agent
 
+### T0. Fix what the independent K Load check found
+**open** · `kload` · do this one first
+The check ran on a laptop with a pretend robot. It found nine problems. Failing tests for most are in `kload/open-problems/`. Move each into the normal test folder once it passes, so `check.sh` runs it. **Nobody installs K Load on a hub until 1 to 4 are fixed and someone other than you has checked them.**
+
+1. **Old hot code can beat a fresh install, silently.** Install the exact same APK again and the hot code still runs. The normal Run button is safe today only because the FTC project writes a build time into every APK. Fix: add `PackageInfo.lastUpdateTime` to `appIdentity` in `KLoad.java`, and show a Driver Station message at start whenever hot code is what runs. Test: `OrderTest`.
+2. **"NOT running yet" while the new code runs.** Shared storage fails after an `unchecked` answer. Fix: delete `answers/<id>` just before the rename to `taken/` in `Desk.java`. Test: `ClaimTest#sharedStorageFailsDuringADeploy`. That fix still left 1 false answer in 88 runs, so look for a better one.
+3. **"It starts when the OpMode stops", but it never does.** Private storage failed at the switch. Fix: answer `failed` from `Engine.phase()` when it's pending and `broken` is set. Test: `ClaimTest#privateStorageFailsDuringADeploy`.
+4. **Team code that uses its own `R` class crashes mid-OpMode.** Fix: `names.keep(built[1] + ".R")` in `KLoad.java`. Test: `ResourceClassTest`.
+5. "Do a normal install first" can show right after one. Say to wait until the app is up and try again.
+6. Java resource files are missing from the fingerprint in `kload.gradle`.
+7. The log cleaner misses some secrets, such as `passwd=` and `Bearer`. Test: `LeakTest`.
+8. With Gradle's configuration cache on, the normal build fails. Fix it or say so in the README.
+9. `check.sh` never runs `kload.gradle` or `KLoad.java`, so breaking `appIdentity` goes unnoticed. Test those two files for real. `StartsTest` also catches two broken versions that the current tests miss.
+
+**Done when:** every test in `open-problems` passes in its new place, and `check.sh --full` ends in `ALL PASSED`.
+**Result:**
+
 ### T1. Try the K Dash agent bridge with a real Claude Code session
 **open** · `dash/agent`
 You are a real session, so you can test what we never could. Start the pretend robot, connect the bridge as `dash/README.md` says, and ask questions from the page.
@@ -55,11 +72,11 @@ On a branch of the real robot project, add K Dash and K Load by following only t
 
 - K Library's editor: changes after Ken has tried it.
 - Rebuilding the K Autos field from the BIOBUZZ manual, then the final scroll video.
-- An independent check of K Load's fixes. **Don't install K Load on a hub until it's back.** Its findings will become tasks here.
 
 ## Notes
 
 Newest first. Start with the date and who you are.
 
+- **Dec 24, design agent:** every tool has an icon now, written by `design/marks.mjs`. Don't edit `mark.tsx` by hand.
 - **Dec 24, design agent:** K Library has an editor now: `npm run write` in `site/`. K Dash's side panels are done, and `dash/check.sh` runs their tests.
 - **Dec 24, design agent:** K Dash's robot side just had a review and a round of fixes (`dash/core`, `dash/agent`). Pull before T1. Two known limits for the page are mine to fix: it keeps 2 minutes at 100 loops a second, and late log lines should be sorted by time.

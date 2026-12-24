@@ -1,3 +1,5 @@
+import { createElement } from 'react';
+import { SectionIcon } from '@/components/section';
 import { llms, loader } from 'fumadocs-core/source';
 import { defineDocs } from 'fumadocs-mdx/macro';
 import { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
@@ -26,7 +28,7 @@ const names = new Set(all.files.filter(f => f.type === 'page' && ready(f)).map(f
 /** A section heading with nothing under it goes too. */
 const tidy = (pages: string[]) => pages.filter((p, i) => p.startsWith('---') ? names.has(pages.slice(i + 1).find(q => q.startsWith('---') || names.has(q))!) : names.has(p));
 const files = process.env.PUBLIC ? all.files.filter(ready).map(f => f.path === 'meta.json' ? { ...f, data: { ...f.data, pages: tidy((f.data as { pages: string[] }).pages) } } : f) : all.files;
-export const source = loader({ ...all, files } as typeof all, { baseUrl: '/library' });
+export const source = loader({ ...all, files } as typeof all, { baseUrl: '/library', icon: of => of ? createElement(SectionIcon, { of }) : undefined });
 
 export const docsLlms = llms(source, {
   renderPage: async page => {

@@ -27,7 +27,8 @@ await Promise.all([
     await ok('delete a page and bring it back', async () => { const s = await fresh(p, 'Gone soon'); await p.keyboard.type('keep me'); await settle(p); const at = order(); await p.hover('.w-row:has([aria-current])'); await p.click('.w-row:has([aria-current]) .w-ico'); await p.waitForSelector('.w-say button'); assert.ok(!existsSync(`${L}${s}.mdx`)); assert.ok(!order().includes(s)); await p.click('.w-say button'); await p.waitForFunction(h => location.hash === '#' + h, s); assert.equal(body(s), 'keep me'); assert.deepEqual(order(), at); });
     await ok('drag a page, move it with the keyboard, add and rename a section', async () => {
       await p.locator('.w-row', { hasText: 'PID, in one' }).dragTo(p.locator('.w-row', { hasText: 'When a sensor' }), { targetPosition: { x: 60, y: 30 } }); await p.waitForTimeout(400); let o = order(); assert.equal(o.indexOf('pid'), o.indexOf('sensors') + 1, o.join()); await p.locator('.w-row .name', { hasText: 'PID, in one' }).focus(); await p.keyboard.press('Alt+ArrowUp'); await p.waitForTimeout(400); o = order(); assert.equal(o.indexOf('pid'), o.indexOf('sensors') - 1, o.join());
-      await p.getByRole('button', { name: 'New section' }).click(); await p.locator('.w-row.group input').last().fill('Vision'); await p.keyboard.press('Enter'); await p.waitForTimeout(400); assert.equal(order().at(-1), '---Vision---'); });
+      await p.getByRole('button', { name: 'New section', exact: true }).click(); await p.locator('.w-row.group input').last().fill('Vision'); await p.keyboard.press('Enter'); await p.waitForTimeout(400); assert.equal(order().at(-1), '---Vision---');
+      await p.click('[aria-label="Icon for Vision"]'); await p.click('.w-pick [aria-label=vision]'); await p.waitForTimeout(400); assert.equal(order().at(-1), '---[vision]Vision---'); });
   })(),
   (async () => {
     const p = await start('five-checks');

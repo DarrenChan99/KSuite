@@ -1,3 +1,5 @@
+<img src="site/public/logos/k-suite-tile.svg" width="56" alt="">
+
 # K Suite
 
 Open tools and tested methods for FTC teams, and the agents they work with. Made by Kalipso Robotics 23346.

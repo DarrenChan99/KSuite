@@ -9,6 +9,7 @@ import type { Head } from '@/lib/page-doc.mjs';
 import { extensions, PagesList } from './nodes';
 import { slash, SlashMenu, type Open } from './slash';
 import { Side } from './side';
+import { Mark } from '../mark';
 import { Clash, type Page, type Store, type Tree } from './store';
 import './editor.css';
 
@@ -28,7 +29,7 @@ export function App({ store, view }: { store: Store; view?: (p: string) => strin
   const remove = async (p: string) => { try { if (!await flush.current()) return; const t = await store.remove(p); if (p === page) { flush.current = async () => true; await go('index'); } setTree(t); setSay({ text: `Deleted ${tree.info[p].title}`, undo: () => { setSay(null); store.restore(p, t.was).then(n => { setTree(n); go(p); }, wrong); } }); } catch (e) { wrong(e); } };
   return <PagesList.Provider value={<ul className="w-pages">{tree.list.filter(p => !p.startsWith('---') && p !== 'index').map(p => <li key={p}>{tree.info[p]?.title}</li>)}</ul>}>
     <div className={'w-app' + (side ? ' open' : '')}>
-      <aside><b className="lib-logo">K Library</b><Side tree={tree} page={page} go={go} order={order} add={add} remove={remove} /></aside>
+      <aside><b className="lib-logo"><Mark of="library" />K Library</b><Side tree={tree} page={page} go={go} order={order} add={add} remove={remove} /></aside>
       {side && <button type="button" className="w-shade" aria-label="Close the page list" onClick={() => setSide(false)} />}
       <Doc key={page} store={store} page={page} view={view?.(page)} flush={flush} side={() => setSide(true)} wrong={wrong} named={(title, status) => setTree(t => t && ({ ...t, info: { ...t.info, [page]: { title: title || page, status } } }))} />
       {say && <div className={'w-say' + (say.bad ? ' bad' : '')} role={say.bad ? 'alert' : 'status'}>{say.text}{say.undo && <button type="button" onClick={say.undo}>Undo</button>}{say.bad && <button type="button" onClick={() => setSay(null)}>OK</button>}</div>}
@@ -42,7 +43,7 @@ function Doc(p: D) {
   return got ? <Edit key={got.rev + n} {...p} got={got} reload={() => again(n + 1)} /> : <main className="w-main" />;
 }
 
-const PROOF: [keyof Head, string, string][] = [['result', 'Result', 'What happened, with a number'], ['testedOn', 'Tested on', 'Which robot, how many runs'], ['date', 'Date', 'December 23, 2026'], ['notTested', 'Not tested', 'What you left out'], ['stillFails', 'Still fails', "What doesn't work yet"]];
+const PROOF: [keyof Head, string, string][] = [['result', 'Result', 'What happened, with a number'], ['testedOn', 'Conditions', 'Which robot or part, how many runs'], ['date', 'Date', 'December 23, 2026'], ['notTested', 'Not covered', 'What you left out'], ['stillFails', 'Known limits', 'What still goes wrong']];
 const looksLikeMarkdown = (t: string) => /^(#{1,6} |[-*] |\d+\. |> |```|\$\$|\|.*\|)/m.test(t) || /\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\)/.test(t);
 
 function Edit({ store, page, view, got, flush, side, wrong, named, reload }: D & { got: Page; reload: () => void }) {
@@ -95,9 +96,9 @@ function Edit({ store, page, view, got, flush, side, wrong, named, reload }: D &
     <div className="w-page" onDragOver={e => { if (editor.view.dragging && below(e)) e.preventDefault(); }}
         onDrop={e => { const v = editor.view, d = v.dragging as unknown as { slice: Slice; node?: NodeSelection } | null; if (!d || !below(e)) return; e.preventDefault(); const tr = v.state.tr; if (d.node) d.node.replace(tr); else tr.deleteSelection(); tr.insert(tr.doc.content.size, d.slice.content); v.dragging = null; v.dispatch(tr); }}>
       <div className="lib-head"><Grow big label="Title" value={head.title} set={v => change('title', v)} next={() => (document.querySelector('.w-sub') as HTMLElement)?.focus()} /><Grow label="Description" value={head.description} set={v => change('description', v)} next={() => { editor.commands.focus('start'); editor.view.focus(); }} /></div>
-      {!first && <dl className="proof w-proof">{PROOF.map(([k, n, hint]) => <div key={k} data-k={n}><dt><label htmlFor={`w-${k}`}>{n}</label></dt><dd><Grow id={`w-${k}`} hint={hint} label={n} value={head[k]} set={v => change(k, v)} /></dd></div>)}</dl>}
       <Blocks editor={editor} /><Bubble editor={editor} /><TableBar editor={editor} /><EditorContent editor={editor} />
       <button type="button" className="w-end" aria-label="Write at the end of the page" tabIndex={-1} onClick={() => { const last = editor.state.doc.lastChild; if (last?.type.name === 'paragraph' && !last.content.size) editor.commands.focus('end'); else editor.chain().insertContentAt(editor.state.doc.content.size, { type: 'paragraph' }).focus('end').run(); editor.view.focus(); /* now, not next frame, or a fast typist loses a letter */ }} />
+      {!first && <section className="w-testing"><h2>Testing</h2><p>Shown at the end of the page. Empty lines are left out.</p><dl className="w-proof">{PROOF.map(([k, n, hint]) => <div key={k} data-k={n}><dt><label htmlFor={`w-${k}`}>{n}</label></dt><dd><Grow id={`w-${k}`} hint={hint} label={n} value={head[k]} set={v => change(k, v)} /></dd></div>)}</dl></section>}
     </div>
     <input ref={file} type="file" hidden accept="image/png,image/jpeg,image/webp,image/gif" onChange={e => { pictures([...e.target.files ?? []]); e.target.value = ''; }} />
     {menu && <SlashMenu o={menu} hover={at => show({ ...menu, at })} />}

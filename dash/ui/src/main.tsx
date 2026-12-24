@@ -1,3 +1,4 @@
+import { Mark } from './mark';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { DockviewReact, type DockviewApi, type IDockviewPanelProps } from 'dockview-react';
@@ -74,7 +75,7 @@ function App() {
       <div className="grip" role="separator" tabIndex={0} aria-orientation={side === 'bottom' ? 'horizontal' : 'vertical'} aria-label={`Resize ${TOOLS[t].name}`} aria-valuenow={Math.round(w)} aria-valuemin={z.least} aria-valuemax={Math.round(z.most())} title="Drag to resize, double click to reset" onPointerDown={drag} onMouseDown={e => e.preventDefault() /* or a double click selects text, and the next drag drags that */} onDoubleClick={() => resize(() => z.usual)} onKeyDown={nudge} /></aside>; };
 
   return <div className="app">
-    <header className="top" ref={bar} tabIndex={-1} aria-label="Robot controls"><b className="logo">K Dash</b>
+    <header className="top" ref={bar} tabIndex={-1} aria-label="Robot controls"><b className="logo"><Mark size={18} />K Dash</b>
       <select className="op" aria-label="OpMode" value={op} disabled={S.phase !== 'stopped'} onChange={e => setChoice(e.target.value)}>{S.ops.map(o => <option key={o.name}>{o.name}</option>)}{!S.ops.length && <option>No OpModes</option>}</select>
       {S.phase === 'stopped' && <Slow key="init" className="btn" disabled={!op || S.link !== 'live'} onClick={() => op_('init', op)}><Power size={15} />Init</Slow>}
       {S.phase === 'init' && <Slow key="start" className="btn go" onClick={() => op_('start')}><Play size={15} />Start</Slow>}

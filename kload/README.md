@@ -1,8 +1,10 @@
+<img src="../site/public/logos/k-load-tile.svg" width="56" alt="">
+
 # K Load
 
 Sends new team code to an FTC robot without a full install. If the upload dies, the power goes or the new code crashes the app, the robot goes back to code that worked.
 
-**Tested on a laptop with a pretend robot. Never run on a Control Hub.** Use it at practice first, not at a match.
+**Not ready for a robot yet.** Tested on a laptop with a pretend robot, never on a Control Hub. An independent check found problems that need fixing first, such as old code winning over a fresh install of the same app. They are listed as task T0 in [`HANDOFF.md`](../HANDOFF.md).
 
 ## Install
 

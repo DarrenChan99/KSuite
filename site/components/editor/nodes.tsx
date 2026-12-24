@@ -30,6 +30,7 @@ const after = (p: NodeViewProps) => { const at = p.getPos()! + p.node.nodeSize; 
 const MathBlock = Node.create({
   name: 'mathBlock', group: 'block', atom: true, draggable: true, addAttributes: () => ({ tex: { default: '' }, fresh: { default: false, rendered: false } }), parseHTML: () => [{ tag: 'div[data-math]', getAttrs: e => ({ tex: e.getAttribute('data-math') }) }], renderHTML: ({ node }) => ['div', { 'data-math': node.attrs.tex }],
   addInputRules() { return [new InputRule({ find: /^\$\$\s$/, handler: ({ state, range }) => { const p = state.doc.resolve(range.from); state.tr.replaceWith(p.before(), p.after(), this.type.create({ fresh: true })); } })]; },
+  renderText: ({ node }) => `$$\n${node.attrs.tex}\n$$`,
   addNodeView: () => ReactNodeViewRenderer((p: NodeViewProps) => { const [on, set] = useState(!!p.node.attrs.fresh), t = p.node.attrs.tex; useEffect(() => { if (p.node.attrs.fresh) p.updateAttributes({ fresh: false }); }, []);
     return <NodeViewWrapper className={'w-atom' + (p.selected ? ' picked' : '')}><div className="w-math" onClick={() => set(true)} role="button" aria-label="Edit equation" tabIndex={-1}><Tex t={t} display /></div>
       {on && <div className="w-edit" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) set(false); }}><Area label="Equation in LaTeX" value={t} set={tex => p.updateAttributes({ tex })} done={() => { set(false); after(p); }} /><p>LaTeX, for example <code>{'v = \\frac{d}{t}'}</code>. Escape when you're done.</p></div>}</NodeViewWrapper>; }),
@@ -37,6 +38,7 @@ const MathBlock = Node.create({
 const MathInline = Node.create({
   name: 'mathInline', group: 'inline', inline: true, atom: true, addAttributes: () => ({ tex: { default: '' }, fresh: { default: false, rendered: false } }), parseHTML: () => [{ tag: 'span[data-math]', getAttrs: e => ({ tex: e.getAttribute('data-math') }) }], renderHTML: ({ node }) => ['span', { 'data-math': node.attrs.tex }],
   addInputRules() { return [new InputRule({ find: /(?:^|\s)\$([^$\s](?:[^$]*[^$\s])?)\$$/, handler: ({ state, range, match }) => { const from = range.from + (match[0].startsWith('$') ? 0 : 1); state.tr.replaceWith(from, range.to, this.type.create({ tex: match[1] })); } })]; },
+  renderText: ({ node }) => `$${node.attrs.tex}$`,
   addNodeView: () => ReactNodeViewRenderer((p: NodeViewProps) => { const [on, set] = useState(!!p.node.attrs.fresh); useEffect(() => { if (p.node.attrs.fresh) p.updateAttributes({ fresh: false }); }, []); const done = () => { set(false); p.editor.commands.focus(p.getPos()! + 1); p.editor.view.focus(); };
     return <NodeViewWrapper as="span" className={'w-inline' + (p.selected ? ' picked' : '')}><span onClick={() => set(true)}><Tex t={p.node.attrs.tex} /></span>{on && <span className="w-pop"><input className="w-code" autoFocus aria-label="Equation in LaTeX" value={p.node.attrs.tex} onChange={e => p.updateAttributes({ tex: e.target.value })} onBlur={() => set(false)} onKeyDown={e => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); done(); } }} /></span>}</NodeViewWrapper>; }),
 });

@@ -1,3 +1,5 @@
+<img src="../site/public/logos/k-dash-tile.svg" width="56" alt="">
+
 # K Dash
 
 A live dashboard for an FTC robot. Graphs in the middle, tools on the sides, logs when you want them.

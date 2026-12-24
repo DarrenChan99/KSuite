@@ -12,6 +12,7 @@ It opens the editor in your browser. Click and type, as in GitBook.
 - **`/`** adds a heading, list, equation, diagram, table, picture, code or note. Markdown works too: `## `, `- `, `$x$`, `$$ `, and pasted Markdown.
 - **Select text** for bold, links, code and inline math. Hover left of a block for **+** and a grip that moves, copies or deletes it.
 - **Pages** on the left: drag to reorder, or press Alt with an arrow key. The amber dot means draft.
+- **Sections** have an icon and a hue. Click the icon in the page list to change it.
 - **It saves as you type** into `content/library`. Nothing is uploaded and there's no login: commit and push when you're happy. Older copies and deleted pages stay in `.history` on your computer.
 - **Amber boxes** are gaps for you. The facts inside are sourced, the sentence is yours. Press **Filled in** to drop the box.
 - **Pictures** go to `public/img/library` and into the repo, so they become public when you push.
@@ -20,7 +21,15 @@ It opens the editor in your browser. Click and type, as in GitBook.
 
 The same files can be edited by hand. If one changes while it's open in the editor, you're asked which version to keep.
 
+## What readers can do
+
+- **Copy an equation** as LaTeX or as a picture, and a diagram as a picture. Selecting text copies the LaTeX of any equation in it.
+- **How it was tested** is a section at the end of each page, with a link under the title. Leave a line empty and it isn't shown.
+
 ## The rest
+
+`node design/marks.mjs` (from the repo root) writes every icon file.
+
 
 `npm run dev` runs the whole site.
 

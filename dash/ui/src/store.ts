@@ -93,8 +93,12 @@ function go(e: Edit | undefined, kind: 'undo' | 'redo') {
   if (!alike(c, coming(c), had)) { take(); return toast(`${c.name} has changed since, to ${show(coming(c))}`, { label: `Set ${show(want)} anyway`, run: () => { cmd.set(c.id, want, { say: true }); } }); }
   if (change({ kind, id: e.id, to: want, edit: e })) take();
 }
-export const undoLast = (e: Edit | undefined = done.at(-1)) => go(e, 'undo');
-export const redoLast = (e: Edit | undefined = undone.at(-1)) => go(e, 'redo');
+/** Undo pressed before the robot has said yes to the newest change waits for that answer. Otherwise it would undo the change before it. */
+let later: ('undo' | 'redo')[] = [];
+const step = (kind: 'undo' | 'redo') => { if (later.length || sent.some(p => p.kind === 'new')) later.push(kind); else go((kind === 'undo' ? done : undone).at(-1), kind); };
+const settle = () => queueMicrotask(() => { while (later.length && !sent.some(p => p.kind === 'new')) { const kind = later.shift()!; go((kind === 'undo' ? done : undone).at(-1), kind); } });
+export const undoLast = (e?: Edit) => e ? go(e, 'undo') : step('undo');
+export const redoLast = (e?: Edit) => e ? go(e, 'redo') : step('redo');
 
 // ---- saved runs ----
 const lost = () => { if (!S.canSave) return; S.canSave = false; changed(); }, stored = (p: Promise<unknown>) => { if (!isDemo) p.then(() => { if (!S.canSave) { S.canSave = true; changed(); } }, lost); };
@@ -227,7 +231,7 @@ export function receive(m: any) {
     const c = S.constants.find(c => c.id === m.id);
     for (const p of S.chat) if (p.from === 'propose' && p.sent && !p.done && p.id === m.id) p.done = 'applied';
     const from = c?.value, i = c ? sent.findIndex(p => p.id === m.id && alike(c, p.to, m.value)) : -1, mine = sent[i];
-    sent = sent.filter((p, k) => k !== i && Date.now() - p.at < 30000);
+    sent = sent.filter((p, k) => k !== i && Date.now() - p.at < 30000); settle();
     if (c && c.value !== m.value) { S.marks.push({ t: m.t, text: `${c.name} ${show(m.value)}` }); c.value = m.value; }
     if (c && mine) landed(mine, c, from!, m.value);
   } else if (m.k === 'logs') { S.logs.push(...m.l); if (S.logs.length > 9000) S.logs.splice(0, 1000); }
@@ -237,7 +241,7 @@ export function receive(m: any) {
   }
   else if (m.k === 'reading') S.chat.push({ from: 'read', text: m.what });
   else if (m.k === 'propose') S.chat.push({ from: 'propose', n: m.n, id: m.id, old: m.from, to: m.to, why: m.why });
-  else if (m.k === 'error') { for (const p of S.chat) if (p.from === 'propose' && p.id === m.id) p.sent = false; const i = sent.findIndex(p => p.id === m.id); if (i >= 0) sent.splice(i, 1); toast(m.text); }
+  else if (m.k === 'error') { for (const p of S.chat) if (p.from === 'propose' && p.id === m.id) p.sent = false; const i = sent.findIndex(p => p.id === m.id); if (i >= 0) sent.splice(i, 1); toast(m.text); settle(); }
   changed();
 }
 
@@ -250,7 +254,7 @@ export function connect() {
   // Pulled cables and lost Wi-Fi don't close the connection, they just go quiet. The robot sends its state every second.
   let lastly = 0; const opened = Date.now(), watch = setInterval(() => { if (Date.now() - (lastly || opened) > (lastly ? 5000 : 20000)) gone(); }, 1000);
   ws.onmessage = e => { lastly = Date.now(); receive(JSON.parse(e.data)); };
-  const gone = ws.onclose = () => { clearInterval(watch); ws.onmessage = ws.onclose = null; ws.close(); endRun(true); sent.forEach(bounced); sent = []; S.link = 'lost'; S.phase = 'stopped'; changed(); setTimeout(connect, 1000); };
+  const gone = ws.onclose = () => { clearInterval(watch); ws.onmessage = ws.onclose = null; ws.close(); endRun(true); sent.forEach(bounced); sent = []; later = []; S.link = 'lost'; S.phase = 'stopped'; changed(); setTimeout(connect, 1000); };
 }
 
 /** Short, for reading. Whole numbers stay whole. */

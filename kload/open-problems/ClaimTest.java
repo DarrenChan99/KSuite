@@ -1,0 +1,154 @@
+package com.kalipso.kload.cli;
+
+import static org.junit.Assert.*;
+
+import com.kalipso.kload.*;
+import java.io.IOException;
+import java.lang.reflect.*;
+import java.nio.file.*;
+import java.security.PrivateKey;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.*;
+import org.junit.*;
+import org.junit.rules.TemporaryFolder;
+
+/** Breaks storage and the link while the real Deploy talks to the real engine, then checks each sentence it says. */
+public class ClaimTest {
+    static final String LIBS = Bytes.sha256("libs".getBytes(Bytes.UTF8)), APP = Bytes.sha256(new byte[1]);
+    @Rule public final TemporaryFolder tmp = new TemporaryFolder();
+    PrivateKey key; Keys keys;
+
+    @Before public void k() throws Exception {
+        Path f = tmp.getRoot().toPath().resolve("h/k"); keys = Keys.parse(KeyFile.create(f, "t")); key = KeyFile.read(f);
+    }
+
+    static final Set<String> WRITES = new HashSet<>(Arrays.asList("write", "sync", "rename", "delete", "syncDir", "mkdirs"));
+
+    /** A real folder where changing operation number `at` fails, once or from there on. Off while armed is false. */
+    static final class Failing implements InvocationHandler {
+        final Fs in; int at = -1; boolean forever; int n = 0; volatile boolean armed;
+        Failing(Fs in) { this.in = in; }
+        public Object invoke(Object p, Method m, Object[] a) throws Throwable {
+            if (armed && WRITES.contains(m.getName())) {
+                int k = n++;
+                if (at >= 0 && (k == at || forever && k > at)) throw new IOException("I/O error (test)");
+            }
+            try { return m.invoke(in, a); } catch (InvocationTargetException e) { throw e.getCause(); }
+        }
+        Fs fs() { return (Fs) Proxy.newProxyInstance(Fs.class.getClassLoader(), new Class<?>[]{Fs.class}, this); }
+    }
+
+    final class Robot implements Host {
+        final Path root; Failing priv, shared; volatile String loaded = "nothing"; volatile boolean opMode; Engine engine; Thread t; volatile boolean stop;
+        volatile String libs = LIBS, app = APP;
+        Robot(Path root) { this.root = root; }
+        void start() throws IOException {
+            stop = false;
+            priv = new Failing(new DiskFs(root.resolve("private"))); shared = new Failing(new DiskFs(root.resolve("shared")));
+            engine = new Engine(priv.fs(), keys, app, libs, this, new Engine.Limits()); engine.boot();
+            Watch w = new Watch(engine, new Desk(shared.fs(), engine), 200);
+            w.step(opMode, System.nanoTime() / 1000000);
+            t = new Thread(() -> { try { while (!stop) { w.step(opMode, System.nanoTime() / 1000000); Thread.sleep(20); } } catch (InterruptedException e) { } });
+            t.setDaemon(true); t.start();
+        }
+        void close() throws Exception { stop = true; t.join(); }
+        public void load(Bundle b) { loaded = b.id; }
+        public void loadBase() { loaded = "base"; }
+        public boolean whenIdle(Runnable r) { if (opMode) return false; r.run(); return true; }
+        public void tell(String m) { }
+        public void note(String m) { }
+    }
+
+    Path adb(Robot r, String extra) throws Exception {
+        Path sh = r.root.resolve("adb" + System.nanoTime());
+        Files.write(sh, ("#!/bin/sh\nexport FAKE_ROOT='" + r.root.resolve("shared") + "' FAKE_MODE=ok\n" + extra + "\nexec '" + System.getProperty("fake.adb") + "' \"$@\"\n").getBytes("UTF-8"));
+        assertTrue(sh.toFile().setExecutable(true));
+        // Linux refuses a script that another starting process still holds open. Not about K Load, so wait it out.
+        while (true) try { new ProcessBuilder(sh.toString(), "warmup").start().waitFor(); break; } catch (IOException busy) { Thread.sleep(20); }
+        Files.deleteIfExists(r.root.resolve("calls")); return sh;
+    }
+
+    /** Null if what was said is true, otherwise the lie. */
+    String check(Robot r, Path adb, int seconds, long stopAfter) throws Exception {
+        Deploy d = new Deploy(new Adb(adb.toString(), null), x -> { }); d.answerSeconds = seconds; d.pushSeconds = 2;
+        if (stopAfter > 0) { Thread s = new Thread(() -> { try { Thread.sleep(stopAfter); } catch (InterruptedException e) { } r.opMode = false; }); s.setDaemon(true); s.start(); }
+        String said;
+        try { String id = d.run(LIBS, "", () -> Collections.singletonMap("code.jar", new byte[500]), key);
+            kinds.add("ok"); return id.equals(r.loaded) ? null : "said running, but " + r.loaded; } catch (Deploy.Stop e) { said = e.getMessage(); }
+        kinds.add(said.replaceAll("[0-9]+", "").substring(0, Math.min(60, said.length())));
+        boolean now = !r.loaded.equals("base");
+        if (said.contains("NOT running yet")) {
+            if (now) return "it runs already: " + said;
+            r.opMode = false; Thread.sleep(700);
+            return r.loaded.equals("base") ? "NO OPMODE RUNS AND IT NEVER STARTED: " + said : null;
+        }
+        if (said.contains("can't tell") || said.contains("After a restart it may run")) return null;
+        if (said.contains("Your new code started")) return now ? null : said;
+        if (said.contains("not running")) return now ? "it does run: " + said : null;
+        r.opMode = false; Thread.sleep(700);
+        if (!r.loaded.equals("base")) return "it runs: " + said;
+        r.close(); r.start(); Thread.sleep(200);
+        return r.loaded.equals("base") ? null : "it runs after a restart: " + said;
+    }
+    final Set<String> kinds = Collections.synchronizedSet(new TreeSet<>());
+
+    void all(List<Callable<String>> jobs, String what) throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(8); Map<String, Integer> bad = new TreeMap<>(); int n = 0;
+        for (Future<String> f : pool.invokeAll(jobs)) if (f.get() != null) { n++; String k = f.get().replaceFirst("^\\[.*?\\] ", ""); bad.merge(k, 1, Integer::sum); if (bad.get(k) == 1) System.out.println("  e.g. " + f.get()); }
+        pool.shutdown();
+        System.out.println("COUNT " + what + ": " + jobs.size() + " runs, false: " + n + "\n  answers: " + kinds);
+        assertTrue(n + " false answers " + bad, bad.isEmpty());
+    }
+
+    @Test public void privateStorageFailsDuringADeploy() throws Exception { storage(true); }
+    @Test public void sharedStorageFailsDuringADeploy() throws Exception { storage(false); }
+
+    void storage(boolean priv) throws Exception {
+        List<Callable<String>> jobs = new ArrayList<>();
+        for (int at = 0; at < 22; at++) for (boolean forever : new boolean[]{false, true}) for (int op = 0; op < 2; op++) {
+            final int a = at, o = op; final boolean fe = forever;
+            jobs.add(() -> {
+                Robot r = new Robot(tmpDir()); r.start(); r.opMode = o == 1;
+                Failing f = priv ? r.priv : r.shared; f.at = a; f.forever = fe; f.armed = true;
+                String lie = check(r, adb(r, ""), 2, o == 1 ? 800 : 0); r.close();
+                return lie == null ? null : "[op " + a + " forever " + fe + " opmode " + o + "] " + lie;
+            });
+        }
+        all(jobs, (priv ? "private" : "shared") + " storage errors");
+    }
+    synchronized Path tmpDir() throws IOException { return tmp.newFolder().toPath(); }
+
+    /** The link fails for a while and comes back, or a command arrives late, after adb gave up on it. */
+    @Test public void linkGapsAndLateCommands() throws Exception {
+        List<Callable<String>> jobs = new ArrayList<>();
+        for (int from = 3; from <= 8; from++) for (int len : new int[]{1, 3, 8}) for (int kind = 0; kind < 3; kind++) for (int op = 0; op < 3; op++) {
+            final int f = from, l = len, k = kind, o = op;
+            jobs.add(() -> {
+                Robot r = new Robot(tmpDir()); r.start(); r.opMode = o > 0;
+                // kind 0: lost. 1: done, reply lost. 2: reply lost at once and the command arrives 1.2 s later.
+                String gap = "C='" + r.root + "/calls'; echo x >> $C; n=$(wc -l < $C)\nif [ $n -ge " + f + " ] && [ $n -lt " + (f + l) + " ]; then\n"
+                        + (k == 0 ? "" : k == 1 ? "'" + System.getProperty("fake.adb") + "' \"$@\" >/dev/null 2>&1\n"
+                        : "(sleep 1.2; '" + System.getProperty("fake.adb") + "' \"$@\") >/dev/null 2>&1 &\n") + "echo 'error: closed'; exit 1; fi";
+                String lie = check(r, adb(r, gap), 2, o == 2 ? 900 : 0);
+                if (lie == null && k == 2) { Thread.sleep(1500); }
+                r.close(); return lie == null ? null : "[from " + f + " for " + l + " kind " + k + " opmode " + o + "] " + lie;
+            });
+        }
+        all(jobs, "link gaps");
+    }
+
+    /** A library changed, the person did the normal install, and runs kload before the new app has written its status. */
+    @Test public void rightAfterAnInstallWithNewLibraries() throws Exception {
+        Robot r = new Robot(tmpDir()); r.libs = Bytes.sha256("older libs".getBytes("UTF-8")); r.start(); r.close(); // the old app is gone, its status file stays
+        try { new Deploy(new Adb(adb(r, "").toString(), null), x -> { }).run(LIBS, "", () -> Collections.singletonMap("code.jar", new byte[5]), key); fail(); }
+        catch (Deploy.Stop e) { assertFalse("it was installed a moment ago: " + e.getMessage(), e.getMessage().contains("Do a normal install first")); }
+    }
+
+    /** Another laptop's clock is a day ahead. Sends from this one must still work. */
+    @Test public void aLaptopWithAClockThatIsBehindCanStillSend() throws Exception {
+        Robot r = new Robot(tmpDir()); r.start();
+        r.engine.accept(Bundle.sign(System.currentTimeMillis() + 86400000L, LIBS, "", Collections.singletonMap("code.jar", new byte[9]), key));
+        assertNull(check(r, adb(r, ""), 3, 0)); assertTrue(kinds.toString(), kinds.contains("ok")); r.close();
+    }
+}
