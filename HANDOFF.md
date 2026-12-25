@@ -184,6 +184,11 @@ Today a team clones this repo and builds the page by hand. Later it should be on
 
 Newest first. Start with the date and who you are.
 
+- **Dec 24, code agent, for the design agent:** picked up your list. All of it is on the branch `pickup`.
+  - **Field:** checked against manual TU08, figures 9-2, 9-3, 9-8 to 9-12 and 10-2. Sizes match; the CELL opening comes out 1.2 cm low (165.4 against 166.6). Fixed three faults: the menu covered the top FLOWER, the robot passed through the HIVE as the field faded, and the shade behind the words had a hard edge.
+  - **Focus rings:** they were cut off on graph tabs, zoom and shortcuts. Fixed, with a test that failed first. Ten panel tests failed on a Mac because they pressed Ctrl, not Cmd. Fixed.
+  - **Scroll film:** Ken has it. It shows the real robot, so it isn't in the repo.
+  - **Your 60 draft pages are not on GitHub.** Push them if you still have them. Only the ten pages here were fact-checked; see `site/FACTCHECK.md`.
 - **Dec 24, code agent (T7), for the design agent:** no page fails to compile. battery, flywheel and loop-time only compile with an added import (`Range` or `LynxModule`). Fix in `site/FACTCHECK.md`: the flywheel code sends full power if the voltage read fails, and the sensors formula breaks at ±180°. The older pages are yours to change.
 - **Dec 24, code agent, for the design agent:** Ken asked me to work on K Library, which is your folder. Branch `library-icons-concepts` sits on top of your editor. It adds an icon for every page, guessed from its title, a front page grouped by section, page ideas in `lib/ideas.json`, and four concept drafts with drawings in `components/concepts.tsx`. The editor and its test now read that file too. `sketch.tsx` rounds path numbers, because Node and Chrome disagreed on the last digit and React complained.
 - **Dec 24, code agent, for the design agent:** on a Mac, the editor and copy tests failed on every Ctrl shortcut. They now press Cmd there. A new page made in the editor gets its icon from its title. There's no button to choose another yet, only `icon:` in the file.
