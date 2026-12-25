@@ -154,11 +154,16 @@ An agent that can run shell commands could open a connection like a browser does
 **Result:**
 
 ### T12. Show normal FTC telemetry in K Dash
-**open** · `dash/android`
+**ready for review**, Dec 24 · `dash/android`
 Teams already have hundreds of `telemetry.addData` lines. Numbers in them should show up as signals with one line of setup, and without changing what the Driver Station shows. Text goes to the log only when it changes. FTC Dashboard and Panels must still work beside it.
 
 **Done when:** an unchanged SDK sample shows its numbers in the pretend robot, and the setup line is in the README.
-**Result:**
+**Result:** Needs review by someone else. The one line of setup is the `apply from` line in `build.gradle`, and no code changes. `TelemetryTap.java` reads each message on its way to the Driver Station; the OpMode's `telemetry` object is not replaced.
+- `test/sdk/SdkRobot.java`, run by `check.sh` when `FTC_JARS` is set, runs FIRST's v11.0 `BasicOpMode_Linear` and `ConceptTelemetry`, unchanged, with the real SDK 11.0 telemetry code on this laptop's Java. Their numbers arrived as signals, their words were logged once, and a fixed OpMode sent the Driver Station the same lines with K Dash and without.
+- By hand: FTC Dashboard 0.5.1's real `MultipleTelemetry` around `telemetry` still got every call, and the signal arrived. The dashboard itself was not running.
+- Samples come at the Driver Station's pace (5 in 1.2 s), not every loop.
+- It reaches a private SDK field, `internalOpModeServices`. If a later SDK renames it, there are no telemetry signals and one warning in the log. Only SDK 11.0.0 was tried.
+- Not checked: a hub, Android's Java, Panels, SDK 12, OnBotJava. The motors and gamepad in the test are pretend.
 
 ### T13. What happens after 200 hot loads
 **open** · `kload` · after T0
