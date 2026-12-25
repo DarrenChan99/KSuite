@@ -6,9 +6,7 @@ status: draft
 notTested: Not tried on a robot. The sums are checked by a script.
 ---
 
-A robot has two sets of directions. The **field frame** stays still. The **robot frame** turns with the robot: x points out of its front, y points out of its left side. Most position bugs come from mixing the two.
-
-A **pose** is where the robot is and which way it faces: x, y and heading. Positive turns are counterclockwise, seen from above.
+The **field frame** stays still and the **robot frame** turns with the robot (x out the front, y out the left). Rotate by the heading to get from one to the other.
 
 <Auto moves={{ "Heading": [-180, 180] }}>
 
@@ -16,9 +14,9 @@ A **pose** is where the robot is and which way it faces: x, y and heading. Posit
 
 </Auto>
 
-## The math
+A **pose** is x, y and heading. Positive turns are counterclockwise, seen from above.
 
-A rotation matrix turns a step in the robot frame into a step on the field:
+## The math
 
 $$
 \begin{bmatrix} \Delta x \\ \Delta y \end{bmatrix} =
@@ -26,21 +24,22 @@ $$
 \begin{bmatrix} f \\ l \end{bmatrix}
 $$
 
-- $f$ and $l$: how far forward and left of the robot, in mm.
-- $\Delta x$ and $\Delta y$: the same step on the field, in mm.
-- $\theta$: the heading. Zero means the front points along field x.
+- $f$, $l$: how far forward and left of the robot, in mm.
+- $\Delta x$, $\Delta y$: the same step on the field, in mm.
+- $\theta$: the heading. At zero the front points along field x. For field to robot, use $-\theta$.
 
-To go the other way, from field to robot, use $-\theta$.
+**Example.** At (600, −300) facing 90°, a piece is 400 mm ahead and 100 mm left. The step is (−100, 400), so the piece is at (500, 100).
 
-**Example.** The robot is at (600, −300) and faces 90°. A game piece is 400 mm ahead and 100 mm to the left. The step is (−100, 400), so the piece is at (500, 100).
-
-## In code
-
-```java
-// Field position of something the robot sees. Heading in radians.
-double fieldX = robotX + forward * Math.cos(heading) - left * Math.sin(heading);
-double fieldY = robotY + forward * Math.sin(heading) + left * Math.cos(heading);
+```java title="Where is the thing I see?"
+// forward and left in mm from the robot, heading in radians
+double[] onField(double robotX, double robotY, double heading, double forward, double left) {
+    double x = robotX + forward * Math.cos(heading) - left * Math.sin(heading);
+    double y = robotY + forward * Math.sin(heading) + left * Math.cos(heading);
+    return new double[] {x, y};
+}
 ```
+
+Each line turns the forward and left parts by the heading and adds them to where the robot is. Give it your own pose and what you saw.
 
 ## Which way is x?
 
@@ -57,9 +56,9 @@ The last two disagree about the robot itself. Yaw is counterclockwise in both.
 
 ## Common mistakes
 
-- **Degrees into `Math.sin`.** Java wants radians. The robot seems to jump around.
-- **It works at 0° and fails at 90°.** One sign in the matrix is wrong. Always test at 90°.
-- **Blue side is mirrored when it should be turned**, or the other way round. Check this season's field drawing.
+- **Degrees into `Math.sin`.** Java wants radians, so the robot seems to jump around.
+- **Works at 0°, fails at 90°.** One sign is wrong. Always test at 90°.
+- **Blue side mirrored when it should be turned**, or the other way. Check this season's field drawing.
 
 Next: [Work out position from dead wheels](/library/dead-wheels).
 

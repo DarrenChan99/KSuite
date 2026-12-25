@@ -6,7 +6,7 @@ status: draft
 notTested: The curves are math for example balls. We have not measured the drag of any real game ball here.
 ---
 
-Once a ball leaves the shooter, only its speed, its angle and the air matter. The sum without air is easy and tells you roughly what to build. The real ball falls shorter, so final numbers come from testing.
+A ball leaves with a speed and an angle; after that only gravity, air and spin act on it. The sum without air tells you roughly what to build, the real ball falls shorter, and final numbers come from testing.
 
 <Auto moves={{ "Angle": [30, 70] }}>
 
@@ -20,17 +20,21 @@ $$
 y = x\tan\theta - \frac{g\,x^2}{2\,v^2\cos^2\theta}
 $$
 
-$y$ is the height above the launch point and $x$ the distance along the floor, both in m. $v$ is the launch speed in m/s, $\theta$ the launch angle and $g$ is 9.81 m/s².
+$y$ is the height above the launch point and $x$ the distance along the floor, in m. $v$ is the launch speed in m/s, $\theta$ the launch angle and $g$ is 9.81 m/s².
 
-Turn it around to get the speed that hits a goal $x$ away and $h$ higher:
+Turn it around to get the speed for a goal $x$ away and $h$ higher:
 
-$$
-v = \sqrt{\frac{g\,x^2}{2\cos^2\theta\,(x\tan\theta - h)}}
-$$
+```java title="Speed to reach the goal"
+double launchSpeed(double x, double h, double degrees) {
+    double a = Math.toRadians(degrees), c = Math.cos(a);
+    return Math.sqrt(9.81 * x * x / (2 * c * c * (x * Math.tan(a) - h)));
+}
+```
 
-If $x\tan\theta$ is less than $h$, no speed is enough. The angle is too flat.
+- `x` and `h` are in meters, measured from where the ball leaves the shooter.
+- The answer is in m/s. It is NaN (not a number) when the angle is too flat to get there at any speed, so check for that.
 
-For a goal 2.5 m away and 0.7 m up at 55° that gives about 5.7 m/s.
+For a goal 2.5 m away and 0.7 m up at 55° it gives about 5.7 m/s.
 
 ## With air
 
@@ -38,27 +42,17 @@ $$
 a_\text{drag} = \frac{\rho\,C_d\,A}{2\,m}\,v^2
 $$
 
-$\rho$ is the density of air, about 1.2 kg/m³. $C_d$ is the drag coefficient, $A$ the area the ball shows to the wind in m² and $m$ its mass in kg. There's no short formula for the path, so a program adds it up in small steps.
+$\rho$ is the density of air, about 1.2 kg/m³. $C_d$ is the drag coefficient, $A$ the area the ball shows the wind in m² and $m$ its mass in kg. There's no short formula for the path, so a program adds it up in small steps.
 
-Light, big balls slow down the most, since $A$ goes up and $m$ goes down. A common value of $C_d$ for a smooth ball is 0.47. Balls with holes, seams or fuzz are different.
+Light, big balls slow the most. A common $C_d$ for a smooth ball is 0.47; holes, seams and fuzz change it.
 
-## Spin
-
-A wheel shooter with a fixed hood gives the ball backspin. Backspin lifts the ball a little and topspin pulls it down. How much depends on the ball, its spin and its speed. The curves here leave spin out, and for your ball the size of it is unknown until you film it.
+**Spin:** a wheel shooter with a fixed hood gives backspin, which lifts the ball a little. How much is unknown for your ball until you film it. The curves leave it out.
 
 ## On your robot
 
-1. Use the no-air sum to choose an angle and a rough speed.
-2. Film a shot from the side against something with marks on it. Compare the path with the curve.
-3. Trust the film. Build a [shot table](/library/shot-table) from tests, not from this page.
-
-```java
-/** Launch speed in m/s with no air. NaN means that angle can't reach it. */
-double launchSpeed(double x, double h, double degrees) {
-    double a = Math.toRadians(degrees), c = Math.cos(a);
-    return Math.sqrt(9.81 * x * x / (2 * c * c * (x * Math.tan(a) - h)));
-}
-```
+1. Use the no-air sum to pick an angle and a rough speed.
+2. Film a shot from the side against something with marks on it. Compare.
+3. Trust the film. Build a [shot table](/library/shot-table) from tests.
 
 Wear safety glasses, and keep everyone out of the line of fire.
 

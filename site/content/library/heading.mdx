@@ -6,7 +6,7 @@ status: draft
 notTested: Not tried on a robot. The sums are checked by a script.
 ---
 
-Heading is the most valuable number your robot has, because every step is rotated by it. Two things go wrong. The angle **wraps**: just past 180° it becomes −180°. And it **drifts**: a gyro adds up turning speed, so its small errors add up too.
+Two things go wrong with heading: it **wraps** (just past 180° it becomes −180°), and it **drifts** (a gyro's small errors add up).
 
 <Auto moves={{ "Target": [-180, 180] }}>
 
@@ -16,7 +16,7 @@ Heading is the most valuable number your robot has, because every step is rotate
 
 ## Wrap every difference
 
-At 170° with a target of −160°, plain subtraction says "turn 330° right". The real gap is 30° left. Bring every heading error back into ±180° before you use it:
+At 170° with a target of −160°, plain subtraction says "turn 330° right". The real gap is 30° left.
 
 $$
 \begin{gathered}
@@ -25,40 +25,38 @@ e = \Delta - 360^\circ \cdot \text{round}\!\left(\frac{\Delta}{360^\circ}\right)
 \end{gathered}
 $$
 
-$e$ is the wrapped error, and $\theta$ and $\theta_\text{target}$ are the two headings, all in degrees.
+$e$ is the wrapped error, and $\theta$ and $\theta_\text{target}$ are the two headings, in degrees.
 
-The SDK does it for you:
-
-```java
-double heading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
-double error = AngleUnit.normalizeDegrees(target - heading);
+```java title="The short way round"
+double headingError(IMU imu, double target) { // degrees
+    double heading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+    return AngleUnit.normalizeDegrees(target - heading);
+}
 ```
 
-Wrap the **difference**. Two headings that are each inside ±180° can still be 330° apart.
+The SDK's `normalizeDegrees` does the wrapping. Wrap the **difference**: two headings each inside ±180° can still be 330° apart.
 
 ## Set up the IMU
 
-1. Get the IMU from the hardware map and initialize it with the directions your hub's logo and USB ports really face.
-2. Reset the yaw only when the robot sits flat and faces your zero direction.
+1. Initialize it with the directions your hub's logo and USB ports really face.
+2. Reset yaw only when the robot sits flat and faces your zero direction.
 
-Heading is kept between OpModes, so TeleOp can carry on from auto if you don't reset it. Restarting the robot or the app loses it.
+Heading is kept between OpModes, so TeleOp can carry on from auto if you don't reset. Restarting the robot or app loses it.
 
 ## Drift
 
 | Kind | Grows with | How to see it |
 | --- | --- | --- |
 | Offset | Time, even parked | Leave the robot still and watch the number |
-| Scale | How much you turn | Turn 10 full circles against a wall and compare |
+| Scale | How much you turn | Turn 10 circles one way, against a wall, and compare |
 
-Gravity can correct pitch and roll. It can't correct heading, because turning on a flat floor doesn't change which way is down. The only cures are a better gyro, a scale correction, or something outside the robot: a [wall](/library/reset-position) or a [camera](/library/camera).
-
-To find a scale error, turn one way only. Turning back again cancels it.
+Gravity can correct pitch and roll, but not heading. The cures are a better gyro, a scale correction, or something outside the robot: a [wall](/library/reset-position) or a [camera](/library/camera).
 
 ## Common mistakes
 
-- **The robot spins almost all the way round** near 180°. A difference wasn't wrapped.
+- **It spins almost all the way round** near 180°. A difference wasn't wrapped.
 - **Averaging 179° and −179° to get 0°.** Average the wrapped difference instead.
-- **Trusting an exact 0.** It can mean the sensor stopped. See [When a sensor lies](/library/sensors).
+- **Trusting an exact 0.** The sensor may have stopped. See [When a sensor lies](/library/sensors).
 
 ## Sources
 

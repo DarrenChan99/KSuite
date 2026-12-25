@@ -6,9 +6,7 @@ status: draft
 notTested: The resistance and the 13 V start are examples. We have not measured a pack for this page.
 ---
 
-A 12 V battery is rarely at 12 V. It starts higher, and it drops the moment the motors pull current. When they stop, most of the voltage comes back. This is sag.
-
-In `RUN_WITHOUT_ENCODER`, `setPower(0.5)` means half of whatever the battery has right now. So the same code gives a different robot at the end of a match.
+A "12 V" battery drops the moment motors pull current. Without the hub's speed control, `setPower(0.5)` means half of whatever it has right then, so the same code drives differently late in a match.
 
 <Auto moves={{ "Current": [0, 40] }}>
   <PackSag />
@@ -26,54 +24,47 @@ $$
 V = V_0 - I\,R
 $$
 
-- $V$ is the voltage the robot gets, in volts
-- $V_0$ is the battery's voltage with no load, in volts
-- $I$ is the current, in amps
-- $R$ is the battery's internal resistance, in ohms. Wires and connectors add to it
-
-With $V_0 = 13$ V, $R = 0.1$ Ω and 20 A, the robot gets $13 - 20 \times 0.1 = 11$ V.
+$V$ is the voltage the robot gets, $V_0$ the battery's voltage with no load, $I$ the current in amps and $R$ the resistance of battery, wires and plugs in ohms. With $V_0 = 13$ V, $R = 0.1$ Ω and 20 A, the robot gets 11 V.
 
 ## Correct for it
 
-If you tuned at 12 V, scale the power so the motor gets the same volts:
+If you tuned a power at 12 V, scale it so the motor gets the same volts:
 
 $$
 u = u_{12}\,\frac{12}{V}
 $$
 
-$u_{12}$ is the power you tuned and $u$ is the power to send, both from −1 to 1. For $u_{12} = 0.5$, send 0.462 at 13 V and 0.545 at 11 V.
+$u_{12}$ is the power you tuned and $u$ the power to send, both from −1 to 1. For $u_{12} = 0.5$, send 0.462 at 13 V and 0.545 at 11 V.
 
-```java
+```java title="Same push on any battery"
 VoltageSensor battery = hardwareMap.voltageSensor.iterator().next();
-double volts = battery.getVoltage();
-if (volts <= 0) volts = 12; // a failed read gives 0
-
-double sent = Range.clip(tunedPower * 12.0 / Math.max(volts, 9), -1, 1);
-motor.setPower(sent);
+double volts = battery.getVoltage(), tunedPower = 0.5;
+if (!(volts > 8 && volts < 15)) volts = 12; // failed or absurd read
+motor.setPower(Range.clip(tunedPower * 12.0 / volts, -1, 1));
 ```
 
-A failed read must not turn into full power, so it counts as 12 V. The `Math.max` limits how far a low reading can raise the power. Each voltage reading costs one hub command, so a few times a second is a fair start.
+- `tunedPower` is your number from the 12 V test.
+- A failed read can come back as 0, and dividing by it asks for full power. A reading outside 8 to 15 V counts as failed and adds no boost. Those limits are guesses: log the voltage through a few matches and set them just past what you see.
+- Each voltage reading costs one hub command, so a few times a second is a fair start.
 
-Try it. Start with kP near zero, then raise it. A strong kP hides a tired battery until the motor runs out of push.
+Now try it on a wheel. Start with kP near zero, then raise it: a strong kP hides a tired battery until the motor runs out of push.
 
 <BatterySag />
 
-It can't add voltage. If the code already asks for full power, nothing is left to add. Leave room: don't tune anything that must be repeatable to run near 1.
-
-Scaling corrects the guess, or feedforward. [Feedback](/library/pid) still fixes what is left.
+Scaling can't add voltage. Don't tune anything that must repeat to run near full power. It corrects the guess; [feedback](/library/pid) fixes what is left.
 
 ## Look after the pack
 
-- FTC Docs says to avoid draining a pack below 10 V at rest, and never below 9 V.
+- Don't drain a pack below 10 V at rest, and never below 9 V (FTC Docs).
 - Let a hot battery cool before a match. Heat raises its resistance.
-- Measure internal resistance when a pack is new, with a battery tester that applies a load. FTC Docs says to replace it when that number has grown by 50%.
-- **Never try to measure internal resistance with a multimeter.** It can blow the meter's fuse or damage it.
-- Number your packs and use the best ones for matches.
+- Measure resistance when a pack is new, with a battery tester that applies a load. Replace it when that number has grown by 50% (FTC Docs).
+- **Never measure it with a multimeter.** It can blow the meter's fuse or damage it.
+- Number your packs and save the best for matches.
 
 ## Common mistakes
 
 - **Tuning on a fresh pack only.** Write the voltage next to every tuned number.
-- **Reading voltage at rest and trusting it.** A weak pack can look fine until the motors pull.
+- **Trusting the voltage at rest.** A weak pack can look fine until the motors pull.
 - **Blaming kP.** Put voltage in [the log](/library/logging) first.
 
 <Write about="how you label and rotate your batteries" />

@@ -1,0 +1,73 @@
+---
+title: "Test odometry both ways round (UMBmark)"
+description: Drive a square clockwise and counterclockwise, so two errors can't hide each other.
+aliases: [umbmark, square test, borenstein, odometry benchmark, clockwise counterclockwise, systematic error]
+icon: drift
+status: draft
+notTested: Not tried on a robot. The drawing is computed, and checked by a script.
+---
+
+Drive a square several times each way and measure where you really end up. One direction alone can look perfect while two errors cancel.
+
+<BothWays />
+
+In the drawing the robot turns 4° short at every corner and bends 4° left along every side. Counterclockwise the two cancel. Clockwise they add.
+
+## Run it
+
+This is **UMBmark**, from Johann Borenstein and Liqiang Feng at the University of Michigan.
+
+1. Square the robot in a corner and measure where it is. Set odometry to that.
+2. Drive a square clockwise, slowly. Stop after each side and turn on the spot.
+3. Back near the start, measure where the robot really is, and note what odometry says.
+4. Do five runs, then five counterclockwise.
+
+It doesn't have to stop exactly at the start. What counts is the gap between your tape and odometry.
+
+Their square is 4 by 4 m. An FTC field is smaller, so we suggest about 2 m. That size is our choice, not theirs.
+
+## One number
+
+For each direction, average the five misses in x and in y. The distance of that average point from zero is the direction's miss:
+
+$$
+r = \sqrt{\bar x^2 + \bar y^2}
+\qquad\qquad
+E = \max(r_\text{cw},\, r_\text{ccw})
+$$
+
+$\bar x$, $\bar y$ are the average miss, in mm. $r_\text{cw}$ and $r_\text{ccw}$ are the clockwise and counterclockwise results. $E$ is the worse of the two.
+
+```java title="Miss for one direction"
+double clusterMiss(double[] missX, double[] missY) { // mm, one entry for each run
+    double x = 0, y = 0;
+    for (int i = 0; i < missX.length; i++) { x += missX[i]; y += missY[i]; }
+    return Math.hypot(x, y) / missX.length;
+}
+```
+
+It adds the misses, then divides the length of the total by the number of runs. Call it once for each direction and keep the larger.
+
+## Read the result
+
+| What you see | It points to |
+| --- | --- |
+| It really turned less than odometry says both ways, or more both ways | Turns are measured wrong |
+| It really turned more one way and less the other | A side that odometry calls straight was bent |
+| Five runs one way land far apart | Random errors: slips and bumps. Calibration won't remove them |
+
+The paper calls the first two Type A and Type B. Its robot has two driven wheels, and its correction formulas are for that robot. With pods, don't copy them: [measure your pods](/library/measure-your-pods) again, then repeat this test.
+
+In one of their examples, $E$ fell from 317 mm to 21 mm after correcting.
+
+## Common mistakes
+
+- **Only one direction.** It's the mistake the test exists to catch.
+- **Driving fast.** Wheel slip hides the errors you're looking for.
+- **Comparing with the start mark.** Compare with what odometry reports.
+
+More on which number causes which error: [Why your position drifts](/library/odometry).
+
+## Sources
+
+- [Borenstein and Feng, Measurement and Correction of Systematic Odometry Errors in Mobile Robots](https://cs.au.dk/~ocaprani/legolab/DigitalControl.dir/NXT/Lesson10.dir/paper58.pdf), IEEE Transactions on Robotics and Automation, 1996

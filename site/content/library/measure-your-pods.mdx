@@ -6,50 +6,7 @@ status: draft
 notTested: Not tried on a robot. The sums are checked by a script.
 ---
 
-Odometry needs a few numbers about your robot: how many encoder ticks make a millimetre, and where each pod sits. CAD gives a good first guess. Measuring on the floor is better, because wheels wear and pods don't sit exactly where they were drawn.
-
-## 1. Directions first
-
-Push the robot forward: the forward pods must count up. Push it left: the side pod must count up. Turn it left: heading must go up. Fix these before you measure anything.
-
-## 2. Ticks per mm
-
-$$
-k = \frac{\text{ticks}}{\text{distance}} \approx \frac{N}{\pi D}
-$$
-
-$k$ is ticks per mm, $N$ is ticks in one turn of the wheel and $D$ is the wheel's diameter in mm. For example, 2,000 ticks on a 48 mm wheel gives 13.26, the same number as the example in the SDK's Pinpoint sample.
-
-1. Square the robot up to a tile line and note its place.
-2. Push it slowly in a straight line, as far as you can.
-3. Divide ticks by the distance you measured. Do it five times and use the average.
-
-Longer is better. If you misread the tape by 3 mm over 1 m, the number is 0.3% wrong. Over 3 m it's 0.1% wrong.
-
-## 3. Offsets
-
-Spin the robot on the spot. A pod that isn't on the centre line rolls round a circle, and how far it rolls tells you the circle's radius:
-
-$$
-y_F = -\frac{F}{\Delta\theta}
-\qquad
-x_S = \frac{S}{\Delta\theta}
-$$
-
-$F$ and $S$ are how far the forward and side pods rolled in mm, and $\Delta\theta$ is the whole turn in radians, positive to the left. Ten turns is $20\pi$.
-
-```java
-// After spinning in place. Pod distances in mm, heading not wrapped.
-double totalTurn = pinpoint.getHeading(UnnormalizedAngleUnit.RADIANS) - startHeading;
-double forwardPodLeft = -forwardPodMm / totalTurn;
-double sidePodAhead = sidePodMm / totalTurn;
-```
-
-This measures from the point the robot really spins about. If that isn't the point you want to track, the offsets belong to that other point. Spin both ways and compare: the two answers should agree.
-
-## 4. Check it
-
-Spin again with the new numbers and plot x and y. A circle means the offsets are still wrong, and its radius is how wrong.
+Push the robot a long straight line to get ticks per mm. Spin it on the spot to get where each pod sits.
 
 <Auto>
 
@@ -57,7 +14,55 @@ Spin again with the new numbers and plot x and y. A circle means the offsets are
 
 </Auto>
 
-Then drive a big loop by hand and return to the start.
+CAD gives a first guess. The floor is better, because wheels wear and pods don't sit where they were drawn.
+
+## 1. Directions first
+
+Push forward: the forward pods count up. Push left: the side pod counts up. Turn left: heading goes up. Fix these before measuring.
+
+## 2. Ticks per mm
+
+$$
+k = \frac{\text{ticks}}{\text{distance}} \approx \frac{N}{\pi D}
+$$
+
+$k$ is ticks per mm, $N$ ticks in one turn of the wheel, $D$ its diameter in mm. 2,000 ticks on a 48 mm wheel gives 13.26, as in the SDK's Pinpoint sample.
+
+1. Square the robot up to a tile line and note its place.
+2. Push slowly in a straight line, as far as you can.
+3. Divide ticks by the measured distance. Do it five times and average.
+
+Longer is better: misreading the tape by 3 mm is 0.3% over 1 m and 0.1% over 3 m.
+
+## 3. Offsets
+
+A pod off the centre line rolls round a circle when you spin, and how far it rolls gives the radius:
+
+$$
+y_F = -\frac{F}{\Delta\theta}
+\qquad
+x_S = \frac{S}{\Delta\theta}
+$$
+
+$F$ and $S$ are how far the forward and side pods rolled, in mm. $\Delta\theta$ is the whole turn in radians, positive to the left. Ten turns is $20\pi$.
+
+```java title="Offsets from one spin"
+double[] offsets(double totalTurn, double forwardPodMm, double sidePodMm) {
+    double forwardPodLeft = -forwardPodMm / totalTurn;
+    double sidePodAhead = sidePodMm / totalTurn;
+    return new double[] {forwardPodLeft, sidePodAhead};
+}
+```
+
+- `totalTurn` is the whole spin in radians. Read it with `pinpoint.getHeading(UnnormalizedAngleUnit.RADIANS)` before and after, so ten turns don't wrap to zero.
+- `forwardPodMm` and `sidePodMm` are each pod's distance during the spin.
+- Spin both ways and compare: the answers should agree.
+
+This measures from the point the robot really spins about. If that isn't the point you track, the offsets belong to the other point.
+
+## 4. Check it
+
+Spin again with the new numbers and plot x and y. A circle means the offsets are still wrong, and its radius is how wrong. Then [drive a square both ways](/library/odometry-both-ways).
 
 <Write about="how your team measures pods, and how often you do it again">
 
@@ -71,7 +76,7 @@ Then drive a big loop by hand and return to the start.
 - **Measuring with the robot lifted or loaded differently** from a match.
 - **Fixing distance with the offset.** Wrong ticks grow with distance. Wrong offsets only show when you turn.
 
-More on which number causes which error: [Why your position drifts](/library/odometry).
+Which number causes which error: [Why your position drifts](/library/odometry).
 
 ## Sources
 

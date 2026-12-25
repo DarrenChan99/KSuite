@@ -6,9 +6,7 @@ status: draft
 notTested: The numbers come from the SDK calibration file, not from a camera we measured.
 ---
 
-Think of a camera as a box with a tiny hole. Light from each point goes straight through the hole and lands on one pixel. So a pixel tells you a **direction**, not a distance.
-
-This simple picture is called the pinhole model. Its main number is the **focal length**. In code it is measured in pixels, not millimeters.
+A camera measures angles, not distances: each pixel is one direction. The **focal length**, counted in pixels, turns a pixel into an angle.
 
 <Auto moves={{ "Focal length": [466, 1100] }}>
 
@@ -20,21 +18,32 @@ This simple picture is called the pinhole model. Its main number is the **focal 
 
 $$
 \begin{gathered}
-u = c_x + f\,\frac{X}{Z} \\[6pt]
-p = \frac{f\,s}{Z} \\[6pt]
+u = c_x + f\,\frac{X}{Z} \qquad p = \frac{f\,s}{Z} \\[6pt]
 \text{view} = 2\arctan\frac{w}{2f}
 \end{gathered}
 $$
 
-- $u$ is the pixel column, and $c_x$ is the middle column of the picture.
-- $X$ is how far to the side the point is, and $Z$ is how far ahead. Use the same unit for both.
+- $u$ is the pixel column and $c_x$ the middle column.
+- $X$ is how far to the side the point is and $Z$ how far ahead, in the same unit.
 - $f$ is the focal length in pixels.
 - $p$ is how many pixels tall an object of real size $s$ looks.
-- $w$ is the width of the picture in pixels. The last formula gives the **field of view**, the angle the camera can see.
+- $w$ is the picture's width in pixels. The last formula is the **field of view**.
 
-## A real example
+Turn the first one around to get the angle to something:
 
-These focal lengths are in the SDK. The angles are worked out with the formula above.
+```java title="Pixel column to angle"
+double f = 822, cx = 320;   // C270 at 640 by 480
+double u = 480;             // column of the object
+double bearing = Math.toDegrees(Math.atan((cx - u) / f));
+```
+
+- `f` and `cx` belong to one camera at one resolution. Put yours in.
+- `u` comes from your detector, such as the middle of a color blob.
+- `bearing` is in degrees, positive to the left, like the SDK's AprilTag bearing.
+
+## Real numbers
+
+The focal lengths are in the SDK. The angles are worked out with the formula above.
 
 | Camera | Picture | Focal length | View across |
 | --- | --- | --- | --- |
@@ -42,15 +51,15 @@ These focal lengths are in the SDK. The angles are worked out with the formula a
 | Logitech C920 | 640 by 480 | 622 px | 54° |
 | Logitech C920 | 640 by 360 | 464 px | 69° |
 
-The same C920 sees much wider at 640 by 360. At 640 by 480 the sides of the picture are cut off.
+The same C920 sees much wider at 640 by 360, because 640 by 480 cuts off the sides.
 
-FTC Docs lists the C920 at 78°. Its focal length at 1920 by 1080 gives 69° across and 77° from corner to corner. So the number on the box is probably the corner to corner one. Plan with the angle across.
+FTC Docs lists the C920 at 78°. Its focal length at 1920 by 1080 gives 69° across and 77° corner to corner, so the number on the box is probably corner to corner. Plan with the angle across.
 
 ## Common mistakes
 
-- **Using one focal length for every resolution.** Change the resolution and $f$ changes too.
-- **Picking a wide lens for far targets.** A wider view puts fewer pixels on the same object.
-- **Trusting the edges.** Real lenses bend straight lines, and the bend grows toward the edges. [Calibration](/library/camera-calibration) measures that bend.
+- **One focal length for every resolution.** Change the resolution and $f$ changes.
+- **A wide lens for far targets.** It puts fewer pixels on the same object.
+- **Trusting the edges.** Lenses bend straight lines, most near the edges. [Calibration](/library/camera-calibration) measures that.
 
 ## Read next
 

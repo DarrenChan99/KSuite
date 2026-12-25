@@ -6,23 +6,9 @@ status: draft
 notTested: A summary of published advice. We ran no tests for this page.
 ---
 
-When a motor stops for a second or the robot drops off Wi-Fi, people open the laptop. Often the cause is a connector that moved or a static shock.
+A motor that stops for a second or a dropped connection is often a loose plug or a static shock, not your code. Check those first: wiggle one connector at a time and watch what dies.
 
-Good wiring is mostly about not letting anything pull, rub or wiggle.
-
-<Auto>
-  <PowerPath />
-</Auto>
-
-## Wiring
-
-- **Strain relief.** Tie each wire to the frame near its connector, so a tug pulls on the tie and not on the plug.
-- **Away from moving parts.** Move every mechanism through its full range by hand and watch the wires.
-- **Label both ends.** Write the port and the name.
-- **Short, but not tight.** Leave a little slack at each plug.
-- **Crimp, don't solder first.** Game Manual 0 warns that soldering a wire before crimping it can make it come loose.
-- **Check the XT30 plugs.** Their split pins get squeezed over time and lose grip. With the battery unplugged, [they can be opened up again](https://docs.revrobotics.com/duo-control/troubleshooting-the-control-system/expansion-hub-troubleshooting#xt30-pins-are-compressed).
-- **Unplug the battery** before you change any wiring.
+<WiggleTest />
 
 ## The wiggle test
 
@@ -30,24 +16,6 @@ Good wiring is mostly about not letting anything pull, rub or wiggle.
 2. Run an OpMode that only reads sensors and shows them, with no motors on.
 3. Wiggle one connector at a time.
 4. Watch for a number that jumps, a sensor that stops or a hub that restarts.
-
-## Static
-
-Wheels rubbing on foam tiles charge the robot, much like socks on carpet. When it touches metal, the charge jumps. FTC calls this electrostatic discharge, or ESD. It can stop a sensor, reset a port or drop the Wi-Fi.
-
-FTC Docs suggests:
-
-- Mount the electronics on something that doesn't conduct, such as thin plywood.
-- Keep bare connectors at least 10 mm from the metal frame, or tape over them.
-- Clip ferrite chokes on sensor, encoder and servo wires, close to the hub.
-- Plug cameras into the Control Hub's USB 3.0 port. A shock on the USB 2.0 port can drop the Wi-Fi.
-- Ground the frame only with an approved strap that has a resistor in it. A plain wire is dangerous: a short could send the battery's full current through the frame.
-
-Isolating the electronics and grounding them sounds like a contradiction. Isolation stops sparks from reaching bare parts. The strap keeps both sides at the same voltage, so there is less to spark.
-
-Check the current manual for which straps and wire sizes are allowed.
-
-## How to tell
 
 | What you see | Look at |
 | --- | --- |
@@ -58,6 +26,27 @@ Check the current manual for which straps and wire sizes are allowed.
 | Faults when many motors start | [Battery sag](/library/battery-sag) |
 
 These are places to start, not proof. [Swap parts](/library/debug-method) to be sure.
+
+## Wiring
+
+- **Strain relief.** Tie each wire to the frame near its connector, so a tug pulls on the tie, not the plug.
+- **Away from moving parts.** Move every mechanism through its full range by hand and watch the wires.
+- **Label both ends** with port and name, and leave a little slack at each plug.
+- **Don't solder before crimping.** Game Manual 0 warns it can make the wire come loose.
+- **Check the XT30 plugs.** Their split pins get squeezed and lose grip. With the battery unplugged, [they can be opened up again](https://docs.revrobotics.com/duo-control/troubleshooting-the-control-system/expansion-hub-troubleshooting#xt30-pins-are-compressed).
+- **Unplug the battery** before you change any wiring.
+
+## Static
+
+Wheels on foam tiles charge the robot, like socks on carpet. When it touches metal, the charge jumps (electrostatic discharge, ESD). It can stop a sensor, reset a port or drop the Wi-Fi. FTC Docs suggests:
+
+- Mount electronics on something that doesn't conduct, such as thin plywood.
+- Keep bare connectors at least 10 mm from the metal frame, or tape over them.
+- Clip ferrite chokes on sensor, encoder and servo wires, close to the hub.
+- Plug cameras into the Control Hub's USB 3.0 port. A shock on the USB 2.0 port can drop the Wi-Fi.
+- Ground the frame only with an approved strap that has a resistor in it. A plain wire is dangerous: a short could send the battery's full current through the frame.
+
+Isolating stops sparks from reaching bare parts; the strap keeps both sides at the same voltage, so there is less to spark. Check the current manual for allowed straps and wire sizes.
 
 <Write about="the wire that cost you a match" />
 

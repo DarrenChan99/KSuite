@@ -6,6 +6,14 @@ status: draft
 notTested: This page explains the idea. The numbers come from the flywheel page.
 ---
 
+Guess the power first. Then correct what is left, in proportion to how far off you are.
+
+<LoopRound />
+
+$$
+\text{power} = \underbrace{k_S + k_V\,v_\text{target}}_{\text{the guess}} + \underbrace{k_P\,(v_\text{target} - v)}_{\text{the correction}}
+$$
+
 <Write about="how you explain PID to a new teammate">
 
 - The part people skip is the guess. Most of the power should come from kS and kV, before any error exists.
@@ -13,13 +21,19 @@ notTested: This page explains the idea. The numbers come from the flywheel page.
 
 </Write>
 
-<PidLoop />
+```java title="Guess, then correct"
+double power(double target, double speed) {
+    if (!(target > 0) || !(speed >= 0 && speed < 100)) return 0;
+    double guess = kS + kV * target;
+    double fix = Range.clip(kP * (target - speed), -0.2, 0.2);
+    return Range.clip(guess + fix, 0, 1);
+}
+double kS, kV, kP;
+```
 
-## The math
-
-$$
-\text{power} = \underbrace{k_S + k_V\,v_\text{target}}_{\text{the guess}} + \underbrace{k_P\,(v_\text{target} - v)}_{\text{the correction}}
-$$
+- `target` and `speed` are wheel turns per second. The answer is a power from 0 to 1. Fill `kS`, `kV` and `kP` from your own tests, and [correct for the battery](/library/battery-sag).
+- The first line stops the motor for no target, or a reading that can't be real. 100 is above this wheel's top speed: use yours.
+- A dead encoder reads 0, which looks real. `fix` can then add at most 0.2 to the guess. 0.2 is a guess too: log `fix` on good shots and set the limit a little above what it needs.
 
 ## Try it
 

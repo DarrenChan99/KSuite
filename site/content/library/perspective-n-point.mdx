@@ -1,0 +1,87 @@
+---
+title: "Perspective-n-point (PnP)"
+description: How four corners in a picture become a position, and why there can be two answers.
+aliases: [pnp, perspective n point, solvepnp, reprojection error, pose estimation, ippe, pose ambiguity, tag flips]
+icon: camera
+status: draft
+notTested: The numbers are worked out from the pinhole model with no lens bend. No camera or robot was measured.
+---
+
+PnP finds where a camera must be for known points to land where they do in the picture. For a tag, the points are its four corners. A flat tag seen nearly straight on fits two places almost equally well.
+
+<TagOrbit />
+
+## How the answer is found
+
+1. You know the corners in 3D, from the tag's size. You see them as four pixels.
+2. You know the camera's focal length and center, from [calibration](/library/camera-calibration).
+3. The solver tries a position and turn, works out where the corners **would** land, and compares.
+
+The mismatch is the **reprojection error**:
+
+$$
+e = \sqrt{\frac1n \sum_{i=1}^{n} \left\lVert \pi(R\,P_i + t) - p_i \right\rVert^2}
+$$
+
+$P_i$ is corner $i$ on the tag, $p_i$ the pixel where it was seen, $R$ the turn and $t$ the position being tried, $\pi$ the camera turning a 3D point into a pixel, and $n$ the number of points. $e$ is in pixels. The best pose is the one with the smallest $e$.
+
+## Why there are two answers
+
+Turn a flat tag left or right by the same angle and the picture hardly changes: the only clue is that the nearer side looks a little taller. Collins and Bartoli show that a flat target generally has two solutions, and that they match when it faces the camera exactly. When both errors are lost in the noise, the camera can't know which is true.
+
+The clue shrinks fast:
+
+$$
+h_\text{near} - h_\text{far} \approx \frac{f\,s^2\sin\theta}{Z^2}
+$$
+
+$f$ is the focal length in pixels, $s$ the tag's size, $Z$ the distance and $\theta$ the turn. Twice as far, or half the tag size, leaves a quarter of the clue.
+
+Worked out for a 100 mm tag and $f$ = 822 px:
+
+| Distance | Turned by | The best fit turned the other way misses by |
+| --- | --- | --- |
+| 0.6 m | 10° | 2.0 px |
+| 1.5 m | 10° | 0.30 px |
+| 3 m | 30° | 0.23 px |
+
+Up close a big turn leaves no second answer that fits. Far or small tags give a poor turn. Where the tag **is** stays much steadier than how it is turned: in this model both answers put it at nearly the same place.
+
+## What the FTC SDK gives
+
+One answer. `ftcPose` has x, y, z, yaw, pitch, roll, range, bearing and elevation, and `rawPose` has the position and the full rotation.
+
+What it hides: the second answer and the reprojection error. `decisionMargin` is about how surely the code was read, not about how good the pose is.
+
+SDK 12 solves with OpenCV's `SOLVEPNP_ITERATIVE` unless told otherwise. That starts from one guess and slides downhill to the nearest fit. It also has `OPENCV_IPPE_SQUARE`, made for one square and exactly four corners. Don't pick it for this season's tags: the SDK solves each group of them together.
+
+```java title="Use yaw only when it can be trusted"
+boolean yawUsable(AprilTagDetection tag) {
+    return tag.ftcPose != null && tag.ftcPose.range < 40
+            && Math.abs(tag.ftcPose.yaw) > 15;
+}
+```
+
+`range` is in inches and `yaw` in degrees unless you changed the units. 40 and 15 are guesses: find yours by watching yaw while the robot sits still at different places. This lowers the odds of a flip. It can't detect one. When this says no, take heading from the [IMU](/library/imu).
+
+If the SDK has no calibration for your camera and you give none, it warns and uses a made-up focal length of 578.272 px, so the whole pose is off.
+
+## Get a better answer
+
+- Mount the camera so it looks at tags from an angle.
+- Get closer before you trust the turn.
+- Use more points: tags spread apart pin the pose down far better than one. SDK 12 does this for a group (a cluster) in its tag library, which is how this season's field tags are listed.
+- [Calibrate](/library/camera-calibration). A wrong focal length moves every answer.
+
+## Read next
+
+[AprilTags](/library/apriltags) for reading a detection, and [when to trust the camera](/library/camera).
+
+## Sources
+
+- [OpenCV: pose computation](https://github.com/opencv/opencv/blob/4.x/modules/calib3d/doc/solvePnP.markdown), the solvers and the error they minimize
+- [Collins and Bartoli, Infinitesimal Plane-based Pose Estimation](https://encov.ip.uca.fr/publications/pubfiles/2014_Collins_etal_IJCV_plane.pdf), 2014, the two solutions and when they can't be told apart
+- [CMU 16-385: pose estimation](https://www.cs.cmu.edu/~16385/s17/Slides/11.3_Pose_Estimation.pdf), Kris Kitani's lecture slides
+- [AprilTag library: pose estimation](https://github.com/AprilRobotics/apriltag/blob/master/README.md#pose-estimation) and [its search for the second minimum](https://github.com/AprilRobotics/apriltag/blob/master/apriltag_pose.c)
+- [Olson, AprilTag, 2011](https://april.eecs.umich.edu/papers/details.php?name=olson2011tags), the abstract
+- [SDK 12 vision source](https://repo1.maven.org/maven2/org/firstinspires/ftc/Vision/12.0.0/Vision-12.0.0-sources.jar), `AprilTagProcessorImpl.java` and `AprilTagSingleDetection.java`

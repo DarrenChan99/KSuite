@@ -6,9 +6,7 @@ status: draft
 notTested: The numbers come from documents. No servo was measured.
 ---
 
-A servo is a small motor with gears, a position sensor and its own controller in one case. You send it a position. It turns until it gets there and pushes back if something moves it.
-
-The signal goes one way. `getPosition()` returns the last position you asked for, not where the servo is.
+You send a servo a position and it drives there by itself. It never reports back: `getPosition()` returns what you last asked for, not where it is.
 
 <Auto moves={{ "setPosition": [0, 1] }}>
   <ServoPulse />
@@ -16,37 +14,33 @@ The signal goes one way. `getPosition()` returns the last position you asked for
 
 ## The math
 
-The position becomes a pulse. The length of the pulse is the message.
+The position becomes a pulse, and its length is the message.
 
 $$
 t = t_0 + p\,(t_1 - t_0)
 $$
 
-- $t$ is the pulse length, in microseconds (µs)
-- $p$ is the number you give `setPosition`, from 0 to 1
-- $t_0$ and $t_1$ are the shortest and longest pulse
+$t$ is the pulse length in microseconds (µs), $p$ the number you give `setPosition`, from 0 to 1, and $t_0$, $t_1$ the shortest and longest pulse. The SDK's default is 600 to 2400 µs, so a change of 0.01 is 18 µs.
 
-The SDK's default is 600 to 2400 µs, so a change of 0.01 is 18 µs. Many servos accept 500 to 2500. Check the datasheet of yours first. Then choose "Full Range Servo" in the configuration, or set it in code:
+Many servos accept 500 to 2500: check your datasheet. A servo that turns 300° over that range reaches only 270° with the default. Choose "Full Range Servo" in the configuration, or:
 
-```java
+```java title="Use the servo's full range"
 ServoImplEx wrist = hardwareMap.get(ServoImplEx.class, "wrist");
 wrist.setPwmRange(new PwmControl.PwmRange(500, 2500));
 wrist.setPosition(0.5);
 ```
 
-The default range cuts some servos short. One that turns 300° over 500 to 2500 µs reaches only 270° with it.
-
-Changing the range moves every position except 0.5. Do it before you find your positions, not after.
+`"wrist"` is the name in your configuration and 500, 2500 are your servo's limits. The last line **moves it**, so keep hands clear. Changing the range moves every position except 0.5, so set it before you find positions.
 
 ## Know when it is done
 
-There is no signal to wait for, so use time. Servo speed is given in seconds for 60°, with no load:
+There is no signal to wait for, so use time:
 
 $$
 T = \frac{\theta}{60}\,s
 $$
 
-$T$ is the time in seconds, $\theta$ is the angle in degrees and $s$ is the listed seconds per 60°. FTC Docs lists the REV Smart Servo at 0.14 s at 6 V, so 180° takes at least 0.42 s. With a load it takes longer. Time it on your robot. Some servos have an extra wire that reports their real position.
+$T$ is seconds, $\theta$ the angle in degrees and $s$ the listed seconds per 60° with no load. FTC Docs lists the REV Smart Servo at 0.14 s at 6 V, so 180° takes at least 0.42 s. With a load it takes longer: time it. Some servos have an extra wire that reports position.
 
 ## Power
 
@@ -55,14 +49,14 @@ $T$ is the time in seconds, $\theta$ is the angle in degrees and $s$ is the list
 | Control or Expansion Hub | 5 V | 2 A for each pair of ports, 5 A in all |
 | REV Servo Power Module | 6 V | 15 A in all |
 
-Ports 0 and 1 share a limit, and so do 2 and 3, and 4 and 5. Put hungry servos on different pairs. Game Manual 0 warns that the REV module can burn out and take the hub with it. It suggests the newer REV Servo Hub or the goBILDA Servo Power Injector instead. A servo gets faster and stronger at 6 V. Separate servo power also stays on after the OpMode ends, so some servos move or hold when the hub's would go limp.
+Ports 0 and 1 share a limit, as do 2 and 3, and 4 and 5, so put hungry servos on different pairs. Game Manual 0 warns that the REV module can burn out and take the hub with it, and suggests the REV Servo Hub or goBILDA Servo Power Injector. At 6 V a servo is faster and stronger. Separate power stays on after the OpMode ends, so some servos then still move or hold.
 
 ## Common mistakes
 
-- **Pushing against a hard stop.** The servo stalls, gets hot and drags down its neighbor. Move the position back until the buzzing stops.
-- **Two servos on one arm.** If they disagree by a little, they fight. Set each one with the horn off first.
-- **Treating a continuous servo like a normal one.** It has no position. The signal sets its speed, and the SDK class is `CRServo`.
-- **Moving in INIT.** The first `setPosition` moves the servo at full speed from wherever it is. Keep hands clear.
+- **Pushing against a hard stop.** It stalls, gets hot and drags down its neighbor. Back off until the buzzing stops.
+- **Two servos on one arm** that disagree a little will fight. Set each with the horn off first.
+- **A continuous servo** has no position: the signal sets its speed, and the class is `CRServo`.
+- **Moving in INIT.** The first `setPosition` moves at full speed from wherever it is.
 
 <Write about="how you find and record servo positions" />
 

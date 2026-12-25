@@ -6,7 +6,7 @@ status: draft
 notTested: Not run on a robot for this page.
 ---
 
-Normally "forward" means the way the robot faces. When the robot turns to face you, everything feels backwards. Field centric driving fixes that: push the stick away and the robot moves away, whichever way it faces.
+Turn the stick by the robot's heading. Then pushing away always drives away from you, whichever way the robot faces.
 
 <Auto>
 
@@ -14,11 +14,9 @@ Normally "forward" means the way the robot faces. When the robot turns to face y
 
 </Auto>
 
-It only works on a drivetrain that can move sideways, such as [mecanum](/library/mecanum) or [swerve](/library/swerve).
+It needs a drivetrain that can move sideways: [mecanum](/library/mecanum) or [swerve](/library/swerve).
 
 ## The math
-
-Turn the stick by the opposite of the robot's heading:
 
 $$
 \begin{aligned}
@@ -27,38 +25,35 @@ r &= u\sin h + s\cos h
 \end{aligned}
 $$
 
-$u$ is the stick pushed up the field and $s$ is the stick pushed right. $h$ is the heading, positive when the robot turns left (counterclockwise), which is how the SDK reports yaw. $f$ and $r$ are what the robot should do, forward and right.
+$u$ is the stick pushed up the field and $s$ is the stick pushed right. $h$ is the heading, positive when the robot turns left, which is how the SDK reports yaw. $f$ and $r$ are what the robot should do, forward and right.
 
-Check it by hand. The robot faces left, so $h$ = 90°. Stick up is $u$ = 1. Then $f$ = 0 and $r$ = 1: the robot strafes to its right, which is up the field.
+Check: the robot faces left ($h$ = 90°) and the stick is up ($u$ = 1). Then $f$ = 0 and $r$ = 1. It strafes right, which is up the field.
 
-## On your robot
-
-```java
-void driveField(double up, double side, double turn) {
+```java title="Turn the stick by the heading"
+double[] toRobot(IMU imu, double up, double side, boolean robotCentric) {
     double h = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
+    if (robotCentric || !Double.isFinite(h)) h = 0;
     double f = up * Math.cos(h) - side * Math.sin(h);
     double r = up * Math.sin(h) + side * Math.cos(h);
-    drive(f, r, turn);
+    return new double[] {f, r};
 }
 ```
 
-`drive` stands for the four sums on [the mecanum page](/library/mecanum).
+- `h = 0` is plain robot centric. Give the driver a button for it, because a gyro that fails often just reads 0 or stays stuck.
+- Feed `f` and `r` to [the four mecanum sums](/library/mecanum).
 
-Do these too:
+## Set it up
 
 1. Tell the IMU how the hub is mounted, with `RevHubOrientationOnRobot`. A wrong direction gives a wrong yaw.
-2. Give the driver a button that calls `imu.resetYaw()` while the robot faces straight away from them.
-3. Give the driver a way back to robot centric. If the gyro fails in a match, they need it.
+2. Give the driver a button for `imu.resetYaw()`, pressed while the robot faces straight away from them.
 
-## Starting heading
-
-After auto the robot rarely faces away from the driver. Keep the last heading from auto and add the difference, so the first second of TeleOp isn't a surprise. Static variables keep their value between OpModes until the app restarts.
+After auto the robot rarely faces away. Keep the last heading from auto in a `static` variable and add it, so TeleOp starts right. It lasts until the app restarts.
 
 ## Common mistakes
 
-- **It works, then drives in circles.** The sign of $h$ is wrong. Turn the robot 90° left and push up: it should still go up the field.
-- **It slowly gets worse.** The gyro drifts. The reset button covers it.
-- **It's off by 90° from the start.** The hub's direction is set wrong, or the "up" of your field isn't where the driver stands.
+- **It drives in circles.** The sign of $h$ is wrong. Turn the robot 90° left and push up: it should still go up the field.
+- **It slowly gets worse.** The gyro drifts. Reset yaw.
+- **Off by 90° from the start.** The hub's direction is set wrong, or your "up" isn't where the driver stands.
 - **Everything goes wrong at once.** The gyro returned zero. See [when a sensor lies](/library/sensors).
 
 <Write about="robot centric or field centric, and what your drivers chose" />

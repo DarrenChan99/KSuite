@@ -7,9 +7,7 @@ status: draft
 notTested: Not tried on a robot. The sums are checked by a script.
 ---
 
-A robot that drives straight lines has to stop at every corner. A smooth curve lets it keep moving. Most FTC libraries build curves from **splines**: short pieces of polynomial joined end to end.
-
-A cubic **Bezier** curve has four points. It starts at the first and ends at the last. The two in the middle are handles: they pull the curve but it doesn't pass through them.
+A smooth curve lets the robot keep moving through corners. Most FTC libraries build one from **splines**. A cubic **Bezier** starts and ends on two points, and two handles pull it.
 
 <Auto moves={{ "Start handle": [100, 1200], "End handle": [100, 700] }}>
 
@@ -26,9 +24,20 @@ B(t) = {} & (1-t)^3 P_0 + 3(1-t)^2 t\,P_1 \\
 \end{aligned}
 $$
 
-$P_0$ to $P_3$ are points on the field in mm. $t$ runs from 0 to 1. It isn't time and it isn't distance: equal steps of $t$ cover different lengths.
+$P_0$ to $P_3$ are points on the field in mm. $t$ runs 0 to 1. It isn't time or distance: equal steps of $t$ cover different lengths.
 
-A **Hermite** curve is described by its two ends and the velocity at each, $V_0$ and $V_3$. It's the same curve, because the handles are the velocities divided by three:
+```java title="A point on the curve"
+double bezier(double p0, double p1, double p2, double p3, double t) {
+    double u = 1 - t;
+    return u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3;
+}
+```
+
+Call it once with the four x values and once with the four y values. `p1` and `p2` are the handles.
+
+## Hermite: the same curve
+
+A **Hermite** curve gives the two ends and the velocity at each, $V_0$ and $V_3$. The handles are those velocities divided by three:
 
 $$
 P_1 = P_0 + \tfrac{1}{3} V_0
@@ -36,7 +45,7 @@ P_1 = P_0 + \tfrac{1}{3} V_0
 P_2 = P_3 - \tfrac{1}{3} V_3
 $$
 
-So a long handle means "leave fast in this direction" and a short one means "turn away quickly".
+A long handle means "leave fast this way", a short one "turn away quickly".
 
 ## Joining pieces
 
@@ -46,19 +55,19 @@ So a long handle means "leave fast in this direction" and a short one means "tur
 | Position and direction | Smooth, but the steering jumps |
 | Position, direction and bend | Smooth all the way |
 
-To match the direction, put the last handle of one piece, the join, and the first handle of the next on one straight line. To match the bend as well, Road Runner uses quintic pieces, which have two more points to play with.
+To match direction, put the last handle of one piece, the join and the first handle of the next on one line. To match bend too, Road Runner uses quintic pieces, which have two more points.
 
 ## On your robot
 
-1. Start with the two poses. Point each handle the way the robot should be **moving** there, not the way it faces. A mecanum robot can do both separately.
+1. Start with the two poses. Point each handle the way the robot should be **moving**, not facing. Mecanum can do both separately.
 2. Make each handle about a third of the distance between the ends. Then adjust.
-3. Look at the [tightest bend](/library/curvature). That's where the robot has to slow down.
+3. Look at the [tightest bend](/library/curvature). The robot must slow there.
 
 ## Common mistakes
 
-- **Expecting the curve to go through the handles.** If it must pass a point, end one piece there, or use a builder that goes through points.
-- **Handles so long that the curve loops.** Shorten them.
-- **Stepping $t$ evenly and calling it constant speed.** Measure distance along the curve instead.
+- **Expecting the curve to touch the handles.** To pass a point, end a piece there, or use a builder that goes through points.
+- **Handles so long the curve loops.** Shorten them.
+- **Stepping $t$ evenly and calling it constant speed.** Measure distance along the curve.
 
 ## Sources
 

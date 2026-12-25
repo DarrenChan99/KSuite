@@ -6,7 +6,15 @@ status: draft
 notTested: We have not raced these against each other. This is what their docs and code say.
 ---
 
-You don't have to write a path follower. These four are free and open. They change often, so this page has a date: everything below was read on **December 24, 2026**.
+Four free, open path followers. The biggest difference: some follow a **timetable**, some follow the **path**.
+
+<Auto moves={{ "Held up for": [0, 1.2] }}>
+
+<HeldUp />
+
+</Auto>
+
+They change often. Everything below was read on **December 24, 2026**.
 
 | | Road Runner | Pedro Pathing | FTCLib | SolversLib |
 | --- | --- | --- | --- | --- |
@@ -18,28 +26,26 @@ You don't have to write a path follower. These four are free and open. They chan
 | Runs steps with | Actions, built in | Ivy commands, a separate package | Commands, built in | Commands, built in |
 | Licence | MIT | BSD 3-clause | BSD 3-clause style | BSD 3-clause style |
 
-"OTOS" is SparkFun's optical position sensor. A "tank" drive can't slide sideways.
-
-## Check before you install
-
-- **Season match.** On that date the Road Runner quickstart contained FTC SDK 11.0. The Pedro Pathing quickstart contained 12.0, the same as the official SDK. You can still add Road Runner to a newer project: its docs show the lines. We haven't tried it with 12.0.
-- **Android Studio.** Both quickstarts are Android Studio projects. Pedro Pathing says it doesn't work with OnBot Java or Blocks.
-- **Old tutorials.** Road Runner 1.0 isn't compatible with 0.5. Pedro Pathing 3 is a full rewrite. Look at the version before you copy code.
+OTOS is SparkFun's optical position sensor. A tank drive can't slide sideways.
 
 ## How to choose
 
 - **Tank drive:** Road Runner, or FTCLib and its fork.
 - **Swerve:** Pedro Pathing or SolversLib.
-- **You want the same timing every run:** a timetable. See [Choose a path or a trajectory](/library/path-or-trajectory).
+- **Same timing every run:** a [timetable](/library/path-or-trajectory).
 - **You expect to be bumped:** a path follower.
-- **You want to learn how it works:** write [pure pursuit](/library/pure-pursuit) yourself first.
-- **Someone near you already uses one:** that's a very good reason. Help at 9 pm is worth more than a feature.
+- **To learn how it works:** write [pure pursuit](/library/pure-pursuit) yourself first.
+- **Someone near you uses one:** a very good reason. Help at 9 pm beats a feature.
 
-All of them need good [odometry](/library/measure-your-pods). No library fixes a position that's wrong.
+All need good [odometry](/library/measure-your-pods). No library fixes a wrong position.
 
-## Claims to be careful with
+## Check before you install
 
-You'll read that one is faster than another. We found no fair race that shows it: same robot, same battery, same paths. If you run one, publish the logs.
+- **Season match.** On that date the Road Runner quickstart had FTC SDK 11.0 and Pedro Pathing's had 12.0, the same as the official SDK. Road Runner's docs show how to add it to a newer project. We haven't tried it with 12.0.
+- **Android Studio.** Both quickstarts need it. Pedro Pathing says it doesn't work with OnBot Java or Blocks.
+- **Old tutorials.** Road Runner 1.0 isn't compatible with 0.5, and Pedro Pathing 3 is a full rewrite. Check the version before you copy code.
+
+You'll read that one is faster. We found no fair race: same robot, battery and paths. If you run one, publish the logs.
 
 <Write about="which one you use, why, and what you'd tell a new team">
 
