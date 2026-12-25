@@ -55,11 +55,13 @@ public final class KDashRobot implements OpModeManagerNotifier.Notifications, KD
     private static void off() { LogReader.stop(); KDash.setEnabled(false); }
 
     private void open(Context context) {
-        if (OFF.exists()) { off(); return; }
         try {
-            KDash.setEnabled(true);
+            // Recording needs these too, and works while K Dash is off.
+            KDash.recordFolder(new File(AppUtil.FIRST_FOLDER, "kdash/runs"));
             try (InputStream in = context.getAssets().open("kdash/scan.txt")) { readScan(in); }
             catch (FileNotFoundException e) { Log.w(TAG, "No kdash/scan.txt in the app. Is kdash.gradle applied? Constants won't show."); }
+            if (OFF.exists()) { off(); return; }
+            KDash.setEnabled(true);
             KDash.start(this, "Control Hub", KDash.PORT, path -> { try { return context.getAssets().open("kdash/" + path); } catch (FileNotFoundException e) { return null; } });
             // Everything the app logs, including Log.d and RobotLog from team code. "-T 1" starts from now.
             LogReader.start("logcat", "-v", "tag", "-T", "1");

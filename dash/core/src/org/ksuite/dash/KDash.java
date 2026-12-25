@@ -68,6 +68,10 @@ public final class KDash {
     private final long zero = System.nanoTime();
     private volatile boolean enabled = true, showCost;
     private int proposal;
+    /** Null unless a team turned recording on and the adapter said where. Written under {@link #lock}. */
+    private volatile Recorder recorder;
+    private boolean wantRecord;
+    private java.io.File recordDir;
 
     private KDash() { }
 
@@ -75,7 +79,7 @@ public final class KDash {
 
     /** Record one number for this loop. Use "group/name" to group signals. */
     public static void put(String signal, double value) {
-        if (!I.enabled) return;
+        if (!I.enabled && I.recorder == null) return;
         I.record(signal, value);
     }
 
@@ -94,6 +98,28 @@ public final class KDash {
 
     /** Off by default. On, the signal kdash/updateMs is how long the update() before took. It does not count put() or the sending thread. */
     public static void showCost(boolean on) { I.showCost = on; }
+
+    /** Writes runs to a file on the robot, also while K Dash is off. Off by default, and stays on until the app restarts. */
+    public static void record(boolean on) {
+        synchronized (I.lock) {
+            if (I.wantRecord == on) return;
+            I.wantRecord = on;
+            I.recorderFromHere(Recorder.REAL, Recorder.MAX_BYTES, Recorder.PART_BYTES);
+        }
+    }
+
+    /** Where runs go. The adapter calls this. */
+    public static void recordFolder(java.io.File dir) { record(dir, Recorder.REAL, Recorder.MAX_BYTES, Recorder.PART_BYTES); }
+
+    /** For tests: another disk, smaller limits. */
+    static Recorder record(java.io.File dir, Recorder.Disk disk, long maxBytes, int partBytes) {
+        synchronized (I.lock) {
+            if (I.recorder != null) { I.recorder.close(); I.recorder = null; }
+            I.recordDir = dir;
+            I.recorderFromHere(disk, maxBytes, partBytes);
+            return I.recorder;
+        }
+    }
 
     public static void log(String level, String tag, String text) { I.addLog(level, tag, text); }
 
@@ -116,7 +142,7 @@ public final class KDash {
     public static synchronized void stop() { if (I.server != null) { I.server.close(); I.server = null; } }
     public static int port() { return I.server.port(); }
 
-    /** Off means no server and nothing recorded. Use it at events. */
+    /** Off means no server: nothing leaves the robot. Use it at events. Recording to the robot's own disk is separate. */
     public static synchronized void setEnabled(boolean on) { I.enabled = on; if (!on) stop(); }
 
     public static void constants(Class<?>... classes) { for (Class<?> c : classes) I.constants.add(c); }
@@ -129,7 +155,10 @@ public final class KDash {
 
     public static void state(String opMode, String phase) {
         synchronized (I.applying) {
-            synchronized (I.lock) { I.opMode = opMode; I.phase = phase; }
+            synchronized (I.lock) {
+                I.opMode = opMode; I.phase = phase;
+                if (I.recorder != null) I.recorder.offer(new Recorder.State(I.clock(), opMode, phase));
+            }
             if (!phase.equals("running")) I.looping = false;
             I.phaseSince = System.nanoTime();
         }
@@ -141,6 +170,16 @@ public final class KDash {
     // ---- inside ----
 
     private long clock() { return (System.nanoTime() - zero) / 1000000; }
+
+    /** Only with {@link #lock} held. */
+    private void recorderFromHere(Recorder.Disk disk, long maxBytes, int partBytes) {
+        if (!wantRecord) { if (recorder != null) recorder.close(); recorder = null; return; }
+        if (recorder != null || recordDir == null) return;
+        recorder = new Recorder(recordDir, disk, new Recorder.Source() {
+            public String nameOf(int id) { synchronized (lock) { return names.get(id); } }
+            public List<Object> constants() { return KDash.this.constants.json(); }
+        }, maxBytes, partBytes, new Recorder.State(clock(), opMode, phase));
+    }
 
     private void record(String signal, double v) {
         synchronized (lock) {
@@ -164,7 +203,7 @@ public final class KDash {
         lastUpdate = System.nanoTime();
         looping = true;
         if (!changes.isEmpty()) synchronized (applying) { apply(); }
-        if (!enabled) return;
+        if (!enabled && recorder == null) return;
         synchronized (lock) {
             if (count == 0) return;
             boolean match = same.length == count;
@@ -173,8 +212,14 @@ public final class KDash {
             double[] v = new double[count];
             for (int i = 0; i < count; i++) { v[i] = value[same[i]]; has[same[i]] = false; }
             count = 0;
-            if (server != null) out.add(new Frame(clock(), same, v));
+            emit(new Frame(clock(), same, v));
         }
+    }
+
+    /** One loop's samples, to the pages and the file. Only with {@link #lock} held. */
+    private void emit(Frame f) {
+        if (server != null) out.add(f);
+        if (recorder != null && !phase.equals("stopped")) recorder.offer(f);
     }
 
     private void apply() { for (Runnable r; (r = changes.poll()) != null; ) r.run(); }
@@ -358,7 +403,12 @@ public final class KDash {
                 final Constants.Entry e = entry(m);
                 final Object v = m.get("value");
                 changes.add(new Runnable() { public void run() {
-                    try { e.set(v); post(Json.obj("k", "const", "id", e.id, "value", e.get(), "t", clock())); }
+                    try {
+                        e.set(v);
+                        Object now = e.get();
+                        post(Json.obj("k", "const", "id", e.id, "value", now, "t", clock()));
+                        synchronized (lock) { if (recorder != null) recorder.offer(new Recorder.Change(clock(), e.id, now)); }
+                    }
                     catch (Throwable x) { c.send(Json.write(Json.obj("k", "error", "text", x.getMessage(), "id", e.id))); }
                 } });
             } else if (k.equals("op")) {

@@ -113,7 +113,7 @@ The library is getting many pages with code. Students will paste it. Write a scr
 **Result:** `python3 tools/snippets/check.py`. All 3 `java` blocks compile on SDK 11.0.0 and 12.0.0 (newest on Maven Central, Dec 24), after the check adds the imports and variables it prints as notes. Its self-check breaks snippets on purpose and they fail at the right lines. Not tried on Windows, and not in CI yet: T6 is still open, so add this command there. The same branch has a fact check of the pages in `site/FACTCHECK.md`, with four small fixes on the new pages. Compiling is not the same as working, and nothing ran on a robot.
 
 ### T8. Record runs on the robot, without a laptop
-**open** · `dash/core`, `dash/android`
+**ready for review**, Dec 24 · `dash/core`, `dash/android`
 K Dash has to be off in matches, so today a match leaves no graph. Write signals, constants and OpMode changes to a small file on the hub, with the network closed. The page can already draw a saved run.
 - A write must never hold up the loop. Measure the worst case, not the average.
 - Losing power mid-write loses at most the last second. The rest still opens.
@@ -123,7 +123,14 @@ K Dash has to be off in matches, so today a match leaves no graph. Write signals
 
 Tell the design agent what an "Open a run file" button should read.
 **Done when:** tests cut the power at random points, fill the disk and record 30 minutes at 200 loops a second.
-**Result:**
+**Result:** Needs review by someone else. `KDash.record(true)` writes each run to `/sdcard/FIRST/kdash/runs`, also while K Dash is off. Format version 1 is in `dash/README.md`. `node dash/agent/runs.mjs pull` copies the runs and writes CSV and WPILOG. `dash/check.sh` now runs `RecordTest` and `test/runs.mjs`, and exited 0 with Playwright and the SDK jars (30 panel, 22 page, 16 graph, 29 bridge and 10 run file tests).
+- Loop cost on this laptop (60 `put()` and an `update()`, 2,000 loops, load above 10 on 10 cores), middle and worst: recording off 0.015 and 3.5 ms, on 0.035 and 5.7 ms, disk stuck 2 s at each write 0.012 and 0.5 ms. The worst values are this laptop's noise more than K Dash.
+- Power cut: files cut at 3,300 places all opened with every loop before the cut. Junk, zeros and a changed byte were not read as data. With real syncing, the most that could have been lost was about 500 ms. `kill -9` after 6 s kept samples to 5.9 s.
+- Full disk: a pretend one in the tests, and by hand a real 1 MB volume. The loop finished all 8,000 loops and 3,395 opened.
+- 30 minutes at 200 loops a second with 60 signals: 91 MB, under the 100 MB limit, fed to the recorder faster than real time.
+- WPILOG: the record bytes match the examples in the published format, and `robotpy-wpiutil` 2026.2.2 read two converted runs.
+- Not checked: a hub. How `/sdcard` there treats a sync, or a new file at a power cut, is unknown. AdvantageScope itself. `pull` ran only against a pretend adb. Windows.
+- Left out on purpose: log lines, and constants that team code changes by itself after a part began.
 
 ### T9. Leave K Dash running for hours
 **open** · `dash/sim`, `dash/test`
@@ -184,6 +191,7 @@ Today a team clones this repo and builds the page by hand. Later it should be on
 
 Newest first. Start with the date and who you are.
 
+- **Dec 24, code agent (T8), for the design agent:** an "Open a run file" button should take one or more `.kdr` files (the parts of one run, `run-RRRRRR-PPP.kdr`). Use `read(bytes)` on each, then `join(parts)`, both in `dash/agent/kdr.mjs`, which needs nothing from Node. `join` gives `{run, op, wall, t0, t, cols, constants, marks, lost, cut}`, close to the page's `Run`: use `run` as `n`, and constants have `id`, `name`, `value` and `start` only. Say when `lost` or `cut` is set, or `part` is over 1 (the start was deleted to make room). `wall` comes from the hub's clock and may be wrong. A long run is a few hundred thousand rows, so don't store it like the 20 kept runs without checking.
 - **Dec 24, code agent, for the design agent:** picked up your list. All of it is on the branch `pickup`.
   - **Field:** checked against manual TU08, figures 9-2, 9-3, 9-8 to 9-12 and 10-2. Sizes match; the CELL opening comes out 1.2 cm low (165.4 against 166.6). Fixed three faults: the menu covered the top FLOWER, the robot passed through the HIVE as the field faded, and the shade behind the words had a hard edge.
   - **Focus rings:** they were cut off on graph tabs, zoom and shortcuts. Fixed, with a test that failed first. Ten panel tests failed on a Mac because they pressed Ctrl, not Cmd. Fixed.

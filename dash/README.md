@@ -97,13 +97,65 @@ The SDK writes the hub's Wi-Fi password in the log. K Dash replaces passwords an
 
 Unknown on a hub. To see it, call `KDash.showCost(true);` once. It is off unless you do. The signal `kdash/updateMs` is how long the `update()` before took, in ms. It doesn't count `put()` or the thread that sends, so also time your whole loop with K Dash on and off. It stays on until the app restarts or you call `KDash.showCost(false)`.
 
+## Record runs on the robot
+
+Records signals, constants and OpMode changes to files on the hub, so a match leaves a graph with no laptop connected. Off until you turn it on, for example in your OpMode's init:
+
+```java
+KDash.record(true);   // stays on until the app restarts
+```
+
+It works while K Dash is switched off. Nothing is sent over the network. Read the current manual yourself before a competition. Log lines are not recorded.
+
+Get the runs, with the hub plugged in:
+
+```bash
+node dash/agent/runs.mjs pull          # copies to ./kdash-runs, writes a .csv and a .wpilog for each run
+```
+
+AdvantageScope opens `.wpilog` files. That it does is not checked here: the files were read back with WPILib's own reader.
+
+- A run is what one OpMode sends, from its first `update()` to Stop.
+- The hub keeps the newest runs, at most 100 MB (`/sdcard/FIRST/kdash/runs`). The oldest files are deleted first. 60 signals at 100 loops a second is about 25 KB a second, so 100 MB holds about an hour of OpMode time (worked out from the format, then 30 minutes at 200 loops a second was written and measured at 91 MB).
+- Values are saved as 32-bit floats, about 7 digits. A value that isn't a number is left empty.
+- The file is synced to the disk twice a second, so losing power should lose less than the last second. Tested by cutting files and timing syncs on a laptop, not by pulling a hub's plug.
+- A full disk stops the recording and puts one line in the log. The robot carries on, and the next run tries again.
+- A disk too slow to keep up loses samples, never loop time. `runs.mjs` says how many.
+
+### Run file format, version 1
+
+Each file is `run-RRRRRR-PPP.kdr`: run number, then part. A part is at most about 8 MB and can be read on its own. All numbers are big-endian, all text is UTF-8.
+
+A file starts with the 4 bytes `KDRN` and a u16 version, 1. Then records, each:
+
+| Bytes | What |
+| --- | --- |
+| u32 | length of type and payload |
+| u8 | type |
+| length - 1 | payload |
+| u32 | CRC-32 (as in zip) of type and payload |
+
+Stop reading at the first record that is cut short or whose check is wrong. Skip a type you don't know. `t` is in ms on the robot's clock, which starts when the app starts.
+
+| Type | Payload |
+| --- | --- |
+| 1 start | JSON `{"run","part","t","wall"}`. `wall` is the hub's date in ms, which may be wrong |
+| 2 name | u16 signal id, then its name. Comes before the id is used |
+| 3 ids | u16 for each signal in the samples that follow |
+| 4 samples | u32 `t`, then a 32-bit float for each of those ids, in order. One loop |
+| 5 constant | JSON `{"t","id","value"}`. All of them at the start of each part, then each change from a page |
+| 6 state | JSON `{"t","op","phase"}`, phase is `init`, `running` or `stopped` |
+| 7 lost | u32 count of loops left out before this point |
+
+`agent/kdr.mjs` reads it and needs nothing from Node, so a web page can use it too.
+
 ## What the agent can do
 
 It can read signals, constants and logs, and suggest a change. **It can't change a constant or start an OpMode.** The robot refuses both.
 
 ## Before a match
 
-Run the "K Dash on/off" OpMode and turn it off. FTC rule R704 doesn't allow this kind of streaming on the robot's network at competitions. Read the current manual yourself.
+Run the "K Dash on/off" OpMode and turn it off. Recording, if you turned it on, carries on. FTC rule R704 doesn't allow this kind of streaming on the robot's network at competitions. Read the current manual yourself.
 
 ## Limits
 
