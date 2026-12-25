@@ -6,7 +6,7 @@ status: draft
 notTested: The formula was checked by projecting floor points back to pixels. It has not been tried on a robot here.
 ---
 
-A pixel is only a direction. But if you know the object is **on the floor**, there is just one place where that direction meets the floor. Camera height, camera tilt and a bit of trigonometry give you the spot.
+If the object is **on the floor**, one camera is enough to say where it is. A pixel is a direction, and only one place along it touches the floor.
 
 <Auto moves={{ "Row in the picture": [120, 470] }}>
 
@@ -18,40 +18,43 @@ A pixel is only a direction. But if you know the object is **on the floor**, the
 
 $$
 \begin{gathered}
-\alpha = \theta + \arctan\frac{v - c_y}{f} \\[6pt]
-d = \frac{h}{\tan\alpha} \\[6pt]
+\alpha = \theta + \arctan\frac{v - c_y}{f} \qquad d = \frac{h}{\tan\alpha} \\[6pt]
 x = \frac{u - c_x}{f}\,\left(d\cos\theta + h\sin\theta\right)
 \end{gathered}
 $$
 
 - $(u, v)$ is the pixel. $v$ counts down from the top.
-- $(c_x, c_y)$ is the center of the picture and $f$ is the focal length, all in pixels.
+- $(c_x, c_y)$ is the picture's center and $f$ the focal length, all in pixels.
 - $h$ is the height of the lens above the floor.
 - $\theta$ is how far the camera is tilted down, and $\alpha$ is the angle down to this pixel.
-- $d$ is the distance ahead along the floor and $x$ is the distance to the right, in the same unit as $h$.
+- $d$ is the distance ahead and $x$ the distance to the right, in the same unit as $h$.
 
-If $\alpha$ is zero or less, the pixel is at or above the horizon and never meets the floor.
+```java title="Row and column to floor spot"
+double tilt = Math.toRadians(20), h = 0.30, f = 622, u = 400, v = 300;
+double down = tilt + Math.atan((v - 241) / f);
+if (down > Math.toRadians(2)) {
+    double ahead = h / Math.tan(down);
+    double right = (u - 320) / f * (ahead * Math.cos(tilt) + h * Math.sin(tilt));
+}
+```
 
-## Work it out in order
+- Set the tilt, the height `h` in meters and `f` for your camera. 320 and 241 are its picture center.
+- The `if` throws away pixels near or above the horizon, where the answer is useless.
 
-1. Find $\alpha$ from the pixel's row. If it is 2° or less, stop: so near the horizon the answer is useless.
-2. Find the distance ahead, $d$.
-3. Then find the distance to the right, $x$, from $d$ and the pixel's column.
-
-The answer is measured from the point on the floor under the lens. Add where the camera sits on the robot. If the robot is moving, use [where it was when the picture was taken](/library/camera-delay).
+The spot is measured from the floor point under the lens. Add where the camera sits on the robot, and use [where the robot was when the picture was taken](/library/camera-delay).
 
 ## Set it up
 
 1. Measure the lens height with a ruler.
 2. Don't measure the tilt with a protractor. Put an object at a known distance and change the tilt number until the answer is right.
-3. Check at three other distances. If near is right and far is wrong, adjust the tilt again.
+3. Check three other distances. If near is right and far is wrong, adjust the tilt again.
 
 ## Common mistakes
 
-- **Using the middle of the object.** The formula needs a point that touches the floor. For a tall object use the bottom edge of the blob.
-- **Mounting the camera low.** A low camera sees the floor at a shallow angle, so one pixel is worth a lot of distance. Higher is better.
+- **Using the middle of the object.** The formula needs a point that touches the floor: use the bottom edge of the blob.
+- **Mounting the camera low.** It sees the floor at a shallow angle, so one pixel is worth a lot of distance.
 - **A mount that bends.** If the tilt moves by 1° after a hit, every distance is wrong.
-- **Lens bend.** Pixels near the edges are off unless you correct them. See [Calibrate your camera](/library/camera-calibration).
+- **Lens bend.** Pixels near the edges are off unless you [calibrate](/library/camera-calibration).
 
 ## Read next
 

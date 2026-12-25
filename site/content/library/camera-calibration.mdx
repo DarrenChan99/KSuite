@@ -6,59 +6,48 @@ status: draft
 notTested: We have not compared a camera before and after calibration for this page.
 ---
 
-Every lens is a little different. Calibration finds the numbers for yours: the focal length, the true center of the picture, and how much the lens bends straight lines. Tag distances use those numbers directly.
+Calibration measures your lens: its focal length, its true center and how much it bends straight lines. Skip it and the camera can still point at a tag, but its distances can be wrong.
 
-You show the camera a flat board with a known pattern from many angles. A program then finds the numbers that explain all the pictures best.
+<CalibrationSweep />
 
-<Auto>
+## Do you need to?
 
-<CalibrationShots />
-
-</Auto>
-
-## Check if you need it
-
-The SDK already has numbers for some cameras. FTC Docs lists the Logitech C270, C310 and C920, the Microsoft LifeCam HD-3000 and a goBILDA camera, each at certain resolutions. If yours is on the list **at the resolution you use**, you can start with those.
-
-If only the resolution is missing but the shape of the picture matches, the SDK scales the numbers and warns you.
-
-## The math
-
-$$
-Z = \frac{f\,s}{p}
-\qquad\Rightarrow\qquad
-\frac{\Delta Z}{Z} = \frac{\Delta f}{f}
-$$
-
-$Z$ is the distance, $s$ the real tag size, $p$ its size in pixels and $f$ the focal length in pixels. A focal length that is 5% too big makes every distance 5% too big. At 2 m that is 100 mm.
+The SDK already has numbers for some cameras. FTC Docs lists the Logitech C270, C310 and C920, the Microsoft LifeCam HD-3000 and a goBILDA camera, each at certain resolutions. If yours is listed **at the resolution you use**, start with those. If only the resolution is missing but the picture has the same shape, the SDK scales the numbers and warns you.
 
 ## Do it
 
 1. Choose the resolution you will use in matches. Calibrate at that one.
-2. Print the board at 100% size. Measure a square, because printers are not exact. Tape it to something flat.
-3. Take the pictures with the SDK sample `UtilityCameraFrameCapture`. OpenCV asks for at least 10 and PhotonVision for at least 12.
+2. Print the board at 100% size and measure a square. Tape it to something flat.
+3. Take the pictures with the SDK sample `UtilityCameraFrameCapture`. OpenCV asks for at least 10, PhotonVision for at least 12.
 4. Tilt the board, move it near and far, and reach every corner of the picture.
 5. Run the pictures through a calibration program. FTC Docs walks through 3DF Zephyr.
-6. Give the four numbers to the tag processor.
+6. Give the four numbers to the tag processor:
 
-```java
-// Replace these with your own numbers. All four are in pixels.
+```java title="Use your own lens numbers"
 double fx = 622.0, fy = 622.0, cx = 319.8, cy = 241.3;
-
 AprilTagProcessor tags = new AprilTagProcessor.Builder()
         .setLensIntrinsics(fx, fy, cx, cy)
         .build();
 ```
 
+- The first line is an example. `fx` and `fy` are focal lengths and `cx`, `cy` the true center, all in pixels. Replace all four.
+- `setLensIntrinsics` tells the processor to use them instead of anything built in.
+
 ## Check the result
 
-Put a tag at a distance you measured with a tape, such as 1 m and then 2 m. If both are off by the same percent, the focal length or the tag size is wrong. If both are off by the same amount, you probably measured from a different point than the lens.
+Put a tag at a tape-measured 1 m, then 2 m. The same **percent** off at both means the focal length or the tag size is wrong. The same **amount** off means you measured from a different point than the lens.
+
+$$
+Z = \frac{f\,s}{p} \qquad\Rightarrow\qquad \frac{\Delta Z}{Z} = \frac{\Delta f}{f}
+$$
+
+$Z$ is the distance, $s$ the real tag size, $p$ its size in pixels and $f$ the focal length in pixels. A focal length 5% too big makes every distance 5% too big: 100 mm at 2 m.
 
 ## Common mistakes
 
-- **All the pictures are flat and centered.** The program can't tell a long lens from a far board.
+- **All pictures flat and centered.** The program can't tell a long lens from a far board.
 - **Blurry pictures.** Hold still for each one.
-- **Focus changed afterwards.** On some cameras you can turn the lens. Do that first, then calibrate.
+- **Focus changed afterwards.** On some cameras you can turn the lens. Do that first.
 
 ## Sources
 
