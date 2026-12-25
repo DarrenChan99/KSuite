@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { usePathname, useRouter } from 'next/navigation';
 import { Search, X } from 'lucide-react';
 import type { SharedProps } from 'fumadocs-ui/contexts/search';
+import { Icon } from './icons';
 import { PROBLEMS } from '@/lib/problems.mjs';
 import { searcher, type Doc } from '@/lib/search.mjs';
 
@@ -48,7 +49,7 @@ export default function SearchBox({ open, onOpenChange }: SharedProps) {
       <button type="button" aria-label="Close search" onClick={() => onOpenChange(false)}><X /></button></div>
     {!q.trim() && <div className="ks-ways" role="group" aria-label="Two ways in">{([['fix', 'Fix a problem'], ['learn', 'Learn an idea']] as const).map(([k, n]) => <button type="button" key={k} aria-pressed={way === k} onClick={() => { setWay(k); setAt(0); }}>{n}</button>)}</div>}
     <div id="ks-list" role="listbox" aria-label="Results">{rows.map((r, i) => <div key={i} role="presentation">{r.head && <h3 role="presentation">{r.head}</h3>}
-      <button type="button" role="option" id={`k-hit-${i}`} aria-selected={i === at} tabIndex={-1} onPointerMove={() => setAt(i)} onClick={() => go(r)}><b>{r.main}</b>{r.side && <i>{r.side}</i>}{r.small && <span>{r.small}</span>}</button></div>)}
+      <button type="button" role="option" id={`k-hit-${i}`} aria-selected={i === at} tabIndex={-1} data-pic={!!r.url || undefined} onPointerMove={() => setAt(i)} onClick={() => go(r)}>{r.url && <Icon name="page" page={/^\/library\/([^/]+)/.exec(r.url)?.[1]} />}<b>{r.main}</b>{r.side && <i>{r.side}</i>}{r.small && <span>{r.small}</span>}</button></div>)}
       {!rows.length && <p>{failed ? 'Search could not load. Check the connection and reload.' : !docs ? 'Loading…' : 'Nothing matches. Try the symptom in other words, or one term.'}</p>}</div>
   </dialog>;
 }
