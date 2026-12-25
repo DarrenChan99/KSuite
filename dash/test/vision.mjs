@@ -80,7 +80,7 @@ try {
   await eventually(async () => { const a = await wide.locator('.limelight .feed').boundingBox(), b = await wide.locator('.llside').boundingBox(); return a && b && b.x >= a.x + a.width - 1 && b.y < a.y + 40; }, 'side by side when wide');
   await wide.context().close();
 
-  sim.kill(); await ll.getByText('No answer from the robot.').waitFor();
+  sim.kill(); await ll.getByText('No answer from the robot.', { exact: true }).waitFor(); // The picture can say it too, with its age.
   await p.locator('.pic.old').first().waitFor(); await p.getByText(/This one is \d+ s old/).first().waitFor();
   if (shots) await p.screenshot({ path: `${shots}/limelight-lost.jpg`, type: 'jpeg', quality: 85 });
   await robot(); await eventually(async () => !(await p.locator('.pic.old').count()), 'it comes back');
