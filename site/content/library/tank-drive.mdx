@@ -6,7 +6,7 @@ status: draft
 notTested: The drawing is geometry. Real tires scrub, so real turns come out smaller.
 ---
 
-A tank drive has wheels on the left that turn together and wheels on the right that turn together. Same speed goes straight. Different speeds make an arc. Opposite speeds spin in place. It can't move sideways.
+Two sides, two speeds. Same speed goes straight, different speeds drive an arc, opposite speeds spin in place. It can't move sideways.
 
 <Auto>
 
@@ -20,17 +20,14 @@ $$
 v = \frac{v_R + v_L}{2} \qquad \omega = \frac{v_R - v_L}{T} \qquad R = \frac{v}{\omega}
 $$
 
-$v_L$ and $v_R$ are the speeds of the two sides in m/s, $T$ is the track width in m, $\omega$ is the turn rate in radians per second (left is positive) and $R$ is the radius of the arc in m.
-
-Going the other way, to get a speed and a turn rate you want:
+$v_L$ and $v_R$ are the two sides' speeds in m/s, $T$ is the track width in m, $\omega$ is the turn rate in radians per second (left is positive) and $R$ is the arc's radius in m. Backwards, from the speed and turn you want:
 
 $$
 v_L = v - \frac{\omega\,T}{2} \qquad v_R = v + \frac{\omega\,T}{2}
 $$
 
-## On your robot
-
-```java
+```java title="One stick drives, one turns"
+DcMotorEx leftDrive, rightDrive;
 void arcade(double forward, double turn) {
     double left = forward + turn, right = forward - turn;
     double most = Math.max(1, Math.max(Math.abs(left), Math.abs(right)));
@@ -39,34 +36,32 @@ void arcade(double forward, double turn) {
 }
 ```
 
-Here `turn` is positive to the right, like the stick. The math above has left as positive, so mind the sign when you mix them.
+- Here `turn` is positive to the right, like the stick. The math above has left as positive.
+- Dividing by `most` keeps the arc's shape when a side would pass 1.
+- Change `leftDrive` and `rightDrive` to your motors.
 
-## Track width is a number you measure
+## Measure your track width
 
-When a tank robot turns, its wheels also slide sideways. That is wheel scrub. Because of it, the $T$ that makes the math match is usually bigger than the one you measure with a ruler.
-
-To find it, spin the robot 10 full turns on the field. Each side travels a distance $D$ by encoder, and:
+Wheels slide sideways in a turn (**scrub**), so the $T$ that works is usually bigger than the ruler says. Spin 10 full turns. Each side travels a distance $D$ by encoder, one forwards and one backwards:
 
 $$
 T = \frac{2D}{20\pi}
 $$
 
-$2D$ is the difference between the sides, since one goes backwards. 20π is ten turns in radians. Better still, use the [gyro](/library/odometry) for heading and skip $T$.
+20π is ten turns in radians. Better still, take heading from the [gyro](/library/odometry) and skip $T$.
 
 ## Why choose it
 
-- Wheels with solid rubber usually grip better than mecanum rollers, so it's harder to push around.
+- Solid rubber wheels usually grip better than mecanum rollers, so you're harder to push.
 - Fewer things to go wrong, and simple code.
-- The cost is turning before you can move in a new direction.
-
-gm0 describes ways to cut scrub, such as omni wheels at the corners or a center wheel mounted slightly lower.
+- The cost: you turn before you can go a new way.
 
 <Write about="which games you would pick a tank drive for" />
 
 ## Common mistakes
 
-- **It hops or stalls in turns.** Too much scrub. Try omni wheels on one end.
-- **It curves when told to go straight.** One side has more friction. Correct it with the heading, not by trimming a motor's power.
+- **It hops or stalls in turns.** Too much scrub. gm0 suggests omni wheels at the corners, or a center wheel mounted slightly lower.
+- **It curves when told to go straight.** One side has more friction. Correct with the heading, not by trimming a motor's power.
 
 ## Sources
 

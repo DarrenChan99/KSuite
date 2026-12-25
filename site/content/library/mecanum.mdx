@@ -6,7 +6,7 @@ status: draft
 notTested: The drawing assumes no slip. Real robots slip, most of all sideways.
 ---
 
-A mecanum wheel has rollers set at 45° around its rim. The wheel can only push along the roller's axle, so each wheel pushes the robot diagonally. Spin the four wheels in the right mix and the parts you don't want cancel out.
+Each wheel pushes diagonally, because its rollers sit at 45°. Mix the four speeds right and the parts you don't want cancel.
 
 <Auto moves={{ "Forward": [-1, 1] }}>
 
@@ -14,7 +14,7 @@ A mecanum wheel has rollers set at 45° around its rim. The wheel can only push 
 
 </Auto>
 
-## The math
+## The four sums
 
 $$
 \begin{aligned}
@@ -25,33 +25,39 @@ $$
 
 $f$ is forward, $r$ is right and $t$ is turning right, each from -1 to 1. $fl$ is the front left wheel's power, and so on.
 
-If a sum passes 1, divide all four by the largest. Cutting off only the big one would bend the path.
+```java title="Mix the sticks"
+DcMotorEx frontLeft, frontRight, backLeft, backRight;
+void mix(double f, double r, double t) {
+    double most = Math.max(1, Math.abs(f) + Math.abs(r) + Math.abs(t));
+    frontLeft.setPower((f + r + t) / most);
+    frontRight.setPower((f - r - t) / most);
+    backLeft.setPower((f - r + t) / most);
+    backRight.setPower((f + r - t) / most);
+}
+```
 
-Each loop:
-
-1. Read the sticks. $f$ is the left stick's y with its sign flipped, since y is negative when pushed away from you. $r$ is the left stick's x. $t$ is the right stick's x.
-2. Work out the four sums.
-3. Find the largest size among the four. If it is over 1, divide all four by it.
-4. Send each result to its own motor.
+- Call it every loop with `-gamepad1.left_stick_y`, `gamepad1.left_stick_x` and `gamepad1.right_stick_x`. The y is negative when pushed away, so it is flipped.
+- `most` keeps every power within 1 without bending the path: all four shrink together.
+- Change the four motor names to yours.
 
 ## Why strafing is weaker
 
-On paper it isn't. With perfect rollers, the same wheel speed gives the same speed forward and sideways. Two things spoil that:
+With perfect rollers it wouldn't be. Two things spoil it:
 
-- **The rollers have to spin.** Driving straight, they barely turn. At a sideways speed $v$ they roll at $\sqrt{2}\,v$ under the full weight of the robot, so their friction matters. gm0 notes that wheels with ball bearings strafe better than ones with bushings.
-- **The wheels push against each other.** Going sideways, the front and back wheels on one side turn opposite ways. If one has less grip, the push doesn't cancel and the robot turns or slides.
+- **The rollers have to spin.** At a sideways speed $v$ they roll at $\sqrt{2}\,v$ under the robot's full weight, so their friction matters. gm0 notes that ball bearings strafe better than bushings.
+- **The wheels push against each other.** Front and back wheels on one side turn opposite ways. If one grips less, the robot turns or slides.
 
-Exactly diagonal, two wheels stop and the other two do all the work. Top speed there is 71% of straight ahead, as the drawing shows.
+Exactly diagonal, two wheels stop and the other two do all the work: 71% of the straight-ahead top speed.
 
 ## On your robot
 
 - Seen from above, the rollers should make an X.
 - Put weight evenly on all four wheels. A twisted frame lifts one.
-- Measure your own strafe factor: drive 1 m forward and 1 m sideways by encoder counts and compare the real distances. gm0's sample multiplies the sideways stick by 1.1 and calls it driver preference.
+- Measure your strafe factor: drive 1 m forward and 1 m sideways by encoder counts and compare the real distances. gm0's sample multiplies the sideways stick by 1.1 and calls it driver preference.
 
 ## Common mistakes
 
-- **It turns when it should strafe.** A motor is reversed or two wheels are swapped. Put the robot on blocks with the wheels off the floor, run one wheel at a time and check that each one rolls forward.
+- **It turns when it should strafe.** A motor is reversed or two wheels are swapped. With the robot on blocks, run one wheel at a time and check that each rolls forward.
 - **It drifts while strafing.** Usually weight. A [heading loop](/library/tune-pid) can hide it.
 
 <Write about="how your drivers feel about strafing in a match" />
