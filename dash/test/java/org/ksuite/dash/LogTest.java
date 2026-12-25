@@ -18,7 +18,8 @@ public final class LogTest {
         LogReader.start("sh", "-c", "echo '--------- beginning of main'; echo 'D/KLog_Up CELL (seen): cell: B'; echo 'E/Shooter : it: broke'; echo junk; echo 'I/Empty   :'; exec sleep 60");
         Thread.sleep(400);
         check(lines("junk") == 0 && lines("Empty") == 0 && last("KLog_Up CELL (seen)").equals("cell: B") && last("Shooter").equals("it: broke"), "logcat lines are read, with spaces in tags and colons in text");
-        LogReader.start("sh", "-c", "echo 'D/Again   : hi'; echo \"D/Again   : pid $$ x\" | tr 0-9 a-j; sleep 0.1");
+        // No double quotes in these scripts: Java on Windows passes them to sh unescaped.
+        LogReader.start("sh", "-c", "echo 'D/Again   : hi'; echo 'D/Again   : pid '$$' x' | tr 0-9 a-j; sleep 0.1");
         Thread.sleep(2600);
         check(total("Again") == 4, "if logcat ends, it is started again");
         LogReader.stop(); int before = lines("Again"); Thread.sleep(2500);
