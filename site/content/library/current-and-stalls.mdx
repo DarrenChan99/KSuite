@@ -1,65 +1,62 @@
 ---
-title: Current, stalls and jams
-description: A stalled motor turns all its power into heat. Notice it and let go.
+title: "Current, stalls and heat"
+description: "A stalled motor turns all its power into heat. Notice it and let go."
+icon: bolt
 status: draft
-notTested: The curve is a model. The limit and times in the code are examples to tune.
+notTested: "The curve is a model. We have not measured motor temperature or a safe stall time."
 ---
 
-Current is what a motor pays for torque. Push harder and it draws more. When it can't turn at all, it draws the most and does no work. That is a stall.
+Why is that motor hot? When a motor can't turn, it draws the most current and does no work, so all of it becomes heat.
 
-A stall for a moment is normal. Every motor starts from one. A stall that lasts heats the motor, drains the battery and can blow the fuse.
+<Guess ask="About how much heat does one stalled 12 V drive motor make, at 11 A?" options={["About 13 W", "About 130 W", "None, it isn't moving"]} answer={1}>
 
-<CurrentSpikes />
+12 V times 11 A is 132 W, inside something you can hold in one hand.
+
+</Guess>
+
+<Auto moves={{ "Time": [0, 3.5] }}>
+  <CurrentSpikes />
+</Auto>
 
 ## The math
 
-A stalled motor makes no motion, so all its electrical power becomes heat:
-
 $$
-P_\text{heat} = V\,I_s
+P_\text{heat} = V\,I - \tau\,\omega \qquad \text{at stall: } P_\text{heat} = V\,I_s
 $$
 
-- $P_\text{heat}$ is heat, in watts
-- $V$ is the voltage, in volts
-- $I_s$ is the stall current, in amps
+$V$ is volts, $I$ amps, $\tau$ torque in N m and $\omega$ speed in rad/s. Four stalled drive motors want 44 A. The battery fuse is 20 A. It doesn't blow at once, but it will if that lasts.
 
-For a common 12 V FTC motor with 11 A of stall current, that is $12 \times 11 = 132$ W inside something you can hold in one hand.
+How long a motor survives a stall is unknown: no maker figure we opened gives one.
 
-Four of them stalled want $4 \times 11 = 44$ A. The battery's fuse is 20 A. A fuse doesn't blow at once, but it will if that lasts.
+## Measure it yourself
 
-## Notice a jam
+1. Log `getCurrent` for a normal run and for a gentle, short jam.
+2. Choose a limit between the two.
+3. Act only when current stays above it for a moment, because every start spikes.
 
-A start and a jam look the same at first. Time tells them apart, so act only when current stays high.
+The timing is three lines, run every loop:
 
 ```java
-// Once, before the loop
-intake.setCurrentAlert(7, CurrentUnit.AMPS);
-ElapsedTime sinceNormal = new ElapsedTime();
-boolean jammed = false;
-
-// Every loop
 if (!intake.isOverCurrent()) sinceNormal.reset();
 if (sinceNormal.seconds() > 0.3) jammed = true;
-if (gamepad2.bWasPressed()) jammed = false; // the driver says try again
-intake.setPower(jammed ? 0 : 1);
+if (gamepad2.bWasPressed()) jammed = false;
 ```
 
-The motor stays off until the driver presses B. That matters. With the motor off the current is normal again, so code that restarts on normal current is back in the jam one loop later.
+Reading current costs one hub command each time. `isOverCurrent` comes with a [bulk read](/library/loop-time).
 
-To clear a jam without the driver, use a [state machine](/library/state-machines): stop, reverse for a moment, then try again a set number of times. **Turn the robot off before you reach in to clear one.**
+## How you know it worked
 
-`isOverCurrent()` is part of a [bulk read](/library/loop-time), so it is cheap when those are on. `getCurrent(CurrentUnit.AMPS)` costs a hub command each time. Use it to find your limit: log a normal run and a gentle jam, then choose a number between them.
+A blocked mechanism lets go by itself, and normal starts never trip it. Test both.
 
-## Use a stall on purpose
+## What to do when it trips
 
-Driving a lift gently into its bottom stop, and watching current rise, tells you where zero is. Use low power and a time limit.
+Stop, and stay stopped until the driver asks again, or reverse briefly and retry a set number of times with a [state machine](/library/state-machines). Don't restart just because current is normal again: with the motor off it always is. **Switch off before you reach in.**
 
 ## Common mistakes
 
-- **Holding a lift up with a motor near stall.** Use a higher [gear ratio](/library/gear-ratios), a spring or a brake.
-- **A target the arm can't reach.** The motor pushes against the hard stop for the whole match. Move the target back a little.
-- **Checking current for one loop only.** Every start trips it.
-- **Watching one motor.** The fuse feels the total, servos included.
+- **Holding a lift near stall.** Use a higher [gear ratio](/library/gear-ratios) or a [spring](/library/falling-lift).
+- **A target past a hard stop.** The motor pushes all match. Move the target back a little.
+- **Watching one motor.** The fuse feels the total.
 
 <Write about="a mechanism that kept stalling, and what fixed it" />
 
@@ -69,6 +66,5 @@ Driving a lift gently into its bottom stop, and watching current rise, tells you
 
 ## Sources
 
-- [Motor power](https://gm0.org/en/latest/docs/power-and-electronics/motor-guide/motor-power.html) and [SDK motors](https://gm0.org/en/latest/docs/software/adv-control-system/sdk-motors.html), Game Manual 0
+- [Motor power](https://gm0.org/en/latest/docs/power-and-electronics/motor-guide/motor-power.html), Game Manual 0 and [SDK motors](https://gm0.org/en/latest/docs/software/adv-control-system/sdk-motors.html)
 - [Battery care and fuses](https://ftc-docs.firstinspires.org/en/latest/tech_tips/tech-tips/tech-tip-battery-care/tech-tip-battery-care.html), FTC Docs
-- SDK source: [current alerts](https://github.com/OpenFTC/Extracted-RC/blob/master/Hardware/src/main/java/com/qualcomm/hardware/lynx/LynxDcMotorController.java)

@@ -1,64 +1,64 @@
 ---
-title: Choose between cascade and continuous
-description: Same slides, same string, very different speed and load.
+title: "Choose between cascade and continuous"
+description: "Same slides, same string, very different speed and load."
+icon: arm
 status: draft
-notTested: The drawing is geometry. Friction and stretch are left out.
+notTested: "The drawing is geometry. Friction and stretch are left out."
 ---
 
-A lift is a stack of slides pulled up by string or belt. How you route the string decides which stages move. In a continuous lift one string goes through every stage and they move one after another. In a cascade lift each stage pulls the next, so they all move at once.
+How should the string run through your slides? That decides which stages move, how fast, and how hard the string pulls.
 
-<LiftStages />
+<Guess ask="A three stage lift is rigged cascade instead of continuous, with the same spool and motor speed. The top moves:" options={["At the same speed", "Three times as fast", "A third as fast"]} answer={1}>
+
+Every stage moves at once, each on top of the last. The price is about three times the pull in the first string.
+
+</Guess>
+
+<Auto moves={{ "String pulled in": [0, 300] }}>
+  <LiftStages />
+</Auto>
 
 ## The math
 
-For a lift with $N$ moving stages:
+For $N$ moving stages, ignoring friction and the stages' own weight:
 
 | | Cascade | Continuous |
 | --- | --- | --- |
 | Speed at the top | $N \times$ string speed | string speed |
-| Pull in the first string | about $N \times$ load | about the load |
-| String to wind for full height | one stage of travel | all of them |
+| Pull in the first string | $N \times$ load | the load |
+| String to wind for full height | one stage of travel | $N$ stages |
 
-Speed times force is the same for both. Neither gives you free power. A cascade lift acts like a taller gear, so it needs $N$ times more reduction for the same speed and load.
+Speed times force is the same for both. A 3 kg load is 29 N: continuous winds 1 m/s against 29 N to lift at 1 m/s, cascade winds 0.33 m/s against 88 N. Both need 29 W.
 
-The weights of the stages count as well. In a cascade lift, stage $i$ moves $i$ times as far as the string, so its weight counts $i$ times.
+## Measure it yourself
 
-## A worked example
+1. Power off, pull the top stage up and down with a luggage scale, slowly and steadily.
+2. Call the two readings up and down. Half their sum is the weight you feel. Half their difference is friction.
+3. Do it near the bottom, the middle and the top.
 
-Lift a 3 kg load on three stages, and ignore the stages themselves. The load is 3 × 9.81 = 29 N.
+## How you know it worked
 
-- Continuous: 29 N in the string. To lift at 1 m/s, wind 1 m/s.
-- Cascade: 88 N in the first string. To lift at 1 m/s, wind 0.33 m/s.
-
-Both need 29 W. Pick the spool and gear ratio to match, with room to spare. gm0 suggests a stall torque about twice the average load, because a motor gives its peak power near half its stall torque.
+Friction is small next to the weight and about the same at every height. A spike means it [binds](/library/binding-slides) there.
 
 ## On your robot
 
-- Keep hands out of the slides, and never reach under a raised lift. It drops when the power goes off.
-- Limit it in code at both ends, and add a switch at the bottom to reset the encoder.
-- Give it [gravity feedforward](/library/gravity). In a continuous lift each stage that joins adds its weight, so the holding power steps up.
-- Pull it down as well as up. gm0 lists the options, and warns that elastic slows the way up.
-- With a cascade up and a continuous string down, the two spools need different sizes: $N$ to 1.
-
-```java
-double liftPower(double targetTicks) {
-    double x = lift.getCurrentPosition();
-    double power = kG + kP * (targetTicks - x);
-    if (x >= maxTicks) power = Math.min(power, kG);
-    if (bottomSwitch.isPressed()) power = Math.max(power, 0);
-    return Range.clip(power, -1, 1);
-}
-```
+- Keep hands out of the slides, and never reach under a raised lift. It can [fall](/library/falling-lift) with the power off.
+- Limit it in code at both ends and add a bottom switch to reset the encoder.
+- Pull it down as well as up. Elastic works, but Game Manual 0 doesn't recommend it because it slows the way up.
+- Give it [gravity feedforward](/library/gravity).
 
 ## Common mistakes
 
-- **The string jumps off a pulley.** It isn't pulling straight, or it goes slack on the way down.
-- **The same ticks give a different height.** The string piles up on the spool and makes it thicker, so each turn winds more. Use a wider spool, so the string never overlaps.
-- **It tilts and jams.** The slides aren't parallel. Move it by hand first.
+- **String off a pulley.** It isn't pulling straight, or goes slack going down.
+- **Same ticks, different height.** String piles up on the spool and makes it thicker.
 
 <Write about="which one you'd build next time and why" />
 
+## Read next
+
+[Slides that bind](/library/binding-slides), [a lift that falls](/library/falling-lift).
+
 ## Sources
 
-- [gm0: Rigging](https://gm0.org/en/latest/docs/common-mechanisms/linear-motion-guide/rigging.html)
-- [gm0: Motor power](https://gm0.org/en/latest/docs/power-and-electronics/motor-guide/motor-power.html)
+- [Rigging](https://gm0.org/en/latest/docs/common-mechanisms/linear-motion-guide/rigging.html), Game Manual 0
+- [Motor power](https://gm0.org/en/latest/docs/power-and-electronics/motor-guide/motor-power.html), Game Manual 0

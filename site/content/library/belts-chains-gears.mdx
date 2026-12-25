@@ -1,27 +1,34 @@
 ---
-title: Belts, chains and gears
-description: All three trade speed for torque. Pick by distance, by how exact it must be, and by what you can buy.
+title: "Belts, chains and gears"
+description: "All three trade speed for torque. Pick by distance, by how exact it must be, and by what you can buy."
+icon: gear
 status: draft
-notTested: The formulas were checked with sums, not on a robot.
+notTested: "The formulas were checked with sums, not on a robot."
 ---
 
-A motor often spins too fast and pushes too weakly for the job. Two wheels with different numbers of teeth fix that. A small one driving a big one gives less speed and more **torque**, which is turning force.
+A motor often spins too fast and pushes too weakly. Should you fix that with gears, a belt or chain?
 
-<TeethTrade />
+<Guess ask="A 16 tooth gear drives a 48 tooth gear. What comes out?" options={["Three times the speed", "A third of the speed, about three times the torque", "Three times the torque and the same speed"]} answer={1}>
+
+You never get both. Power out is at most power in, so what you gain in torque you pay for in speed.
+
+</Guess>
+
+<Auto moves={{ "Driven gear teeth": [16, 48] }}>
+  <TeethTrade />
+</Auto>
 
 ## The math
 
 $$
-\begin{gathered}
-R = \frac{T_\text{out}}{T_\text{in}} \\[6pt]
-\omega_\text{out} = \frac{\omega_\text{in}}{R} \\[6pt]
-\tau_\text{out} \approx R\,\tau_\text{in}
-\end{gathered}
+R = \frac{T_\text{out}}{T_\text{in}} \qquad \omega_\text{out} = \frac{\omega_\text{in}}{R} \qquad \tau_\text{out} \approx R\,\tau_\text{in} \qquad C = \frac{m\,(T_1 + T_2)}{2}
 $$
 
-$T$ is the number of teeth, $\omega$ is speed, $\tau$ is torque and $R$ is the ratio. You never get both. Some torque is lost to friction, so the real number is a bit lower.
+- $T$ is a number of teeth, $\omega$ speed, $\tau$ torque and $R$ the ratio. Friction makes real torque a bit lower
+- $C$ is the distance between two gear shafts in mm
+- $m$ is the **module**, the tooth size. Both gears need the same one
 
-If you use two stages, multiply the ratios. A 2:1 followed by a 3:1 is 6:1.
+Two stages multiply: 2:1 then 3:1 is 6:1.
 
 ## Which one
 
@@ -29,47 +36,31 @@ If you use two stages, multiply the ratios. A 2:1 followed by a 3:1 is 6:1.
 | --- | --- | --- | --- |
 | Distance between shafts | Short, and exact | Long | Long |
 | Direction | Reverses | Same | Same |
-| Changing the length | Doesn't apply | Buy another belt | Add or remove links |
-| Noise and care | Grease, keep the gap exact | Quiet, little care | Louder, stretches over time |
+| Care | Grease, keep the gap exact | Little | Stretches, needs tightening |
 
-## Get the spacing right
+## Measure it yourself
 
-For two gears:
+Switch the robot off first. A finger gets pulled in where a belt, chain or gear meets its wheel.
 
-$$
-C = \frac{m\,(T_1 + T_2)}{2}
-$$
+1. Mark both wheels. Turn the input by hand until the input mark has gone round 10 times.
+2. Count the output turns. Ten divided by that is your real ratio.
+3. Rock the input while holding the output still. That free movement is [backlash and stretch](/library/skipping-belts).
 
-$C$ is the distance between the shafts in millimeters and $m$ is the **module**, the size of the teeth. Both gears need the same module. For example, 20 and 40 teeth with module 0.8 need 24 mm.
+## How you know it worked
 
-For a belt around two pulleys:
-
-$$
-L \approx 2C + \frac{\pi (D + d)}{2} + \frac{(D - d)^2}{4C}
-$$
-
-$L$ is the belt length. $D$ and $d$ are the pulley sizes at the belt, which is teeth times pitch divided by $\pi$. The **pitch** is the distance from one tooth to the next. For example, 48 and 24 teeth with a 5 mm pitch, 120 mm apart, need a belt of about 84.6 teeth. You can only buy whole ones, so pick a belt first and then move the shafts to fit.
-
-## Do it
-
-Switch the robot off before you touch any of these. A finger gets pulled in where a belt, chain or gear meets its wheel.
-
-1. Work out the ratio you need from the speed you want.
-2. Pick parts you can really buy, then set the distance to match.
-3. Aim for a belt or chain that wraps halfway around the small wheel. gm0 gives a quarter turn as the least.
-4. Leave a way to tighten it: a slot or an extra roller.
-5. Press on it. It should give a little, but not be loose.
+The counted ratio matches the one in your code, and it turns by hand with no tight spot.
 
 ## Common mistakes
 
-- **Wheels not in line.** Look along the belt. If it climbs to one side, line it up.
-- **Mixing plastic and metal gears.** gm0 says never to.
-- **Too tight.** That bends shafts and makes the motor work harder.
-- **A set screw on a round shaft.** It slips. Use a shaft with flat sides or a clamping hub.
-- **Forgetting the encoder.** After a ratio change, change the [ticks per turn](/library/encoders) in code.
+- **Wheels not in line.** If the belt climbs to one side, line them up.
+- **Meshing plastic with metal gears.** Game Manual 0 says not to.
+- **Forgetting the encoder.** After a ratio change, change the [ticks per turn](/library/encoders).
+
+## Read next
+
+[Belts that skip](/library/skipping-belts), [hubs that slip](/library/slipping-hubs).
 
 ## Sources
 
-- [gm0: gears](https://gm0.org/en/latest/docs/common-mechanisms/power-transmission/gears.html)
-- [gm0: belts](https://gm0.org/en/latest/docs/common-mechanisms/power-transmission/belt.html)
-- [gm0: chain](https://gm0.org/en/latest/docs/common-mechanisms/power-transmission/chain.html)
+- [Power transmissions](https://users.wpi.edu/~rbe1001book/Transmissions.html), WPI RBE 1001 course book
+- [Gears](https://gm0.org/en/latest/docs/common-mechanisms/power-transmission/gears.html), [belts](https://gm0.org/en/latest/docs/common-mechanisms/power-transmission/belt.html) and [chain](https://gm0.org/en/latest/docs/common-mechanisms/power-transmission/chain.html), Game Manual 0

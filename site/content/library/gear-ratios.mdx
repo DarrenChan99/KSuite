@@ -1,75 +1,65 @@
 ---
-title: Choose a gear ratio
-description: Too low stalls, too high is slow. Start from the load.
+title: "Choose a gear ratio"
+description: "Too low stalls, too high is slow. Start from the load."
+icon: gear
 status: draft
-notTested: The sums ignore friction and speeding up. A real lift is slower.
+notTested: "The sums ignore friction and speeding up. A real lift is slower."
 ---
 
-Gears trade speed for force. A 20:1 gearbox turns 20 times slower and pushes up to 20 times harder. It can't add power. Friction in the gears takes some away.
+What gear ratio should turn this motor? Gears trade speed for force. They can't add power, and friction takes some away.
 
-So the question is where on [the motor's curve](/library/motor-curve) you want to work.
+<Guess ask="A lift takes 1.7 s with a 19.2:1 gearbox. You change to 6:1, which is still enough to lift. Does it get faster?" options={["Yes, about twice as fast", "Yes, exactly 3.2 times as fast", "No, it gets slower"]} answer={0}>
 
-<RatioRace />
+The spool turns 3.2 times as often per motor turn, but the motor now carries 3.2 times the load, so it turns slower. In the model, 19.2:1 takes 1.67 s at 2.0 A and 6.2:1 takes 0.90 s at 5.7 A.
 
-## The math for a lift
+</Guess>
+
+<Auto moves={{ "Gear ratio": [5, 40] }}>
+  <RatioRace />
+</Auto>
+
+## The math
 
 $$
 \tau = \frac{m\,g\,r}{G\,n} \qquad G_\text{fast} = \frac{2\,m\,g\,r}{n\,\tau_s}
 $$
 
-- $\tau$ is the torque each motor must give, in newton meters
-- $m$ is the load, in kilograms, and $g$ is 9.81 m/s²
-- $r$ is the spool's radius, in meters
-- $G$ is the gear ratio and $n$ is the number of motors
-- $\tau_s$ is one motor's stall torque, in newton meters
-- $G_\text{fast}$ is the ratio that lifts fastest at a steady speed. It puts each motor at half its stall torque
+- $\tau$ is the torque each motor must give, in N m
+- $m$ is the load in kg, and $g$ is 9.81 m/s²
+- $r$ is the spool's radius in m
+- $G$ is the gear ratio and $n$ the number of motors
+- $\tau_s$ is one bare motor's stall torque, in N m
+- $G_\text{fast}$ lifts fastest at a steady speed. It puts each motor at half its stall torque
 
-For a 3 kg load, a 40 mm spool and one motor with 0.19 N m of stall torque:
+A 3 kg load, a 40 mm spool and one motor with 0.19 N m of stall torque give $G_\text{fast} = 2 \times 3 \times 9.81 \times 0.02 / 0.19 = 6.2$.
 
-$$
-G_\text{fast} = \frac{2 \times 3 \times 9.81 \times 0.02}{0.19} = 6.2
-$$
+Don't buy that one. A little friction or a low battery pushes it toward a stall. Go two or three times higher, which is a starting point and not a rule. On a drivetrain, 5,900 RPM through 19.2:1 is 307 RPM, about 64 inches per second on a 4 inch wheel with no load. There is also a second limit: [grip](/library/slip-or-stall).
 
-| Ratio | Time for 0.9 m | Current |
-| --- | --- | --- |
-| 6.2:1 | 0.90 s | 5.7 A |
-| 19.2:1 | 1.67 s | 2.0 A |
+## Measure it yourself
 
-The fastest ratio on paper is rarely the one to buy. A little friction or a low battery pushes it toward a stall. Going higher costs some time and gives much cooler motors. Game Manual 0 also says to lean toward more torque than you need.
+1. Weigh what moves. Measure the spool's diameter where the string sits.
+2. Time the lift from bottom to top, five times, on a charged battery.
+3. Log the current on the way up.
+4. Put your numbers in the formula and compare the time.
 
-## For a drivetrain
+## How you know it worked
 
-A bare motor at 5,900 RPM through 19.2:1 gives 307 RPM. On a 4 inch wheel that is about 64 inches per second with no load. The real top speed is lower.
-
-Drive wheels have a second limit: grip. Once the motors can slip the wheels, more torque does nothing. A higher ratio then only makes you slower.
-
-$$
-F_\text{slip} = \mu\,m\,g
-$$
-
-$F_\text{slip}$ is the most the floor can push, in newtons. $m$ is the robot's mass and $\mu$ is the grip of your wheels. For your wheels, $\mu$ is unknown until you measure it: pull the robot with a scale, wheels locked, until it slides.
-
-## Do it
-
-1. Weigh what moves.
-2. Work out $G_\text{fast}$, then pick a gearbox two or three times higher.
-3. Time it, and read the current on the way up.
-4. If current is low and you want speed, go lower. If it is near half of stall current, go higher.
-
-"Two or three times" is a starting point, not a rule.
+The time is within about a third of the sum and the current is well under half of stall. If it is far slower than the sum, something [binds](/library/binding-slides).
 
 ## Common mistakes
 
-- **Using the ratio printed on the box.** Some are rounded. REV's 3:1, 4:1 and 5:1 stages are not exact, and that will spoil your ticks per inch.
+- **Using the ratio printed on the box.** Some are rounded, so ticks per inch come out wrong.
 - **Forgetting the spool.** Doubling its diameter does the same as halving the ratio.
-- **Tying two ratios together.** Two motors on one mechanism need the same ratio.
+- **Two motors, two ratios.** Motors on one mechanism need the same one.
 
 <Write about="the ratio you changed and what it did" />
 
 ## Read next
 
-[Current and stalls](/library/current-and-stalls), [units and signs](/library/units-and-signs).
+[What a motor can give](/library/motor-curve), [current and stalls](/library/current-and-stalls), [belts, chains and gears](/library/belts-chains-gears).
 
 ## Sources
 
-- [Motor power](https://gm0.org/en/latest/docs/power-and-electronics/motor-guide/motor-power.html) and [choosing a motor](https://gm0.org/en/latest/docs/power-and-electronics/motor-guide/choosing-motor.html), Game Manual 0
+- [Motor power](https://gm0.org/en/latest/docs/power-and-electronics/motor-guide/motor-power.html), Game Manual 0
+- [Power transmissions](https://users.wpi.edu/~rbe1001book/Transmissions.html), WPI RBE 1001 course book
+- [Choosing a motor](https://gm0.org/en/latest/docs/power-and-electronics/motor-guide/choosing-motor.html), Game Manual 0

@@ -1,62 +1,59 @@
 ---
-title: What a motor can give
-description: Speed, torque, current and power are tied together. Know one and you know the rest.
+title: "What a motor can give"
+description: "Speed, torque, current and power are tied together. Know one and you know the rest."
+icon: bolt
 status: draft
-notTested: The model is a straight line through published numbers. We have not measured a motor for this page.
+notTested: "The model is a straight line through published numbers. We have not measured a motor for this page."
 ---
 
-A motor doesn't have one strength. With nothing attached it spins fast and pushes with almost no force. Hold it still and it pushes its hardest without moving. Every job sits somewhere between.
+How strong is this motor? There is no single answer. It spins fast with almost no force, or pushes hardest without moving, or sits somewhere between.
 
-Two facts cover most of it. More load means less speed and more current. The most useful power comes at half load.
+<Guess ask="At what load does a motor give the most useful power?" options={["At stall", "At half of stall torque", "With no load"]} answer={1}>
 
-<MotorLoad />
+At stall it doesn't move, and with no load it doesn't push. Power is torque times speed, so it peaks in between.
+
+</Guess>
+
+<Auto moves={{ "Load": [5, 95] }}>
+  <MotorLoad />
+</Auto>
 
 ## The math
 
-At a fixed voltage, a brushed DC motor is close to a straight line:
-
 $$
-\omega = \omega_f\left(1 - \frac{\tau}{\tau_s}\right) \qquad I = I_f + (I_s - I_f)\frac{\tau}{\tau_s}
+\omega = \omega_f\left(1 - \frac{\tau}{\tau_s}\right) \qquad I = I_f + (I_s - I_f)\frac{\tau}{\tau_s} \qquad P_\text{max} = \tfrac14\,\tau_s\,\omega_f
 $$
 
-Useful power is torque times speed:
+- $\tau$ is the load torque and $\tau_s$ the stall torque, in N m
+- $\omega$ is speed and $\omega_f$ free speed, in rad/s
+- $I$ is current, $I_f$ free current and $I_s$ stall current, in amps
+- $P_\text{max}$ is the most mechanical power, in watts
 
-$$
-P = \tau\,\omega \qquad P_\text{max} = \tfrac14\,\tau_s\,\omega_f
-$$
+Game Manual 0 lists a bare goBILDA motor at 12 V as 5,900 RPM free, 0.19 N m and 11 A at stall. The formula gives 29.3 W, which matches its table. There it draws 5.65 A, or 67.8 W in: only 43% becomes motion, the rest is heat.
 
-- $\tau$ is the load torque and $\tau_s$ is the stall torque, in newton meters
-- $\omega$ is the speed and $\omega_f$ is the free speed, in radians per second
-- $I$ is the current, $I_f$ the free current and $I_s$ the stall current, in amps
-- $P$ is mechanical power, in watts
+## Measure it yourself
 
-Game Manual 0 lists dyno numbers for a bare goBILDA motor at 12 V: 5,900 RPM free, 0.19 N m and 11 A at stall, and 29 W at most. The formula gives $\tfrac14 \times 0.19 \times 618 = 29.3$ W, so it agrees.
+Free speed is the easy end. Lift the wheel clear, keep hands away, run full power and read the encoder speed and the battery voltage together. Free speed falls with voltage.
 
-At that point the motor draws 5.65 A, or $12 \times 5.65 = 67.8$ W. Only 43% becomes motion. The rest is heat.
+## How you know it worked
+
+Your loaded speed sits near the line. Real curves bend a little: Game Manual 0 says speed at half load is slightly above half.
 
 ## Use it
 
-1. Find the load torque: force times distance from the center.
-2. Divide by your [gear ratio](/library/gear-ratios) to get the torque at the motor.
-3. Compare it with stall torque. Stay under half. A quarter runs cooler.
-
-Vendor pages list numbers after the gearbox. The bare motors behind the common brands are nearly the same, so the gearbox is the real choice.
-
-## Voltage moves the line
-
-Free speed and stall torque both grow with voltage. On an 11 V battery, the free speed is 11/12 of the 12 V value. This is why the same power feels weaker late in a match. See [battery sag](/library/battery-sag).
+Find the load torque, divide by your [gear ratio](/library/gear-ratios), and keep the result under half of stall. A quarter runs [cooler](/library/current-and-stalls).
 
 ## Common mistakes
 
-- **Multiplying free speed by stall torque.** No motor gives both at once. The real peak is a quarter of that.
-- **Expecting half power to give half speed.** With friction and load it gives less.
-- **Trusting the last digit.** Published curves differ with the testing method, and real curves bend a little. Game Manual 0's text says speed at half load is slightly above half. The straight line says exactly half.
+- **Multiplying free speed by stall torque.** No motor gives both at once.
+- **Expecting half power to give half speed.** With friction it gives less.
+- **Reading a vendor's number for the wrong gearbox.**
 
 ## Read next
 
-[Gear ratios](/library/gear-ratios), [current and stalls](/library/current-and-stalls).
+[Slip or stall](/library/slip-or-stall), [battery sag](/library/battery-sag).
 
 ## Sources
 
-- [Motor power](https://gm0.org/en/latest/docs/power-and-electronics/motor-guide/motor-power.html) and [choosing a motor](https://gm0.org/en/latest/docs/power-and-electronics/motor-guide/choosing-motor.html), Game Manual 0
-- [Calculating motor and servo power](https://ftc-docs.firstinspires.org/en/latest/tech_tips/tech-tips/tech-tip-motor-servo-power/tech-tip-motor-servo-power.html), FTC Docs
+- [Motor power](https://gm0.org/en/latest/docs/power-and-electronics/motor-guide/motor-power.html), Game Manual 0
+- [Calculating motor power](https://ftc-docs.firstinspires.org/en/latest/tech_tips/tech-tips/tech-tip-motor-servo-power/tech-tip-motor-servo-power.html), FTC Docs

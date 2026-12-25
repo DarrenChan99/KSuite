@@ -1,60 +1,58 @@
 ---
-title: Bearings and shafts
-description: Hold every shaft in two places, and keep the load between them.
+title: "Bearings and shafts"
+description: "Hold every shaft in two places, and keep the load between them."
+icon: gear
 status: draft
-notTested: The forces are worked out for a simple drawing, not measured.
+notTested: "The forces are worked out for a simple drawing, not measured."
 ---
 
-A **shaft** carries something that turns. A **bearing** lets it turn with little rubbing. One bearing alone lets the shaft wobble like a pencil in a hole. Two bearings hold it in line.
+Where should the bearings go? A **bearing** lets a shaft turn with little rubbing. One alone lets it wobble, so use two, and mind where the load sits.
 
-Where you put the load matters as much. A load hanging past the last bearing pushes on it harder than the load itself.
+<Guess ask="A 10 N load hangs 40 mm past the near bearing. The bearings are 40 mm apart. What does the near bearing carry?" options={["10 N", "5 N", "20 N"]} answer={2}>
 
-<ShaftSupport />
+It acts like a seesaw. The near bearing carries 20 N and the far one pulls 10 N the other way.
+
+</Guess>
+
+<Auto moves={{ "Hanging past by": [2, 40] }}>
+  <ShaftSupport />
+</Auto>
 
 ## The math
 
 $$
-\begin{gathered}
-F_\text{near} = F\,\frac{a + b}{a} \\[6pt]
-F_\text{far} = F\,\frac{b}{a}
-\end{gathered}
+F_\text{near} = F\,\frac{a + b}{a} \qquad F_\text{far} = F\,\frac{b}{a}
 $$
 
-- $F$ is the load.
-- $a$ is the distance between the two bearings.
-- $b$ is how far the load hangs past the near one.
-- $F_\text{far}$ pulls the other way, so the far bearing gets lifted.
+$F$ is the load, $a$ the distance between the bearings and $b$ how far the load hangs past the near one. A shaft that hangs out also bends, and that grows with the cube of $b$. Keep $b$ short and $a$ long.
 
-With $a = 40$ mm, $b = 20$ mm and a 10 N load, the near bearing carries 15 N and the far one 5 N. If you move the load to the middle, between the bearings, each carries 5 N.
+## Measure it yourself
 
-A shaft that hangs out also bends, and that grows with the cube of the length. Keep $b$ short and $a$ long.
+1. Measure $a$ and $b$ on your robot and work out both forces.
+2. Power off, wiggle the end of the shaft by hand. Feel for play at each bearing.
+3. Spin it before the belt or motor goes on. It should coast.
+
+## How you know it worked
+
+It coasts just as freely with every screw tight, and the end has no play you can see.
 
 ## Do it
 
-1. Put a bearing in each of two plates. Keep the plates apart with **standoffs**, the metal posts between plates.
-2. Put the wheel or gear between the plates. If it has to hang out, put it close to the plate.
-3. Stop the shaft from sliding. Use a **collar**, a ring clamped to the shaft, or a clip on each side.
-4. Put a thin spacer between the collar and the bearing. It should touch only the inner ring.
-5. Spin it by hand before you add the belt or motor. It should coast.
-
-## Live or dead
-
-- A **live axle** turns with the wheel. It is simple and can drive several things at once.
-- A **dead axle** stays still and the wheel spins on it with its own bearings. The still axle can also hold two plates apart.
+- A bearing in each of two plates, held apart with standoffs.
+- Stop the shaft sliding with a clamping collar or a clip on each side, with a thin spacer that touches only the bearing's inner ring.
+- A **live axle** turns with the wheel. A **dead axle** stays still and the wheel spins on its own bearings.
 
 ## Common mistakes
 
-- **Driving a wheel straight on the motor shaft.** Every hit goes into the gearbox. Support the other end too.
-- **Bearings that aren't in line.** If it turns freely with loose screws and gets stiff when tight, the holes don't match.
-- **Three bearings on one shaft.** They almost never line up. Use two.
-- **Grease in the wrong place.** Oil on a rubber wheel or a brake makes it slip.
+- **A wheel straight on the motor shaft.** Every hit goes into the gearbox.
+- **Holes that don't line up.** Free when loose, stiff when tight.
+- **Three bearings on one shaft.** They almost never line up.
 
 ## Read next
 
-[Belts, chains and gears](/library/belts-chains-gears) and [Pick a material](/library/materials).
+[Hubs that slip](/library/slipping-hubs), [slides that bind](/library/binding-slides).
 
 ## Sources
 
-- [gm0: live and dead axles](https://gm0.org/en/latest/docs/common-mechanisms/power-transmission/motion-mounting.html)
-- [gm0: direct drive and hanging shafts](https://gm0.org/en/latest/docs/common-mechanisms/power-transmission/direct-drive.html)
-- [gm0: keeping a shaft in place](https://gm0.org/en/latest/docs/common-mechanisms/power-transmission/shaft-retention.html)
+- [Static equilibrium](https://openstax.org/books/university-physics-volume-1/pages/12-1-conditions-for-static-equilibrium), OpenStax University Physics 12.1. Both forces come from it
+- [Live and dead axles](https://gm0.org/en/latest/docs/common-mechanisms/power-transmission/motion-mounting.html) and [shaft retention](https://gm0.org/en/latest/docs/common-mechanisms/power-transmission/shaft-retention.html), Game Manual 0

@@ -1,73 +1,65 @@
 ---
-title: Size the motor for an arm
-description: Torque is weight times sideways distance. Most of it can be balanced away.
+title: "Size the motor for an arm"
+description: "Torque is weight times sideways distance. Most of it can be balanced away."
+icon: arm
 status: draft
-notTested: The numbers are sums for an example arm.
+notTested: "The numbers are sums for an example arm."
 ---
 
-An arm is a lever, and it works against you. A small weight at the end needs a lot of torque at the pivot. Work that out before you choose a motor, then see how much a counterweight or spring can carry.
+How much motor does this arm need? An arm is a lever that works against you.
 
-<ArmBalance />
+<Guess ask="An arm needs 6 N m to hold level. What does it need pointing 60° up?" options={["Still 6 N m", "About 5 N m", "3 N m"]} answer={2}>
+
+Only the sideways distance counts, and cos 60° is a half.
+
+</Guess>
+
+<Auto moves={{ "Arm angle": [-80, 80] }}>
+  <ArmBalance />
+</Auto>
 
 ## The math
 
 $$
-\tau = m\,g\,L\cos\theta
+\tau = m\,g\,L\cos\theta \qquad G = \frac{2\,\tau_\text{level}}{\tau_s}
 $$
 
-$\tau$ is the torque at the pivot in N·m, $m$ the mass in kg, $g$ is 9.81 m/s², $L$ the distance from the pivot to the center of mass in m and $\theta$ the angle above level.
+- $\tau$ is the torque at the pivot in N m, $m$ the mass in kg and $g$ 9.81 m/s²
+- $L$ is the distance from the pivot to the balance point in m, and $\theta$ the angle above level
+- $G$ is the gear ratio and $\tau_s$ one motor's stall torque in N m
 
-For several parts, add up $m\,L$ for each one. The arm's own tube counts at its middle.
+Add up $m L$ for each part, and count a tube at its middle. For 1.5 kg at 0.4 m, level needs 5.9 N m. With a 0.19 N m motor, $G = 62$. At half of stall torque that turns 90° in about a third of a second. Starting and stopping add to it, so expect longer.
 
-## A worked example
+A **counterweight** of $m_c$ at $L_c$ behind the pivot takes away $m_c g L_c \cos\theta$, so it helps at every angle. A spring is lighter but only matches over part of the swing. Leave a little weight, so the arm always rests on the same side of its gear slack.
 
-1.5 kg at 0.4 m needs 1.5 × 9.81 × 0.4 = 5.9 N·m when level. That is the worst case.
+## Measure it yourself
 
-gm0 suggests a stall torque of twice the average load. Using twice the worst case to be safe, with a 0.19 N·m motor:
+Power off and hands clear, hold the arm level with a luggage scale at a known distance. Torque is force times that distance. If the gearbox resists, take the reading lifting and lowering and use the middle.
 
-$$
-G = \frac{2 \times 5.9}{0.19} = 62
-$$
+## How you know it worked
 
-A 62:1 ratio runs at 5,900 ÷ 62 = 95 RPM with no load, and about half that at half its stall torque. At that speed 90° takes about a third of a second. Starting and stopping add to it, and the gearbox loses some, so expect longer and round the ratio up.
-
-Holding this arm level takes half of the stall torque while the motor stands still, so all that power becomes heat. If it has to wait there, balance it or gear it down more.
-
-## Counterbalance
-
-A weight $m_c$ at a distance $L_c$ behind the pivot takes away $m_c\,g\,L_c\cos\theta$. It follows the same cosine, so it helps at every angle.
-
-- **Weight:** exact at every angle, but heavier. It also adds inertia, $m_c L_c^2$, so keep it close and heavy instead of far and light.
-- **Spring or elastic:** light, but its pull changes as it stretches. It matches well only over part of the swing.
-
-Aim to leave a little weight, not zero. The arm then always falls the same way and doesn't rattle in the gear slack.
+The measured torque is close to your sum, and holding level draws well under half of stall current.
 
 ## On your robot
 
-- Add [gravity feedforward](/library/gravity) with the cosine. If you add a counterweight, measure kG again.
-- Use a [motion profile](/library/motion-profiles). gm0 warns that a long arm stopped suddenly can break a gearbox or tip the robot.
-- Do the last part of the reduction at the pivot with a gear, chain or belt. Don't hang the arm on the motor's shaft.
-- Put hard stops at both ends. Code limits can fail.
-- Keep people out of the swing. When power goes off, the arm falls. A stretched spring can snap it up, so take the spring off before you work on it.
-
-```java
-/** Torque at the pivot in N·m. Use it to check a gear ratio before you build. */
-double torqueLevel(double[] masses, double[] distances) {
-    double sum = 0;
-    for (int i = 0; i < masses.length; i++) sum += masses[i] * 9.81 * distances[i];
-    return sum;
-}
-```
+- Use [gravity feedforward](/library/gravity) with the cosine, and a [motion profile](/library/motion-profiles).
+- Do the last reduction at the pivot. Don't hang the arm on the motor's shaft.
+- Put hard stops at both ends. Keep people out of the swing: with power off the arm drops, and a stretched spring can snap it up.
 
 ## Common mistakes
 
-- **Stalling to hold it up.** A stalled motor turns all its power into heat. Balance the arm or gear it down.
-- **Forgetting the game piece.** Do the sum with it in the claw.
-- **Trusting zero.** If the arm starts in a different place each time, every angle is wrong. Start against a stop or use an absolute encoder.
+- **Stalling to hold it.** A still motor turns all its power into heat.
+- **Forgetting the game piece.**
+- **Starting from a different place each time.** Then every angle is wrong.
 
 <Write about="an arm you built, and what you would balance next time" />
 
+## Read next
+
+[An arm that bounces](/library/bouncing-arm), [current and stalls](/library/current-and-stalls).
+
 ## Sources
 
-- [gm0: Arms](https://gm0.org/en/latest/docs/common-mechanisms/arms.html)
-- [gm0: Motor power](https://gm0.org/en/latest/docs/power-and-electronics/motor-guide/motor-power.html)
+- [Static equilibrium](https://openstax.org/books/university-physics-volume-1/pages/12-1-conditions-for-static-equilibrium), OpenStax University Physics 12.1
+- [Arms](https://gm0.org/en/latest/docs/common-mechanisms/arms.html), Game Manual 0
+- [Motor power](https://gm0.org/en/latest/docs/power-and-electronics/motor-guide/motor-power.html), Game Manual 0

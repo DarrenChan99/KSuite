@@ -1,52 +1,52 @@
 ---
-title: CAD habits that save a rebuild
-description: Start with one layout, use real parts, and print a small test before the big one.
+title: "CAD habits that save a rebuild"
+description: "Start with one layout, use real parts, and print a small test before the big one."
+icon: block
 status: draft
-notTested: Hole sizes depend on your printer. None were measured for this page.
+notTested: "Hole sizes depend on your printer. None were measured for this page."
 ---
 
-CAD is a drawing program for parts. You don't need it to build a good robot, but it finds clashes before you cut anything. A few habits make the difference between a model that helps and one that breaks every time you change it.
+Why does one small change break half the model? Because each part holds its own copy of the same distance. Draw one **layout sketch** with shaft centers and sizes, and let every part take its holes from it.
 
-The best one is to **draw the layout first**: one simple sketch with the shaft centers, wheel sizes and the space you may use. Every part then takes its holes from that sketch.
+<Guess ask="You draw a 4 mm hole and it prints at 3.6 mm. What should you draw next time?" options={["4.4 mm", "4.0 mm, the printer will settle", "3.6 mm"]} answer={0}>
 
-<LayoutFirst />
+It shrank by 0.4 mm, so draw 0.4 mm bigger. That number holds for that printer and plastic only.
 
-## Seven habits
+</Guess>
 
-1. **Layout first.** Change a distance once and all parts follow.
-2. **Name the numbers.** Write `belt_center`, not `84.3`. Later you will know why it is there.
-3. **Use the maker's models** for motors, bearings and channel. Don't redraw them.
-4. **Move it.** Turn every joint through its whole travel and look for clashes. Check both ends and the middle.
-5. **Leave room for hands.** Can a wrench reach that bolt? Can the battery come out in a minute?
-6. **Leave room for wires.** They need space to bend, and space at a joint to move.
-7. **Set real masses.** Then the program can show your [balance point](/library/center-of-mass).
+<Auto moves={{ "Shaft gap": [62, 118] }}>
+  <LayoutFirst />
+</Auto>
 
-## Holes that fit
-
-A printed hole usually comes out smaller than you drew it. FTC Docs gives an example of a 4 mm hole that prints at 3.6 mm.
+## The math
 
 $$
-d_\text{draw} = d_\text{want} + \left(d_\text{draw,test} - d_\text{measured}\right)
+d_\text{draw} = d_\text{want} + \left(d_\text{test, drawn} - d_\text{test, measured}\right)
 $$
 
-$d_\text{want}$ is the hole you need. The part in brackets is how much a test hole shrank: what you drew minus what you measured. In that example you would draw 4.4 mm to get 4 mm.
+All are diameters in mm. The part in brackets is how much your test hole shrank.
 
-Print one small plate with holes in steps of 0.1 mm. Try your real screw and bearing in each. Write the winners on the wall:
+## Habits
 
-| Fit | What it is for |
-| --- | --- |
-| Slides through | Screws |
-| Pushes in by hand | Bearings you want to take out again |
-| Needs a press | Bearings that stay |
+1. **Layout first**, and name the numbers: `belt_center`, not 84.3.
+2. **Use the maker's models** for motors, bearings and channel.
+3. **Move every joint** through its whole travel and look for clashes, at both ends and the middle.
+4. **Leave room** for wrenches, the battery and wires that bend.
+5. **Set real masses**, so the program can show your [balance point](/library/center-of-mass).
 
-Make a new plate for each printer and each plastic.
+## Measure it yourself
+
+Print one small plate with holes in 0.1 mm steps. Try your real screw and bearing in each, and write down which size slides, which pushes in by hand and which needs a press. Make a new plate for each printer and plastic.
+
+## How you know it worked
+
+The next part fits without drilling or sanding.
 
 ## Common mistakes
 
-- **Drawing the final part first.** Make a rough one from cardboard or plywood today.
-- **One giant print.** If a corner breaks, you print it all again. Split it and bolt it.
-- **Thin walls.** FTC Docs says 1.2 mm is about the least for a 0.4 mm nozzle.
-- **Files called "final2".** Use versions, and write one line about what changed.
+- **Drawing the final part first.** Make a rough one from cardboard today.
+- **One giant print.** Split it and bolt it.
+- **Files called final2.** Use versions and write one line about each.
 
 <Write about="how you share CAD work on the team">
 
@@ -56,10 +56,9 @@ Make a new plate for each printer and each plastic.
 
 ## Read next
 
-[Bearings and shafts](/library/bearings-and-shafts) and [Belts, chains and gears](/library/belts-chains-gears).
+[3D prints that split](/library/printed-parts), [bearings and shafts](/library/bearings-and-shafts).
 
 ## Sources
 
-- [gm0: CAD](https://gm0.org/en/latest/docs/design-skills/cad.html)
-- [FTC Docs: tolerances in prints](https://ftc-docs.firstinspires.org/en/latest/manufacturing/3d_printing/designing_and_slicing/tolerancing/tolerancing.html)
-- [FTC Docs: designing for printing](https://ftc-docs.firstinspires.org/en/latest/manufacturing/3d_printing/designing_and_slicing/general_3d_print_design/general_3d_print_design.html)
+- [CAD](https://gm0.org/en/latest/docs/design-skills/cad.html), Game Manual 0
+- [Tolerances in prints](https://ftc-docs.firstinspires.org/en/latest/manufacturing/3d_printing/designing_and_slicing/tolerancing/tolerancing.html), FTC Docs. The 4 mm example is theirs

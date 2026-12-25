@@ -1,83 +1,65 @@
 ---
-title: Grab the ball faster than you drive
-description: Roller speed and squeeze decide most of it.
+title: "Grab the ball faster than you drive"
+description: "Roller speed and squeeze decide most of it."
+icon: gear
 status: draft
-notTested: The rolling sum assumes no slip. We have not measured an intake for this page.
+notTested: "The rolling sum assumes no slip. We have not measured an intake for this page."
 ---
 
-An intake has one job: own the ball as soon as it touches it. Two things you can work out decide most of that. How fast the roller's surface moves compared to the robot, and how much it squeezes the ball.
+Why does the intake push pieces away? Two things you can work out matter most: how fast the roller's surface moves compared to the robot, and how much it squeezes.
 
-<IntakeRoller />
+<Guess ask="You drive at a ball at 1.5 m/s. The roller's surface moves at 1.5 m/s. Nothing slips. What does the ball do on the floor?" options={["Stays where it is", "Flies into the robot", "Rolls away"]} answer={0}>
 
-## Surface speed
+Its middle moves at half the difference of the two speeds, which is zero. You drive over it.
 
-$$
-s = \pi\,D\,n
-$$
+</Guess>
 
-$s$ is the speed of the roller's surface in m/s, $D$ its diameter in m and $n$ its turns per second.
+<Auto moves={{ "Roller surface speed": [0.3, 3.8] }}>
+  <IntakeRoller />
+</Auto>
 
-A 50 mm roller at 1,600 RPM moves at π × 0.05 × 1,600 ÷ 60 = 4.2 m/s.
-
-Now drive at a ball on the floor. The roller pulls the top of the ball toward you while the robot moves forward. If nothing slips, the middle of the ball moves away from you over the floor at
+## The math
 
 $$
-v_\text{ball} = \frac{v_\text{robot} - s}{2}
+s = \pi\,D\,n \qquad v_\text{ball} = \frac{v_\text{robot} - s}{2} \qquad c = D_\text{ball} - \text{gap}
 $$
 
-with $v_\text{robot}$ the robot's speed in m/s.
+- $s$ is the roller's surface speed in m/s, $D$ its diameter in m and $n$ its turns per second
+- $v_\text{ball}$ is the speed of the ball's middle over the floor, positive away from you
+- $c$ is the squeeze, how much smaller the gap is than the ball
 
-- $s$ less than $v_\text{robot}$: the ball rolls away while you chase it, so it goes in slowly.
-- $s$ equal to $v_\text{robot}$: the ball stays where it is and you drive over it.
-- $s$ greater: the ball comes to you.
+The ball enters the robot at $\frac{v_\text{robot} + s}{2}$. A 50 mm roller at 1,600 RPM moves at 4.2 m/s. Aim faster than your top driving speed, so a slipping ball still comes in.
 
-The ball enters the robot at $\frac{v_\text{robot} + s}{2}$, so a slow roller can still work when nothing slips. Aim for a surface faster than your top driving speed anyway, so a ball that slips doesn't get away. gm0's rule of thumb is that faster is often better, up to where pieces fly out.
+## Measure it yourself
 
-## Squeeze
+No formula gives the right squeeze. It depends on the ball and the roller.
 
-Squeeze is how much smaller the gap is than the ball:
+1. Mount the roller in slots so the gap changes in steps of about 3 mm.
+2. Feed ten balls at each gap, at full driving speed, straight and off to the side.
+3. Write down how many went in, and the current.
+4. Pick the middle of the range that worked, not its edge.
 
-$$
-c = D_\text{ball} - \text{gap}
-$$
+## How you know it worked
 
-Too little and the roller slips. Too much and the motor stalls or the ball gets damaged. The right amount depends on the ball and how soft the roller is, so nobody can give you a number. Test it:
-
-1. Mount the roller in slots so you can change the gap in steps of about 3 mm.
-2. Feed ten balls at each gap, at full driving speed and off to the side as well.
-3. Write down how many went in, and the motor current.
-4. Choose the middle of the range that worked, not the edge.
-
-A roller that can swing up on a spring or elastic copes with more than one size.
+Ten out of ten while driving, from the side too. Standing still proves nothing.
 
 ## On your robot
 
-```java
-final ElapsedTime sinceFree = new ElapsedTime();
-double backUntil;
-
-void runIntake(boolean in, boolean out) {
-    double now = getRuntime();
-    boolean back = out || now < backUntil;
-    if (back || intake.getCurrent(CurrentUnit.AMPS) < jamAmps) sinceFree.reset();
-    if (sinceFree.milliseconds() > 300) backUntil = now + 0.25;
-    intake.setPower(back ? -0.6 : in ? 1 : 0);
-}
-```
-
-Find `jamAmps` by watching the current in a normal pickup and in a real jam. The 300 ms ignores the short spike when a motor starts. A jam then runs it backward for a quarter of a second. Always give the driver a reverse button.
-
-Keep fingers, hair and sleeves away from the roller. This code turns it by itself after a jam, so switch the robot off before you pull a stuck ball out.
+A jam holds the motor at stall, so watch the current and reverse after a short time, as in [current and stalls](/library/current-and-stalls). Give the driver a reverse button. Keep fingers, hair and sleeves away, and switch off before pulling a stuck ball out.
 
 ## Common mistakes
 
-- **Tested standing still.** It works on the bench and pushes balls away in a match. Test while driving.
-- **One narrow opening.** Drivers don't line up perfectly. Guide the ball from the sides.
-- **The ball stops halfway.** There's a gap between rollers longer than the ball touches. Something has to be holding it at every point.
+- **One narrow mouth.** Guide the ball in from the sides.
+- **Ball stops halfway.** Something must touch it at every point along the path.
+- **Rigid front parts.** They take the hits. Let them flex and spring back.
 
 <Write about="the intake test that changed your design" />
 
+## Read next
+
+[Current and stalls](/library/current-and-stalls), [hubs that slip](/library/slipping-hubs).
+
 ## Sources
 
-- [gm0: Active intake](https://gm0.org/en/latest/docs/common-mechanisms/active-intake/index.html) and [Principles of an intake](https://gm0.org/en/latest/docs/common-mechanisms/active-intake/principles-of-an-intake.html). The 1,600 RPM is gm0's example from Rover Ruckus.
-- The rolling sum is worked out above and checked in the site's test.
+- [Principles of an intake](https://gm0.org/en/latest/docs/common-mechanisms/active-intake/principles-of-an-intake.html), Game Manual 0
+- The rolling sum: a rolling ball touched at the top moves at half the sum of the two surfaces. Checked in the site test
