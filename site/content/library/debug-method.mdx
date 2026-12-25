@@ -22,7 +22,15 @@ A bug hunt has an order. The goal of each step is to make the place where the bu
 
 If it worked last week, the bug is in a change made since. Test the middle one. Good means the bug came later, and broken means it was already there.
 
-<BisectSteps />
+<Guess ask="It worked last week. 100 commits since then could be the cause, and you test the middle one each time. What is the most tests you need?" options={["7", "10", "50"]} answer={0} hints={["", "Each test throws away half, not a tenth. Count the halvings of 100.", "That is one test for every other commit. Halving is far faster."]}>
+
+100 becomes 50, 25, 13, 7, 4, 2, 1. That is seven halvings.
+
+</Guess>
+
+<Auto moves={{ "First broken commit": [1, 16] }}>
+  <BisectSteps />
+</Auto>
 
 $$
 \text{tests} \le \lceil \log_2 n \rceil

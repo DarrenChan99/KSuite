@@ -9,7 +9,9 @@ A 12 V battery is rarely at 12 V. It starts higher, and it drops the moment the 
 
 In `RUN_WITHOUT_ENCODER`, `setPower(0.5)` means half of whatever the battery has right now. So the same code gives a different robot at the end of a match.
 
-<PackSag />
+<Auto moves={{ "Current": [0, 40] }}>
+  <PackSag />
+</Auto>
 
 ## The math
 
@@ -23,6 +25,12 @@ $$
 - $R$ is the battery's internal resistance, in ohms. Wires and connectors add to it
 
 With $V_0 = 13$ V, $R = 0.1$ Ω and 20 A, the robot gets $13 - 20 \times 0.1 = 11$ V.
+
+<Guess ask="You tuned a power of 0.5 when the battery read 12 V. Now it reads 11 V. What power gives the motor the same volts?" options={["About 0.55", "About 0.46", "Still 0.50"]} answer={0} hints={["", "That goes the wrong way. A lower voltage needs a bigger share of it.", "0.50 of 11 V is 5.5 V, and you tuned for 6 V."]}>
+
+You want 0.5 × 12 = 6 V. As a share of 11 V that is 6 / 11 = 0.545.
+
+</Guess>
 
 ## Correct for it
 

@@ -2,12 +2,22 @@
 title: Track position without pods
 description: The encoders in your drive motors and the hub IMU get you a rough position for free.
 status: draft
-notTested: Not tried on a robot. The sums are checked by a script and the code compiles against the FTC SDK.
+notTested: Not tried on a robot. The sums are checked by a script.
 ---
 
 You don't need odometry pods to start. The drive motors already have encoders. Add up how far the four wheels rolled, take heading from the IMU, and you have a rough position. It's less accurate because driven wheels slip.
 
+<Guess ask="In one loop the mecanum wheels roll: front left -20 mm, front right +20, back left +20, back right -20. What did the robot do?" options={["Nothing, since the four add to zero", "Slid 20 mm to the left", "Turned left on the spot"]} answer={1} hints={["Their plain sum only says it did not go forward. Sideways and turning add them with other signs.", "", "Turning left needs both left wheels backward and both right wheels forward."]}>
+
+Flip the signs of front left and back right, then average: all four give +20 mm to the left. A real robot would likely slide less, since rollers slip.
+
+</Guess>
+
+<Auto>
+
 <WheelMix />
+
+</Auto>
 
 ## The math
 

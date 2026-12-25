@@ -9,51 +9,31 @@ A lift that raises, dumps and lowers has steps. Writing them with `sleep()` free
 
 It has three parts: a list of states, what to do in each one, and what ends each one.
 
-<LiftStates />
+<Auto>
+  <LiftStates />
+</Auto>
 
 Press the events in a strange order. A state ignores anything it isn't waiting for, and that is what makes this safe when a driver mashes buttons.
 
-## The code
+<Guess ask="The lift code asks gamepad2.xWasPressed() only while the lift is WAITING. The driver taps X while the lift is raising. What happens?" options={["Nothing, the tap is ignored", "The lift starts raising again from the bottom right away", "After it comes down, the lift goes up again by itself"]} answer={2} hints={["The drawing ignores it, but the SDK keeps a press until you ask about it.", "The code is not asking during RAISING, so nothing can act on it yet.", ""]}>
 
-```java
-enum LiftState { WAITING, RAISING, DUMPING, LOWERING }
-LiftState state = LiftState.WAITING;
-ElapsedTime inState = new ElapsedTime();
+The press waits until WAITING asks, and then it counts. So ask in every loop, whatever the state, and use the answer only where it matters.
 
-void go(LiftState next) {
-    state = next;
-    inState.reset();
-}
+</Guess>
 
-/** Call this once every loop. */
-void updateLift() {
-    boolean pressed = gamepad2.xWasPressed(); // ask every loop, whatever the state
-    switch (state) {
-        case WAITING:
-            if (pressed) go(LiftState.RAISING);
-            break;
-        case RAISING:
-            lift.setTargetPosition(TOP);
-            lift.setPower(0.4); // raise it once the moves look right
-            if (Math.abs(lift.getCurrentPosition() - TOP) < 20) go(LiftState.DUMPING);
-            else if (inState.seconds() > 2.0) go(LiftState.LOWERING);
-            break;
-        case DUMPING:
-            bucket.setPosition(DUMP);
-            if (inState.seconds() > 0.5) go(LiftState.LOWERING);
-            break;
-        case LOWERING:
-            bucket.setPosition(HOLD);
-            lift.setTargetPosition(BOTTOM);
-            if (Math.abs(lift.getCurrentPosition() - BOTTOM) < 20) go(LiftState.WAITING);
-            else if (inState.seconds() > 2.0) {
-                lift.setPower(0); // stuck on the way down, so stop pushing
-                go(LiftState.WAITING);
-            }
-            break;
-    }
-}
-```
+## The steps
+
+Keep two things between loops: which state you are in (WAITING, RAISING, DUMPING or LOWERING) and a timer, `inState`. Reset the timer only when the state changes. Then, once every loop:
+
+1. Ask `gamepad2.xWasPressed()` and save the answer. This comes before the `switch (state)`.
+2. Do what the current state says, and check whether to leave it.
+
+| State | Do | Go to the next state when |
+| --- | --- | --- |
+| WAITING | Nothing | X was pressed: go to RAISING |
+| RAISING | Target the top, power 0.4 | Within 20 ticks of the top: DUMPING. Or `inState.seconds() > 2.0`: LOWERING |
+| DUMPING | Bucket to dump | 0.5 s has passed: LOWERING |
+| LOWERING | Bucket back to hold, target the bottom | Within 20 ticks of the bottom: WAITING. Or `inState.seconds() > 2.0`: motor power 0, then WAITING |
 
 The lift motor is already in `RUN_TO_POSITION`, so it needs only a target and a power. It moves as soon as it has both. Start low, as here, and keep hands clear. The power, 20 ticks, 0.5 s and 2 s are examples. Pick yours by watching the lift.
 

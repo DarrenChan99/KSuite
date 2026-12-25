@@ -2,12 +2,22 @@
 title: Give every step a way out
 description: Timeouts and plan B, so one missed piece does not end the auto.
 status: draft
-notTested: Not tried on a robot. The sums are checked by a script and the code compiles against the FTC SDK.
+notTested: Not tried on a robot. The sums are checked by a script.
 ---
 
 Most autos are written as if everything works. Then one piece rolls away and the robot waits for it until the buzzer. Give every step three ways out: it worked, it took too long, or the match clock is nearly out.
 
+<Guess ask="Grab may take 2 s, score 3 s and driving to the next piece 4 s. Parking takes 4 s. Your auto has three of these cycles, then parks. If every step runs to its limit, does it fit in 30 s?" options={["Yes, every step has a time limit", "No, it is 1 s over", "No, it is 4 s over"]} answer={1} hints={["Limits add up, and none of them looks at the match clock.", "", "Three cycles are 27 s, so 3 s are left of the 4 that parking needs."]}>
+
+Three cycles are $3 \times (2 + 3 + 4) = 27$ s, and parking makes 31 s. So one rule has to sit above all the steps and watch the match clock.
+
+</Guess>
+
+<Auto>
+
 <FallbackFlow />
+
+</Auto>
 
 ## Every step gets
 
@@ -17,38 +27,21 @@ Most autos are written as if everything works. Then one piece rolls away and the
 
 And above all steps: when the time left is just enough to park, park.
 
-## In code
+## Run it every loop
 
-```java
-enum Step { GRAB, SCORE, NEXT_PIECE, PARK, DONE }
-Step step = Step.GRAB;
-final ElapsedTime auto = new ElapsedTime(), inStep = new ElapsedTime();
+Keep the name of the current step, one timer for the match and one for the step. Changing step restarts the step timer. Then, every loop:
 
-void go(Step next) { step = next; inStep.reset(); }
+1. **Clock first.** If you aren't parking or done, and $30 - t$ is less than your parking time, go and park. $t$ is the match timer in seconds.
+2. **Then check only the current step:**
 
-void autoLoop() { // call this every loop
-    if (step != Step.PARK && step != Step.DONE && 30 - auto.seconds() < PARK_TIME) go(Step.PARK);
-    switch (step) {
-        case GRAB:
-            if (hasPiece()) go(Step.SCORE);
-            else if (inStep.seconds() > 2.0) go(Step.NEXT_PIECE); // plan B
-            break;
-        case SCORE:
-            if (scored() || inStep.seconds() > 3.0) go(Step.NEXT_PIECE);
-            break;
-        case NEXT_PIECE:
-            if (atNextPiece()) go(Step.GRAB);
-            else if (inStep.seconds() > 4.0) go(Step.PARK);
-            break;
-        case PARK:
-            if (parked() || inStep.seconds() > PARK_TIME) go(Step.DONE);
-            break;
-        case DONE:
-            stopMotors();
-            break;
-    }
-}
-```
+| Step | Done when | Then | Time limit | Plan B |
+| --- | --- | --- | --- | --- |
+| Grab | It has a piece | Score | 2 s | Next piece |
+| Score | It has scored | Next piece | 3 s | Next piece |
+| Next piece | It is there | Grab | 4 s | Park |
+| Park | It is parked | Done | Your parking time | Done |
+
+In **done**, stop the motors.
 
 Reset both timers at the start of the match. The seconds are examples. Nothing here waits or sleeps, so the clock check runs on every loop.
 

@@ -7,7 +7,11 @@ notTested: Not tried on a robot. The sums are checked by a script.
 
 Every step can be good and the whole auto still bad. If six steps each work 95% of the time, all six work only 74% of the time. The number that matters is the last one.
 
+<Auto>
+
 <ChainOdds />
+
+</Auto>
 
 ## The math
 
@@ -31,7 +35,13 @@ So there are two ways to improve: fix the **worst** step, or have **fewer** step
 
 ## How many runs?
 
-"It worked five times in a row" sounds good. A robot that works only half the time does that once in 32 tries. Move the sliders to see what your count really tells you.
+"It worked five times in a row" sounds good.
+
+<Guess ask="A robot that works only half the time gets five tries. How often does it pass all five?" options={["Less than 1 time in 1000", "About 1 time in 32", "About 1 time in 10"]} answer={1} hints={["That is closer to ten in a row. Five runs have only five halves to multiply.", "", "The chances multiply: one half, five times over."]}>
+
+$0.5^5 = 1/32$. With enough teams or enough afternoons, a coin-flip auto will pass five in a row. Move the sliders to see what your count really tells you.
+
+</Guess>
 
 <RunsTell />
 

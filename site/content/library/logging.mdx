@@ -2,14 +2,22 @@
 title: Log enough to explain a bad run
 description: Save the target, the reading, the power and the battery on one clock.
 status: draft
-notTested: The code compiles. We have not timed what the file writing costs.
+notTested: We have not timed what the file writing costs.
 ---
 
 The fault happened once, in a match, eight minutes ago. Nobody was reading telemetry. A log is the only witness.
 
 Record enough to answer three questions: what did the robot want, what did it see, and what did it do?
 
-<LogStory />
+<Auto>
+  <LogStory />
+</Auto>
+
+<Guess ask="A shot falls short in a match. Your log shows the target was right, the measured speed was low and the power sent was 1.0, which is full. What can you rule out?" options={["That the code never asked for enough", "That the battery was low", "That something was dragging on the wheel"]} answer={0} hints={["", "A low battery gives less speed at full power. That is still possible.", "A dragging wheel looks just like this. That is still possible."]}>
+
+The code asked for everything there is. So look past it: the battery and the mechanism. This is why the log holds the power and the voltage, not only the speed.
+
+</Guess>
 
 ## What to record
 
@@ -35,26 +43,20 @@ RobotLog.ii("Lift", "RAISING to DUMPING at %d ticks", ticks);
 
 A CSV file is better for numbers you want to graph:
 
-```java
-File folder = new File(AppUtil.FIRST_FOLDER, "runs");
-AppUtil.getInstance().ensureDirectoryExists(folder);
-try (PrintWriter log = new PrintWriter(new BufferedWriter(new FileWriter(new File(folder, System.currentTimeMillis() + ".csv"))))) {
-    log.println("seconds,loopMs,target,ticks,power");
-    ElapsedTime total = new ElapsedTime(), loop = new ElapsedTime();
-    while (opModeIsActive()) {
-        int ticks = lift.getCurrentPosition();
-        double power = Range.clip((target - ticks) * 0.005, -1, 1);
-        lift.setPower(power);
-        log.println(total.seconds() + "," + loop.milliseconds() + "," + target + "," + ticks + "," + power);
-        loop.reset();
-    }
-} catch (IOException e) {
-    telemetry.addData("log failed", e.getMessage());
-    telemetry.update();
-}
-```
+1. Make a folder named `runs` under `AppUtil.FIRST_FOLDER`, and make sure it exists.
+2. Open a new file there, named with `System.currentTimeMillis()` and ending in `.csv`, through a buffered writer.
+3. Write one header line: `seconds,loopMs,target,ticks,power`.
+4. Each loop, read the position once. Use that one number for the power and for the line in the file. For the lift in this example the power is
 
-The buffer saves lines up and writes them in groups. `try` closes the file even when you press STOP. A sudden power loss can still lose the last lines. If the file can't be opened, this example skips the whole loop and the lift never moves. In a match, let the robot run without its log.
+$$
+u = \text{clip}\big(0.005\,(n_\text{target} - n),\ -1,\ 1\big)
+$$
+
+where $u$ is motor power, $n$ is the measured position and $n_\text{target}$ the wanted one, both in encoder ticks, and clip keeps the result from −1 to 1.
+
+5. Open the file inside `try`, so it is closed for you. If it fails, show `log failed` in telemetry.
+
+The buffer saves lines up and writes them in groups. `try` closes the file even when you press STOP. A sudden power loss can still lose the last lines. Watch where the control loop goes: if it sits inside the `try` and the file can't be opened, the whole loop is skipped and the lift never moves. In a match, let the robot run without its log.
 
 The robot's own log is `robotControllerLog.txt`. The SDK also saves shorter match logs in `FIRST/matchlogs`. It keeps nine at most, so copy the one you need the same day.
 

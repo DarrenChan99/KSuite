@@ -1,13 +1,23 @@
 ---
 title: Drive sideways with mecanum wheels
-description: Four lines of code, and why sideways is always a bit worse.
+description: Four sums, and why sideways is always a bit worse.
 status: draft
 notTested: The drawing assumes no slip. Real robots slip, most of all sideways.
 ---
 
 A mecanum wheel has rollers set at 45° around its rim. The wheel can only push along the roller's axle, so each wheel pushes the robot diagonally. Spin the four wheels in the right mix and the parts you don't want cancel out.
 
-<MecanumWheels />
+<Guess ask="Push full forward and full right together, with no turn. What do the four wheels do?" options={["All four run at full power", "Two run at full power and two stop", "Two run at full power and two run backwards"]} answer={1} hints={["Two wheels get forward plus right. The other two get forward minus right, which is zero.", "", "Wheels running against each other is how it strafes or turns. Here forward cancels the backward part."]}>
+
+Front left and back right add to 2, and are scaled back to 1. Front right and back left get 1 − 1 = 0. The robot drives diagonally.
+
+</Guess>
+
+<Auto moves={{ "Forward": [-1, 1] }}>
+
+  <MecanumWheels />
+
+</Auto>
 
 ## The math
 
@@ -22,20 +32,12 @@ $f$ is forward, $r$ is right and $t$ is turning right, each from -1 to 1. $fl$ i
 
 If a sum passes 1, divide all four by the largest. Cutting off only the big one would bend the path.
 
-```java
-void drive(double f, double r, double t) {
-    double fl = f + r + t, fr = f - r - t;
-    double bl = f - r + t, br = f + r - t;
-    double most = Math.max(1, Math.max(Math.max(Math.abs(fl), Math.abs(fr)),
-            Math.max(Math.abs(bl), Math.abs(br))));
-    frontLeft.setPower(fl / most);
-    frontRight.setPower(fr / most);
-    backLeft.setPower(bl / most);
-    backRight.setPower(br / most);
-}
-```
+Each loop:
 
-Call it with `drive(-gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x)`. The stick's y is negative when pushed away from you.
+1. Read the sticks. $f$ is the left stick's y with its sign flipped, since y is negative when pushed away from you. $r$ is the left stick's x. $t$ is the right stick's x.
+2. Work out the four sums.
+3. Find the largest size among the four. If it is over 1, divide all four by it.
+4. Send each result to its own motor.
 
 ## Why strafing is weaker
 

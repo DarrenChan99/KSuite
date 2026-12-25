@@ -7,7 +7,9 @@ notTested: This is advice about writing. Check the current manual for the award 
 
 A good notebook isn't a diary of what you did. It shows **why** you did it. Anyone can say their robot is good. A page that shows a problem, a test and a decision is evidence.
 
-<EvidenceTrail />
+<Auto>
+  <EvidenceTrail />
+</Auto>
 
 ## Two documents
 
@@ -15,6 +17,18 @@ A good notebook isn't a diary of what you did. It shows **why** you did it. Anyo
 - The **portfolio** is a short summary for judges. It has a page limit and other rules, so check the current manual.
 
 Write the notebook first. The portfolio is then mostly picking the best parts.
+
+<Guess ask="With the old intake wheels, 6 of 20 pickups failed. With softer wheels, 2 of 20 failed. Can your notebook say the new wheels fixed it?" options={["Yes, failures fell to a third", "Not yet, luck can do this", "Yes, because nothing else changed"]} answer={1} hints={["A third sounds big, but it is only 4 pickups.", "", "Changing one thing is right, but it does not remove luck."]}>
+
+Say the wheels do nothing, so the 8 failures landed in the two batches by chance. The new batch gets 2 or fewer this often:
+
+$$
+\frac{\binom{20}{0}\binom{20}{8} + \binom{20}{1}\binom{20}{7} + \binom{20}{2}\binom{20}{6}}{\binom{40}{8}} \approx 0.12
+$$
+
+$\binom{a}{b}$ is the number of ways to pick $b$ pickups out of $a$. About 1 time in 8 is not rare, so run more.
+
+</Guess>
 
 ## One entry
 

@@ -2,14 +2,24 @@
 title: Add up arcs, not straight lines
 description: Why turning while driving bends every step, and the small fix for it.
 status: draft
-notTested: Not tried on a robot. The sums are checked by a script and the code compiles against the FTC SDK.
+notTested: Not tried on a robot. The sums are checked by a script.
 ---
 
 Odometry adds up one small step for each loop. If the robot turns while it moves, that step is a piece of a circle. Treat it as a straight line in the old direction and you miss a little every loop, always to the same side.
 
 The idea has a scary name, the **pose exponential**. All it says is: assume the speed and the turning rate stayed the same during the loop, then use the exact answer for that.
 
+<Guess ask="A robot drives a quarter circle. Its code adds straight steps in the old heading. With 25 loops in the turn instead of 5, what happens to the miss at the end?" options={["It stays the same, since every step misses the same way", "It gets about 5 times smaller", "It gets about 25 times smaller"]} answer={1} hints={["Each step is shorter and turns less, so each misses by much less. Five times as many steps don’t make that up.", "", "Each step’s miss shrinks about 25 times, but there are 5 times as many steps."]}>
+
+Five times the loops leaves about a fifth of the miss. Drag the loop count below to see it.
+
+</Guess>
+
+<Auto moves={{ "Loops in the turn": [2, 30] }}>
+
 <LoopsCorner />
+
+</Auto>
 
 ## The math
 
@@ -30,16 +40,12 @@ When $\Delta\theta$ is close to zero you would divide by zero. Use $1 - \Delta\t
 
 ## In code
 
-```java
-double s, c;
-if (Math.abs(turn) < 1e-6) { s = 1 - turn * turn / 6; c = turn / 2; }
-else { s = Math.sin(turn) / turn; c = (1 - Math.cos(turn)) / turn; }
+Each loop:
 
-double a = s * forward - c * sideways, b = c * forward + s * sideways;
-x += a * Math.cos(heading) - b * Math.sin(heading);
-y += a * Math.sin(heading) + b * Math.cos(heading);
-heading += turn;
-```
+1. If $\Delta\theta$ is under a millionth of a radian either way, use the two near zero values above. Otherwise use the fractions.
+2. Bend the step: work out $a$ and $b$.
+3. Rotate $(a, b)$ by the heading from before this loop, and add it to $x$ and $y$.
+4. Then add $\Delta\theta$ to the heading.
 
 ## How much does it matter?
 

@@ -3,14 +3,24 @@ title: Blend odometry with a camera
 description: Move part of the way to the camera, by how much you trust each one.
 icon: merge
 status: draft
-notTested: Not tried on a robot. The sums are checked by a script and the code compiles against the FTC SDK.
+notTested: Not tried on a robot. The sums are checked by a script.
 ---
 
 Odometry is smooth but drifts. A camera that sees an AprilTag doesn't drift but jumps about. You can keep the best of both: let odometry run all the time, and when a good camera reading arrives, move part of the way towards it.
 
 How far? Towards the one you trust more. Trust here is a number: the **spread**, or standard deviation, which is the usual size of its error.
 
+<Guess ask="Odometry is usually off by 40 mm and the camera by 20 mm. The camera says you are 60 mm from where odometry says. How far do you move?" options={["40 mm", "48 mm", "12 mm"]} answer={1} hints={["That weighs by 40 and 20 as they are. The weights are the spreads squared.", "", "That has the trust backwards. The camera is the sharper one here, so go most of the way to it."]}>
+
+40² / (40² + 20²) = 0.8, and 0.8 × 60 = 48 mm.
+
+</Guess>
+
+<Auto moves={{ "Camera spread": [5, 60] }}>
+
 <TwoGuesses />
+
+</Auto>
 
 ## The math
 
@@ -35,17 +45,14 @@ After that, $\sigma_o$ grows again as you drive. Doing this on every loop, for x
 
 A picture takes time to take and process. At 1 m/s, a picture that is 100 ms old is 100 mm behind. So compare it with where odometry was **when the picture was taken**, and add the correction to where you are now:
 
-```java
-// then = the pose you saved at the moment the picture was taken.
-double k = odoSpread * odoSpread / (odoSpread * odoSpread + camSpread * camSpread);
-double moveX = k * (cameraX - thenX), moveY = k * (cameraY - thenY);
-x += moveX;
-y += moveY;
-odoSpread *= Math.sqrt(1 - k); // make it grow again as you drive
-for (double[] old : savedPoses) { old[0] += moveX; old[1] += moveY; }
-```
+1. Every loop, save the pose with its time. Keep about half a second of them.
+2. When a camera reading arrives, look up the saved pose from **when the picture was taken**.
+3. Work out $K$ from the two spreads. The correction is $K$ times the camera position minus that saved position.
+4. Add the correction to where you are now.
+5. Multiply the odometry spread by $\sqrt{1-K}$, and let it grow again as you drive.
+6. Add the same correction to every saved pose.
 
-Keep about half a second of old poses to look this up. The last line moves them too. Without it, a picture that was already on its way gets the same correction a second time. The shortcut is right when the heading was right. Pedro Pathing's FusionLocalizer goes further: it goes back to that moment, corrects, and replays the steps since.
+Step 6 matters. Without it, a picture that was already on its way gets the same correction a second time. The shortcut is right when the heading was right. Pedro Pathing's FusionLocalizer goes further: it goes back to that moment, corrects, and replays the steps since.
 
 ## Finding the spreads
 

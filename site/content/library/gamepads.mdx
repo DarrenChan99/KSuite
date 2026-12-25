@@ -26,7 +26,15 @@ There is one of these for each button, and `WasReleased` too.
 
 ## Shape the stick
 
-<StickShape />
+<Guess ask="The shaping takes what is left after a deadband of 0.05, stretches it back to run from 0 to 1, then squares it. What power does half stick give?" options={["About 0.22", "About 0.50", "About 0.47"]} answer={0} hints={["", "That is the raw stick. Squaring a number below 1 makes it smaller.", "That is the deadband and stretch without the square."]}>
+
+(0.5 − 0.05) / (1 − 0.05) = 0.47, and 0.47 squared is 0.22. Small thumb moves give small power.
+
+</Guess>
+
+<Auto moves={{ "Curve": [1, 3] }}>
+  <StickShape />
+</Auto>
 
 $$
 y = \operatorname{sign}(x)\left(\frac{|x| - d}{1 - d}\right)^{n}
@@ -39,13 +47,12 @@ $$
 
 With $d = 0.05$ and $n = 2$, half stick gives 0.22 power. Dividing by $1 - d$ matters: without it, the power jumps as soon as the stick leaves the deadband.
 
-```java
-static double shape(double x, double deadband, double curve) {
-    double a = Math.abs(x);
-    if (a <= deadband) return 0;
-    return Math.signum(x) * Math.pow((a - deadband) / (1 - deadband), curve);
-}
-```
+In code, in this order:
+
+1. If the size of $x$ is $d$ or less, return 0.
+2. Otherwise take the size, subtract $d$ and divide by $1 - d$.
+3. Raise that to the power $n$.
+4. Put the sign of $x$ back on.
 
 ## Common mistakes
 

@@ -7,7 +7,17 @@ notTested: The formula was checked by projecting floor points back to pixels. It
 
 A pixel is only a direction. But if you know the object is **on the floor**, there is just one place where that direction meets the floor. Camera height, camera tilt and a bit of trigonometry give you the spot.
 
+<Guess ask="The camera is 300 mm up. The tilt in your code is 1° too small. An object 0.5 m away reads about 20 mm too far. How far off is one at 2 m?" options={["About 20 mm", "About 80 mm", "About 270 mm"]} answer={2} hints={["The angle error is the same, but far away the line of sight is nearly level, where 1° covers much more floor.", "The error grows much faster than the distance. Work out the angle to each spot.", ""]}>
+
+At 2 m the angle down is $\arctan(0.3/2) = 8.5$°. The code thinks it is 7.5°, and $0.3 / \tan 7.5° = 2.27$ m.
+
+</Guess>
+
+<Auto moves={{ "Row in the picture": [120, 470] }}>
+
 <PixelGround />
+
+</Auto>
 
 ## The math
 
@@ -27,19 +37,11 @@ $$
 
 If $\alpha$ is zero or less, the pixel is at or above the horizon and never meets the floor.
 
-## In code
+## Work it out in order
 
-```java
-// Returns {ahead, right} in the unit of height, or null.
-static double[] floorSpot(double u, double v, double f, double cx, double cy,
-                          double height, double tiltRadians) {
-    double down = tiltRadians + Math.atan((v - cy) / f);
-    if (down <= Math.toRadians(2)) return null; // near the horizon: useless
-    double ahead = height / Math.tan(down);
-    double depth = ahead * Math.cos(tiltRadians) + height * Math.sin(tiltRadians);
-    return new double[] {ahead, (u - cx) / f * depth};
-}
-```
+1. Find $\alpha$ from the pixel's row. If it is 2° or less, stop: so near the horizon the answer is useless.
+2. Find the distance ahead, $d$.
+3. Then find the distance to the right, $x$, from $d$ and the pixel's column.
 
 The answer is measured from the point on the floor under the lens. Add where the camera sits on the robot. If the robot is moving, use [where it was when the picture was taken](/library/camera-delay).
 

@@ -7,7 +7,15 @@ notTested: This is a method, not a measurement
 
 <Write about="a fix that compiled and didn't work" />
 
-<FiveChecks />
+<Guess ask="The flywheel motor is plugged into the wrong port. A change compiles and passes its laptop test and a replay. Which is the first check that can notice?" options={["Laptop test", "Replay", "Bench", "Robot run"]} answer={2} hints={["A laptop test never touches a port.", "A replay feeds old numbers to the code. No motor is driven.", "", "It would, but an earlier check catches it with the wheels off the floor."]}>
+
+The bench is the first time the new code drives real hardware. Each check sees things the one before it can not.
+
+</Guess>
+
+<Auto>
+  <FiveChecks />
+</Auto>
 
 | Check | What it proves | Who does it |
 | --- | --- | --- |

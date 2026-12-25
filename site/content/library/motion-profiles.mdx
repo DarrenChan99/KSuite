@@ -7,7 +7,17 @@ notTested: The graph is math, not a robot run.
 
 Telling a slide to jump 1 m asks for something no motor can do. The error starts huge, the power hits its limit and the end is rough. A motion profile is a plan of where the mechanism should be at every moment, at speeds it can really reach.
 
-<MotionProfile />
+<Guess ask="A slide moves 1.2 m. Its top speed is 1 m/s, and it speeds up and slows down at 2 m/s². How long does the move take?" options={["1.2 s", "1.7 s", "2.2 s"]} answer={1} hints={["That is top speed from the first instant to the last. Speeding up and slowing down cost time.", "", "That adds two whole ramps on top of 1.2 s. The slide covers ground while ramping, so the two ramps add only half a second in total."]}>
+
+Each ramp takes 1 / 2 = 0.5 s and covers 0.25 m. The other 0.7 m at 1 m/s takes 0.7 s. In total 0.5 + 0.7 + 0.5 = 1.7 s.
+
+</Guess>
+
+<Auto moves={{ "Distance": [0.2, 2] }}>
+
+  <MotionProfile />
+
+</Auto>
 
 ## The math
 
@@ -29,22 +39,20 @@ People disagree on whether you need it. gm0 suggests trapezoids for most FTC use
 
 Pick $v$ at about 80% of the top speed you measured and $a$ low enough that the power never hits 1. That spare power is what lets feedback catch up. The 80% is a starting point, not a law.
 
-```java
-/** Where to be after t seconds of a move of d meters. {position, speed, acceleration} */
-double[] plan(double t, double d, double vMax, double aMax) {
-    double s = Math.signum(d);
-    d = Math.abs(d);
-    if (d == 0) return new double[] {0, 0, 0};
-    double top = Math.min(vMax, Math.sqrt(d * aMax));
-    double up = top / aMax, hold = d / top - up, end = 2 * up + hold;
-    t = Range.clip(t, 0, end);
-    if (t < up) return new double[] {s * aMax * t * t / 2, s * aMax * t, s * aMax};
-    if (t < up + hold) return new double[] {s * top * (t - up / 2), s * top, 0};
-    double left = end - t;
-    double slow = left > 0 ? -s * aMax : 0;
-    return new double[] {s * (d - aMax * left * left / 2), s * aMax * left, slow};
-}
-```
+To get the plan for a move of $d$ meters at any time $t$:
+
+1. Work out the plan for the distance without its sign, then give position, speed and acceleration the sign of $d$. For $d = 0$, stay put.
+2. The speed it reaches is $v_\text{top} = \min(v,\ \sqrt{d\,a})$.
+3. Speeding up takes $t_u = v_\text{top}/a$. Holding takes $t_h = d/v_\text{top} - t_u$. The whole move takes $T = 2t_u + t_h$.
+4. Keep $t$ between 0 and $T$, then read the plan:
+
+| Part | Position | Speed | Acceleration |
+| --- | --- | --- | --- |
+| Speeding up, $t < t_u$ | $a t^2 / 2$ | $a t$ | $a$ |
+| Holding, $t < t_u + t_h$ | $v_\text{top}(t - t_u/2)$ | $v_\text{top}$ | 0 |
+| Slowing down | $d - a(T-t)^2/2$ | $a(T-t)$ | $-a$, and 0 once it has ended |
+
+Positions are in m, times in s, speeds in m/s and accelerations in m/s².
 
 Each loop, send the speed and acceleration to [feedforward](/library/feedforward) and let PID fix the gap between the planned and measured position.
 

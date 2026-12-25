@@ -9,37 +9,27 @@ On a small robot, one long OpMode works. Then you add an auto. Now two files nam
 
 Split the code by parts of the robot. Each part, often called a subsystem, is the only code that touches its own motors and sensors. TeleOp and auto both ask it for things.
 
-<CodeLayers />
+<Auto>
+  <CodeLayers />
+</Auto>
 
 ## One part
 
-```java
-public class Lift {
-    public static final int BOTTOM = 0, TOP = 1800; // encoder ticks, from the bottom
-    private static final int CLOSE = 20;            // ticks
+A lift part, with made-up numbers:
 
-    private final DcMotorEx motor;
+1. Name the limits once, with units: bottom is 0 and top is 1,800 encoder ticks from the bottom. It is close enough within 20 ticks.
+2. Keep the motor private. Get it from `hardwareMap` by the name `lift`, inside this class only.
+3. When the lift is created, set it to brake at zero power. Then, in this order: reset the encoder, set the target to the bottom, and switch to `RUN_TO_POSITION`.
+4. Offer `goTo(ticks)`. It clips the request to between bottom and top, sets that target and sets full power.
+5. Offer `atTarget()`. It is true when the position is within 20 ticks of the target.
 
-    public Lift(HardwareMap map) {
-        motor = map.get(DcMotorEx.class, "lift");
-        motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        motor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        motor.setTargetPosition(BOTTOM);
-        motor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
-    }
+`motor` is private, so no OpMode can set its power directly. The limit in `goTo` can't be skipped.
 
-    public void goTo(int ticks) {
-        motor.setTargetPosition(Range.clip(ticks, BOTTOM, TOP));
-        motor.setPower(1);
-    }
+<Guess ask="That lift resets its encoder when it is created. TeleOp starts with the lift already up 900 ticks. The driver asks for the top, 1,800. Where does the lift try to go?" options={["To the real top", "900 ticks past the real top", "Halfway, to where it already is"]} answer={1} hints={["The code now calls the starting height 0, so it counts 1,800 more from there.", "", "The reset changes what the numbers mean, not where the lift is."]}>
 
-    public boolean atTarget() {
-        return Math.abs(motor.getCurrentPosition() - motor.getTargetPosition()) < CLOSE;
-    }
-}
-```
+900 ticks up is now called 0. The limit checks the number, not the real height, so 1,800 more lands at a true 2,700.
 
-`motor` is private, so no OpMode can set its power directly. The limit in `goTo` can't be skipped. The numbers in this example are made up.
+</Guess>
 
 ## Four rules that pay off
 
@@ -50,7 +40,7 @@ public class Lift {
 
 ## Common mistakes
 
-- **Resetting encoders in the constructor.** The `Lift` above does this. It is fine in auto. If TeleOp then starts with the lift raised, it will call that height zero. Reset only when you know the lift is down.
+- **Resetting encoders in the constructor.** The lift above does this. It is fine in auto. If TeleOp then starts with the lift raised, it will call that height zero. Reset only when you know the lift is down.
 - **Creating a part twice.** Two `Lift` objects both command one motor.
 - **`static` variables for robot state.** They keep their value after the OpMode ends, so the second run starts differently from the first.
 - **`hardwareMap` in a field's starting value.** It isn't ready yet. Use it in `init()`, `runOpMode()` or a constructor called from there.

@@ -9,7 +9,17 @@ An AprilTag is a square that a computer can find and read. It carries a number, 
 
 The weak spot is the turn. When a tag faces the camera almost flat, two different angles give nearly the same picture. This is called **ambiguity**, and it makes the angle jump between two values.
 
+<Guess ask="A 100 mm tag is 1.5 m away, turned 5°, and the focal length is 822 pixels. One side is nearer. How much taller does it look?" options={["About 30 pixels", "About 3 pixels", "About a third of a pixel"]} answer={2} hints={["The whole tag is only about 55 pixels tall, and both sides are nearly the same distance away.", "The sides differ in distance by only 9 mm out of 1500, which is under 1%.", ""]}>
+
+The tag is $822 \times 0.1 / 1.5 = 55$ pixels tall. One side is $0.1 \sin 5° = 9$ mm nearer out of 1.5 m, about 0.6%. That is 0.32 pixels.
+
+</Guess>
+
+<Auto moves={{ "Turned by": [0, 45] }}>
+
 <TagTwoAnswers />
+
+</Auto>
 
 ## The math
 
@@ -26,16 +36,9 @@ $f$ is the focal length in pixels, $s$ the tag size, $Z$ the distance and $\thet
 
 ## Read a tag
 
-```java
-// Only new pictures. This is null when there is nothing new.
-List<AprilTagDetection> seen = tags.getFreshDetections();
-if (seen != null) for (AprilTagDetection d : seen) {
-    if (d.ftcPose == null) continue; // tag size not known
-    telemetry.addData("range", "%.1f in", d.ftcPose.range);
-    telemetry.addData("bearing", "%.1f deg", d.ftcPose.bearing);
-    telemetry.addData("yaw", "%.1f deg", d.ftcPose.yaw);
-}
-```
+1. Ask for new detections with `getFreshDetections()`. It gives null when there is no new picture.
+2. Skip a detection with no `ftcPose`. The tag's size isn't known.
+3. Show the range, bearing and yaw on screen.
 
 - **x**, **y** and **z** say where the tag is, seen from the lens: x to the right, y straight ahead, z up.
 - **range** is the distance to the tag, leaving out the height difference.

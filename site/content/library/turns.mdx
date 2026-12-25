@@ -2,12 +2,22 @@
 title: Turn the short way, and stop on time
 description: A turn is a short drive measured in degrees.
 status: draft
-notTested: Not tried on a robot. The sums are checked by a script and the code compiles against the FTC SDK.
+notTested: Not tried on a robot. The sums are checked by a script.
 ---
 
 Turning on the spot has two parts: go the short way, and slow down before you get there. A plan for the turning speed does better than a plain P controller, because it never asks for more than the robot can do.
 
+<Guess ask="Your robot turns at up to 180°/s and gains 180°/s each second. You double the top speed to 360°/s. How much quicker is a 90° turn?" options={["Twice as quick", "About 0.2 s quicker", "No quicker at all"]} answer={2} hints={["That needs a turn long enough to use the top speed.", "The turn never reaches even the old top speed, so a higher one changes nothing.", ""]}>
+
+Speeding up over 45° and slowing down over 45°, the robot peaks at $\sqrt{\alpha\,\theta} = \sqrt{180 \times 90} = 127$°/s. It never gets to 180°/s.
+
+</Guess>
+
+<Auto>
+
 <TurnProfile />
+
+</Auto>
 
 ## The math
 

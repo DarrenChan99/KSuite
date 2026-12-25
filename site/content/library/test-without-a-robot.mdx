@@ -9,38 +9,40 @@ There is one robot and it is in pieces. Your code doesn't have to wait for it.
 
 Most bugs are in the thinking: a flipped sign, a wrong angle, a state that never ends. That part needs only numbers, so any laptop can run it. Keep it in classes that never mention a motor.
 
-<TestShell />
+<Auto>
+  <TestShell />
+</Auto>
 
 ## Split it
 
-This class works out the short way to turn. It has no SDK in it.
+Take one job: working out the short way to turn. It needs a number in and a number out, so it goes in its own class, `Angles`, with no SDK in it.
 
-```java
-public class Angles {
-    /** The same angle, from -180 up to 180 degrees. */
-    public static double wrap(double degrees) {
-        double d = (degrees + 180) % 360;
-        if (d < 0) d += 360;
-        return d - 180;
-    }
-}
-```
+$$
+w = \big((e + 180) \bmod 360\big) - 180
+$$
+
+$e$ is any angle in degrees and $w$ is the same direction, from −180 up to 180. Here mod means the remainder, counted from 0 up to 360.
+
+<Guess ask="Java writes mod as %, and its % keeps the sign of the number on the left. With e = −340, what does (e + 180) % 360 − 180 give?" options={["20", "−340", "−20"]} answer={1} hints={["That is the right answer for the robot, and what a mod that stays positive gives. Java's does not.", "", "−340° and 20° are the same direction, but the line does not reach it. Work the brackets first."]}>
+
+−340 + 180 = −160. Java gives −160 % 360 = −160, and taking 180 leaves −340. So when the remainder is below 0, add 360 before you take away 180.
+
+</Guess>
 
 ## Test it
 
-```java
-import static org.junit.Assert.assertEquals;
-import org.junit.Test;
+Write one test for each case, with the answer worked out by hand:
 
-public class AnglesTest {
-    @Test public void turnsTheShortWay() {
-        double target = 170, heading = -170;
-        assertEquals(-20, Angles.wrap(target - heading), 1e-9);
-    }
-    @Test public void leavesSmallAnglesAlone() {
-        assertEquals(45, Angles.wrap(45), 1e-9);
-    }
-}
+| Angle in | Answer | Why it is there |
+| --- | --- | --- |
+| 340 | −20 | The short way, turning right |
+| −340 | 20 | The short way, turning left. Catches the sign of `%` |
+| 45 | 45 | A small angle must not change |
+
+One check looks like this:
+
+```java
+assertEquals(-20, Angles.wrap(170 - (-170)), 1e-9);
 ```
 
 The robot is at −170° and wants 170°. The answer must be 20° to the right, so −20. Work the answer out by hand first. A test copied from the code's own output only proves the code hasn't changed.

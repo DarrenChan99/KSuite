@@ -7,7 +7,17 @@ notTested: Not tried on a robot. The sums are checked by a script.
 
 A **path** is a shape on the floor. A **trajectory** is the same shape with a timetable: at 1.2 seconds, be here, going this fast. Robots that follow them behave differently as soon as something goes wrong.
 
+<Guess ask="A plan cruises at 1.5 m/s and the robot can do 1.8 m/s. The robot is held still for 0.6 s, but the target keeps moving. Once free, how long does it take to catch up?" options={["0.5 s", "0.6 s", "3 s"]} answer={2} hints={["That is 0.9 m at 1.8 m/s. It forgets that the target is still driving away at 1.5 m/s.", "You lost ground at 1.5 m/s for 0.6 s, but you only win it back at 0.3 m/s.", ""]}>
+
+The target moved $1.5 \times 0.6 = 0.9$ m ahead. The robot gains on it at only $1.8 - 1.5 = 0.3$ m/s, so it needs $0.9 / 0.3 = 3$ s. This leaves out speeding up and slowing down. A follower that waits for the robot has nothing to catch up.
+
+</Guess>
+
+<Auto moves={{ "Held up for": [0, 1.2] }}>
+
 <HeldUp />
+
+</Auto>
 
 ## The difference
 

@@ -42,4 +42,4 @@ $$
 
 ## What still fails
 `);
-console.log(`content/library/${folder ? folder + '/' : ''}${slug}.mdx\nAdd "${slug}" to content/library/meta.json${idea ? ` under ${idea.section}, and take it out of lib/ideas.json` : ''}.`);
+console.log(`content/library/${folder ? folder + '/' : ''}${slug}.mdx\nAdd "${slug}" to content/library/meta.json${idea ? ` under the topic "${idea.section}", and take it out of lib/ideas.json` : ''}.`);

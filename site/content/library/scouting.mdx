@@ -7,7 +7,15 @@ notTested: The team in the picture is invented.
 
 Scouting means watching other teams so you can plan matches and pick partners. The hard part is that you only see each robot a few times. A few matches can fool you, so you need to know how much to trust an average.
 
-<MatchesWatched />
+<Auto>
+  <MatchesWatched />
+</Auto>
+
+<Guess ask="You watched two teams for 4 matches each. One averages 40 points and one 46, and each team swings with a spread of 12. Is the second team better?" options={["Yes, 6 points is a clear gap", "You can not tell yet", "Yes, if it also played last"]} answer={1} hints={["6 points is half of how much one team swings between matches.", "", "The order of play does not shrink the doubt. More matches do."]}>
+
+After 4 matches the doubt is about 2 × 12 / √4 = 12 points each way. A 6 point gap sits well inside that.
+
+</Guess>
 
 ## The math
 

@@ -2,12 +2,22 @@
 title: Find a game piece by color
 description: Look for a hue, not for an exact color. Then keep only blobs of the right size and shape.
 status: draft
-notTested: The code compiles against SDK 12. We have not run it on a robot for this page.
+notTested: We have not run it on a robot for this page.
 ---
 
 A camera gives every pixel as red, green and blue. In the shade all three numbers drop, so a rule like "red above 200" fails. It is easier to split the color into **hue** (which color), **saturation** (how strong) and **value** (how bright). That is HSV. Hue barely moves when the light gets dimmer.
 
+<Guess ask="An orange piece reads R 200, G 100, B 40. In shade all three drop to half. Saturation is the strongest minus the weakest, divided by the strongest. What is it now?" options={["0.4", "0.8", "0.2"]} answer={1} hints={["It was 0.8 in good light. The top and the bottom of the fraction both halve.", "", "That is the weakest divided by the strongest. Take it away from the strongest first."]}>
+
+Before: $(200 - 40)/200 = 0.8$. In shade: $(100 - 20)/100 = 0.8$. Only the value, the strongest one, changed.
+
+</Guess>
+
+<Auto moves={{ "Light": [15, 100] }}>
+
 <LightAndHue />
+
+</Auto>
 
 After that, the steps are always the same: keep the pixels in your color range, join touching pixels into **blobs**, and drop blobs that are the wrong size or shape.
 
@@ -26,23 +36,11 @@ If the light is $k$ times as strong, $R$, $G$ and $B$ are all multiplied by $k$.
 
 The SDK has a Color Locator that does the whole job. Its ready-made ranges use YCrCb, another way to keep brightness apart from color.
 
-```java
-ColorBlobLocatorProcessor finder = new ColorBlobLocatorProcessor.Builder()
-        .setTargetColorRange(ColorRange.BLUE)
-        .setContourMode(ColorBlobLocatorProcessor.ContourMode.EXTERNAL_ONLY)
-        .setRoi(ImageRegion.asUnityCenterCoordinates(-0.75, 0.75, 0.75, -0.75))
-        .setBlurSize(5)
-        .build();
-
-// In the loop, after building a VisionPortal with this processor:
-List<ColorBlobLocatorProcessor.Blob> blobs = finder.getBlobs();
-ColorBlobLocatorProcessor.Util.filterByCriteria(
-        ColorBlobLocatorProcessor.BlobCriteria.BY_CONTOUR_AREA, 200, 20000, blobs);
-if (!blobs.isEmpty()) {
-    RotatedRect box = blobs.get(0).getBoxFit(); // biggest first
-    telemetry.addData("center", "%.0f, %.0f", box.center.x, box.center.y);
-}
-```
+1. Build a `ColorBlobLocatorProcessor` with a target range, such as `ColorRange.BLUE`.
+2. Keep only outer outlines (`EXTERNAL_ONLY`), search only the middle of the picture (the sample uses -0.75 to 0.75 both ways, where the edges are -1 and 1), and set the blur size to 5.
+3. Add the processor to a VisionPortal. In your loop, get the blobs.
+4. Drop blobs with an area under 200 or over 20,000 pixels (`BY_CONTOUR_AREA`).
+5. The first one left is the biggest. Fit a box to it and use the center of the box.
 
 Area is in pixels, so the right limits depend on your resolution and distance.
 

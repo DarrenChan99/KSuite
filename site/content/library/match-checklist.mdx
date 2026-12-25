@@ -37,6 +37,12 @@ Switch the robot off for everything except the sensor check. Keep hands clear of
 3. Press init. Wait until your screen shows it is ready.
 4. Read the battery voltage, the heading and any warnings out loud.
 
+<Guess ask="Your robot checks itself during init and shows READY. Which of these can that line not notice?" options={["A low battery", "A loose wheel screw", "A camera that did not start"]} answer={1} hints={["The code can read the battery voltage.", "", "The code can ask the camera whether it is ready."]}>
+
+Code only knows what a sensor tells it. No sensor here feels a screw, so hands still have to.
+
+</Guess>
+
 ## Let the robot check itself
 
 Show one line during init that says ready or says what is wrong. A person can read one line.

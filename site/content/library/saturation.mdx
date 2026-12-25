@@ -7,7 +7,17 @@ notTested: The two curves are a simulation with invented numbers.
 
 A motor can't do more than full power. This limit is called saturation. It's normal at the start of a big move. The trouble starts when kI keeps adding up error that the motor can't work on yet. That is windup, and the mechanism flies past the target while the sum drains.
 
-<Windup />
+<Guess ask="A slide reaches its target. Its summed error has grown to 0.4 and kI is 4. What power does the code send right now?" options={["0, because the error is zero", "0.4", "1, still full power forward"]} answer={2} hints={["That is only the kP part. The sum does not reset because you arrived.", "0.4 is the sum itself. It still gets multiplied by kI.", ""]}>
+
+kI × sum = 4 × 0.4 = 1.6, and power stops at 1. The motor keeps pushing at the target.
+
+</Guess>
+
+<Auto>
+
+  <Windup />
+
+</Auto>
 
 ## The math
 
@@ -27,18 +37,14 @@ $u$ is the power sent, $e$ the error, $S$ the summed error and $\Delta t$ the lo
 2. **Limit the sum.** Never let the kI part pass a small power, such as 0.2.
 3. **Only add near the target.** Reset the sum when the error is large. WPILib calls this the I zone.
 
-```java
-double sum;
+Stopping at full power, step by step, each loop:
 
-double pi(double error, double dt) {
-    double asked = kP * error + kI * sum;
-    boolean full = Math.abs(asked) >= 1 && Math.signum(asked) == Math.signum(error);
-    if (!full) sum += error * dt;
-    return Range.clip(kP * error + kI * sum, -1, 1);
-}
-```
+1. Work out what you would ask for: $k_P e + k_I S$.
+2. You are full if that is 1 or more in size and has the same sign as $e$.
+3. Only if you are not full, add $e\,\Delta t$ to $S$.
+4. Send $k_P e + k_I S$ with the new $S$, held between -1 and 1.
 
-Set `sum` to 0 when a new move starts and when the OpMode starts.
+Set $S$ to 0 when a new move starts and when the OpMode starts.
 
 ## Do you need kI at all?
 

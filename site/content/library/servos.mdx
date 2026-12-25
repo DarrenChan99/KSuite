@@ -9,7 +9,15 @@ A servo is a small motor with gears, a position sensor and its own controller in
 
 The signal goes one way. `getPosition()` returns the last position you asked for, not where the servo is.
 
-<ServoPulse />
+<Guess ask="A servo turns 300° as its pulse goes from 500 to 2500 µs. The SDK sends 600 to 2400 µs by default. How far can it turn with the default?" options={["270°", "300°", "240°"]} answer={0} hints={["", "The servo only goes where the pulse tells it, and the default pulses stop short of both ends.", "That takes too much off. The default loses 100 µs at each end, 200 of 2000."]}>
+
+The default covers 1800 of the 2000 µs, so 0.9 × 300° = 270°. Set the range to match your datasheet.
+
+</Guess>
+
+<Auto moves={{ "setPosition": [0, 1] }}>
+  <ServoPulse />
+</Auto>
 
 ## The math
 
