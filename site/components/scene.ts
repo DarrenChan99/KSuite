@@ -15,7 +15,7 @@ const inOut = (p: number, a: number, b: number, c: number, d: number) => seg(p, 
 const STOPS = [
   { pos: [9.6, 5.6, 11.2], at: [-0.2, 2.05, 0], side: 0, fov: 30, phone: 1.75 },
   { pos: [11.6, 7.8, 16.6], at: [-0.1, 3.3, 0], side: 1, fov: 32, phone: 1.75 },
-  { pos: [0, 69, 0.3], at: [0, 0, 0], side: 1, fov: 34, phone: 2.1 },
+  { pos: [0, 74, -0.3], at: [0, 0, -0.6], side: 1, fov: 34, phone: 2.1 },
   { pos: [4.6, 4.2, 8.2], at: [0.1, 1.85, 1.6], side: 1, fov: 30, phone: 1.35 },
   { pos: [3.4, 5.3, 7.4], at: [0.05, 3.55, 0.2], side: 1, fov: 30, phone: 1.25 },
 ].map(s => ({ ...s, pos: new THREE.Vector3(...s.pos as [number, number, number]), at: new THREE.Vector3(...s.at as [number, number, number]) }));
@@ -98,7 +98,7 @@ export function createScene(canvas: HTMLCanvasElement, still: boolean, model: bo
     const pull = inOut(p, 0.7, 1.02, 1.38, 1.6), n = Math.round(20 + 40 * seg(p, 0.92, 1.4) / 2) * 2 - 20; live.teeth = Math.max(20, Math.min(60, n)); hold.visible = pull > 0.001; if (hold.visible) { teeth(live.teeth); hold.position.set(4.3, 6.3 - (1 - pull) * 1.6, 1.2); hold.scale.setScalar(2.1 * Math.max(0.001, pull)); hold.rotation.set(0.32, -0.42 + t * 0.12, 0); }
     // Autos
     const drive = seg(p, 1.72, 2.45), u = Math.max(0, Math.min(1, drive)); live.auto = u; field.visible = field01 > 0.001; ground.fade(field01); pathMat.opacity = dotMat.opacity = field01; path.geometry.setDrawRange(0, Math.floor(count * u / 24) * 24);
-    rootPos.set(0, 0, 0); { bot.root.rotation.y = 0; if (field01 > 0.001) { ROUTE.getPointAt(u, tmp); rootPos.set(tmp.x * field01, 0, tmp.z * field01); ROUTE.getTangentAt(u, tmp); bot.root.rotation.y = Math.atan2(-tmp.z, tmp.x) * field01; } bot.root.position.copy(rootPos); for (const w of WHEELS) bot.node(w).rotation.z = -u * 90; }
+    rootPos.set(0, 0, 0); { bot.root.rotation.y = 0; if (field01 > 0.001) { ROUTE.getPointAt(u, tmp); rootPos.set(tmp.x * field01, 0, tmp.z * field01); /* the field slides in around the robot, so the robot is always on its route and never inside the HIVE */ field.position.set(rootPos.x - tmp.x, 0.03, rootPos.z - tmp.z); ROUTE.getTangentAt(u, tmp); bot.root.rotation.y = Math.atan2(-tmp.z, tmp.x) * field01; } bot.root.position.copy(rootPos); for (const w of WHEELS) bot.node(w).rotation.z = -u * 90; }
     { // On the field the light has to cover the HIVE and the walls, not only the robot.
       const wideLight = 1 + 2.4 * field01, k = 1 - field01, c = key.shadow.camera; key.target.position.set(rootPos.x * k, 0, rootPos.z * k); key.position.set(5, 12, 7).multiplyScalar(wideLight).add(key.target.position);
       if (Math.abs(c.right - 8 * wideLight) > 1e-3) { c.left = c.bottom = -8 * wideLight; c.right = 8 * wideLight; c.top = 9 * wideLight; c.far = 34 * wideLight; c.updateProjectionMatrix(); dirty = Math.max(dirty, 1); } } (scene.fog as THREE.Fog).near = (20 + field01 * 180) * away; (scene.fog as THREE.Fog).far = (44 + field01 * 260) * away;
