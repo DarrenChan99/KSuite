@@ -18,7 +18,7 @@ This repo is public. No team logs, no private code, no keys, no names. If a resu
 **Several sessions at once is fine** when they work in different folders: one on `kload` (T0, T3, T13), one on `dash` (T1, T4, T8, T9, T11), one on the rest (T6, T7, T10, T12, T14). A session never reviews its own task.
 
 ### T0. Fix what the independent K Load check found
-**open** · `kload` · do this one first
+**taken**, Dec 24 · `kload` · do this one first
 The check ran on a laptop with a pretend robot. It found nine problems. Failing tests for most are in `kload/open-problems/`. Move each into the normal test folder once it passes, so `check.sh` runs it. **Nobody installs K Load on a hub until 1 to 4 are fixed and someone other than you has checked them.**
 
 1. **Old hot code can beat a fresh install, silently.** Install the exact same APK again and the hot code still runs. The normal Run button is safe today only because the FTC project writes a build time into every APK. Fix: add `PackageInfo.lastUpdateTime` to `appIdentity` in `KLoad.java`, and show a Driver Station message at start whenever hot code is what runs. Test: `OrderTest`.
@@ -35,7 +35,7 @@ The check ran on a laptop with a pretend robot. It found nine problems. Failing 
 **Result:**
 
 ### T1. Try the K Dash agent bridge with a real Claude Code session
-**open** · `dash/agent`
+**ready for review** on branch `t5-build-both`, Dec 24 · `dash/agent`
 You are a real session, so you can test what we never could. Start the pretend robot, connect the bridge as `dash/README.md` says, and ask questions from the page.
 - `wait_for_question` should stay quiet until someone asks. It should not wake you every few minutes.
 - Read the signals and a log. Say how many tokens each answer cost.
@@ -50,14 +50,14 @@ You are a real session, so you can test what we never could. Start the pretend r
 **Result:** the full check ended in `ALL PASSED`. The tests caught 15 of 15 broken Java versions and 13 of 13 broken models. Laptop only.
 
 ### T3. Kotlin team code and the normal FTC Dashboard
-**open** · `kload`
+**ready for review** on branch `t5-build-both`, Dec 24 · `kload`
 Neither has been tried. Make a small sample project outside the repo with one Kotlin OpMode, then hot load an edit to it on the pretend robot. Then do the same with `com.acmerobotics.dashboard:dashboard` in the build.
 
 **Done when:** both work, or the build stops with a message a student would understand.
 **Result:**
 
 ### T4. Write K Dash's first run on a hub
-**open** · `dash/FIRST-RUN.md`
+**ready for review** on branch `t5-build-both`, Dec 24 · `dash/FIRST-RUN.md`
 Same style as "First time on a hub" in `kload/README.md`: a person does it, robot on blocks, stop at the first surprise. Cover: the page opens over robot Wi-Fi, logs appear, a tuned value reaches the robot, loop time with K Dash on and off, a page reload during a run, two laptops at once, restarting the robot, and the on/off OpMode really closing the port.
 Also add a way to see what `update()` costs, for example a `kdash/updateMs` signal that is off by default. Without it nobody can fill in the loop time step.
 
@@ -65,7 +65,7 @@ Also add a way to see what `update()` costs, for example a `kdash/updateMs` sign
 **Result:**
 
 ### T5. Build Ken's robot project with both tools
-**open** · ask Ken first, private repo
+**ready for review** on branch `t5-build-both`, Dec 24 · ask Ken first, private repo
 On a branch of the real robot project, add K Dash and K Load by following only their READMEs. Build it. Don't install it on a robot.
 
 **Done when:** it builds, and every step of the READMEs that was wrong or missing is fixed here. Write only the README problems in this file, nothing about the project.
@@ -80,7 +80,7 @@ Everything so far ran on one Linux machine. Teams use Macs and Windows laptops. 
 **Result:**
 
 ### T7. Compile every Java example in K Library
-**open** · new `tools/snippets/`
+**taken**, Dec 24 · new `tools/snippets/`
 The library is getting many pages with code. Students will paste it. Write a script that takes each `java` block from `site/content/library/*.mdx`, wraps it if it's only part of a class, and compiles it against FTC SDK 11.0 and the newest release. Read the pages, don't edit them.
 
 **Done when:** it runs with one command, names the page and line of each failure, and T6 runs it. List failing pages under **Notes** for the design agent.
