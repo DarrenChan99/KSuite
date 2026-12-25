@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Makes a robot project with both tools and builds its app. Nothing is installed on a robot.
+#   bash examples/quickstart/build.sh [new-project-folder]
+# The first run makes the project: FIRST's FtcRobotController, the TeamCode here, and K Suite inside it.
+# Later runs keep your files and only refresh ksuite/ before building.
+set -eu
+here="$(cd "$(dirname "$0")" && pwd)"
+repo="$(cd "$here/../.." && pwd)"
+project="${1:-$here/build/robot}"
+# FTC SDK 11.0 (Gradle 8.9, Android Gradle plugin 8.7.0), pinned to the commit its v11.0 tag names.
+sdk=40bc118a401cc9a6814d0eda0121b9fbca052337
+
+for tool in git javac node npm; do
+  command -v "$tool" >/dev/null || [ -x "${JAVA_HOME:-}/bin/$tool" ] || { echo "Install $tool first. See the README next to this script."; exit 1; }
+done
+if [ -z "${ANDROID_HOME:-}" ] && [ ! -f "$project/local.properties" ]; then
+  for dir in "$HOME/Library/Android/sdk" "$HOME/Android/Sdk" "${LOCALAPPDATA:-}/Android/Sdk"; do
+    if [ -d "$dir" ]; then export ANDROID_HOME="$dir"; break; fi
+  done
+  [ -n "${ANDROID_HOME:-}" ] || { echo "No Android SDK found. Install Android Studio, or set ANDROID_HOME."; exit 1; }
+fi
+
+if [ ! -d "$project" ]; then
+  new="$project.part"
+  rm -rf "$new"; mkdir -p "$new"
+  git -C "$new" init -q
+  # Windows line endings would break the gradlew script.
+  git -C "$new" config core.autocrlf false
+  git -C "$new" fetch -q --depth 1 https://github.com/FIRST-Tech-Challenge/FtcRobotController "$sdk"
+  git -C "$new" checkout -q FETCH_HEAD
+  cp -R "$here/TeamCode/." "$new/TeamCode/"
+  echo 'ksuite/' >> "$new/.gitignore"
+  cat >> "$new/TeamCode/build.gradle" <<'GRADLE'
+
+apply from: '../ksuite/dash/kdash.gradle'
+// K Load is off until its open problems are fixed and checked (task T0 in K Suite's HANDOFF.md).
+// apply from: '../ksuite/kload/kload.gradle'
+GRADLE
+  mv "$new" "$project"
+fi
+
+(cd "$repo/dash/ui" && npm ci --no-fund --no-audit && npm run build)
+
+# The same layout as cloning K Suite into the project, without its history and tests.
+ks="$project/ksuite"
+rm -rf "$ks"
+mkdir -p "$ks/dash/core" "$ks/dash/android" "$ks/dash/ui" "$ks/kload/core" "$ks/kload/cli" "$ks/kload/android"
+cp "$repo/dash/kdash.gradle" "$ks/dash/"
+cp -R "$repo/dash/core/src" "$ks/dash/core/"
+cp -R "$repo/dash/android/src" "$ks/dash/android/"
+cp -R "$repo/dash/ui/dist" "$ks/dash/ui/"
+cp "$repo/kload/kload.gradle" "$ks/kload/"
+for part in core cli android; do cp -R "$repo/kload/$part/src" "$ks/kload/$part/"; done
+
+cd "$project"
+./gradlew :TeamCode:assembleDebug
+echo
+echo "Built $project/TeamCode/build/outputs/apk/debug/TeamCode-debug.apk"
+echo "Open $project in Android Studio to change code and install it."

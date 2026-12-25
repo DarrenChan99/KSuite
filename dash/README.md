@@ -8,6 +8,8 @@ A live dashboard for an FTC robot. Graphs in the middle, tools on the sides, log
 
 ## Try it without a robot
 
+You need JDK 11 or newer, Node and npm. In the K Suite folder (`git clone https://github.com/DarrenChan99/ksuite`, then `cd ksuite`):
+
 ```bash
 cd dash/ui && npm install && cd ../agent && npm install && cd .. && ./check.sh
 ```
@@ -28,9 +30,9 @@ git clone https://github.com/DarrenChan99/ksuite
 
 Then add the line `ksuite/` to your project's `.gitignore`. Every laptop that builds the robot app needs this clone, and needs step 1.
 
-You need Node and npm.
+You need Node and npm. Starting a new project? [`examples/quickstart`](../examples/quickstart/README.md) does these steps for you.
 
-1. Build the page once, from your project's folder: `cd ksuite/dash/ui && npm install && npm run build`
+1. Build the page once, from your project's folder: `(cd ksuite/dash/ui && npm install && npm run build)`
 2. Add this to the bottom of `TeamCode/build.gradle`, with your own path:
 
 ```groovy
