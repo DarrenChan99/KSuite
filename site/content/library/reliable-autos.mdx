@@ -1,0 +1,71 @@
+---
+title: Know how reliable your auto is
+description: Six good steps make one shaky auto. Count runs to know the truth.
+status: draft
+notTested: Not tried on a robot. The sums are checked by a script.
+---
+
+Every step can be good and the whole auto still bad. If six steps each work 95% of the time, all six work only 74% of the time. The number that matters is the last one.
+
+<ChainOdds />
+
+## The math
+
+$$
+P = p^{\,n}
+\qquad\qquad
+p = P^{1/n}
+$$
+
+$p$ is the chance that one step works, $n$ is the number of steps and $P$ is the chance that all of them work. This assumes that one step going wrong doesn't make the next one worse. On a real robot it often does.
+
+| Each step | 6 steps in a row |
+| --- | --- |
+| 90% | 53% |
+| 95% | 74% |
+| 99% | 94% |
+
+Turn it round: to make a six-step auto work 90% of the time, each step has to work 98.3% of the time.
+
+So there are two ways to improve: fix the **worst** step, or have **fewer** steps. A [plan B](/library/recover-when-it-fails) helps because a failed step no longer takes the rest down with it.
+
+## How many runs?
+
+"It worked five times in a row" sounds good. A robot that works only half the time does that once in 32 tries. Move the sliders to see what your count really tells you.
+
+<RunsTell />
+
+The blue bar holds every success rate that fits your count. Below it, a result this good would happen less than 1 time in 40. Above it, a result this bad would.
+
+| You saw | Real rate could be |
+| --- | --- |
+| 5 of 5 | 48% to 100% |
+| 9 of 10 | 55% to 100% |
+| 18 of 20 | 68% to 99% |
+| 45 of 50 | 78% to 97% |
+
+This only works if the runs are like the match: used batteries, both starting sides, placed by the person who places it on the day.
+
+## Keep a run sheet
+
+1. Write down every run, also the ones you want to forget. A "that one didn't count" counts.
+2. For each failure, note the **first** step that went wrong.
+3. After 20 runs, fix the step with the most marks. Only that one.
+4. Start counting again from zero. Old runs were a different robot.
+
+<Write about="your run sheet, and the step that failed most">
+
+- Say how many runs, and on which days.
+- Say what you decided not to fix.
+
+</Write>
+
+## Common mistakes
+
+- **Stopping when it finally works.** Decide the number of runs before you start.
+- **Changing two things at once.** Then you don't know which one helped.
+- **Reading 9 of 10 as better than 8 of 10.** With so few runs, that difference is mostly luck.
+
+## Sources
+
+- The sums on this page are the binomial distribution, worked out exactly. `site/scripts/place.test.mjs` in the K Suite repo checks each number a second way.

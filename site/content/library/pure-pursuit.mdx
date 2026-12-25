@@ -1,0 +1,67 @@
+---
+title: Chase a point ahead of you
+description: Pure pursuit is the simplest path follower that works.
+status: draft
+notTested: Not tried on a robot. The sums are checked by a script and the code compiles against the FTC SDK.
+---
+
+Pick a point on the path a little way ahead. Steer towards it. By the time you get close, the point has moved on. That's **pure pursuit**, and it's how you follow a friend through a crowd.
+
+The one number to choose is the **look-ahead distance**: how far away the point is.
+
+<LookAhead />
+
+## The math
+
+The robot drives the circle that leaves along its nose and passes through the point:
+
+$$
+\kappa = \frac{2\,l}{L^2}
+$$
+
+- $\kappa$: how sharply to turn, in 1/mm. Turning rate is speed times $\kappa$.
+- $l$: how far to the **left** of the robot the point is, in mm.
+- $L$: the look-ahead distance, in mm.
+
+Where it comes from: a circle of radius $r$ that starts along x has its centre at $(0, r)$. The point $(f, l)$ is on it when $f^2 + (l - r)^2 = r^2$. That gives $f^2 + l^2 = 2rl$, and $f^2 + l^2$ is just $L^2$.
+
+A mecanum robot doesn't have to steer. It can drive straight at the point and control its heading separately.
+
+## Find the point
+
+Look for where a circle of radius $L$ round the robot crosses the path. Take the crossing furthest along.
+
+```java
+/** Where the circle crosses the piece from (ax, ay) to (bx, by), or null. */
+static double[] crossing(double ax, double ay, double bx, double by, double x, double y, double look) {
+    double dx = bx - ax, dy = by - ay, fx = ax - x, fy = ay - y;
+    double a = dx * dx + dy * dy, b = 2 * (fx * dx + fy * dy), c = fx * fx + fy * fy - look * look;
+    double inside = b * b - 4 * a * c;
+    if (a == 0 || inside < 0) return null;
+    double u = (-b + Math.sqrt(inside)) / (2 * a); // the later crossing
+    return u < 0 || u > 1 ? null : new double[]{ax + u * dx, ay + u * dy};
+}
+```
+
+If nothing crosses, aim at the nearest point of the path.
+
+## Choosing the look-ahead
+
+| Too short | Too long |
+| --- | --- |
+| Wiggles across the path | Cuts corners |
+| Reacts to every bit of noise | Slow to come back after a push |
+
+Start with about one robot length. Many versions make it grow with speed.
+
+## Common mistakes
+
+- **It jumps to a later part of the path** where the path crosses itself. Only search a little ahead of the last point.
+- **It circles the end point.** Near the end, aim at the end, slow down and stop within a tolerance.
+- **It never arrives exactly on the line.** Pure pursuit isn't built for that. [Following a path by its error](/library/follow-a-path) is more accurate.
+
+## Sources
+
+- [PythonRobotics, Pure pursuit](https://github.com/AtsushiSakai/PythonRobotics/blob/master/PathTracking/pure_pursuit/pure_pursuit.py), look-ahead that grows with speed
+- [FTCLib source, pure pursuit](https://github.com/FTCLib/FTCLib/tree/master/core/src/main/java/com/arcrobotics/ftclib/purepursuit)
+- [Road Runner docs, Path following](https://github.com/acmerobotics/road-runner/blob/master/road-runner-docs/site/content/raw-docs/v1-0/guides/path-following/_index.md), pure pursuit compared

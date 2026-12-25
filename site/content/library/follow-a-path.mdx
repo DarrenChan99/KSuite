@@ -1,0 +1,72 @@
+---
+title: Correct along and across the path
+description: Split the error in two. Each half has a different job.
+status: draft
+notTested: Not tried on a robot. The sums are checked by a script and the code compiles against the FTC SDK.
+---
+
+Your robot is 50 mm from where it should be. That can mean two things. If it's 50 mm **behind**, it's only late. If it's 50 mm **to the side**, it could hit something. So split the error by the direction of the path, and treat the two parts differently.
+
+<ErrorSplit />
+
+## The math
+
+$$
+\begin{gathered}
+e_\text{along} = e_x\cos\varphi + e_y\sin\varphi \\[8pt]
+e_\text{across} = -e_x\sin\varphi + e_y\cos\varphi
+\end{gathered}
+$$
+
+- $e_x$, $e_y$: target minus robot, on the field, in mm.
+- $\varphi$: the direction of the path at the target.
+- $e_\text{along}$: positive means the target is ahead.
+- $e_\text{across}$: positive means the target is to the left.
+
+Then the speed to ask for has a planned part and a correction:
+
+$$
+\begin{gathered}
+v_\text{along} = v_\text{plan} + k_a\,e_\text{along} \\[8pt]
+v_\text{across} = k_c\,e_\text{across}
+\end{gathered}
+$$
+
+$k_a$ and $k_c$ say how hard to correct, in 1/s. Heading gets its own correction. This is the [PID idea](/library/pid): the plan does most of the work and the error fixes the rest.
+
+If the target is the nearest point on the path, $e_\text{along}$ is zero and only the second part is left. That's a path follower. If the target comes from a [timetable](/library/path-or-trajectory), you need both.
+
+## In code
+
+```java
+double ex = targetX - x, ey = targetY - y;
+double along = ex * Math.cos(dir) + ey * Math.sin(dir);
+double across = -ex * Math.sin(dir) + ey * Math.cos(dir);
+
+double vAlong = planSpeed + kAlong * along, vAcross = kAcross * across;
+// Path directions to robot directions: turn by the path's angle as the robot sees it.
+double see = dir - heading;
+double forward = vAlong * Math.cos(see) - vAcross * Math.sin(see);
+double left = vAlong * Math.sin(see) + vAcross * Math.cos(see);
+```
+
+## When there isn't enough power
+
+Wheels have a limit. If the plan already uses everything, there's nothing left to correct with. Give the power out in order: getting back to the path and turning first, driving along the path with what's left. A robot that slows down when it's pushed off is safer than one that keeps going beside the path.
+
+## Tune it
+
+1. Set the plan and feedforward first, with $k_a$ and $k_c$ at zero.
+2. Drive a straight line, push the robot sideways, and raise $k_c$ until it comes back quickly without swinging.
+3. Do the same for heading, then $k_a$.
+
+## Common mistakes
+
+- **Tuning on straight lines only.** On bends the robot also needs a steady push towards the inside. A lasting error to the outside means that push is missing.
+- **One log line called "error".** Log the two parts. They have different causes.
+
+## Sources
+
+- [Road Runner quickstart, MecanumDrive](https://github.com/acmerobotics/road-runner-quickstart/blob/master/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/MecanumDrive.java), axial and lateral gains
+- [Road Runner docs, Path following](https://github.com/acmerobotics/road-runner/blob/master/road-runner-docs/site/content/raw-docs/v1-0/guides/path-following/_index.md)
+- [Pedro Pathing source, Foresight](https://github.com/Pedro-Pathing/PedroPathing/blob/main/core/src/main/java/com/pedropathing/algorithm/Foresight.java), corrections along the path normal

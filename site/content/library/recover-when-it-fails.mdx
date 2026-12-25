@@ -1,0 +1,71 @@
+---
+title: Give every step a way out
+description: Timeouts and plan B, so one missed piece does not end the auto.
+status: draft
+notTested: Not tried on a robot. The sums are checked by a script and the code compiles against the FTC SDK.
+---
+
+Most autos are written as if everything works. Then one piece rolls away and the robot waits for it until the buzzer. Give every step three ways out: it worked, it took too long, or the match clock is nearly out.
+
+<FallbackFlow />
+
+## Every step gets
+
+1. **A "done" test** from a sensor or a position. "I sent the command" isn't a test.
+2. **A time limit.** About one and a half times the slowest good run is a fair first guess.
+3. **A plan B.** Skip it, retry once, or go to the next place. Never more than one retry.
+
+And above all steps: when the time left is just enough to park, park.
+
+## In code
+
+```java
+enum Step { GRAB, SCORE, NEXT_PIECE, PARK, DONE }
+Step step = Step.GRAB;
+final ElapsedTime auto = new ElapsedTime(), inStep = new ElapsedTime();
+
+void go(Step next) { step = next; inStep.reset(); }
+
+void autoLoop() { // call this every loop
+    if (step != Step.PARK && step != Step.DONE && 30 - auto.seconds() < PARK_TIME) go(Step.PARK);
+    switch (step) {
+        case GRAB:
+            if (hasPiece()) go(Step.SCORE);
+            else if (inStep.seconds() > 2.0) go(Step.NEXT_PIECE); // plan B
+            break;
+        case SCORE:
+            if (scored() || inStep.seconds() > 3.0) go(Step.NEXT_PIECE);
+            break;
+        case NEXT_PIECE:
+            if (atNextPiece()) go(Step.GRAB);
+            else if (inStep.seconds() > 4.0) go(Step.PARK);
+            break;
+        case PARK:
+            if (parked()) go(Step.DONE);
+            break;
+        case DONE:
+            break;
+    }
+}
+```
+
+Reset both timers at the start of the match. The seconds are examples. Nothing here waits or sleeps, so the clock check runs on every loop.
+
+This is a **state machine**. gm0 warns that if your steps only ever run in order, plain functions are easier to read. Once a step can end in more than one way, the state machine earns its place. Library actions and commands can do the same job.
+
+## Limits that need no sensor
+
+- **Stuck:** you ask for speed, and the position doesn't change for half a second. Back off a little and go to plan B.
+- **Lost:** the position jumps further than the robot can drive in one loop. Stop scoring and take the safest way to park. See [When a sensor lies](/library/sensors).
+
+## Common mistakes
+
+- **`while (!done) {}` with no time limit.** Road Runner's docs warn about the same trap when you keep correcting at the end of a path.
+- **`sleep()` inside a step.** The robot can't notice anything while it sleeps.
+- **Plan B was never tested.** Hide the game piece and run it. Block the robot with a box and run it. Do each before every event.
+- **No record of which way out was used.** Log every change of step with the reason.
+
+## Sources
+
+- [gm0, Finite state machines](https://github.com/gamemanual0/gm0/blob/main/source/docs/software/concepts/finite-state-machines.rst)
+- [Road Runner docs, Extra correction](https://github.com/acmerobotics/road-runner/blob/master/road-runner-docs/site/content/raw-docs/v1-0/guides/extra-correction.md), timeout
