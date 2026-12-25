@@ -11,7 +11,7 @@ Open tools and methods for FTC robotics teams and their AI agents, from Kalipso 
 Win a good award this season. Get other teams using it. Make a strong portfolio piece.
 
 ## Core idea
-People should be able to change anything. Every tool splits into `core/` (tested, updated by us), `team/` (their changes, never overwritten) and `robot.json` (facts about their robot). Every tool gets a Copy to agent button that packs the log, version, settings and robot file, with names and paths removed.
+People should be able to change anything. Every tool splits into `core/` (tested, updated by us), `team/` (their changes, never overwritten) and `robot.json` (facts about their robot). No Copy to agent button. Write documentation for people.
 
 ## Rules
 - Every number needs a source: a file, a log or a test. Otherwise write "unknown".
@@ -24,7 +24,7 @@ People should be able to change anything. Every tool splits into `core/` (tested
 - The robot CAD file is large and shows season strategy. Never commit it.
 
 ## Look
-- Background is Ken's color, #191919. The theme is `design/tokens.css` and the button is `design/k-copy.js`. Run `sh design/sync.sh` after a change.
+- Background is Ken's color, #191919. The theme is `design/tokens.css`. Run `sh design/sync.sh` after a change.
 - Lavender means "the agent" or "the one main action". Code, equations and diagrams share one quiet panel.
 - Still open: title font (Geist, serif or Sora) and button shape (flat or pressed). See `private/old-apps/`.
 - Diagrams and icons use the Sketch look. Real Excalidraw through `tools/k-draw`, and its checks must pass. Math is LaTeX.
