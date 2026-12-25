@@ -1,11 +1,18 @@
 ---
-title: Work out the power before you need it
-description: Three numbers predict most of the power. Two of them come from the motor.
+title: "Feedforward (kS, kV, kA)"
+description: "Work out the power before you need it. Three numbers predict most of it."
+aliases: [ "FF", "kS", "kV", "kA", "kF", "F gain", "static friction", "power from speed", "slow speeds are wrong" ]
 status: draft
 notTested: Nothing here was run on a robot. The example is a sum from a motor table.
 ---
 
 Feedforward is a guess at the power, made from the speed you want. It doesn't wait for an error, so the motor starts pushing at the right moment. [PID](/library/pid) then fixes the small part the guess missed.
+
+<Guess ask="You tune kV at one speed and leave kS at zero. Where is the guess of the power right?" options={["At every speed", "Only near that speed", "Only when standing still"]} answer={1}>
+
+Friction needs a fixed push on top of the part that grows with speed. A line forced through zero can cross the true one at only one speed.
+
+</Guess>
 
 <FeedforwardParts />
 
@@ -36,21 +43,18 @@ Take 12 kg on four 19.2:1 motors with 96 mm wheels. gm0 lists the bare goBILDA m
 
 This leaves out gearbox losses, so the real numbers are usually a bit higher. Use it to check a measured value, not to replace one.
 
-## On your robot
+## Measure it yourself
 
-Measure kS first: raise the power slowly until the mechanism just moves. Then hold a few steady speeds and fit a line, as on [the flywheel page](/library/flywheel). Fit kA last, from a run that speeds up.
+[Measure your mechanism](/library/system-identification) gives the full method. In short:
 
-```java
-double feedforward(double v, double a) {
-    return kS * Math.signum(v) + kV * v + kA * a;
-}
+1. Raise the power slowly until the mechanism just moves. That is a first kS.
+2. Hold a few steady speeds and fit a line, as on [the flywheel page](/library/flywheel). Its slope is kV.
+3. Fit kA last, from a run that speeds up.
+4. Multiply what you computed by 12 and divide by the battery voltage before sending it, so it means the same push all match. Decide what happens if the voltage reads 0.
 
-void drive(double v, double a) {
-    double volts = hardwareMap.voltageSensor.iterator().next().getVoltage();
-    volts = Math.max(volts, 9);   // a failed reading of 0 would mean full power
-    motor.setPower(Range.clip(feedforward(v, a) * 12.0 / volts, -1, 1));
-}
-```
+## How you know it worked
+
+Turn feedback off and ask for a few speeds you did not fit. The mechanism should land close, with both a full and a lower battery. Turn feedback back on: its share of the power should be small.
 
 <Write about="the first time a feedforward beat more kP for you">
 
@@ -64,8 +68,12 @@ void drive(double v, double a) {
 - **The motor is in RUN_USING_ENCODER.** The hub then runs its own speed loop on top of yours. Use RUN_WITHOUT_ENCODER when your code sets the power.
 - **Tuning kV with kS at zero.** It works at one speed and is wrong at the others.
 
+## Read next
+
+[Measure your mechanism](/library/system-identification), [PID](/library/pid), [gravity](/library/gravity).
+
 ## Sources
 
 - [gm0: Control loops](https://gm0.org/en/latest/docs/software/concepts/control-loops.html) for the kV and kA model.
 - [gm0: Motor power](https://gm0.org/en/latest/docs/power-and-electronics/motor-guide/motor-power.html) for the motor table.
-- [WPILib: SimpleMotorFeedforward](https://github.com/wpilibsuite/allwpilib/blob/main/wpimath/src/main/java/org/wpilib/math/controller/SimpleMotorFeedforward.java)
+- [WPILib: Feedforward control](https://docs.wpilib.org/en/stable/docs/software/advanced-controls/controllers/feedforward.html)
