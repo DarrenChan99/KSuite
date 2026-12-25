@@ -1,0 +1,54 @@
+---
+title: What a slow loop costs
+description: Between two loops, the robot drives blind.
+status: draft
+notTested: This page explains the idea. The numbers are examples, not from our robot.
+---
+
+<Write about="a time the robot reacted too late" />
+
+<LoopGap />
+
+## The math
+
+$$
+\text{blind distance} = v \cdot \Delta t
+$$
+
+Meters per second times milliseconds gives millimeters, so you can do it in your head. 1.5 m/s and 50 ms is 75 mm.
+
+## Where the time goes
+
+<Write about="what you found when you timed our loop">
+
+- Each ordinary sensor read is its own command to the hub. A bulk read gets every sensor on that hub in one command, except I2C. [Game Manual 0](https://gm0.org/en/latest/docs/software/tutorials/bulk-reads.html)
+- I2C sensors are left out of bulk reads, so each one still costs its own time.
+- Our own loop time isn't on this page yet. It needs a log.
+
+</Write>
+
+## Measure yours
+
+1. Save the time at the top of each loop. Subtract the last one.
+2. Log the slowest loop as well as the average. The slowest one is what makes you miss.
+3. Turn on bulk reads and run it again.
+4. Remove one sensor at a time to find the expensive one.
+
+```java
+for (LynxModule hub : hardwareMap.getAll(LynxModule.class))
+    hub.setBulkCachingMode(LynxModule.BulkCachingMode.AUTO);
+
+// right before the loop, after waitForStart()
+long last = System.nanoTime();
+double slowest = 0;
+
+// at the top of every loop
+long now = System.nanoTime();
+double ms = (now - last) / 1e6;
+last = now;
+slowest = Math.max(slowest, ms);
+```
+
+## What still fails
+
+<Write about="what you gave up to get a faster loop" />

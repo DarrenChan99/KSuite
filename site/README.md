@@ -35,7 +35,9 @@ The same files can be edited by hand. If one changes while it's open in the edit
 
 - **Finish a page:** set `status: ready`. The build stops if a gap or its proof is missing.
 - **Public build:** `PUBLIC=1 npm run build` leaves out every draft. With no ready pages, the site says the library isn't open yet.
-- **Diagrams** live in `components/figures.tsx`. A new one shows up in the `/` menu by itself.
+- **Page icons** are picked from the words in the title. To choose another, add `icon: camera` at the top of the file. Names are in `lib/icons.json`, drawings in `components/icons.tsx`.
+- **Page ideas** are in `lib/ideas.json`. They show on the front page of the draft site and never in the public build. `npm run page "Learn from the last run"` starts one with its icon and question filled in, then add it to `content/library/meta.json`.
+- **Diagrams** live in `components/figures.tsx` and `components/concepts.tsx`. A new one shows up in the `/` menu by itself.
 - **The sums behind them:** `lib/physics.ts`. `npm run check` works each one out a second way.
 - **Robot model:** `public/robot.glb` stays out of git. A build without it draws the plain robot in `components/simple-robot.ts`, which also stands in while the model downloads.
 - **K Dash on the front page** is a copy. After changing K Dash, run `npm run dash`.
