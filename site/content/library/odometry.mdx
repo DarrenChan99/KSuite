@@ -9,18 +9,7 @@ date: December 19, 2026
 notTested: The fix. The cause is still open
 ---
 
-<Write about="how long we spent measuring the wrong numbers">
-
-- We kept measuring track width. The board never uses it for position, so it could not have been the cause.
-- Parked for 257 seconds, the position moved 3 mm or less. The sensor itself wasn't wandering.
-
-</Write>
-
-## One degree costs 17 mm a meter
-
-$$
-\text{miss} = d\,\sin(\Delta\theta)
-$$
+A heading error is expensive for odometry: each degree costs 17 mm for every meter driven.
 
 <Auto moves={{ "Heading error": [0, 10] }}>
 
@@ -28,15 +17,30 @@ $$
 
 </Auto>
 
+$$
+\text{miss} = d\,\sin(\Delta\theta)
+$$
+
+$d$ is the distance driven and $\Delta\theta$ the heading error.
+
 <Guess ask="Odometry’s heading is wrong by 2°. The robot drives 3 m in a straight line. How far to the side is the position wrong at the end?" options={["About 6 mm", "About 35 mm", "About 105 mm"]} answer={2} hints={["A degree of heading is worth far more than a millimeter a meter. Use the sine of the angle times the distance.", "That is about the miss after 1 m. It keeps growing with distance.", ""]}>
 
 3,000 mm × sin 2° is about 105 mm.
 
 </Guess>
 
+## What we saw
+
+<Write about="how long we spent measuring the wrong numbers">
+
+- We kept measuring track width. The board never uses it for position, so it could not have been the cause.
+- Parked for 257 seconds, the position moved 3 mm or less. The sensor itself wasn't wandering.
+
+</Write>
+
 ## Why each step is an arc
 
-The pods measure how far the robot moved. If it turned at the same time, it drove a curve.
+If the robot turned while it moved, it drove a curve.
 
 $$
 \begin{aligned}
@@ -78,7 +82,7 @@ The drawing uses left and counterclockwise as positive. Our robot code uses righ
 
 <DriftLab />
 
-This is for an OctoQuad with one X pod, one Y pod and its own gyro. Check what your board uses.
+This is for an OctoQuad with one X pod, one Y pod and its own gyro. Check what your board uses. To tell the errors apart, [drive a square both ways](/library/odometry-both-ways).
 
 ## What we still don't know
 

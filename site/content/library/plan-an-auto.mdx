@@ -6,7 +6,7 @@ status: draft
 notTested: Not tried on a robot. The sums are checked by a script.
 ---
 
-The autonomous period is 30 seconds. A plan that needs 29 on a good day doesn't fit. Write down every step with its time, leave some spare, and only then ask which extra score is worth trying. Check the current manual for this season's times and points.
+Auto is 30 seconds. Add up every step's slow time, keep some spare, and only then ask which extra score is worth it. Check the manual for this season's times and points.
 
 <Auto>
 
@@ -16,10 +16,10 @@ The autonomous period is 30 seconds. A plan that needs 29 on a good day doesn't 
 
 ## Make the budget
 
-1. Time each step on the real robot, ten times. Write down the **slow** ones, not the average.
-2. Add them up. Include waiting: a claw that closes in 0.4 s, a flywheel that needs a second.
-3. Keep 10 to 15% spare. That's a starting point, not a rule from anyone.
-4. Put the safe points first. What you score at second 5 is usually safe from trouble at second 28.
+1. Time each step on the robot ten times. Use the **slow** ones, not the average.
+2. Add them up, waits too: a claw closing in 0.4 s, a flywheel needing a second.
+3. Keep 10 to 15% spare. That's a starting point, not a rule.
+4. Safe points first.
 
 ## Is the extra worth it?
 
@@ -29,30 +29,22 @@ $$
 E = p_1 s_1 + p_1 p_2 s_2 + p_1 p_2 p_3 s_3 + \dots
 $$
 
-$p$ is the chance that a step works, from 0 to 1. $s$ is its points. Each step only counts if everything before it worked.
-
-If a step wins $G$ points when it works and loses $C$ points when it doesn't, it pays off when:
+$p$ is the chance a step works (0 to 1) and $s$ its points. A step that wins $G$ points when it works and loses $C$ when it doesn't pays off when:
 
 $$
 p > \frac{C}{G + C}
 $$
 
-That's the average over many matches. In one match you may want something else: when you only need a few points to win, take the safe plan.
+That's the average over many matches. In one match where you only need a few points to win, take the safe plan.
 
-## In code
-
-Decide on the robot, with the time that's really left:
-
-```java
-double left = 30.0 - autoTimer.seconds();
-if (left > THIRD_CYCLE_TIME + PARK_TIME + SPARE) {
-    startThirdCycle();
-} else {
-    startPark();
+```java title="Is there time for one more?"
+boolean startExtra(double secondsGone, double cycle, double park, double spare) {
+    double left = 30.0 - secondsGone;
+    return left > cycle + park + spare;
 }
 ```
 
-Reset `autoTimer` right after `waitForStart()`, not in init.
+`cycle`, `park` and `spare` are your own timed seconds. Pass it a timer you reset right after `waitForStart()`, not in init.
 
 <Write about="how you chose the steps in your last auto">
 
@@ -64,8 +56,8 @@ Reset `autoTimer` right after `waitForStart()`, not in init.
 ## Common mistakes
 
 - **Timing on a fresh battery.** Do half the runs on a used one.
-- **One long auto with no choices.** Give it places where it can [drop a step](/library/recover-when-it-fails).
-- **Guessing $p$.** Count runs. [How many runs](/library/reliable-autos) explains what a count tells you.
+- **One long auto with no choices.** Give it places to [drop a step](/library/recover-when-it-fails).
+- **Guessing $p$.** Count runs: see [how many](/library/reliable-autos).
 
 ## Sources
 

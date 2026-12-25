@@ -6,9 +6,7 @@ status: draft
 notTested: Not tried on a robot. The sums are checked by a script.
 ---
 
-Checking whether a square robot hits a square block is messy. Checking a dot is easy. So make every obstacle bigger by the robot's size and shrink the robot to its middle. If the dot's path is clear, so is the robot's.
-
-Then lay a grid over the field and let **A\*** (say "A star") find the shortest way through the free squares.
+Make every obstacle bigger by the robot's size and treat the robot as a dot. Then let **A\*** ("A star") find the shortest way through a grid.
 
 <Auto moves={{ "Margin": [0, 350] }}>
 
@@ -25,36 +23,46 @@ m = \tfrac{1}{2}\sqrt{L^2 + W^2} + s
 $$
 
 - $g$: length of the way found so far to a square.
-- $h$: a guess of what's left. It must never be too long, or the answer may not be the shortest.
-- $f$: the total. A\* always looks at the square with the smallest $f$ next.
-- $m$: the margin, in mm, for a robot of length $L$ and width $W$ that may face any way. $s$ is extra for position error.
+- $h$: a guess of what's left. Never too long, or the answer may not be shortest.
+- $f$: the total. A\* looks at the smallest $f$ next.
+- $m$: margin in mm, for a robot $L$ long and $W$ wide facing any way. $s$ is extra for position error.
 
-**Example.** A 400 by 400 mm robot needs $\tfrac{1}{2}\sqrt{400^2 + 400^2} = 283$ mm before you add $s$. If it always drives nose first down the gap, half the width (200 mm) is enough, as long as it doesn't turn there.
+**Example.** A 400 by 400 mm robot needs $\tfrac{1}{2}\sqrt{400^2 + 400^2} = 283$ mm before $s$. Driving nose first down a gap, with no turning there, half the width (200 mm) is enough.
 
 ## How A\* works
 
 1. Put the start square in a list with $g = 0$.
-2. Take the square with the smallest $f$ out of the list. If it's the goal, you're done.
-3. For each free neighbour, work out $g$ through this square. A straight step costs 1, a slanted one $\sqrt{2}$.
-4. If that's shorter than what the neighbour had, store it, remember where you came from, and put it in the list.
-5. Repeat. If the list runs out, there's no way through.
+2. Take the square with the smallest $f$. If it's the goal, you're done.
+3. For each free neighbour, work out $g$ through this square: straight costs 1, slanted $\sqrt{2}$.
+4. If that's shorter than before, store it, remember where you came from and list it.
+5. Repeat. An empty list means no way through.
 
-At the end, follow the "came from" notes back to the start. Don't allow a slanted step if either of the two squares beside it is blocked, or the path cuts across a corner.
+Follow the "came from" notes back to get the path.
+
+```java title="No cutting corners"
+// blocked[x][y] is true where the robot's middle may not go. dx, dy are -1, 0 or 1.
+boolean mayStep(boolean[][] blocked, int x, int y, int dx, int dy) {
+    if (blocked[x + dx][y + dy]) return false;
+    return dx == 0 || dy == 0 || (!blocked[x + dx][y] && !blocked[x][y + dy]);
+}
+```
+
+The second line allows a slanted step only when both squares beside it are free. Stay inside the grid before you call it.
 
 ## From squares to a path
 
-The result is jagged. Remove every point you can skip with a straight line that stays clear. Then round the corners with a [curve](/library/splines) and check the curve against the grown obstacles too, because it won't follow the squares exactly.
+Drop every point you can skip with a clear straight line. Round the corners with a [curve](/library/splines), then check the curve against the grown obstacles too.
 
 ## Do you need it?
 
-Often not. The field is the same every match, so a path drawn by hand and checked once is simpler and safer in auto. A\* helps when the start isn't known: a "go home" button in TeleOp, or an auto that picks its next game piece.
+Often not. The field is the same every match, so a hand-drawn path checked once is simpler and safer in auto. A\* helps when the start isn't known: a TeleOp "go home" button, or picking the next game piece.
 
 ## Common mistakes
 
-- **The margin is too big and the gap closes.** Drive nose first there and use a smaller margin.
-- **It hugs the walls.** The shortest way always touches the margin. Make squares near obstacles cost more.
+- **The margin closes the gap.** Drive nose first there with a smaller margin.
+- **It hugs the walls.** Make squares near obstacles cost more.
 - **Other robots aren't on the map.** Keep a timeout and a way to stop.
-- **Searching inside the drive loop.** A fine grid can take a while on a hub. Plan once, before you move, and time it.
+- **Searching inside the drive loop.** Plan once before moving, and time it.
 
 ## Sources
 

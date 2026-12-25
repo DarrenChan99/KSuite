@@ -6,7 +6,7 @@ status: draft
 notTested: Not tried on a robot. The sums are checked by a script.
 ---
 
-You don't need odometry pods to start. The drive motors already have encoders. Add up how far the four wheels rolled, take heading from the IMU, and you have a rough position. It's less accurate because driven wheels slip.
+No pods needed to start: add up how far the four drive wheels rolled and take heading from the IMU. It's rough, because driven wheels slip.
 
 <Auto>
 
@@ -16,7 +16,7 @@ You don't need odometry pods to start. The drive motors already have encoders. A
 
 ## The math
 
-For mecanum wheels, in mm of rolling for one loop:
+For mecanum wheels, mm rolled in one loop:
 
 $$
 \begin{gathered}
@@ -29,23 +29,27 @@ $$
 \Delta\theta = \frac{-FL + FR - BL + BR}{4\,(l + w)}
 $$
 
-- $FL$, $FR$, $BL$, $BR$: how far each wheel rolled. F and B are front and back, L and R are left and right.
-- $\Delta f$, $\Delta l$: how far the robot moved forward and left.
-- $l$, $w$: half the distance between front and back wheels, and half the distance between left and right wheels.
+- $FL$, $FR$, $BL$, $BR$: how far each wheel rolled (front/back, left/right).
+- $\Delta f$, $\Delta l$: moved forward and left.
+- $l$, $w$: half the front-to-back wheel distance and half the left-to-right one.
 
-Use the IMU for the turn if you can. Wheels that slip in a turn spoil $\Delta\theta$ the most.
+Take the turn from the IMU if you can. Wheels that slip in a turn spoil $\Delta\theta$ most.
 
-Ticks become mm with $\pi D / (N G)$: wheel diameter $D$, ticks per motor output turn $N$, and extra gearing $G$. The SDK's gyro sample uses 537.7 ticks and a 4 inch (101.6 mm) wheel, which is 0.594 mm for each tick.
+Ticks become mm with $\pi D / (N G)$: wheel diameter $D$, ticks per motor output turn $N$, extra gearing $G$. The SDK's gyro sample has 537.7 ticks and a 101.6 mm wheel: 0.594 mm per tick.
 
-## In code
-
-```java
-double forward = (fl + fr + bl + br) / 4;
-double left = (-fl + fr + bl - br) / 4 * SIDEWAYS_SCALE;
-double turn = Math.toRadians(AngleUnit.normalizeDegrees(yaw - lastYaw));
+```java title="Four wheels to one step"
+double[] step(double fl, double fr, double bl, double br, double yaw, double lastYaw) { // mm, degrees
+    double forward = (fl + fr + bl + br) / 4;
+    double left = (-fl + fr + bl - br) / 4 * SIDEWAYS_SCALE;
+    double turn = Math.toRadians(AngleUnit.normalizeDegrees(yaw - lastYaw));
+    return new double[] {forward, left, turn};
+}
+static final double SIDEWAYS_SCALE = 1.0; // measure it
 ```
 
-`SIDEWAYS_SCALE` is there because mecanum rollers slip more when strafing. Push or drive the robot 1 m to the side and divide the real distance by the reported one. Then [add the steps up as arcs](/library/pose-exponential).
+- Mecanum rollers slip more when strafing. Push the robot 1 m sideways and set `SIDEWAYS_SCALE` to the real distance divided by the reported one.
+- The wheel distances are since the last loop. `yaw` and `lastYaw` come from the IMU, and the wrap stops a jump at ±180°.
+- [Bend the step](/library/pose-exponential), turn it by the old heading and [add it up as arcs](/library/pose-exponential).
 
 ## What to expect
 
@@ -53,13 +57,13 @@ double turn = Math.toRadians(AngleUnit.normalizeDegrees(yaw - lastYaw));
 - Straight and slow is best. Fast starts, hard stops and strafing are worst.
 - It fails completely when the robot pushes against something: the wheels turn, the robot doesn't.
 
-So speed up gently, prefer driving forward over strafing, and [reset on a wall](/library/reset-position) between tasks.
+So speed up gently, drive forward rather than strafe, and [reset on a wall](/library/reset-position) between tasks.
 
 ## Common mistakes
 
-- **One motor's encoder counts backwards.** Driving forward then shows about half the distance. Look at the four numbers one by one.
+- **One encoder counts backwards.** Driving forward then shows about half the distance. Look at the four numbers one by one.
 - **Changing motor direction in one OpMode only.** That changes the encoder's sign too.
-- **Too much trust.** If the auto needs to be within a few centimetres after several moves, you want [dead wheels](/library/dead-wheels) or a camera.
+- **Too much trust.** For a few centimetres after several moves, use [dead wheels](/library/dead-wheels) or a camera.
 
 ## Sources
 

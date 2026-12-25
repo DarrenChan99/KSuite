@@ -6,30 +6,37 @@ status: draft
 notTested: This is the general method. We have not built or driven a swerve.
 ---
 
-On a swerve drive every wheel can point anywhere. Each wheel sits in a module that does two jobs: steer and roll. All the wheels can push the same way, so it moves in any direction without the losses of mecanum rollers.
-
-## One module
-
-A module gets a direction and a speed. It has one trick: a wheel pointing at 170° and rolling forward does the same as one at -10° rolling backward. So it never has to steer more than 90°. If the new angle is farther than that, flip it and reverse the wheel.
-
-Steering takes time. Until the wheel points the right way it pushes the wrong way, so scale its speed by the cosine of the steering error.
-
-Each loop, for one module:
-
-1. Take the error: wanted angle minus the module's angle now, wrapped into ±180°. The angle now comes from an absolute encoder.
-2. If the error is over 90° either way, add 180°, wrap again and reverse the speed.
-3. Drive power is the speed times the cosine of the error.
-4. Steer power is a gain times the error, held between -1 and 1. Here the steering motor is a servo in continuous mode (`CRServo` in the SDK).
-
-## Four modules
-
-Every wheel gets the drive speed plus the speed its corner has when the robot turns.
+Every wheel can point anywhere. Each sits in a module that steers and rolls, so the robot moves any way without the losses of mecanum rollers.
 
 <Auto>
 
   <SwerveVectors />
 
 </Auto>
+
+## One module
+
+A wheel pointing at 170° rolling forward does the same as one at -10° rolling backward. So it never needs to steer more than 90°.
+
+```java title="Never steer more than 90 degrees"
+double[] aim(double wanted, double now, double speed, double gain) { // degrees
+    if (!Double.isFinite(wanted - now + speed)) return new double[] {0, 0}; // bad reading: stop
+    double error = AngleUnit.normalizeDegrees(wanted - now);
+    if (Math.abs(error) > 90) { error = AngleUnit.normalizeDegrees(error + 180); speed = -speed; }
+    double drive = speed * Math.cos(Math.toRadians(error));
+    double steer = Math.max(-1, Math.min(1, gain * error));
+    return new double[] {drive, steer};
+}
+```
+
+- `now` comes from an absolute encoder. An unplugged one can read a steady 0 V, which looks like a real angle. Pass `Double.NaN` when the reading can't be right.
+- `gain` is steer power for each degree of error. Start small, such as 0.01 (a guess), and tune it.
+- The cosine slows the wheel while it still points the wrong way.
+- `steer` is for a servo in continuous mode (`CRServo`). With the wheels off the floor, check that positive `steer` makes `now` go up. If it goes down, flip the sign, or the module spins and never arrives.
+
+## Four modules
+
+Every wheel gets the drive speed plus the speed its corner has when the robot turns.
 
 $$
 \begin{aligned}
@@ -40,22 +47,22 @@ v_{y,i} &= v_y + \omega\,x_i \\
 \end{aligned}
 $$
 
-$v_x$ is forward and $v_y$ is left, in m/s. $\omega$ is the turn rate to the left in radians per second. $x_i$ and $y_i$ say where wheel $i$ sits from the robot's center, in m, forward and left.
+$v_x$ is forward and $v_y$ is left, in m/s. $\omega$ is the turn rate to the left in radians per second. $x_i$ and $y_i$ are wheel $i$'s place from the center, in m, forward and left.
 
-If any wheel comes out faster than it can go, scale all four down together. That keeps the direction right.
+If any wheel comes out too fast, scale all four down together. That keeps the direction.
 
 ## Is it worth it?
 
-It's the hardest drivetrain to build and to code. Four modules means four things to steer, four absolute encoders and four times the parts. Before you choose it, check the current manual for motor and servo limits and count what's left for the rest of the robot.
+It's the hardest drivetrain to build and code: four things to steer, four absolute encoders, four times the parts. First check the manual's motor and servo limits and count what's left for the rest of the robot.
 
 <Write about="whether you would build a swerve, and what would have to be true first" />
 
 ## Common mistakes
 
-- **Wheels fight each other.** One module's zero is off. Line them all up against a straight bar and save each offset.
-- **Wheels snap to 0° when the stick is let go.** `atan2(0, 0)` is 0. If the speed is near zero, keep the last angle.
-- **It pulls sideways when it starts.** The wheels roll before they point the right way. Check the cosine part.
-- **It curves while turning and driving.** The loop is slow and the robot turns between updates. Faster loops help first.
+- **Wheels fight each other.** One module's zero is off. Line them up against a straight bar and save each offset.
+- **Wheels snap to 0° when you let go.** `atan2(0, 0)` is 0. Near zero speed, keep the last angle.
+- **It pulls sideways when starting.** The wheels roll before they point right. Check the cosine part.
+- **It curves while turning and driving.** A slow loop. Make it faster first.
 
 ## Sources
 

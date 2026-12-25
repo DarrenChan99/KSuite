@@ -6,9 +6,7 @@ status: draft
 notTested: Not tried on a robot. The sums are checked by a script.
 ---
 
-Odometry adds up one small step for each loop. If the robot turns while it moves, that step is a piece of a circle. Treat it as a straight line in the old direction and you miss a little every loop, always to the same side.
-
-The idea has a scary name, the **pose exponential**. All it says is: assume the speed and the turning rate stayed the same during the loop, then use the exact answer for that.
+A robot that turns while it moves drives a piece of a circle each loop. Add up arcs, not straight lines. The name for this is the **pose exponential**.
 
 <Auto moves={{ "Loops in the turn": [2, 30] }}>
 
@@ -17,6 +15,8 @@ The idea has a scary name, the **pose exponential**. All it says is: assume the 
 </Auto>
 
 ## The math
+
+It assumes speed and turning rate stayed the same during the loop.
 
 $$
 \begin{bmatrix} a \\ b \end{bmatrix} =
@@ -27,34 +27,35 @@ $$
 \begin{bmatrix} \Delta f \\ \Delta l \end{bmatrix}
 $$
 
-- $\Delta f$, $\Delta l$: how far forward and left the robot moved this loop, in mm.
-- $\Delta\theta$: how much it turned this loop, in radians.
-- $a$, $b$: the same step after bending it, still in the robot's old directions. [Rotate it by the old heading](/library/coordinates) and add it to the position.
+- $\Delta f$, $\Delta l$: moved forward and left this loop, in mm.
+- $\Delta\theta$: turned this loop, in radians.
+- $a$, $b$: the bent step, still in the robot's old directions. [Rotate it by the old heading](/library/coordinates) and add it to the position.
 
-When $\Delta\theta$ is close to zero you would divide by zero. Use $1 - \Delta\theta^2/6$ and $\Delta\theta/2$ there instead.
+```java title="Bend one step"
+double[] bend(double df, double dl, double dTheta) {
+    boolean tiny = Math.abs(dTheta) < 1e-6;
+    double s = tiny ? 1 - dTheta * dTheta / 6 : Math.sin(dTheta) / dTheta;
+    double c = tiny ? dTheta / 2 : (1 - Math.cos(dTheta)) / dTheta;
+    return new double[] {s * df - c * dl, c * df + s * dl};
+}
+```
 
-## In code
-
-Each loop:
-
-1. If $\Delta\theta$ is under a millionth of a radian either way, use the two near zero values above. Otherwise use the fractions.
-2. Bend the step: work out $a$ and $b$.
-3. Rotate $(a, b)$ by the heading from before this loop, and add it to $x$ and $y$.
-4. Then add $\Delta\theta$ to the heading.
+- `tiny` avoids dividing by zero when the robot barely turned.
+- The result is $a$ and $b$. Rotate them by the heading from before this loop, then add `dTheta` to the heading.
 
 ## How much does it matter?
 
-Take a robot at 1 m/s, turning 180° a second, with a 20 ms loop. Each loop is 20 mm and 3.6°, so a straight step in the old direction is about 0.6 mm off to the side.
+At 1 m/s, turning 180° a second with a 20 ms loop, each step is 20 mm and 3.6°. A straight step in the old direction is about 0.6 mm off to the side.
 
-At those speeds the robot drives a circle of 318 mm radius. Over a quarter turn (25 loops) the small misses add up to **14 mm**. A straight step in the **halfway** heading ends only **0.1 mm** off. The picture above shows a wider bend of 500 mm, so its numbers are bigger. So the big gain is using the turn from the middle of the step. The arc is just as easy and is exact.
+The robot drives a circle of 318 mm radius. Over a quarter turn (25 loops) the misses add up to **14 mm**. A straight step in the **halfway** heading ends only **0.1 mm** off. The drawing uses a wider 500 mm bend, so its numbers are bigger. The big gain is using the mid-step turn. The arc is just as easy and exact.
 
 ## Common mistakes
 
-- **Rotating by the new heading.** That misses to the other side by the same amount.
+- **Rotating by the new heading.** That misses the other way by the same amount.
 - **Blaming this for a big error.** A wrong [offset or tick count](/library/measure-your-pods) usually does more harm.
 - **Slow loops.** The arc is only exact if speed was steady inside the loop.
 
-See the arc drawn for one step in [Why your position drifts](/library/odometry).
+See one step drawn in [Why your position drifts](/library/odometry).
 
 ## Sources
 

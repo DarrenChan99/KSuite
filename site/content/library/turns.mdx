@@ -6,7 +6,7 @@ status: draft
 notTested: Not tried on a robot. The sums are checked by a script.
 ---
 
-Turning on the spot has two parts: go the short way, and slow down before you get there. A plan for the turning speed does better than a plain P controller, because it never asks for more than the robot can do.
+Go the short way, and slow down before you arrive. A speed plan beats a plain P controller, because it never asks for more than the robot can do.
 
 <Auto>
 
@@ -16,7 +16,7 @@ Turning on the spot has two parts: go the short way, and slow down before you ge
 
 ## The math
 
-Speed up at $\alpha$, cruise at $\omega$, slow down at $\alpha$. A short turn never reaches cruising speed:
+Speed up at $\alpha$, cruise at $\omega$, slow at $\alpha$. A short turn never reaches cruise:
 
 $$
 t = \begin{cases}
@@ -25,35 +25,33 @@ t = \begin{cases}
 \end{cases}
 $$
 
-- $t$: time for the turn, in seconds.
-- $\theta$: size of the turn, in degrees.
-- $\omega$: top turning speed, in degrees per second.
-- $\alpha$: how fast the turning speed can change, in degrees per second².
+- $t$: seconds. $\theta$: size of the turn, degrees.
+- $\omega$: top turning speed, degrees/s.
+- $\alpha$: how fast that speed can change, degrees/s².
 
-**Example.** With $\omega = 180$ and $\alpha = 180$, everything under 180° is a short turn. A 90° turn takes $2\sqrt{0.5} = 1.4$ s. Raising the top speed wouldn't help it at all. Raising $\alpha$ would.
+**Example.** With $\omega = 180$ and $\alpha = 180$, every turn under 180° is short. 90° takes $2\sqrt{0.5} = 1.4$ s. A higher top speed wouldn't help. A higher $\alpha$ would.
 
-## In code
-
-```java
-double error = AngleUnit.normalizeDegrees(target - heading);   // the short way
-double speed = Math.min(MAX_TURN, Math.sqrt(2 * TURN_BRAKE * Math.abs(error)));
-double turnSpeed = Math.copySign(speed, error);                // degrees per second, + is left
+```java title="How fast to turn now"
+double turnSpeed(double target, double heading, double brake, double top) { // degrees
+    if (!Double.isFinite(target - heading)) return 0; // bad reading: stop
+    double error = AngleUnit.normalizeDegrees(target - heading); // the short way
+    double speed = Math.min(top, Math.sqrt(2 * brake * Math.abs(error)));
+    return Math.copySign(speed, error); // degrees per second, + is left
+}
 ```
 
-This is the [braking sum](/library/slow-down-in-time) with angles. It limits only the slowing down. Limit how fast `turnSpeed` may grow as well, or the wheels slip at the start.
+This is the [braking sum](/library/slow-down-in-time) with angles. It only limits slowing down. Also limit how fast the answer may grow, or the wheels slip at the start. Give every turn a time limit too: a stuck gyro never says you have arrived.
 
 ## Better: turn while driving
 
-A turn on the spot costs its whole time. A mecanum or swerve robot can turn on the way, and the turn costs almost nothing if it finishes before the drive does. It does use some of the wheels' speed, so plan the drive a little slower. A 90° turn that takes 1.4 s, done four times, is 5.6 s of your auto.
-
-Spread the turn over the middle of the path. Then both ends are calm.
+A turn on the spot costs its whole time: 1.4 s four times is 5.6 s of auto. Mecanum and swerve can turn on the way, almost free if the turn ends before the drive. It uses some wheel speed, so plan the drive a little slower, and turn over the middle of the path.
 
 ## Common mistakes
 
-- **Nearly 180° turns go a different way each run.** Left and right are the same length, so noise decides. If a wire or an arm cares, choose the direction yourself: turn to a halfway heading first.
-- **It stops a degree short.** The last bit of power is less than friction. Add a kS term or accept a tolerance.
-- **It swings around the target.** Too much P, a slow loop, or $\alpha$ set higher than the robot can do.
-- **It lands well but the position moved.** Turning shows wrong [pod offsets](/library/measure-your-pods).
+- **Nearly 180° turns go a different way each run.** Both ways are equal, so noise decides. If a wire or arm cares, turn to a halfway heading first.
+- **It stops a degree short.** The last bit of power is under friction. Add kS or accept a tolerance.
+- **It swings round the target.** Too much P, a slow loop, or $\alpha$ higher than the robot can do.
+- **It lands well but the position moved.** Wrong [pod offsets](/library/measure-your-pods).
 
 ## Sources
 
