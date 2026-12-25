@@ -8,7 +8,7 @@ import { Outline, type Leaf, type Topic } from './outline';
 /** What the outline shows beside a page: its own figure, moving as it does on the page, and its question. Read from the page's text. */
 async function leaf(url: string): Promise<Leaf> {
   const p = source.getPages().find(q => q.url === url)!, raw = await p.data.getText('raw');
-  const auto = /<Auto moves=\{\{([\s\S]*?)\}\}>\s*<(\w+)/.exec(raw);
+  const auto = /<Auto(?: moves=\{\{([\s\S]*?)\}\})?>\s*<(\w+)/.exec(raw);
   const fig = auto?.[2] ?? [...raw.matchAll(/^\s*<([A-Z]\w+) \/>/gm)][0]?.[1];
   const moves = Object.fromEntries([...(auto?.[1] ?? '').matchAll(/(["']?)([^"',:{}[\]]+)\1\s*:\s*\[\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\]/g)].map(m => [m[2].trim(), [+m[3], +m[4]] as [number, number]]));
   const ask = /<Guess [^\n]*?ask=(?:"([^"]*)"|\{'((?:[^'\\]|\\.)*)'\})/.exec(raw);

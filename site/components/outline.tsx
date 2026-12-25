@@ -5,8 +5,8 @@ import { useSearchContext } from 'fumadocs-ui/contexts/search';
 import { ChevronRight, Search } from 'lucide-react';
 import * as diagrams from './diagrams';
 import { Icon, type IconName } from './icons';
+import { Auto } from './learn';
 import { Mark } from './mark';
-import { Play } from './sketch';
 
 export type Leaf = { url: string; title?: string; desc?: string; draft: boolean; fig?: string; moves: Record<string, [number, number]>; ask?: string };
 export type Topic = { name: string; icon: IconName; groups: { name: string; pages: Leaf[] }[] };
@@ -36,7 +36,7 @@ export function Outline({ topics, children }: { topics: Topic[]; children?: Reac
         <div className="subs">{t.groups.map(g => <section key={g.name || t.name}>{g.name && <h2>{g.name}</h2>}<ul>{g.pages.map(p => <li key={p.url}><Link href={p.url} onPointerEnter={() => show(p)} onFocus={() => show(p)} data-on={at?.url === p.url || undefined}>{p.title}</Link></li>)}</ul></section>)}</div>
       </details>; })}</div>
       {at && Fig && <aside className="peek"><div key={at.url} className="peek-in">
-        <div className="peek-fig" aria-hidden="true" inert><Play.Provider value={at.moves}><Fig /></Play.Provider></div>
+        <div className="peek-fig" aria-hidden="true" inert><Auto moves={Object.keys(at.moves).length ? at.moves : undefined}><Fig /></Auto></div>
         <h2>{at.title}</h2><p>{at.desc}</p>{at.ask && <p className="peek-ask"><b>Can you answer this?</b> {at.ask}</p>}<Link href={at.url}>Read the page</Link></div></aside>}
     </div>{children}
   </div>;
