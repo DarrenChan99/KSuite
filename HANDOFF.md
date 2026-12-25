@@ -35,7 +35,7 @@ The check ran on a laptop with a pretend robot. It found nine problems. Failing 
 **Result:** All nine are changed on a laptop. Nothing ran on a hub. **Someone other than the author still has to review this before K Load goes on any hub.** Each problem's test failed before its fix. The tests are now in the normal folders and `check.sh` runs them, so `open-problems` is gone.
 
 1. The install time (`lastUpdateTime`) is part of the app's identity, and the Driver Station warns when hot code starts. `OrderTest` now counts that warning apart from other warnings, because `StartsTest` counts the others.
-2. The robot deletes a "not yet" answer before anything that could start the code. Those answers also carry a beat, and the laptop says "NOT running yet" only if the beat changed on its last read.
+2. The robot deletes a "not yet" answer before anything that could start the code. Those answers also carry a beat, and the laptop says "NOT running yet" only after it saw the beat change twice since its deadline.
 3. A waiting bundle is answered `failed` once storage has failed, with "After a restart it may run". An upload that arrives after that is refused.
 4. `HotLoader` takes an `R` that is not in the bundle from the installed app, in any package. A `keep` in `KLoad.java` would not have made `ResourceClassTest` pass.
 5. The message now says to wait if you just installed.
@@ -53,6 +53,15 @@ Ran on a Mac, JDK 21:
 The first `--full` run failed in the Sloth part, for two reasons outside K Load: with Gradle 8.9 as `GRADLE_HOME` Sloth's source does not compile (8.13 does), and `sha256sum --quiet` does not exist on a Mac. The second is fixed in `sloth/repro.sh`.
 
 Not checked: a hub. Whether Android changes `lastUpdateTime` when the same APK is installed again, which problem 1 rests on. What the beat (about one small write a second while code waits for an OpMode) does to loop time. Android's own class loader with `R`. Windows and Linux. CI has no Android SDK set up for the gradle check. The TLA+ model is unchanged: it doesn't model answers, storage errors or class loading.
+
+**Review:** a fresh agent, Dec 24. Verdict: OK to try on a hub, on blocks, with a person present. What they broke:
+1. A false "NOT running yet" when the app restarted around the deadline, with one injected beat. Fixed: two beat changes after the deadline.
+2. Storage failing at the start that should run a waiting bundle answered "failed" without saying it may still run. Fixed.
+3. If only deleting answers fails, waiting code never starts. Accepted, and written under Weak spots in the README.
+4. `Rig.java` forgot all confirmed code when one was dropped. Tightened.
+5. The first-hub step could not tell whether the same APK beats hot code. Added `adb install -r`.
+
+**These follow-up fixes are not reviewed yet.** The tests for 1 and 2 failed first. After them `./check.sh` ended in `ALL PASSED` (core 58 of 58, laptop side 39). `--mutants` and `--full` were not run again, so the numbers above are from before them.
 
 Seen and not fixed:
 - The lines `kload.gradle` itself writes in the run log hide the home folder and user name, but not passwords or Wi-Fi names.

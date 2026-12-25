@@ -113,16 +113,20 @@ public final class Deploy {
         step = log.start("swap and health check");
         long end = System.nanoTime() + answerSeconds * 1_000_000_000L;
         String phase = "", why = "";
+        // A file left by an app that has since restarted still says "waiting", with a beat that may be new
+        // to us. So only changes between reads made after the deadline count, and it takes two.
         String beat = null;
-        boolean alive = false; // The robot's beat changed just before the latest read.
+        int beats = 0;
+        boolean alive = false; // The robot is answering now.
         while (true) {
+            boolean late = System.nanoTime() >= end;
             Map<String, String> a = fields(adb.shell(5, "cat " + FOLDER + "/answers/" + id));
             boolean fresh = a != null && a.get("phase") != null;
-            alive = false;
-            if (fresh && a.get("beat") != null) {
-                alive = beat != null && !beat.equals(a.get("beat"));
+            if (late && fresh && a.get("beat") != null) {
+                if (beat != null && !beat.equals(a.get("beat"))) beats++;
                 beat = a.get("beat");
             }
+            alive = beats >= 2 && fresh && a.get("beat") != null;
             if (fresh && !a.get("phase").equals(phase)) {
                 phase = a.get("phase");
                 why = a.getOrDefault("why", "");
@@ -140,10 +144,10 @@ public final class Deploy {
                 default:
                     Thread.sleep(150);
             }
-            // "Not running yet" is only worth saying if the robot says it now. So wait a little for its next beat.
+            // "Not running yet" is only worth saying if the robot says it now. So wait a little for its next beats.
             long over = System.nanoTime() - end;
             boolean live = phase.equals("waiting") || phase.equals("unchecked");
-            if (over >= 0 && (!live || alive || over >= 3_000_000_000L)) break;
+            if (over >= 0 && (!live || alive || over >= 5_000_000_000L)) break;
         }
         log.done("swap and health check", step, "no final answer. Last seen: " + (phase.isEmpty() ? "nothing" : phase));
         if (alive && phase.equals("waiting")) {
