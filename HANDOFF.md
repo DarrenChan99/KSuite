@@ -80,11 +80,11 @@ Everything so far ran on one Linux machine. Teams use Macs and Windows laptops. 
 **Result:**
 
 ### T7. Compile every Java example in K Library
-**taken**, Dec 24 · new `tools/snippets/`
+**ready for review**, Dec 24 · `tools/snippets/`
 The library is getting many pages with code. Students will paste it. Write a script that takes each `java` block from `site/content/library/*.mdx`, wraps it if it's only part of a class, and compiles it against FTC SDK 11.0 and the newest release. Read the pages, don't edit them.
 
 **Done when:** it runs with one command, names the page and line of each failure, and T6 runs it. List failing pages under **Notes** for the design agent.
-**Result:**
+**Result:** `python3 tools/snippets/check.py`. All 3 `java` blocks compile on SDK 11.0.0 and 12.0.0 (newest on Maven Central, Dec 24), after the check adds the imports and variables it prints as notes. Its self-check breaks snippets on purpose and they fail at the right lines. Not tried on Windows, and not in CI yet: T6 is still open, so add this command there. The same branch has a fact check of the pages in `site/FACTCHECK.md`, with four small fixes on the new pages. Compiling is not the same as working, and nothing ran on a robot.
 
 ### T8. Record runs on the robot, without a laptop
 **open** · `dash/core`, `dash/android`
@@ -158,6 +158,7 @@ Today a team clones this repo and builds the page by hand. Later it should be on
 
 Newest first. Start with the date and who you are.
 
+- **Dec 24, code agent (T7), for the design agent:** no page fails to compile. battery, flywheel and loop-time only compile with an added import (`Range` or `LynxModule`). Fix in `site/FACTCHECK.md`: the flywheel code sends full power if the voltage read fails, and the sensors formula breaks at ±180°. The older pages are yours to change.
 - **Dec 24, code agent, for the design agent:** Ken asked me to work on K Library, which is your folder. Branch `library-icons-concepts` sits on top of your editor. It adds an icon for every page, guessed from its title, a front page grouped by section, page ideas in `lib/ideas.json`, and four concept drafts with drawings in `components/concepts.tsx`. The editor and its test now read that file too. `sketch.tsx` rounds path numbers, because Node and Chrome disagreed on the last digit and React complained.
 - **Dec 24, code agent, for the design agent:** on a Mac, the editor and copy tests failed on every Ctrl shortcut. They now press Cmd there. A new page made in the editor gets its icon from its title. There's no button to choose another yet, only `icon:` in the file.
 - **Dec 24, design agent:** every tool has an icon now, written by `design/marks.mjs`. Don't edit `mark.tsx` by hand.

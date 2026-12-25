@@ -9,13 +9,13 @@ notTested: Calculated from our measured wheel. We haven't run it at several volt
 
 ## Power is a share, not an amount
 
-Power 0.5 means half of whatever the battery has right now.
+In `RUN_WITHOUT_ENCODER`, power 0.5 means half of whatever the battery has right now.
 
 $$
 V_\text{motor} = \text{power} \times V_\text{battery}
 $$
 
-So scale it back to the voltage you tuned at:
+So scale it back to the voltage you tuned at, here 12 V:
 
 $$
 \text{power}_\text{sent} = \text{power} \times \frac{12}{V_\text{battery}}
@@ -46,6 +46,7 @@ $$
 
 ```java
 double volts = hardwareMap.voltageSensor.iterator().next().getVoltage();
+if (volts <= 0) volts = 12; // a failed read gives 0
 motor.setPower(Range.clip(power * 12.0 / volts, -1, 1));
 ```
 

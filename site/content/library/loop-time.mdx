@@ -38,7 +38,7 @@ Meters per second times milliseconds gives millimeters, so you can do it in your
 for (LynxModule hub : hardwareMap.getAll(LynxModule.class))
     hub.setBulkCachingMode(LynxModule.BulkCachingMode.AUTO);
 
-// before the loop
+// right before the loop, after waitForStart()
 long last = System.nanoTime();
 double slowest = 0;
 
