@@ -134,12 +134,19 @@ README problems found, now fixed in `dash/README.md` and `kload/README.md`:
 Not checked: nothing was installed or run on a hub. `./gradlew kload`, `kloadLog`, the Android Studio install, `claude mcp add` and "Try it without a robot" were not run. `kloadKey` was run with a temporary home folder, so this laptop has no K Load key yet. The new README text has not been followed again from a fresh start. No `.gradle` file changed, so the check scripts were not rerun.
 
 ### T6. Run every check on GitHub, on Linux, macOS and Windows
-**open** · `.github/workflows`
+**ready for review**, Dec 24 · `.github/workflows`
 Everything so far ran on one Linux machine. Teams use Macs and Windows laptops. Run `dash/check.sh`, `kload/check.sh` (not `--full`) and `site`'s `npm run check`, types and build on each push to `main` and each branch. Use Git Bash on Windows. Give the workflow read-only permissions, pin actions to a commit, and use no secrets.
 
 **Watch for:** paths with spaces, `~/.kload` file permissions on Windows, `fake-adb.sh`, and tests that depend on timing.
 **Done when:** all three systems are green, or each red one has a cause written here. Don't skip a failing test to make it green.
 **Result:**
+`.github/workflows/checks.yml` runs on every push. Needs review by someone who didn't write it. No system is green yet. Causes:
+- **All three, "Java in K Library":** 70 Java blocks give 259 errors with SDK 11.0.0 and 12.0.0 (run 51726929774). The pages that came in from `main` hold pieces of programs that don't compile alone. The pages or the checker need a decision, and pages are Ken's.
+- **Windows, "K Load":** the stand-in adb is a shell script, and Windows Java can't start one (error 193). With the newer tests the step also hangs, so it has a 15 minute limit. Which test hangs is unknown. A fix needs a small Windows launcher, and one test sends `kill -INT`, which Windows doesn't have. K Load's robot side and model haven't run on Windows since the hang began.
+- **macOS and Windows, "K Dash":** the last failures seen (a fixed 100 ms wait in `graph.mjs`, a shell-script adb in `runs.mjs`) are fixed in 4d57dd4. They passed on this Mac. Run 51731277502 had not finished when this was written, and Windows K Dash stops at the first failure, so later tests may still fail there.
+- One LoopTest failure was seen once on Windows ("after 24 restarts there is one of each thread", run 51706685960). Cause unknown.
+
+Outside the workflow, only test, check and doc files changed for this: `dash/check.sh`, `dash/test/`, `kload/check.sh`, `kload/core/mutants.sh`, `kload/cli/src/test/`, `site/scripts/`, and a new `.gitattributes`. No product code. Two tests were loosened, so look at them: the slow laptop test now compares loop gaps with the same machine's gaps just before, and some tests wait for samples or loops instead of a fixed time.
 
 ### T7. Compile every Java example in K Library
 **ready for review**, Dec 24 · `tools/snippets/`
@@ -195,11 +202,14 @@ Run: `node dash/test/soak/soak.mjs FOLDER 120` (build line at the top of the fil
 - Not checked: a hub, Android's Java and GC, real browsers as the two pages, Wi-Fi.
 
 ### T10. A sample project a new team can copy
-**open** · new `examples/quickstart`
+**ready for review**, Dec 24 · new `examples/quickstart`
 The smallest real FTC TeamCode that uses both tools: one drive OpMode, one flywheel OpMode with tunable constants and graphs, and nothing else. Follow only the two READMEs while you make it, and fix each step that was wrong. Keep K Load's line commented out until T0 is reviewed.
 
 **Done when:** it builds from a fresh clone with one command, and every method it uses is in the FTC SDK or this repo.
 **Result:**
+`bash examples/quickstart/build.sh` from a fresh clone of 0405bfe: `BUILD SUCCESSFUL`, 50 tasks, `TeamCode-debug.apk` made, on a Mac that already had the Android SDK. It takes FIRST's project at v11.0 (commit 40bc118a) and adds three files. K Load's line is commented out. Every SDK method used compiles. The wrong or missing README steps were in `dash/README.md`, fixed there. Not checked: Android Studio, a hub, Windows or Linux by hand, a first run with an empty Gradle cache. Needs review by someone who didn't write it.
+
+Noticed, not fixed, found by reading only: in `dash/core` `Scan.result()`, `@KTune` on an OpMode class stops it following other classes, so that OpMode's constant list can miss some. The sample keeps its constants in a separate class.
 
 ### T11. Close the hole where an agent pretends to be the page
 **ready for review**, Dec 24 · `dash/core`, `dash/agent` · plan written, nothing built
@@ -235,7 +245,7 @@ Take a task marked **ready for review** that you didn't write. Don't read its Re
 **Result:**
 
 ### T16. Fix what the review of `handoff-rest` found
-**open** · branch `handoff-rest` · before it merges to `main`
+**ready for review**, Dec 24 · branch `handoff-rest` · before it merges to `main`
 An agent that wrote none of it reviewed commit 5a6303f. T1, T3 and T7 are fine to merge. The rest needs this first, worst first:
 1. **`examples/quickstart/build.sh` can delete someone's work.** `rm -rf "$ks"` runs on any `ksuite/` in the project folder. With K Suite cloned into a project, as `dash/README.md` says, `bash ksuite/examples/quickstart/build.sh .` deleted the clone, its `.git` and an uncommitted file. Refuse any `ksuite/` the script didn't make, for example by leaving a marker file in the ones it makes. Refuse when the script itself is inside that folder. Check `$project.part` the same way. Add a test for each.
 2. **Move `kload/open-problems/StartsTest.java` into `kload/core/src/test`.** Dropping confirmed code after 8 failed starts is the design, but the shipped tests miss two bugs in it: skipping the previous good code, and never dropping good code. `StartsTest` catches both. The TLA+ model leaves the rule out too. Add it, or say so in the README.
@@ -250,6 +260,14 @@ Merge `main` into the branch first. `HANDOFF.md` conflicts: keep both sides.
 **Not checked by the review:** a hub, Android Studio, the live agent session in T1, `--full`, `--mutants`, Windows or macOS by hand.
 **Done when:** each item has a test that fails before the fix, or the reason it can't have one, and a session that didn't write the fixes looks at them.
 **Result:**
+Needs review by someone who didn't write it, except item 1.
+1. **Reviewed** by the main session at d9ea7ce and merged into `next`: `examples/quickstart/test.sh` 10 of 10, the old script fails 7, and a real git clone with an uncommitted file survived. A follow-up (dfed969, not reviewed): a folder given with a trailing slash put `.part` inside it. Its test failed, then passed (11 checks).
+2. `StartsTest` was already in `kload/core/src/test` (moved by T0). With "never drops good code" it fails 1 of 5, with "skips the previous good code" 2 of 5. Added the first to `mutants.sh` and mended a stale one there: 22 of 22 caught. The README already says the model leaves the 8 start limit out.
+3. Both sections of `kload/README.md` have their own warning. No test: it's words.
+4. `dash/FIRST-RUN.md` and `dash/README.md` say to read the screen until it says OFF. Matches `KDashSwitch.java`'s two messages, by reading. No test: it's words.
+5. `FTC_JARS` is set in CI, and the adapter step in `check.sh` handles Windows paths. It passed on this Mac. See T6 for the other systems.
+6. New tests, each seen to fail on a copy broken on purpose: `rm -f` in `Deploy.java` (DeployTest, fake mode `taken`), a library left out of the dex cache key (PackTest), `updateMs` in seconds or timing nothing (CostTest), no read timeout in `Server.java` (LoopTest). Not checked on a hub: its `rm`, and whether that `rm` and the robot's rename can both succeed.
+7. Both "both tools" lines reworded. No test: it's words.
 
 ### T15. One line to install
 **waiting for Ken** · needs a license and a place to publish
