@@ -150,7 +150,7 @@ export function SwerveVectors() {
   </Figure>;
 }
 
-export function TipOver() {
+export function TipLimit() {
   const { ref, w, phone } = useWidth(), x = w / 2, b = phone ? 78 : 110, y = 236, h = phone ? 126 : 136, cg = y - h;
   return <Figure svg={ref} w={w} h={y + 66} label="Side view of a robot speeding up. The push acts at the floor, the weight at the centre of mass, and it tips about the back wheels">
     <Line p={[[8, y], [w - 8, y]]} stroke={DIM} /><Box x={x - b - 6} y={y - 60} w={2 * b + 12} h={36} fill={FILL} /><Box x={x - 34} y={y - 196} w={68} h={134} fill={FILL} />{[-b, b].map(o => <Circle key={o} x={x + o} y={y - 19} r={18} fill="#1f1f1f" />)}
