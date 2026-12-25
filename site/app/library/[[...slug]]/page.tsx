@@ -23,7 +23,7 @@ export default async function Page({ params }: P) {
   if (!page) notFound();
   const { body: Body, toc } = await page.data.load();
   const d = page.data;
-  return <DocsPage toc={toc} tableOfContent={{ style: 'clerk' }}>
+  return <DocsPage toc={toc} tableOfContent={{ style: 'clerk' }} footer={{ enabled: page.slugs.length > 0 }}>
     <div className="lib-head">{page.slugs.length > 0 && <Icon name={iconFor(page)} />}<h1>{d.title}{d.status === 'draft' && page.slugs.length > 0 && <span className="draft">Draft</span>}</h1><p>{d.description}</p><Byline d={d} />
       <div className="lib-do">{page.slugs.length > 0 && <CopyToAgent url={`/llms.mdx${page.url}.md`} />}{process.env.K_WRITE && <a className="lib-edit" href={`${process.env.K_WRITE}/#${page.slugs.join('/') || 'index'}`}><Pencil />Edit</a>}</div></div>
     <DocsBody><CopySelection /><Body components={{ ...defaults, ...diagrams, span, Write, Pages } as any} /></DocsBody>

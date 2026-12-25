@@ -17,7 +17,7 @@ export function LoopGap() {
     {looks.map((p, i) => <circle key={i} cx={X(p)} cy={y} r={gap < 12 ? 2 : 4.5} fill={BLUE} />)}
     <Line p={[[X(line), y - 52], [X(line), y + 44]]} stroke={AMBER} width={2.6} /><Label x={X(line)} y={y - 62} color={AMBER}>stop here</Label>
     <g transform={`translate(${X(seen)} ${y})`}><Box x={-20} y={-20} w={40} h={40} fill="#262626" stroke={CORAL} /><Line p={[[-6, -8], [8, 0], [-6, 8]]} stroke={CORAL} /></g>
-    <Label x={X(0)} y={y + 40} color={BLUE} anchor="start">each dot is one look</Label><Label x={Math.min(w - 84, Math.max(X(line) + 74, X(seen)))} y={y + 62} color={CORAL}>first look past the line</Label>
+    <Label x={X(0)} y={y + 40} color={BLUE} anchor="start">each dot is one look</Label><Label x={Math.min(w - 96, Math.max(X(line) + 74, X(seen)))} y={y + 62} color={CORAL}>first look past the line</Label>
   </Figure>;
 }
 
