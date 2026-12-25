@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { loadRobot, pulley, type Robot } from './robot';
 import { createLoad } from './load';
 import { createGaps } from './gaps';
+import { createField } from './field';
 import { simpleRobot } from './simple-robot';
 
 export type Live = { teeth: number; load: number; auto: number };
@@ -18,8 +19,8 @@ const STOPS = [
   { pos: [4.6, 4.2, 8.2], at: [0.1, 1.85, 1.6], side: 1, fov: 30, phone: 1.35 },
   { pos: [3.4, 5.3, 7.4], at: [0.05, 3.55, 0.2], side: 1, fov: 30, phone: 1.25 },
 ].map(s => ({ ...s, pos: new THREE.Vector3(...s.pos as [number, number, number]), at: new THREE.Vector3(...s.at as [number, number, number]) }));
-/** A route on the 3.66 m field, in the same units as the robot. */
-const ROUTE = new THREE.CatmullRomCurve3([[-12, 12], [-10, 2], [-2, -3], [5, -11], [12, -10], [11, 1], [3, 5], [-4, 12]].map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
+/** An example route around the HIVE, in the same units as the robot. Not a real auto of ours. */
+const ROUTE = new THREE.CatmullRomCurve3([[-9.5, 14.4], [-11, 6], [-10.4, -4], [-5, -10.6], [4, -11], [10.8, -6], [11, 4], [5, 11]].map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
 
 const WHEELS = ['wheelFL', 'wheelFR', 'wheelBL', 'wheelBR'], ROLLERS = ['intakeF', 'intakeB', 'rollA', 'rollB', 'rollC', 'rollD', 'rollE', 'rollF'];
 
@@ -47,14 +48,22 @@ export function createScene(canvas: HTMLCanvasElement, still: boolean, model: bo
   // Too slow for phones, and switched off if a laptop can't keep up.
   const gaps = createGaps(r); let ao = !still, slow = 0;
   let alive = true;
-  // The robot arrives after the words do. Until then the canvas stays empty, then fades in.
-  let bot: Robot | undefined, dirty = 3; canvas.style.opacity = '0'; r.shadowMap.autoUpdate = false;
-  // No model in this build, or it failed to load: a plain robot plays the part.
-  (model ? loadRobot('/robot.glb').catch(e => { console.warn('The robot model did not load', e); return simpleRobot(); }) : Promise.resolve(simpleRobot())).then(b => { if (!alive) return; bot = b; scene.add(b.root); r.compile(scene, cam); dirty = 3; requestAnimationFrame(() => { canvas.style.opacity = ''; }); });
+  // A plain cart stands in while the real robot downloads. Both are drawn from the same camera, so the swap is a cross-fade and nothing moves.
+  let bot: Robot, dirty = 3; r.shadowMap.autoUpdate = false;
+  const show = (b: Robot) => { if (bot) scene.remove(bot.root); bot = b; scene.add(b.root); dirty = 3; last = -1; };
+  let next: Robot | undefined, leaving: HTMLCanvasElement | undefined;
+  /** Keep a picture of the cart on top and let it fade while the robot is drawn underneath. */
+  const swap = () => {
+    const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height; c.getContext('2d')!.drawImage(canvas, 0, 0); c.className = 'leaving'; c.setAttribute('aria-hidden', 'true'); canvas.after(c); leaving = c;
+    show(next!); next = undefined; const done = () => { c.remove(); if (leaving === c) leaving = undefined; };
+    if (still) done(); else c.animate([{ opacity: getComputedStyle(canvas).opacity }, { opacity: 0 }], { duration: 700, easing: 'ease-in-out', fill: 'forwards' }).finished.then(done, done);
+  };
+  // No model in this build, or it failed to load: the plain robot plays the part.
+  if (model) loadRobot('/robot.glb').catch(e => { console.warn('The robot model did not load', e); return simpleRobot(); }).then(async b => { await r.compileAsync(b.root, cam, scene); if (alive) next = b; });
 
   // Field, drawn only for Autos.
-  const field = new THREE.Group(), tile = new THREE.LineBasicMaterial({ color: '#6b6b6b', transparent: true, depthWrite: false }), pts: number[] = []; for (let i = 0; i <= 6; i++) { const q = -18.3 + i * 6.1; pts.push(q, 0, -18.3, q, 0, 18.3, -18.3, 0, q, 18.3, 0, q); }
-  field.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)), tile)); const pathMat = new THREE.MeshBasicMaterial({ color: '#7cc8ff', transparent: true, depthWrite: false, toneMapped: false, fog: false }), path = new THREE.Mesh(new THREE.TubeGeometry(ROUTE, 260, 0.14, 8), pathMat); path.position.y = 0.04; field.add(path); const count = path.geometry.index!.count;
+  const field = new THREE.Group(), ground = createField(r); field.add(ground.root);
+  const pathMat = new THREE.MeshBasicMaterial({ color: '#7cc8ff', transparent: true, depthWrite: false, toneMapped: false, fog: false }), path = new THREE.Mesh(new THREE.TubeGeometry(ROUTE, 260, 0.14, 8), pathMat); path.position.y = 0.04; field.add(path); const count = path.geometry.index!.count;
   const dotMat = new THREE.MeshBasicMaterial({ color: '#ededed', transparent: true, depthWrite: false, toneMapped: false, fog: false }); for (const u of [0, 0.36, 0.62, 1]) { const d = new THREE.Mesh(new THREE.CircleGeometry(0.42, 32), dotMat); d.rotation.x = -Math.PI / 2; d.position.copy(ROUTE.getPointAt(u)).setY(0.08); field.add(d); }
   field.position.y = 0.03; scene.add(field);
 
@@ -64,8 +73,9 @@ export function createScene(canvas: HTMLCanvasElement, still: boolean, model: bo
 
   const load = createLoad(scene);
 
+  let last = -1, fresh = true; canvas.style.opacity = '0'; show(simpleRobot(model)); const idle0 = setTimeout(() => ground.warm(), 1500);
   let want = 0, p = 0, raf = 0, prev = 0, flySpin = 0, wide = true, big = true, t0 = performance.now(); const live: Live = { teeth: 20, load: 0, auto: 0 }; let onLive: (l: Live) => void = () => {};
-  const pos = new THREE.Vector3(), at = new THREE.Vector3(), tmp = new THREE.Vector3(), up = new THREE.Vector3(), rootPos = new THREE.Vector3(); let last = -1, tick = 0;
+  const pos = new THREE.Vector3(), at = new THREE.Vector3(), tmp = new THREE.Vector3(), up = new THREE.Vector3(), rootPos = new THREE.Vector3(); let tick = 0;
   const resize = () => { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; big = w > 860; wide = big || w > h * 1.3; /* a phone on its side has room beside the robot */ r.setPixelRatio(Math.min(devicePixelRatio, big ? 2 : 1.6)); r.setSize(w, h, false); gaps.size(canvas.width, canvas.height); cam.aspect = w / h; };
   const ro = new ResizeObserver(resize); ro.observe(canvas); resize();
 
@@ -83,25 +93,27 @@ export function createScene(canvas: HTMLCanvasElement, still: boolean, model: bo
     // Leave room for the words: beside the robot on a laptop, under it on a phone.
     const W = canvas.clientWidth, H = canvas.clientHeight; cam.setViewOffset(W, H, wide ? -W * (0.11 + 0.08 * side) : 0, wide ? H * 0.045 * (1 - side) : H * (0.09 * side + 0.1), W, H); cam.updateProjectionMatrix();
 
-    const open = inOut(p, 0.5, 1, 1.4, 1.75), moved = Math.abs(p - last) > 1e-4; last = p; if (bot) for (const x of bot.parts) x.o.position.copy(x.home).addScaledVector(x.away, ease(Math.min(1, Math.max(0, open * 1.2 - x.delay))));
+    const open = inOut(p, 0.5, 1, 1.4, 1.75), moved = Math.abs(p - last) > 1e-4; last = p; for (const x of bot.parts) x.o.position.copy(x.home).addScaledVector(x.away, ease(Math.min(1, Math.max(0, open * 1.2 - x.delay))));
     // Tools
     const pull = inOut(p, 0.7, 1.02, 1.38, 1.6), n = Math.round(20 + 40 * seg(p, 0.92, 1.4) / 2) * 2 - 20; live.teeth = Math.max(20, Math.min(60, n)); hold.visible = pull > 0.001; if (hold.visible) { teeth(live.teeth); hold.position.set(4.3, 6.3 - (1 - pull) * 1.6, 1.2); hold.scale.setScalar(2.1 * Math.max(0.001, pull)); hold.rotation.set(0.32, -0.42 + t * 0.12, 0); }
     // Autos
-    const drive = seg(p, 1.72, 2.45), u = Math.max(0, Math.min(1, drive)); live.auto = u; field.visible = field01 > 0.001; tile.opacity = field01 * 0.75; pathMat.opacity = dotMat.opacity = field01; path.geometry.setDrawRange(0, Math.floor(count * u / 24) * 24);
-    rootPos.set(0, 0, 0); if (bot) { bot.root.rotation.y = 0; if (field01 > 0.001) { ROUTE.getPointAt(u, tmp); rootPos.set(tmp.x * field01, 0, tmp.z * field01); ROUTE.getTangentAt(u, tmp); bot.root.rotation.y = Math.atan2(-tmp.z, tmp.x) * field01; } bot.root.position.copy(rootPos); for (const w of WHEELS) bot.node(w).rotation.z = -u * 90; }
-    key.position.set(5 + rootPos.x, 12, 7 + rootPos.z); key.target.position.copy(rootPos); (scene.fog as THREE.Fog).near = (20 + field01 * 180) * away; (scene.fog as THREE.Fog).far = (44 + field01 * 260) * away;
+    const drive = seg(p, 1.72, 2.45), u = Math.max(0, Math.min(1, drive)); live.auto = u; field.visible = field01 > 0.001; ground.fade(field01); pathMat.opacity = dotMat.opacity = field01; path.geometry.setDrawRange(0, Math.floor(count * u / 24) * 24);
+    rootPos.set(0, 0, 0); { bot.root.rotation.y = 0; if (field01 > 0.001) { ROUTE.getPointAt(u, tmp); rootPos.set(tmp.x * field01, 0, tmp.z * field01); ROUTE.getTangentAt(u, tmp); bot.root.rotation.y = Math.atan2(-tmp.z, tmp.x) * field01; } bot.root.position.copy(rootPos); for (const w of WHEELS) bot.node(w).rotation.z = -u * 90; }
+    { // On the field the light has to cover the HIVE and the walls, not only the robot.
+      const wideLight = 1 + 2.4 * field01, k = 1 - field01, c = key.shadow.camera; key.target.position.set(rootPos.x * k, 0, rootPos.z * k); key.position.set(5, 12, 7).multiplyScalar(wideLight).add(key.target.position);
+      if (Math.abs(c.right - 8 * wideLight) > 1e-3) { c.left = c.bottom = -8 * wideLight; c.right = 8 * wideLight; c.top = 9 * wideLight; c.far = 34 * wideLight; c.updateProjectionMatrix(); dirty = Math.max(dirty, 1); } } (scene.fog as THREE.Fog).near = (20 + field01 * 180) * away; (scene.fog as THREE.Fog).far = (44 + field01 * 260) * away;
     // Load. The new build waits above, gets checked, then drops in. The last good one stays underneath.
-    const L = inOut(p, 2.72, 2.95, 3.5, 3.75), step = Math.max(0, Math.min(1, (p - 2.75) / 0.43)); live.load = step; if (bot) for (const m of bot.cover) { const o = 1 - inOut(p, 2.55, 2.85, 3.5, 3.75); m.transparent = o < 1; m.opacity = o; m.visible = o > 0.01; }
+    const L = inOut(p, 2.72, 2.95, 3.5, 3.75), step = Math.max(0, Math.min(1, (p - 2.75) / 0.43)); live.load = step; for (const m of bot.cover) { const o = 1 - inOut(p, 2.55, 2.85, 3.5, 3.75); m.transparent = o < 1; m.opacity = o; m.visible = o > 0.01; }
     // The room dims, so the code is the brightest thing in it.
     load.set(L, step, t, wide ? -0.16 : 0.65); /* a phone would cut the page off on the left */ scene.environmentIntensity = 0.9 - 0.52 * L; key.intensity = 3 - 2.1 * L; rim.intensity = 3.4 - 1.6 * L;
     // Dash
     flySpin += dt * (still ? 0 : 1.2 + 26 * seg(p, 3.4, 4)); const swing = still ? 0 : Math.sin(t * 0.35) * 0.3 * idle;
-    if (bot) { bot.node('flywheel').rotation.z = -flySpin; ROLLERS.forEach((n, i) => { bot!.node(n).rotation.z = (i % 2 ? 1 : -1) * flySpin * 0.25 * (1 - seg(p, 2.4, 3)); }); bot.node('turret').rotation.y = swing; }
+    { bot.node('flywheel').rotation.z = -flySpin; ROLLERS.forEach((n, i) => { bot.node(n).rotation.z = (i % 2 ? 1 : -1) * flySpin * 0.25 * (1 - seg(p, 2.4, 3)); }); bot.node('turret').rotation.y = swing; }
     if (moved || dirty > 0 || (swing && ++tick % 3 === 0)) { r.shadowMap.needsUpdate = true; dirty--; }
-    if (bot && ao) { slow = now - t0 > 4000 && dt > 0.028 ? slow + 1 : Math.max(0, slow - 2); if (slow > 45) ao = false; }
-    if (ao && big) gaps.render(scene, cam); else r.render(scene, cam); onLive(live);
+    if (ao) { slow = now - t0 > 4000 && dt > 0.028 ? slow + 1 : Math.max(0, slow - 2); if (slow > 45) ao = false; }
+    if (ao && big) gaps.render(scene, cam, L > 0.001); else r.render(scene, cam); if (next) swap(); if (fresh) { fresh = false; canvas.style.opacity = ''; } onLive(live);
   }
   raf = requestAnimationFrame(draw);
   const vis = () => { cancelAnimationFrame(raf); if (!document.hidden && alive && on) { prev = performance.now(); raf = requestAnimationFrame(draw); } }; let on = true; document.addEventListener('visibilitychange', vis);
-  return { to(v: number) { want = v; }, jump(v: number) { want = p = v; }, run(v: boolean) { if (v !== on) { on = v; vis(); } }, live(f: typeof onLive) { onLive = f; }, dispose() { alive = false; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', vis); pm.dispose(); gaps.dispose(); load.dispose(); r.dispose(); } };
+  return { to(v: number) { want = v; }, jump(v: number) { want = p = v; }, run(v: boolean) { if (v !== on) { on = v; vis(); } }, live(f: typeof onLive) { onLive = f; }, dispose() { alive = false; clearTimeout(idle0); leaving?.remove(); cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', vis); pm.dispose(); gaps.dispose(); load.dispose(); ground.dispose(); r.dispose(); } };
 }

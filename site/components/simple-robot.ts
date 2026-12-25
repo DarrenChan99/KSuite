@@ -3,9 +3,11 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import type { Part, Robot } from './robot';
 
 /** A plain robot made of boxes and wheels, for builds without robot.glb. It is nobody's design: keep it that way, because the public site shows it. Same units and axes as the real one. */
-export function simpleRobot(): Robot {
-  const root = new THREE.Group(), parts: Part[] = [], named = new Map<string, THREE.Object3D>();
-  const mat = (color: string, metalness: number, roughness: number) => new THREE.MeshStandardMaterial({ color, metalness, roughness, envMapIntensity: 0.6 });
+export function simpleRobot(quiet = false): Robot {
+  const root = new THREE.Group(); if (quiet) root.scale.setScalar(0.93); // about as tall as the real one
+  const parts: Part[] = [], named = new Map<string, THREE.Object3D>();
+  // While the real model downloads it is one calm grey, so it reads as a stand-in and not as the robot.
+  const mat = (color: string, metalness: number, roughness: number) => quiet ? clay : new THREE.MeshStandardMaterial({ color, metalness, roughness, envMapIntensity: 0.6 }), clay = new THREE.MeshStandardMaterial({ color: '#303135', metalness: 0, roughness: 0.85, envMapIntensity: 0.3 });
   const metal = mat('#a9adb3', 0.75, 0.38), dark = mat('#3a3d42', 0.3, 0.5), shell = mat('#8f9197', 0, 0.7), rubber = mat('#202124', 0, 0.85), cover = mat('#85888e', 0.1, 0.5), coverR = cover.clone();
   const group = (name: string, away: [number, number, number], delay = 0, at: [number, number, number] = [0, 0, 0]) => { const o = new THREE.Group(); o.position.set(...at); root.add(o); named.set(name, o); parts.push({ o, home: o.position.clone(), away: new THREE.Vector3(...away), delay }); return o; };
   const mesh = (to: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; to.add(o); return o; };

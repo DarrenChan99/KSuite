@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Mark } from './mark';
 import Link from 'next/link';
 import { FlywheelFit } from './figures';
 import { Picker } from './picker';
@@ -8,8 +9,10 @@ import type { Live } from './scene';
 const HATE = ['I hate debugging', 'I hate tuning autos', 'I hate CADing the same pulley again'];
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** The opening. Three complaints, one reply, and the reply is the brand. */
-function Opening() {
+const REPO = 'https://github.com/DarrenChan99/KSuite';
+
+/** The opening. The name and the sentence are there from the first paint. The conversation plays beside them, then leaves the robot alone. */
+function Opening({ open }: { open: boolean }) {
   const [n, set] = useState(0);
   useEffect(() => {
     if (reduced()) { set(5); return; }
@@ -19,7 +22,7 @@ function Opening() {
   }, []);
   return <div className={'opening' + (n >= 5 ? ' settled' : '')}>
     <div className="talk" aria-hidden={n < 5 ? undefined : true}>{HATE.map((h, i) => <p key={h} className={'say' + (n > i ? ' in' : '')}>{h}</p>)}<p className={'say us typing' + (n === 3 ? ' in' : '')} aria-hidden="true"><i /><i /><i /></p><p className={'say us' + (n >= 4 ? ' in' : '')}>K</p></div>
-    <div className="intro" onFocus={() => set(5)}><h1>K.</h1><p>Open tools and tested methods for FTC teams, and the agents they work with.</p><div className="row"><a className="btn main" href="#tools">See what it does</a><Link className="btn" href="/library">Open K Library</Link></div></div>
+    <div className="intro"><h1>K.</h1><p>Open tools and tested methods for FTC teams, and the agents they work with.</p><div className="row"><a className="btn main" href="#tools">See what it does</a>{open ? <Link className="btn" href="/library">Open K Library</Link> : <a className="btn" href={REPO}>See the code</a>}</div></div>
   </div>;
 }
 
@@ -32,6 +35,7 @@ function Chapter({ id, hate, name, children, status, link, extra }: { id: string
 const LOAD = ['Arrives next to the running code, never on top of it', 'Signature and every byte checked', 'Swaps in when no OpMode is running', 'The last good build stays, in case this one fails'];
 
 export function Home({ pages, model }: { pages: string[]; model: boolean }) {
+  const open = pages.some(p => p !== '/library'); // a public build has no pages until one is marked ready
   const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<HTMLDivElement>(null), teeth = useRef<HTMLElement>(null), dia = useRef<HTMLElement>(null), bar = useRef<HTMLElement>(null), steps = useRef<HTMLOListElement>(null), frame = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false), [no3d, setNo3d] = useState(false), [size, setSize] = useState({ s: 1, w: 1360 });
   useEffect(() => {
@@ -66,9 +70,9 @@ export function Home({ pages, model }: { pages: string[]; model: boolean }) {
   }, []);
   return <main className={'home' + (no3d ? ' no3d' : '')}>
     <div className="stage" ref={stage} id="top">
-      <div className="navhold"><nav className="nav"><a href="#top" className="mark">K Suite</a><span><a href="#tools">Tools</a><a href="#autos">Autos</a><a href="#load">Load</a><a href="#dash">Dash</a></span><Link href="/library">Library</Link></nav></div>
+      <div className="navhold"><nav className="nav"><a href="#top" className="mark"><Mark of="suite" size={19} />K Suite</a><span><a href="#tools">Tools</a><a href="#autos">Autos</a><a href="#load">Load</a><a href="#dash">Dash</a></span>{open ? <Link href="/library">Library</Link> : <a href="#library">Library</a>}</nav></div>
       <div className="pin"><canvas ref={canvas} aria-hidden="true" /></div>
-      <div className="opening-wrap"><Opening /></div>
+      <div className="opening-wrap"><Opening open={open} /></div>
       <Chapter id="tools" hate="I hate CADing the same pulley again" name="K Tools" status="Works in Fusion. Its newest features still need a test there." extra={<p className="read"><b><span ref={teeth}>20</span> teeth</b><b><span ref={dia}>31.83</span> mm pitch diameter</b></p>} link={<a className="more" href="https://github.com/DarrenChan99/KTools">Get it on GitHub</a>}>Thirteen buttons for the parts you draw over and over. Type the numbers, check the preview, press OK.</Chapter>
       <Chapter id="autos" hate="I hate tuning autos" name="K Autos" status="Exports Kalipso's code today. Not other teams' yet." extra={<div className="track"><i ref={bar} /></div>} link={<a className="more" href="https://github.com/DarrenChan99/KAutos">See it on GitHub</a>}>Draw the route, watch it drive against the clock, then export the Java.</Chapter>
       <Chapter id="load" hate="Is this even the new code?" name="K Load" status="Tested on a laptop. Not run on a Control Hub yet." extra={<ol className="steps" ref={steps}>{LOAD.map(l => <li key={l}>{l}</li>)}</ol>}>New code on the robot in seconds, and a bad upload can't take the robot down with it.</Chapter>
@@ -76,8 +80,9 @@ export function Home({ pages, model }: { pages: string[]; model: boolean }) {
     </div>
     <section className="live"><div className="wide" ref={frame} style={{ height: size.s < 1 || size.w === 1360 ? 800 * size.s : 720 }}>{near && <iframe title="K Dash, running on a simulated robot" src="/dash-demo/index.html?demo" style={{ width: size.w, height: size.w === 1360 ? 800 : 720, transform: `scale(${size.s})` }} />}</div>
       <div className="under"><p><b>This one is live.</b> Set kS to 0.176 and watch most of the gap close.</p><p><b>Only your constants.</b> K Dash reads your code and shows the ones the running OpMode uses.</p><p><b>Bring your own agent.</b> It reads what you see and suggests a change. You press Apply.</p></div></section>
-    <section className="lib"><div className="lt"><h2>K Library</h2><p>How we solve the hard parts, with the log that proves it. Drag the sliders. Those dots are our real flywheel.</p><Link className="btn main" href="/library">Open the library</Link></div><FlywheelFit /></section>
+    <section className="lib" id="library"><div className="lt"><h2>K Library</h2>{open ? <><p>How we solve the hard parts, with the log that proves it. Drag the line. Those dots are our real flywheel.</p><Link className="btn main" href="/library">Open the library</Link></>
+      : <><p>Not open yet. A page goes up once it has been tested on a robot and a person has checked it. None have so far.</p><p>Here is one of its figures. Drag the line. Those dots are our real flywheel.</p></>}</div><FlywheelFit /></section>
     <Picker pages={pages} />
-    <footer className="foot"><span>Made by Kalipso Robotics, FTC 23346</span><a href="https://github.com/DarrenChan99/KSuite">GitHub</a><span>Not affiliated with FIRST</span></footer>
+    <footer className="foot"><span>Made by Kalipso Robotics, FTC 23346</span><a href={REPO}>GitHub</a><span>Not affiliated with FIRST</span></footer>
   </main>;
 }

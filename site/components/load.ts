@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLOW } from './gaps';
 
 /** The K Load scene. New code streams in as separate characters, forms a page, is checked line by line, then locks into the hub. The last good page stays behind it. */
 const ROWS = 17, COLS = 46, W = 1.3, H = 0.86, CW = W / COLS, RH = H / ROWS;
@@ -26,6 +27,7 @@ export function createLoad(scene: THREE.Scene) {
   const tex = glow(), add = (color: string, w: number, h: number) => { const g = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); root.add(g); return g; };
   const beam = add('#ffffff', W * 1.5, 0.16), flare = add('#ffe2bd', 4.6, 3.4), core = new THREE.Mesh(new THREE.BoxGeometry(W + 0.12, 0.008, 0.03), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 5, 5), transparent: true })); root.add(core);
   const rings = [0, 1, 2].map(() => { const r = new THREE.Mesh(new THREE.RingGeometry(0.985, 1, 128), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.35, 1.15), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); root.add(r); return r; });
+  for (const o of [fresh, core, ...rings]) o.layers.enable(GLOW);
   // This one lights the black plates around the hub, which is what makes it look like it's really there.
   const lamp = new THREE.PointLight('#ffb066', 0, 9, 1.6); root.add(lamp);
   const op = (o: THREE.Mesh, v: number) => { (o.material as THREE.Material).opacity = v; o.visible = v > 0.003; };
