@@ -37,9 +37,10 @@ if (seen != null) for (AprilTagDetection d : seen) {
 }
 ```
 
+- **x**, **y** and **z** say where the tag is, seen from the lens: x to the right, y straight ahead, z up.
 - **range** is the distance to the tag, leaving out the height difference.
-- **bearing** is how far to turn to face the tag.
-- **yaw** is how the tag itself is turned. This is the one that flips.
+- **bearing** is how far to turn to face the tag. Positive means turn left.
+- **yaw** is how the tag itself is turned. Positive is counterclockwise seen from above. This is the one that flips.
 
 Units are inches and degrees unless you change them.
 
@@ -62,6 +63,7 @@ Units are inches and degrees unless you change them.
 
 ## Sources
 
+- [SDK 12 vision source](https://repo1.maven.org/maven2/org/firstinspires/ftc/Vision/12.0.0/Vision-12.0.0-sources.jar), axes and signs in `AprilTagPoseFtc.java`
 - [FTC Docs: understanding AprilTag values](https://ftc-docs.firstinspires.org/en/latest/apriltag/understanding_apriltag_detection_values/understanding-apriltag-detection-values.html)
 - [FTC Docs: AprilTag clusters](https://ftc-docs.firstinspires.org/en/latest/tech_tips/tech-tips/tech-tip-apriltag-clusters/tech-tip-apriltag-clusters.html)
 - [AprilTag library: pose and tag size](https://github.com/AprilRobotics/apriltag/blob/master/README.md)

@@ -23,9 +23,9 @@ $$
 - $b$ is the distance along the floor from the balance point to the wheels it would tip over.
 - $h$ is the height of the balance point.
 - $\theta_\text{tip}$ is the slope where a parked robot starts to tip.
-- $a_\text{tip}$ is the hardest you can brake or speed up on flat floor before wheels lift. $g$ is 9.8 m/s².
+- $a_\text{tip}$ is the hardest you can brake or speed up on flat floor before wheels lift. $g$ is 9.8 m/s². If the wheels slip before that, the robot slides instead.
 
-With $b = 170$ mm and $h = 200$ mm, it tips at 40° when parked, or at 0.85 g when braking. Raise a lift so that $h$ becomes 400 mm, and that drops to 23° and 0.43 g.
+With $b = 170$ mm and $h = 200$ mm, it tips at 40° when parked, or at 0.85 g when braking. Raise a lift so that $h$ becomes 400 mm, and that drops to 23° and 0.42 g.
 
 On a ramp the two add up. A robot that is safe parked can still tip when it brakes on the way down.
 
@@ -39,7 +39,7 @@ $$
 
 $x$ is measured forward from the back wheels, $L$ is the distance between front and back wheels, and $W$ is each scale reading.
 
-**By tilting.** With someone holding the robot, lift one end until it feels weightless. Measure that angle $\theta$. Then $h = b / \tan\theta$.
+**By tilting.** Take the power off and lock or tie the arm and lift so nothing can swing. With two people holding the robot, lift one end until it balances on the other wheels. Don't let go, because this is the point where it falls over. Measure how far the frame is tilted, $\theta$. Then $h = b / \tan\theta$, with $b$ measured to the wheels still on the floor.
 
 **In CAD.** Give every part a real mass, then ask the program. Check it against the scales.
 

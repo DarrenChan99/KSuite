@@ -36,7 +36,7 @@ lift.setPower(0);
 
 If the time ran out, `found` is false. Treat that as a fault and tell the driver.
 
-`getCurrent()` asks the hub every time, so it adds to your loop. If you only need yes or no, set a limit once with `setCurrentAlert(4, CurrentUnit.AMPS)` and read `isOverCurrent()`. With bulk caching on, that answer comes in the same read as the hub's encoders.
+`getCurrent()` asks the hub every time, so it adds to your loop. If you only need yes or no, set a limit once with `setCurrentAlert(2, CurrentUnit.AMPS)` and read `isOverCurrent()`. With bulk caching on, that answer comes in the same read as the hub's encoders.
 
 ## Pick the numbers
 
