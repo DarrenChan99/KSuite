@@ -33,15 +33,19 @@ The FTC docs measured 3,580 mm between opposite walls on one field, so a wall is
 ```java
 // Drive gently into the far wall, facing it (heading 90 degrees).
 double speed = Math.hypot(pinpoint.getVelX(DistanceUnit.MM), pinpoint.getVelY(DistanceUnit.MM));
-if (pushTimer.seconds() > 0.4 && speed < 10) {
+double off = AngleUnit.normalizeDegrees(90 - pinpoint.getHeading(AngleUnit.DEGREES));
+if (pushTimer.seconds() > 0.4 && speed < 10 && Math.abs(off) < 5) {
+    stopDrive();
     pinpoint.setPosY(WALL_Y - HALF_LENGTH, DistanceUnit.MM);
     pinpoint.setHeading(90, AngleUnit.DEGREES);
+    finished = true;
 } else if (pushTimer.seconds() > 1.0) {
-    giveUp = true; // keep the old position
+    stopDrive();
+    finished = true; // keep the old position
 }
 ```
 
-The times and speeds are examples. Three rules make this safe:
+Run this until `finished`, and stop calling it after that. The times, speed and angle are examples. Three rules make this safe:
 
 1. **Push softly.** Low power squares the robot up. High power climbs or spins the wheels.
 2. **Check that it stopped,** and that the heading is already within a few degrees. If it's 20° out, you're touching something else.

@@ -57,7 +57,7 @@ Wheels have a limit. If the plan already uses everything, there's nothing left t
 ## Tune it
 
 1. Set the plan and feedforward first, with $k_a$ and $k_c$ at zero.
-2. Drive a straight line, push the robot sideways, and raise $k_c$ until it comes back quickly without swinging.
+2. Drive a straight line, but start the robot 100 mm beside it. Raise $k_c$ until it joins the line quickly without swinging. Don't push a moving robot by hand.
 3. Do the same for heading, then $k_a$.
 
 ## Common mistakes
@@ -67,6 +67,6 @@ Wheels have a limit. If the plan already uses everything, there's nothing left t
 
 ## Sources
 
-- [Road Runner quickstart, MecanumDrive](https://github.com/acmerobotics/road-runner-quickstart/blob/master/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/MecanumDrive.java), axial and lateral gains
+- [Road Runner quickstart, MecanumDrive](https://github.com/acmerobotics/road-runner-quickstart/blob/master/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/MecanumDrive.java), axial and lateral gains. They split the error along the robot's own front and side, not the path's
 - [Road Runner docs, Path following](https://github.com/acmerobotics/road-runner/blob/master/road-runner-docs/site/content/raw-docs/v1-0/guides/path-following/_index.md)
 - [Pedro Pathing source, Foresight](https://github.com/Pedro-Pathing/PedroPathing/blob/main/core/src/main/java/com/pedropathing/algorithm/Foresight.java), corrections along the path normal
