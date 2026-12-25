@@ -25,11 +25,16 @@ for (const f of readdirSync(dir, { recursive: true })) {
 }
 for (const i of ideas) if (!(i.icon in icons)) bad.push(`ideas.json, ${i.title}: there is no icon called ${i.icon}`);
 // Every page sits under a topic in meta.json, once. A page nobody listed would be missing from the site's menus.
-const listed = JSON.parse(readFileSync(new URL('meta.json', dir), 'utf8')).pages, names = readdirSync(dir).filter(f => f.endsWith('.mdx')).map(f => f.slice(0, -4));
+// "coming" in meta.json holds pages still being written on another branch, so they have a home before their file arrives.
+const { pages: listed, coming = [] } = JSON.parse(readFileSync(new URL('meta.json', dir), 'utf8')), names = readdirSync(dir).filter(f => f.endsWith('.mdx')).map(f => f.slice(0, -4));
 for (const n of names) if (!listed.includes(n)) bad.push(`${n}.mdx: add it to content/library/meta.json, under a topic`);
-for (const [i, p] of listed.entries()) { if (listed.indexOf(p) !== i) bad.push(`meta.json: ${p} is listed twice`); if (!p.startsWith('---') && !names.includes(p)) bad.push(`meta.json: there is no page called ${p}`); }
+for (const [i, p] of listed.entries()) { if (listed.indexOf(p) !== i) bad.push(`meta.json: ${p} is listed twice`); if (!p.startsWith('---') && !names.includes(p) && !coming.includes(p)) bad.push(`meta.json: there is no page called ${p}`); }
 // Search finds a page by the other things people call it. A name on two pages sends half of them to the wrong one, so it needs a reason here.
-const SHARED = {}, named = new Map();
+const SHARED = {
+  'limit switch': 'switches and homing in general, and the one sensor', 'touch sensor': 'the same pair',
+  'current sensing': 'current as a sensor in general, and feeling for a game piece', 'stall detection': 'the same pair', getcurrent: 'the same pair', 'object detection': 'by camera, or by motor current',
+  sysid: 'what the numbers are (feedforward) and how to fit them', ks: 'the same pair', kv: 'the same pair', ka: 'the same pair', characterization: 'the same pair', kg: 'the gravity term, and fitting it',
+}, named = new Map();
 for (const n of names) {
   if (n === 'index') continue;
   const list = readFileSync(new URL(`${n}.mdx`, dir), 'utf8').split('\n---')[0].match(/^aliases:\s*\[(.*)\]\s*$/m)?.[1].split(',').map(a => a.trim().replace(/^["']|["']$/g, '').toLowerCase()).filter(Boolean);
