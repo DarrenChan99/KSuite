@@ -71,7 +71,8 @@ public final class Deploy {
         }
         log.done("robot check", step, "installed app " + robot.get("app") + ", highest build " + robot.get("highest") + ", running " + robot.get("running"));
         if (!libs.equals(robot.get("libs"))) {
-            throw new Stop(FAILED, "Something a hot load can't change is different from the installed app: a library, an asset, a hardware driver or code outside the hot package. Do a normal install first.");
+            throw new Stop(FAILED, "Something a hot load can't change is different from what the robot last reported for its app: a library, an asset, a hardware driver or code outside the hot package. "
+                    + "If you just did a normal install, wait until the app is up and send again. If not, do a normal install.");
         }
         Map<String, byte[]> files = code.files();
         step = log.start("sign");
@@ -112,10 +113,16 @@ public final class Deploy {
         step = log.start("swap and health check");
         long end = System.nanoTime() + answerSeconds * 1_000_000_000L;
         String phase = "", why = "";
-        boolean fresh = false;
-        while (System.nanoTime() < end) {
+        String beat = null;
+        boolean alive = false; // The robot's beat changed just before the latest read.
+        while (true) {
             Map<String, String> a = fields(adb.shell(5, "cat " + FOLDER + "/answers/" + id));
-            fresh = a != null && a.get("phase") != null;
+            boolean fresh = a != null && a.get("phase") != null;
+            alive = false;
+            if (fresh && a.get("beat") != null) {
+                alive = beat != null && !beat.equals(a.get("beat"));
+                beat = a.get("beat");
+            }
             if (fresh && !a.get("phase").equals(phase)) {
                 phase = a.get("phase");
                 why = a.getOrDefault("why", "");
@@ -133,12 +140,16 @@ public final class Deploy {
                 default:
                     Thread.sleep(150);
             }
+            // "Not running yet" is only worth saying if the robot says it now. So wait a little for its next beat.
+            long over = System.nanoTime() - end;
+            boolean live = phase.equals("waiting") || phase.equals("unchecked");
+            if (over >= 0 && (!live || alive || over >= 3_000_000_000L)) break;
         }
         log.done("swap and health check", step, "no final answer. Last seen: " + (phase.isEmpty() ? "nothing" : phase));
-        if (fresh && phase.equals("waiting")) {
+        if (alive && phase.equals("waiting")) {
             throw new Stop(WAITING, "Your new code is on the robot and checked, but NOT running yet. It starts when the OpMode stops.");
         }
-        if (fresh && phase.equals("unchecked")) {
+        if (alive && phase.equals("unchecked")) {
             throw new Stop(WAITING, "Your new code is on the robot but NOT running yet. When the OpMode stops, the robot checks it and starts it if it is good.");
         }
         if (phase.equals("trial")) {

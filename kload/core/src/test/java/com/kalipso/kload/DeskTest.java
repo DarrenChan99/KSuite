@@ -166,6 +166,62 @@ public class DeskTest {
         assertTrue(answer(id).startsWith("phase confirmed"));
     }
 
+    /** A laptop must never read "not running yet" about code that has started. */
+    @Test
+    public void noWaitingAnswerOutlivesASwitch() throws Exception {
+        String id = rig.engine.accept(rig.bundle(1, Rig.GOOD));
+        desk.open();
+        assertTrue(answer(id).startsWith("phase waiting"));
+        shared.failAt = shared.ops;
+        shared.failFromThereOn = true;
+        try {
+            desk.poll(false);
+        } catch (java.io.IOException full) {
+            // Expected.
+        }
+        assertTrue("it started, and the answer still says it waits", !id.equals(rig.loaded) || !shared.exists("answers/" + id));
+    }
+
+    @Test
+    public void theBeatKeepsChangingOnlyWhileTheRobotAnswers() throws Exception {
+        rig.opModeActive = true;
+        String id = hand(rig.bundle(1, Rig.GOOD));
+        desk.poll(true);
+        String first = answer(id);
+        assertTrue(first, first.contains("\nbeat "));
+        for (int i = 0; i < 4; i++) desk.poll(true);
+        assertTrue(!first.equals(answer(id)));
+    }
+
+    @Test
+    public void storageThatFailsAtTheSwitchIsNotCalledWaiting() throws Exception {
+        rig.engine.accept(rig.bundle(1, Rig.GOOD));
+        desk.open();
+        rig.fs.failAt = rig.fs.ops;
+        rig.fs.failFromThereOn = true;
+        desk.poll(false);
+        assertEquals("base", rig.loaded);
+        String a = answer(Bundle.idOf(rig.bundle(1, Rig.GOOD)));
+        assertTrue(a, a.startsWith("phase failed") && a.contains("After a restart it may run"));
+        rig.opModeActive = true;
+        String next = hand(rig.bundle(2, Rig.GOOD));
+        desk.poll(true);
+        assertTrue(answer(next), answer(next).startsWith("phase refused"));
+        assertTrue("a refused upload must not run after a restart", shared.list("inbox").isEmpty());
+    }
+
+    @Test
+    public void hotCodeIsAnnouncedWhenItStarts() throws Exception {
+        assertEquals(0, rig.hotTells);
+        rig.deploy(1, Rig.GOOD);
+        assertEquals(1, rig.hotTells);
+        rig.boot();
+        assertEquals(2, rig.hotTells);
+        rig.app = Bytes.sha256(new byte[]{9});
+        rig.boot();
+        assertEquals("not for the installed app", 2, rig.hotTells);
+    }
+
     @Test
     public void junkInTheInboxIsRefusedOrRemoved() throws Exception {
         String wrongName = hand(rig.bundle(1, Rig.GOOD), Bytes.sha256(new byte[5]));

@@ -15,6 +15,9 @@ import java.util.Set;
  * taken/    the robot moves a bundle here before it reads it. So a laptop that manages to delete
  *           its file from inbox/ knows the robot never had it.
  * answers/  the robot writes one small file per bundle, replaced whole, ending in "end".
+ *           "waiting" and "unchecked" carry a beat that keeps changing, because a file that stopped
+ *           changing says nothing about now. They are deleted before anything that could start the
+ *           bundle, so they can't outlive the truth.
  * status    what is running, for the laptop to read before it deploys.
  * </pre>
  *
@@ -26,6 +29,8 @@ public final class Desk {
     private final Engine engine;
     private final Map<String, String> written = new HashMap<String, String>();
     private final Set<String> watched = new HashSet<String>();
+    private final Map<String, String> noted = new HashMap<String, String>();
+    private long polls = 0;
     private boolean open = false;
 
     public Desk(Fs shared, Engine engine) {
@@ -56,6 +61,7 @@ public final class Desk {
      */
     public void poll(boolean opModeActive) throws IOException {
         if (!open) open();
+        polls++;
         for (String name : shared.list("inbox")) {
             if (!name.endsWith(END)) continue;
             String[] parts = name.substring(0, name.length() - END.length()).split("\\.");
@@ -65,9 +71,16 @@ public final class Desk {
             }
             String id = parts[0];
             if (opModeActive) {
-                answer(id, "unchecked", "an OpMode is running. The robot checks it when that stops");
+                if (engine.broken()) {
+                    // It would be refused later anyway, so don't promise to start it.
+                    shared.delete("inbox/" + name);
+                    answer(id, "refused", "the robot could not write to storage. Restart it and deploy again");
+                } else {
+                    answer(id, "unchecked", "an OpMode is running. The robot checks it when that stops");
+                }
                 continue;
             }
+            retract(id);
             try {
                 shared.rename("inbox/" + name, "taken/" + id);
             } catch (IOException gone) {
@@ -87,7 +100,10 @@ public final class Desk {
                 shared.delete("taken/" + id);
             }
         }
-        if (!opModeActive) engine.tick();
+        if (!opModeActive) {
+            for (String id : engine.known()) if (engine.phase(id)[0].equals("waiting")) retract(id);
+            engine.tick();
+        }
         report();
     }
 
@@ -102,8 +118,19 @@ public final class Desk {
     }
 
     private void answer(String id, String phase, String why) throws IOException {
-        String text = "phase " + phase + "\nwhy " + Bytes.oneLine(why) + "\nend\n";
-        if (put("answers/" + id, text)) engine.note("told the laptop about " + Engine.brief(id) + ": " + phase + (why.isEmpty() ? "" : ", " + why));
+        // Every fourth look, about once a second on a robot.
+        boolean live = phase.equals("waiting") || phase.equals("unchecked");
+        String text = "phase " + phase + "\nwhy " + Bytes.oneLine(why) + (live ? "\nbeat " + polls / 4 : "") + "\nend\n";
+        String said = phase + (why.isEmpty() ? "" : ", " + why);
+        if (put("answers/" + id, text) && !said.equals(noted.put(id, said))) {
+            engine.note("told the laptop about " + Engine.brief(id) + ": " + said);
+        }
+    }
+
+    /** Takes an answer away before it can stop being true. If that fails, nothing may go on. */
+    private void retract(String id) throws IOException {
+        shared.delete("answers/" + id);
+        written.remove("answers/" + id);
     }
 
     private boolean put(String path, String text) throws IOException {

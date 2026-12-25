@@ -22,8 +22,14 @@ public final class RunLog {
     static final int KEEP = 50;
     private static final DateTimeFormatter NAME = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss-SSS");
     private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm:ss.SSS");
-    private static final Pattern FOLDER_OF_SOMEONE = Pattern.compile("(?i)([a-z]:)?[/\\\\](Users|home)[/\\\\][^/\\\\\\s:'\"]+");
-    private static final Pattern SECRET = Pattern.compile("(?i)(ssid|password|passphrase|psk|token|secret)(\"?\\s*[=:]\\s*)(\"[^\"]*\"|\\S+)");
+    // A name with a space in it counts if more of the path follows.
+    private static final Pattern FOLDER_OF_SOMEONE = Pattern.compile("(?i)([a-z]:)?[/\\\\](Users|home)[/\\\\]([^/\\\\:'\"\r\n]+(?=[/\\\\])|[^/\\\\\\s:'\"]+)");
+    // An unquoted value may hold spaces, so it goes to the next comma or the end of the line.
+    private static final Pattern SECRET = Pattern.compile(
+            "(?i)(ssid|network name|password|passwd|pwd|passphrase|psk|token|secret|api[_-]?key)(\"?\\s*[=:]\\s*|\\s+is\\s+)(\"[^\"]*\"|[^,;}\r\n]+)");
+    private static final Pattern BEARER = Pattern.compile("(?i)(bearer\\s+)[A-Za-z0-9._~+/=-]+");
+    /** A key in base64 form. */
+    private static final Pattern BASE64_KEY = Pattern.compile("(?<![A-Za-z0-9+/])M[E-I][A-Za-z0-9+/]{30,}={0,2}");
     private static final Pattern LONG_HEX = Pattern.compile("[0-9a-fA-F]{33,}");
 
     private Path file;
@@ -113,7 +119,9 @@ public final class RunLog {
                 s = Pattern.compile("(?<![\\p{L}\\d])" + Pattern.quote(name) + "(?![\\p{L}\\d])", Pattern.CASE_INSENSITIVE).matcher(s).replaceAll("<me>");
             }
         }
+        s = BEARER.matcher(s).replaceAll("$1<hidden>");
         s = SECRET.matcher(s).replaceAll("$1$2<hidden>");
+        s = BASE64_KEY.matcher(s).replaceAll("<hidden>");
         Matcher m = LONG_HEX.matcher(s);
         StringBuffer out = new StringBuffer();
         // SHA-256 names are public, and twelve letters are enough to tell them apart. Longer is a key or a signature.
