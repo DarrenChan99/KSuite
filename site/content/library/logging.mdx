@@ -29,7 +29,8 @@ Also write one line at the top with the OpMode name, the date and which version 
 `RobotLog` adds a line to the robot's own log file. Use it for events:
 
 ```java title="Note an event"
-RobotLog.ii("Lift", "RAISING to DUMPING at %d ticks", motor.getCurrentPosition());
+RobotLog.ii("Lift", "RAISING to DUMPING at %d ticks",
+        motor.getCurrentPosition());
 ```
 
 `"Lift"` is the tag you search for later. `%d` is replaced by the number.
