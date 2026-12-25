@@ -6,24 +6,21 @@ status: draft
 notTested: The curve is a sum. No driver has tried these numbers.
 ---
 
-Two problems show up in almost every first TeleOp. A button that should do something once does it many times. A stick that nobody is touching moves the robot.
+A held button should act once, and a stick nobody touches should do nothing. Act on the moment a button goes down, and ignore the first bit of stick.
 
-Both have short fixes.
+<PressOnce />
 
-## One press, one action
+That moment is called an edge. Your loop may run dozens of times while a button is held.
 
-Your loop may run dozens of times while a button is held. You want the moment it goes down, called an edge.
-
-```java
-if (gamepad1.aWasPressed()) {
-    intakeOn = !intakeOn;
+```java title="Toggle once for each press"
+boolean on = false; // make this before the loop
+while (opModeIsActive()) {
+    if (gamepad1.aWasPressed()) on = !on;
+    motor.setPower(on ? 0.5 : 0); // your intake motor and power
 }
-intake.setPower(intakeOn ? 1 : 0);
 ```
 
-`aWasPressed()` is true once for each press. It asks "was it pressed since I last asked?", so asking uses up the answer. Call it once in every loop and save the result if two parts need it. A press you never asked about waits, and can set something off much later. The SDK forgets old presses at INIT and at START.
-
-There is one of these for each button, and `WasReleased` too.
+`aWasPressed()` asks "was it pressed since I last asked?", so asking uses up the answer. Call it once in every loop and save the result if two parts need it. There is one for each button, and `WasReleased` too. The SDK forgets old presses at INIT and START.
 
 ## Shape the stick
 
@@ -42,12 +39,14 @@ $$
 
 With $d = 0.05$ and $n = 2$, half stick gives 0.22 power. Dividing by $1 - d$ matters: without it, the power jumps as soon as the stick leaves the deadband.
 
-In code, in this order:
+```java title="Deadband and curve"
+double x = -gamepad1.left_stick_y;
+double size = Math.max(0, Math.abs(x) - 0.05) / 0.95; // 0.05 is d
+double power = Math.copySign(size * size, x); // n = 2
+motor.setPower(power);
+```
 
-1. If the size of $x$ is $d$ or less, return 0.
-2. Otherwise take the size, subtract $d$ and divide by $1 - d$.
-3. Raise that to the power $n$.
-4. Put the sign of $x$ back on.
+`Math.max` gives 0 inside the deadband. `copySign` puts the direction back, so the robot can still reverse. If you change `0.05`, change `0.95` to 1 minus it.
 
 ## Common mistakes
 

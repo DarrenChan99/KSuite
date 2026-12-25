@@ -175,19 +175,6 @@ export function RunsSpread() {
   </Figure>;
 }
 
-/** The four targets. */
-export function FourTargets() {
-  const { ref, w, phone } = useWidth(), R = phone ? 52 : 60, cx = (i: number) => phone ? w * (i % 2 ? 0.75 : 0.25) : 86 + i * 169, cy = (i: number) => phone ? 66 + Math.floor(i / 2) * 182 : 74, tight = [[-8, 5], [6, -7], [9, 6], [-4, -9], [2, 3]], wide = [[-36, 14], [28, -30], [31, 26], [-20, -34], [-3, 24]];
-  const all: [string, string, number[][], number, number, string][] = [['tight, on target', 'done', tight, 0, 0, GREEN], ['tight, off target', 'fix one number', tight, 28, -24, AMBER], ['loose, centered', 'find the wobble', wide, 0, 0, AMBER], ['loose, off target', 'find the wobble', wide.map(([x, y]) => [x * 0.72, y * 0.72]), 20, 18, CORAL]];
-  return <Figure svg={ref} w={w} h={phone ? 356 : 196} label="Four targets: tight or loose groups, on or off the center, and what to do for each">{all.map(([n, what, p, dx, dy, c], i) => <g key={n}><Circle x={cx(i)} y={cy(i)} r={R} stroke={DIM} seed={i + 2} /><Circle x={cx(i)} y={cy(i)} r={R * 0.55} stroke="#4a4a4a" seed={i + 5} /><circle cx={cx(i)} cy={cy(i)} r={3} fill={DIM} />{p.map(([x, y], j) => <circle key={j} cx={cx(i) + (x + dx) * R / 60} cy={cy(i) + (y + dy) * R / 60} r={4.5} fill={c} />)}<Label x={cx(i)} y={cy(i) + R + 26} size={16}>{n}</Label><Label x={cx(i)} y={cy(i) + R + 47} size={15} color={c}>{what}</Label></g>)}</Figure>;
-}
-
-/** Each layer catches what got past the one before it. */
-export function SafetyLayers() {
-  const { ref, w, phone } = useWidth(), rows: [string, string, string][] = [['soft limit', 'code won’t ask for more', BLUE], ['time limit', 'code gives up', BLUE], ['hard stop', 'the frame blocks it', GREEN], ['person on stop', 'watches the robot, not the screen', AMBER]], x = phone ? 4 : 60, W = w - 2 * x;
-  return <Figure svg={ref} w={w} h={264} label="Four layers of protection: soft limit, time limit, hard stop and a person on stop">{rows.map(([n, what, c], i) => { const y = 6 + i * 64; return <g key={n}><Box x={x} y={y} w={W} h={46} stroke={c} fill="#202020" seed={i + 3} /><Label x={x + 14} y={y + (phone ? 20 : 29)} anchor="start" color={c} size={phone ? 17 : 18}>{n}</Label><Label x={phone ? x + 14 : x + W - 14} y={y + (phone ? 39 : 29)} anchor={phone ? 'start' : 'end'} size={phone ? 15 : 17} color={SOFT}>{what}</Label>{i < 3 && <Arrow a={[w / 2, y + 48]} b={[w / 2, y + 62]} />}</g>; })}</Figure>;
-}
-
 // ---- building ----
 
 /** A plate held at one end. */
@@ -250,17 +237,3 @@ export function CycleWorth() {
   </Figure>;
 }
 
-/** How sure you are of an average after a few matches. */
-export function MatchesWatched() {
-  const { ref, w, phone } = useWidth(), a = useAxes(1, 12, 0, 80, w, 310), up = range(1, 12, 80), mid = 40, sd = 12, band = (n: number) => 2 * wobble(sd, n);
-  return <Figure svg={ref} w={w} h={310} label="The range a team's true average could be in, shrinking as you watch more matches" note={<>Worked out for a team that averages 40 with a spread of 12 points. Both numbers are invented. Watching four times as many matches cuts the doubt in half.</>}>
-    <Axes a={a} xs={[1, 2, 4, 6, 8, 10, 12]} ys={[0, 20, 40, 60, 80]} xl="matches watched" yl={phone ? '' : 'points a match'} /><path d={'M' + [...up.map(n => [a.X(n), a.Y(mid + band(n))]), ...up.slice().reverse().map(n => [a.X(n), a.Y(mid - band(n))])].map(q => q.map(v => v.toFixed(1)).join(' ')).join('L') + 'Z'} fill={BLUE} opacity={0.13} />
-    <Line p={[[a.X(1), a.Y(mid)], [a.X(12), a.Y(mid)]]} stroke={DIM} dash="7 7" />{[1, 4, 9].map(n => <g key={n}><path d={`M${a.X(n)} ${a.Y(mid + band(n))}V${a.Y(mid - band(n))}`} stroke={AMBER} strokeWidth={2.4} /><Label x={a.X(n) + (n === 1 ? 8 : 0)} y={a.Y(mid + band(n)) - 9} anchor={n === 1 ? 'start' : 'middle'} size={16} color={AMBER}>±{band(n).toFixed(0)}</Label></g>)}
-  </Figure>;
-}
-
-/** What turns a claim into evidence. */
-export function EvidenceTrail() {
-  const { ref, w, phone } = useWidth(), s: [string, string, string][] = [['problem', 'with a number', CORAL], ['idea', 'and what you turned down', INK], ['test', 'same way each time', BLUE], ['result', 'even a bad one', AMBER], ['decision', 'what you did next', GREEN]], bw = phone ? w - 8 : 116;
-  return <Figure svg={ref} w={w} h={phone ? 324 : 158} label="A notebook entry that works as evidence: problem, idea, test, result, decision">{s.map(([n, what, c], i) => { const x = phone ? 4 : 6 + i * 138, y = phone ? 4 + i * 64 : 30; return <g key={n}><Box x={x} y={y} w={bw} h={phone ? 46 : 60} stroke={c} fill="#212121" seed={i + 2} />{phone ? <><Label x={x + 14} y={y + 29} anchor="start" color={c}>{n}</Label><Label x={x + bw - 12} y={y + 29} anchor="end" size={15} color={SOFT}>{what}</Label></> : <><Label x={x + bw / 2} y={y + 36} color={c}>{n}</Label>{what.length > 16 ? <><Label x={x + bw / 2} y={y + 84} size={15} color={SOFT}>{what.split(' ').slice(0, 2).join(' ')}</Label><Label x={x + bw / 2} y={y + 103} size={15} color={SOFT}>{what.split(' ').slice(2).join(' ')}</Label></> : <Label x={x + bw / 2} y={y + 84} size={15} color={SOFT}>{what}</Label>}</>}{i < 4 && (phone ? <Arrow a={[w / 2, y + 48]} b={[w / 2, y + 62]} /> : <Arrow a={[x + bw + 3, y + 30]} b={[x + bw + 19, y + 30]} />)}</g>; })}</Figure>;
-}

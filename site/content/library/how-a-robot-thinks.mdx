@@ -6,13 +6,21 @@ status: draft
 notTested: A general explanation. The numbers are sums, not measurements.
 ---
 
-A robot program is a loop. Each time round, it senses, decides and acts. The robot moves a little, so the next time round the numbers have changed.
+A robot program is a loop: **sense, decide, act**, then do it again. It never sees what happens in between, so a slow loop means old news.
 
-It never sees the world in between. If a loop takes a long time, the robot is acting on old news.
+<ThinkLoop />
 
-<Auto>
-  <RobotLoop />
-</Auto>
+```java title="One trip round the loop, again and again"
+while (opModeIsActive()) {
+    double stick = -gamepad1.left_stick_y; // sense
+    double power = stick * 0.5; // decide
+    motor.setPower(power); // act
+}
+```
+
+- The minus sign is there because pushing a stick forward reads negative.
+- `0.5` is half speed. Change it to suit your robot.
+- `opModeIsActive()` turns false at STOP, which ends the loop.
 
 ## The math
 
@@ -28,16 +36,9 @@ $$
 
 At 1,500 mm/s with a 20 ms loop, that is $1500 \times 0.020 = 30$ mm. Halve the loop time and it drops to 15 mm.
 
-## On your robot
+## Keep the three parts apart
 
-Keep the three parts apart in your code. Read everything first, then do the thinking, then send the powers.
-
-1. **Sense.** Read the driver's stick and the lift's encoder, once each. Forward on a stick is negative, so flip its sign here.
-2. **Decide.** Turn those numbers into powers. For example: lift at half power while it is below 1,000 ticks, and 0 above.
-3. **Act.** Send every power, to both drive motors and the lift.
-4. Go back to step 1, for as long as `opModeIsActive()` is true.
-
-Reading each sensor once has a second benefit. Every decision in that loop uses the same numbers, so two parts of the code can't disagree.
+Read every sensor once, then do the thinking, then send every power. All the decisions in one loop then use the same numbers.
 
 ## Common mistakes
 
