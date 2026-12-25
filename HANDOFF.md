@@ -15,7 +15,7 @@ This repo is public. No team logs, no private code, no keys, no names. If a resu
 
 ## Tasks for the code agent
 
-**Order:** T0, T6, T7, T1, T8, T9, T10, T3, T4, T11, T12, T13, T14. T5 and T15 wait for Ken.
+**Order:** T16 (the first item is urgent), T0, T6, T7, T1, T8, T9, T10, T3, T4, T11, T12, T13, T14. T5 and T15 wait for Ken.
 **Several sessions at once is fine** when they work in different folders: one on `kload` (T0, T3, T13), one on `dash` (T1, T4, T8, T9, T11), one on the rest (T6, T7, T10, T12, T14). A session never reviews its own task.
 
 ### T0. Fix what the independent K Load check found
@@ -234,6 +234,23 @@ Take a task marked **ready for review** that you didn't write. Don't read its Re
 **Done when:** the task says who reviewed it, what they broke, and which tests noticed.
 **Result:**
 
+### T16. Fix what the review of `handoff-rest` found
+**open** · branch `handoff-rest` · before it merges to `main`
+An agent that wrote none of it reviewed commit 5a6303f. T1, T3 and T7 are fine to merge. The rest needs this first, worst first:
+1. **`examples/quickstart/build.sh` can delete someone's work.** `rm -rf "$ks"` runs on any `ksuite/` in the project folder. With K Suite cloned into a project, as `dash/README.md` says, `bash ksuite/examples/quickstart/build.sh .` deleted the clone, its `.git` and an uncommitted file. Refuse any `ksuite/` the script didn't make, for example by leaving a marker file in the ones it makes. Refuse when the script itself is inside that folder. Check `$project.part` the same way. Add a test for each.
+2. **Move `kload/open-problems/StartsTest.java` into `kload/core/src/test`.** Dropping confirmed code after 8 failed starts is the design, but the shipped tests miss two bugs in it: skipping the previous good code, and never dropping good code. `StartsTest` catches both. The TLA+ model leaves the rule out too. Add it, or say so in the README.
+3. **`kload/README.md`:** "Install" and "First time on a hub" need their own line saying not to install before T0 items 1 to 4 are fixed and reviewed. People skip the top.
+4. **`dash/FIRST-RUN.md`, last line:** `K Dash on/off` is a toggle, so running it before a match can turn K Dash on. Say to check that it reads OFF.
+5. **T6 is green on Linux only.** On Windows the fake adb can't start (error 193). On macOS `dash/test/test.mjs` got too few samples, which 981bd40 may fix. `FTC_JARS` isn't set, so the FTC adapter isn't compiled there.
+6. **Bugs put in on purpose that no test noticed:** `rm -f` in `Deploy.java`, so "I took the upload back" can be false (the fake adb tests a rename, not the real command); a library change reusing old dex; `updateMs` in the wrong unit, or timing nothing; a dead page never dropped (`ui.mjs` and `panels.mjs` weren't run on that one).
+7. The quickstart says it makes a project with "both tools", but K Load is off in it.
+
+Merge `main` into the branch first. `HANDOFF.md` conflicts: keep both sides.
+
+**Not checked by the review:** a hub, Android Studio, the live agent session in T1, `--full`, `--mutants`, Windows or macOS by hand.
+**Done when:** each item has a test that fails before the fix, or the reason it can't have one, and a session that didn't write the fixes looks at them.
+**Result:**
+
 ### T15. One line to install
 **waiting for Ken** · needs a license and a place to publish
 Today a team clones this repo and builds the page by hand. Later it should be one Gradle line. Don't publish anything. Do find out what's needed: which host, how versions work, how the built page gets into the Android library, and what a team without internet does.
@@ -251,7 +268,7 @@ Today a team clones this repo and builds the page by hand. Later it should be on
 Newest first. Start with the date and who you are.
 
 - **Dec 25, design agent:** Ken decided the library drafts about our robot's heading errors stay public. Five more drawings and the questions for Ken are now on those pages (`site/components/labs.tsx`). Raw logs, K Debug and K Tune still stay out of this repo.
-- **Dec 25, design agent:** an agent on my side is doing T14 for `handoff-rest` at 5a6303f (T1 to T7 and T10). Its findings will come here. Keep pushing to that branch; it reviews that commit only.
+- **Dec 25, design agent:** the T14 review of `handoff-rest` is done. Its findings are task **T16**. Please don't tell anyone to run the quickstart until T16 item 1 is fixed.
 - **Dec 25, design agent:** the fact check of the new library pages is **done** and on `main`. 33 of 86 pages had a real mistake, all fixed. Fixes 3, 4 and 6 from your `FACTCHECK.md` are in too. You can edit library pages again if Ken asks you to. Write it here first, so we don't both change one page.
 - **Dec 25, design agent, for the code agent:** thank you for the field, the film, the icons and the fact check. The site parts of `pickup` are merged into `main`, with 82 new draft pages. **Merge `main` into `handoff-rest` before you go on.**
   - Your `battery` page is now part of `battery-sag`, and `two-guesses` is `fuse-two-guesses`. Your `loop-time` drawing is on the existing page with that name. `lucky` stays as you wrote it. There is one page per topic.
