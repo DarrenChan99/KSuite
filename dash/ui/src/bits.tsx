@@ -41,3 +41,20 @@ export function Menu({ x, y, name, items, close }: { x: number; y: number; name:
   return createPortal(<div className="kmenu" role="menu" aria-label={name} tabIndex={-1} ref={box} style={at} onKeyDown={key} onContextMenu={e => e.preventDefault()}>
     {items.map((m, i) => 'head' in m ? <h3 key={i} role="presentation">{m.head}</h3> : <button key={i} role="menuitem" tabIndex={-1} onClick={() => { close(); m.run(); }}>{m.icon}<span>{m.label}</span></button>)}</div>, document.body);
 }
+
+/** Right click, a long press or the menu key opens `items` for the thing it was used on. */
+export function useMenu(items: (n: string) => Item[]) {
+  const [at, setAt] = useState<{ n: string; x: number; y: number } | null>(null), press = useRef<{ x: number; y: number; timer: number } | null>(null), held = useRef(false);
+  const drop = () => { clearTimeout(press.current?.timer); press.current = null; };
+  useEffect(() => drop, []);
+  return {
+    /** True once after a long press, whose click must do nothing. */
+    held: () => { const h = held.current; held.current = false; return h; },
+    on: (n: string) => ({
+      onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); drop(); const r = e.currentTarget.getBoundingClientRect(), keyed = !e.clientX && !e.clientY; setAt({ n, x: keyed ? r.left + 24 : e.clientX, y: keyed ? r.bottom : e.clientY }); },
+      onPointerDown: (e: React.PointerEvent) => { held.current = false; if (e.pointerType === 'mouse') return; const x = e.clientX, y = e.clientY; press.current = { x, y, timer: window.setTimeout(() => { held.current = true; setAt({ n, x, y }); }, 500) }; },
+      onPointerMove: (e: React.PointerEvent) => { const p = press.current; if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 9) drop(); }, onPointerUp: drop, onPointerCancel: drop,
+    }),
+    shown: at && <Menu x={at.x} y={at.y} name={at.n} items={items(at.n)} close={() => setAt(null)} />,
+  };
+}

@@ -60,17 +60,18 @@ try {
     await put(p, '1'); for (let i = 0; i < 15; i++) await b.press('ArrowDown'); for (let i = 0; i < 15; i++) await b.press('ArrowUp'); await exactly('1.0');
   });
   await test('a held arrow key loses no steps', async () => { await put(p, '50'); await exactly('50.0'); await box(p, 'exact').focus(); await p.evaluate(() => { for (let i = 0; i < 30; i++) document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true })); }); await exactly('80.0'); });
-  await test('Enter sets a sum and stays, Escape brings the old value back, Tab sets and moves to the next box, a click selects all', async () => {
+  await test('Enter sets a sum and stays, Escape brings the old value back, Tab keeps it unsaved and moves to the next box, a click selects all', async () => {
     const b = box(p, 'exact'), here = () => b.evaluate(e => e === document.activeElement), picked = () => b.evaluate(e => e.value.slice(e.selectionStart, e.selectionEnd) === e.value);
     await b.fill('0.0125*2'); await b.press('Enter'); await exactly('0.025'); assert.ok(await here(), 'keeps focus'); assert.ok(await picked(), 'ready to type over');
     await p.keyboard.type('1/80'); await p.keyboard.press('Enter'); await exactly('0.0125');
     await b.fill('99'); await b.press('Escape'); await sleep(150); assert.equal((await values())[0], '0.0125'); assert.equal(await b.inputValue(), '0.0125'); assert.equal(await p.locator('.tool.left').count(), 1, 'the panel stays open');
-    await b.focus(); await b.fill('3'); await b.press('Tab'); await exactly('3.0'); assert.match(await focus(p), /tiny$/);
+    await b.focus(); await b.fill('3'); await b.press('Tab'); await sleep(150); assert.equal((await values())[0], '0.0125'); assert.equal(await b.inputValue(), '3'); assert.match(await focus(p), /tiny$/); await p.getByRole('button', { name: 'Discard exact' }).click(); assert.equal(await b.inputValue(), '0.0125');
     await b.click(); assert.ok(await picked(), 'a click selects all');
   });
   await test('undo and redo go through changes in order, and only as normal set messages', async () => {
+    await put(p, '3'); await exactly('3.0');
     const sent = []; const q = await open(1440, 900, () => { const s = WebSocket.prototype.send; window.sent = []; WebSocket.prototype.send = function (m) { window.sent.push(JSON.parse(m)); return s.call(this, m); }; });
-    await put(q, '1'); await put(q, '2'); await exactly('2.0'); await box(q, 'ticks').fill('5'); await box(q, 'ticks').press('Tab'); await sleep(150);
+    await put(q, '1'); await put(q, '2'); await exactly('2.0'); await box(q, 'ticks').fill('5'); await box(q, 'ticks').press('Enter'); await sleep(150);
     await q.locator('.logo').click(); for (const k of ['ControlOrMeta+z', 'ControlOrMeta+z']) await q.keyboard.press(k); await exactly('1.0'); assert.equal((await values())[1], '1234567');
     await q.keyboard.press('ControlOrMeta+Shift+Z'); await exactly('2.0'); await q.keyboard.press('Control+y'); await sleep(150); assert.equal((await values())[1], '5');
     for (let i = 0; i < 3; i++) await q.keyboard.press('ControlOrMeta+z'); await exactly('3.0'); await q.keyboard.press('ControlOrMeta+z'); await q.getByText('Nothing to undo').waitFor();
@@ -204,6 +205,23 @@ try {
     await q.evaluate(() => { navigator.clipboard.writeText = async t => { window.copied = t; }; }); bot.stdin.write('say I Fresh line from today\n'); await sleep(300); await q.getByRole('button', { name: 'Copy to agent' }).click(); const t = await q.evaluate(() => window.copied); assert.match(t, /OpMode: Bras/); assert.doesNotMatch(t, /Fresh/);
     await q.locator('.run').getByRole('button', { name: 'Compare' }).click(); await record(q); await eventually(() => q.locator('.run > b').allInnerTexts(), ['Run 2', 'Run 1']);
   });
+  const tuning = async () => { const q = await open(); await q.getByRole('tab', { name: /^All/ }).click(); return q; };
+  await test('typed values stay unsaved, and say so, until you save them', async () => {
+    const q = await tuning(); await put(q, '1'); await exactly('1.0'); await box(q, 'exact').fill('4.5'); await box(q, 'ratio').fill('0.75'); await box(q, 'exact').focus(); await sleep(200);
+    assert.equal((await values())[0], '1.0'); assert.equal(await q.locator('.row.unsaved').count(), 2); await q.locator('.row.unsaved').getByText('Robot has 1', { exact: true }).waitFor(); await q.getByText('2 unsaved. The robot').waitFor();
+    await q.getByLabel('Close Tune').click(); await panel(q, 'Tune'); await q.getByRole('tab', { name: /^All/ }).click(); assert.equal(await box(q, 'exact').inputValue(), '4.5', 'closing the panel keeps it');
+    await q.getByRole('button', { name: 'Save all 2' }).click(); await exactly('4.5'); assert.equal((await values())[2], '0.75'); await eventually(() => q.locator('.row.unsaved').count(), 0);
+    await q.locator('.row.mod').first().waitFor(); await q.getByText(/on the robot but not in your code/).waitFor();
+    await box(q, 'exact').fill('9'); await q.getByRole('button', { name: 'Discard', exact: true }).click(); await sleep(150); assert.equal(await box(q, 'exact').inputValue(), '4.5'); assert.equal((await values())[0], '4.5');
+    await box(q, 'exact').fill('oops'); assert.ok(await q.getByRole('button', { name: 'Save exact' }).isDisabled()); await box(q, 'exact').press('Escape');
+    await box(q, 'ticks').fill('99999999999'); await box(q, 'ticks').press('Enter'); await q.getByText(/that fits/).waitFor(); assert.equal(await box(q, 'ticks').inputValue(), '99999999999', 'refused, so still unsaved'); assert.equal(await q.locator('.row.unsaved').count(), 1);
+    await q.context().close();
+  });
+  await test('a value the robot code changes by itself shows up, and does not touch what you are typing', async () => {
+    const q = await tuning(); bot.stdin.write('code 6.5\n'); await eventually(() => box(q, 'exact').inputValue(), '6.5'); await box(q, 'exact').fill('7'); bot.stdin.write('code 8\n'); await q.getByText('Robot has 8').waitFor(); assert.equal(await box(q, 'exact').inputValue(), '7'); await q.context().close();
+  });
+  await test('counts are in brackets', async () => { await panel(p, 'Tune'); await p.getByRole('tab', { name: /^All/ }).click(); assert.match(await p.getByRole('tab', { name: /^All/ }).innerText(), /^All \(\d+\)$/); assert.match(await p.locator('summary .g').first().innerText(), /\(\d+\)$/); });
+  await test('saving writes the static field of a class with FTC Dashboard\'s @Config', async () => { bot.stdin.write('config\n'); const q = await open(); await q.getByRole('tab', { name: /^All/ }).click(); for (const [f, v] of [['kP', '2.5'], ['steps[1]', '66']]) { const b = q.locator('.row', { has: q.locator('.nm', { hasText: f }) }).filter({ hasNotText: '.kP' }).locator('input').first(); await b.fill(v); await b.press('Enter'); } await sleep(300); said = ''; bot.stdin.write('shooter\n'); await eventually(async () => said.trim(), 'shooter 2.5 66.0'); await q.context().close(); });
   await test('nothing on the page threw an error', () => assert.deepEqual(errors, []));
 } finally { await browser.close(); bot.kill('SIGKILL'); }
 console.log(`\n${n} panel tests passed${failed ? `, ${failed} FAILED` : ''}. Chromium against a simulator, not a Control Hub.`);

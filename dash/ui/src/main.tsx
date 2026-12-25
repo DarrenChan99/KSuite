@@ -1,21 +1,41 @@
 import { Mark } from './mark';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { DockviewReact, type DockviewApi, type IDockviewPanelProps } from 'dockview-react';
+import { DockviewReact, type AddPanelOptions, type DockviewApi, type IDockviewPanelProps } from 'dockview-react';
 import { Activity, SlidersHorizontal, ScrollText, Bot, History, Map as MapIcon, Square, Play, Power, LineChart, X, Keyboard } from 'lucide-react';
 import 'dockview-react/dist/styles/dockview.css';
 import 'uplot/dist/uPlot.min.css';
 import './style.css';
-import { S, useStore, connect, cmd, isDemo, hush, linger } from './store';
-import { Graph } from './Graph';
+import { S, useStore, connect, cmd, isDemo, isInside, hush, linger } from './store';
+import { Graph, DRAG, dragged } from './Graph';
 import { Signals, Tune, Runs, Logs, Agent, Field } from './panels';
 import { CopyToAgent } from './Copy';
 import { Help, useKeys, STOP } from './keys';
 
 const GraphPanel = (p: IDockviewPanelProps<{ signals: string[] }>) => {
-  return <Graph signals={p.params.signals ?? []} onChange={s => { p.api.updateParameters({ signals: s }); p.api.setTitle(title(s)); }} />;
+  return <Graph id={p.api.id} signals={p.params.signals ?? []} onChange={s => put(p.api.id, s)} moves={{ others: () => graphs().filter(g => g.id !== p.api.id), move: (n, to) => { if (to) addTo(to, n); else addGraph([n], { referencePanel: p.api.id, direction: 'right' }); leave(p.api.id, n); } }} />;
 };
 const title = (s: string[]) => s.length ? s.map(n => n.split('/').pop()).join(', ') : 'Graph';
+let dock: DockviewApi | null = null, made = Date.now();
+type Place = AddPanelOptions['position'];
+const graphs = () => (dock?.panels ?? []).filter(p => p.view.contentComponent === 'graph').map(p => ({ id: p.id, title: p.title ?? 'Graph', signals: (p.params?.signals ?? []) as string[] }));
+const addGraph = (signals: string[], position?: Place) => dock?.addPanel({ id: `g${made++}`, component: 'graph', title: title(signals), params: { signals }, position });
+const put = (id: string, signals: string[]) => { const p = dock?.getPanel(id); p?.api.updateParameters({ signals }); p?.api.setTitle(title(signals)); };
+const addTo = (id: string, n: string) => { const g = graphs().find(g => g.id === id); if (!g) return; if (!g.signals.includes(n)) put(id, [...g.signals, n]); dock!.getPanel(id)!.api.setActive(); };
+/** A graph whose last signal was moved away goes too. */
+const leave = (id: string, n: string) => { const g = graphs().find(g => g.id === id); if (!g) return; const rest = g.signals.filter(s => s !== n); if (rest.length) put(id, rest); else dock!.getPanel(id)!.api.close(); };
+/** Dropped in the middle of a graph it joins that graph. At an edge, or on a row of tabs, it becomes a new one there. */
+function drops(api: DockviewApi) {
+  api.onUnhandledDragOver(e => { if (dragged && (e.nativeEvent as DragEvent).dataTransfer?.types.includes(DRAG)) e.accept(); });
+  api.onDidDrop(e => {
+    if (!dragged || !(e.nativeEvent as DragEvent).dataTransfer?.types.includes(DRAG)) return;
+    const { n, from } = dragged, group = e.group, tabs = e.index != null, on = !tabs && e.position === 'center' ? graphs().find(g => g.id === group?.activePanel?.id) : undefined;
+    if (on) { if (on.id === from) return; addTo(on.id, n); }
+    else if (!group) addGraph([n], api.panels.length ? { direction: ({ top: 'above', bottom: 'below', left: 'left', right: 'right', center: 'right' } as const)[e.position] } : undefined);
+    else addGraph([n], tabs ? { referenceGroup: group, index: e.index } : { referenceGroup: group, direction: ({ top: 'above', bottom: 'below', left: 'left', right: 'right', center: 'within' } as const)[e.position] });
+    if (from) leave(from, n);
+  });
+}
 const views = { graph: GraphPanel, field: () => <Field /> };
 const LAYOUT = 'k-dash-layout-1', SIDES = 'k-dash-sides-1';
 
@@ -40,12 +60,10 @@ function Slow(p: React.ComponentProps<'button'>) {
 
 function App() {
   useStore();
-  const dock = useRef<DockviewApi | null>(null), small = innerWidth < 900;
+  const small = innerWidth < 900;
   const [sides, setSides] = useState<Sides>(() => isDemo || small ? { left: small ? null : 'tune', right: innerWidth > 1150 ? 'agent' : null, bottom: null, w: { left: 270, right: 300, bottom: 200 } } : load(SIDES, { left: 'tune', right: 'agent', bottom: null, w: { left: 280, right: 320, bottom: 200 } }));
   useEffect(() => { if (!isDemo) localStorage.setItem(SIDES, JSON.stringify(sides)); }, [sides]);
-  const n = useRef(Date.now());
-  const addGraph = useCallback((signals: string[]) => dock.current?.addPanel({ id: `g${n.current++}`, component: 'graph', title: title(signals), params: { signals } }), []);
-  const addField = () => { const f = dock.current?.getPanel('field'); if (f) f.api.setActive(); else dock.current?.addPanel({ id: 'field', component: 'field', title: 'Field' }); };
+  const addField = () => { const f = dock?.getPanel('field'); if (f) f.api.setActive(); else dock?.addPanel({ id: 'field', component: 'field', title: 'Field' }); };
   const recent = useRef<Tool | null>(null), [snap, setSnap] = useState<Tool | null>(null), [help, setHelp] = useState(false), bar = useRef<HTMLElement>(null);
   const toggle = (t: Tool) => setSides(s => { const side = TOOLS[t].side; const next = { ...s, [side]: s[side] === t ? null : t }; recent.current = next[side]; if (small && side !== 'bottom' && next[side]) next[side === 'left' ? 'right' : 'left'] = null; if (small && t === 'logs' && next.bottom) next.left = next.right = null; return next; });
   /** The keyboard goes back to the button that opened the panel. */
@@ -54,8 +72,6 @@ function App() {
   useKeys({ close: () => { const at = document.activeElement?.closest<HTMLElement>('.tool')?.dataset.name as Tool | undefined, t = at ?? shown.find(t => t === recent.current); if (t) close(t); return !!t; }, first: recent.current, help: () => setHelp(h => !h) });
   // Init, Start and Stop share one place. The keyboard moves to the bar itself, so a second Enter does nothing.
   const op_ = (c: 'init' | 'start' | 'stop', name?: string) => { cmd.op(c, name); bar.current?.focus(); };
-  const graphs = () => (dock.current?.panels ?? []).filter(p => p.view.contentComponent === 'graph').map(p => ({ id: p.id, title: p.title ?? 'Graph', signals: (p.params?.signals ?? []) as string[] }));
-  const addTo = (id: string, n: string) => { const p = dock.current?.getPanel(id), had = (p?.params?.signals ?? []) as string[]; if (!p || had.includes(n)) return; const signals = [...had, n]; p.api.updateParameters({ signals }); p.api.setTitle(title(signals)); p.api.setActive(); };
   const [choice, setChoice] = useState(''), op = S.phase === 'stopped' ? choice || S.op || S.ops[0]?.name || '' : S.op;
 
   // Plain functions, not components. A component made here is a new one on every sample, so its buttons would be replaced mid-click.
@@ -87,7 +103,7 @@ function App() {
     </header>
     <div className="mid">{stripe('left')}{tool('left')}
       <main><div className="dock"><DockviewReact className="dockview-theme-k" components={views} onReady={e => {
-        dock.current = e.api;
+        dock = e.api; drops(e.api);
         const saved = isDemo ? null : load<any>(LAYOUT, null);
         try { if (!saved) throw 0; e.api.fromJSON(saved); } catch {
           e.api.clear();
@@ -102,6 +118,12 @@ function App() {
     <div role="status">{S.toast && <div className="toast" key={S.toast} style={sides.bottom ? { bottom: sides.w.bottom + 44 } : undefined} onPointerEnter={() => linger(true)} onPointerLeave={() => linger(false)} onFocus={() => linger(true)} onBlur={() => linger(false)}><span>{S.toast}</span>{S.act && <button onPointerDown={e => e.preventDefault()} onClick={() => { const a = S.act; hush(); a?.run(); }}>{S.act.label}</button>}</div>}</div>
     {help && <Help close={() => setHelp(false)} />}
   </div>;
+}
+if (isInside) {
+  // The page around this one scrolls until you click in here. Moving out hands it back.
+  document.documentElement.classList.add('inside');
+  addEventListener('pointerdown', () => document.documentElement.classList.add('using'), true);
+  document.documentElement.addEventListener('pointerleave', () => document.documentElement.classList.remove('using'));
 }
 connect();
 createRoot(document.getElementById('root')!).render(<App />);

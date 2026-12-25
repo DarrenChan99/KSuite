@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { startDemo } from './demo';
 import { brief } from './prompt';
 import * as keep from './keep';
+import { calc } from './calc';
 
 export type Val = number | string | boolean;
 export type Constant = { id: string; group: string; owner: string; name: string; type: 'num' | 'int' | 'bool' | 'text' | 'enum'; value: Val; start: Val; options: string[] | null; java?: string };
@@ -20,6 +21,8 @@ const keepRows = () => Math.max(12000, Math.min(60000, Math.floor(6e6 / (S.cols.
 const q = new URLSearchParams(location.search);
 /** A page served over https can't open a plain ws:// link to a robot, so a hosted copy always runs the simulated one. */
 export const isDemo = q.has('demo') || location.protocol === 'https:';
+/** Shown inside another page, like the K Suite front page. That page keeps its scroll wheel. */
+export const isInside = window.parent !== window;
 
 /** Everything the page knows. Samples are plain arrays, all lined up on one time axis `t` in milliseconds. */
 export const S = {
@@ -27,23 +30,27 @@ export const S = {
   robot: '', ops: [] as { name: string; kind: string }[], op: '', phase: 'stopped', battery: null as number | null, agent: false,
   constants: [] as Constant[], uses: {} as Record<string, string[]>, logs: [] as Log[],
   t: [] as number[], names: [] as string[], cols: new Map<string, Num[]>(),
+  /** Typed but not sent, by constant. It stays here until you save it or throw it away, also when the panel is closed. */
+  drafts: new Map<string, string>(),
   marks: [] as Mark[], runs: [] as Run[], ghost: null as number | null, runStart: null as number | null,
   /** The part of the log that belongs to the current run, or the last one. It starts at Init and ends just after Stop. */
   logFrom: 0, logTo: Infinity,
   chat: [] as Msg[], code: sessionStorage.getItem('k-code') || '', toast: '', act: null as Act | null, canSave: true,
 };
 export type Act = { label: string; run: () => void };
-let version = 0, dirty = false;
+let version = 0, dirty = false, seen = true;
 const subs = new Set<() => void>();
 /** Many messages arrive per frame. The page redraws once. */
-export function changed() { if (dirty) return; dirty = true; requestAnimationFrame(() => { dirty = false; version++; subs.forEach(f => f()); }); }
+export function changed() { if (dirty || !seen) return; dirty = true; requestAnimationFrame(() => { dirty = false; version++; subs.forEach(f => f()); }); }
+// Inside another page and scrolled out of sight, drawing would only slow that page down.
+if (isInside) new IntersectionObserver(l => { seen = l.at(-1)!.isIntersecting; changed(); }).observe(document.documentElement);
 export const useStore = () => useSyncExternalStore(f => (subs.add(f), () => subs.delete(f)), () => version);
 
 let send: (m: object) => boolean = () => false;
 export const cmd = {
   op: (c: 'init' | 'start' | 'stop', name = '') => send({ k: 'op', cmd: c, name }),
   /** `by` joins the many small changes of one drag into one undo. `say` shows a message with an Undo button. */
-  set: (id: string, value: Val, how: { by?: number; say?: boolean } = {}) => change({ kind: 'new', id, to: value, ...how }),
+  set: (id: string, value: Val, how: { by?: number; say?: boolean; /** The typed text this came from. */ draft?: string } = {}) => change({ kind: 'new', id, to: value, ...how }),
   chat: (text: string) => { S.chat.push({ from: 'you', text }); send({ k: 'chat', code: S.code, text, context: brief() }); changed(); },
 };
 
@@ -57,7 +64,7 @@ export function toast(text: string, act: Act | null = null) { S.toast = text; S.
 type SetEdit = { k: 'set'; id: string; name: string; from: Val; to: Val; by?: number };
 type Edit = SetEdit | { k: 'run'; run: Run; ghost: boolean };
 /** Sent, but the robot hasn't said yes yet. Nothing goes in the undo list before it does. */
-type Sent = { kind: 'new' | 'undo' | 'redo'; id: string; to: Val; by?: number; say?: boolean; edit?: SetEdit; at: number };
+type Sent = { kind: 'new' | 'undo' | 'redo'; id: string; to: Val; by?: number; say?: boolean; draft?: string; edit?: SetEdit; at: number };
 let done: Edit[] = [], undone: Edit[] = [], sent: Sent[] = [], gestures = 0;
 export const gesture = () => ++gestures;
 const find = (id: string) => S.constants.find(c => c.id === id);
@@ -80,8 +87,10 @@ function landed(p: Sent, c: Constant, from: Val, to: Val) {
   else { done.push(e = { k: 'set', id: c.id, name: c.name, from, to, by: p.by }); if (done.length > 200) done.shift(); }
   if (p.say) toast(now, undo(e));
 }
-/** The link broke. An undo that never happened can be tried again. */
-function bounced(p: Sent) { if (p.kind === 'undo') done.push(p.edit!); if (p.kind === 'redo') undone.push(p.edit!); }
+/** Refused, or the link broke. Typed text goes back in its box as unsaved, unless something newer is there. */
+const unsent = (p: Sent) => { if (p.draft != null && !S.drafts.has(p.id)) S.drafts.set(p.id, p.draft); };
+/** An undo that never happened can be tried again. */
+function bounced(p: Sent) { unsent(p); if (p.kind === 'undo') done.push(p.edit!); if (p.kind === 'redo') undone.push(p.edit!); }
 
 function go(e: Edit | undefined, kind: 'undo' | 'redo') {
   const list = kind === 'undo' ? done : undone, take = () => { const i = list.indexOf(e!); if (i >= 0) list.splice(i, 1); };
@@ -206,6 +215,7 @@ export function receive(m: any) {
     const old = same ? { t: S.t, cols: S.cols } : null, marks = same ? S.marks : [];
     Object.assign(S, { link: 'live', robot: m.robot, ops: m.ops, constants: m.constants, uses: m.uses ?? S.uses, logs: m.logs, names: m.names, t: [], cols: new Map(), marks });
     m.f.forEach(frame);
+    for (const c of S.constants) if (S.drafts.get(c.id) === full(c.value)) S.drafts.delete(c.id);
     // The robot only keeps its newest samples. If this page has older ones from the same run, they stay.
     if (old && S.runStart != null && S.t.length) { let a = old.t.findIndex(t => t >= S.runStart!), b = old.t.findIndex(t => t >= S.t[0]); if (b < 0) b = old.t.length; if (a >= 0 && b > a) {
       for (const k of old.cols.keys()) if (!S.cols.has(k)) S.cols.set(k, S.t.map(() => undefined));
@@ -235,9 +245,10 @@ export function receive(m: any) {
   } else if (m.k === 'const') {
     const c = S.constants.find(c => c.id === m.id);
     for (const p of S.chat) if (p.from === 'propose' && p.sent && !p.done && p.id === m.id) p.done = 'applied';
-    const from = c?.value, i = c ? sent.findIndex(p => p.id === m.id && alike(c, p.to, m.value)) : -1, mine = sent[i];
+    const from = c?.value, i = c && !m.code ? sent.findIndex(p => p.id === m.id && alike(c, p.to, m.value)) : -1, mine = m.code ? undefined : sent[i];
     sent = sent.filter((p, k) => k !== i && Date.now() - p.at < 30000); settle();
-    if (c && c.value !== m.value) { S.marks.push({ t: m.t, text: `${c.name} ${show(m.value)}` }); c.value = m.value; }
+    if (c && c.value !== m.value) { if (!m.code) S.marks.push({ t: m.t, text: `${c.name} ${show(m.value)}` }); c.value = m.value; }
+    if (c && (S.drafts.get(c.id) === full(c.value))) S.drafts.delete(c.id);
     if (c && mine) landed(mine, c, from!, m.value);
   } else if (m.k === 'logs') { for (const x of m.l as Log[]) addLog(x); if (S.logs.length > 9000) S.logs.splice(0, 1000); }
   else if (m.k === 'reply') {
@@ -246,7 +257,7 @@ export function receive(m: any) {
   }
   else if (m.k === 'reading') S.chat.push({ from: 'read', text: m.what });
   else if (m.k === 'propose') S.chat.push({ from: 'propose', n: m.n, id: m.id, old: m.from, to: m.to, why: m.why });
-  else if (m.k === 'error') { for (const p of S.chat) if (p.from === 'propose' && p.id === m.id) p.sent = false; const i = sent.findIndex(p => p.id === m.id); if (i >= 0) sent.splice(i, 1); toast(m.text); settle(); }
+  else if (m.k === 'error') { for (const p of S.chat) if (p.from === 'propose' && p.id === m.id) p.sent = false; const i = sent.findIndex(p => p.id === m.id); if (i >= 0) unsent(sent.splice(i, 1)[0]); toast(m.text); settle(); }
   changed();
 }
 
@@ -267,6 +278,19 @@ export const show = (v: Val | null | undefined) => typeof v === 'number' ? Strin
 export const exact = (v: unknown) => typeof v === 'string' ? v : JSON.stringify(v) ?? 'nothing';
 export const last = (name: string) => { const c = S.cols.get(name); if (!c) return null; for (let i = c.length - 1; i >= Math.max(0, c.length - 100); i--) if (c[i] != null) return c[i]; return null; };
 export const used = (c: Constant) => !!S.op && !!S.uses[S.op]?.includes(c.owner);
+/** Every digit, for a box you type in. */
+export const full = (v: Val | null | undefined) => v == null ? '' : String(v);
+export const isNum = (c: Constant) => c.type === 'num' || c.type === 'int';
+export function draft(c: Constant, text: string | null) { if (text == null || text === full(c.value) && coming(c) === c.value) S.drafts.delete(c.id); else S.drafts.set(c.id, text); changed(); }
+/** What the typed text would set. null when it isn't a number. */
+export const meant = (c: Constant, text: string): Val | null => { if (!isNum(c)) return text; const n = calc(text); return n != null && c.type === 'int' ? Math.round(n) : n; };
+/** Sends what was typed. If the robot refuses it or the link breaks, it comes back as unsaved. */
+export function save(c: Constant) {
+  const text = S.drafts.get(c.id); if (text == null) return;
+  const v = meant(c, text); if (v == null) return toast(`${c.name} needs a number`);
+  if (v === coming(c) || cmd.set(c.id, v, { draft: text })) draft(c, null);
+}
+export const unsaved = () => S.constants.filter(c => S.drafts.has(c.id));
 export const edited = () => S.constants.filter(c => c.value !== c.start);
 
 export function stats(t: number[], c: Num[]) {

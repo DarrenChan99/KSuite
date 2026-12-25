@@ -37,7 +37,7 @@ export function useKeys(now: { close: () => boolean; first: string | null; help:
 const LIST: [string, [string, string[]][]][] = [
   ['Robot', [['Stop', ['Shift', 'Space']]]],
   ['Anywhere', [['Undo a change or a deleted run', [mod, 'Z']], ['Redo', isMac ? ['Shift', mod, 'Z'] : [mod, 'Y']], ['Search the open panel', ['/']], ['Close a panel or menu', ['Esc']], ['This list', ['?']]]],
-  ['In a number box', [['One step', ['↑', '↓']], ['Ten steps', ['Shift', '↑', '↓']], ['A tenth of a step', [isMac ? '⌥' : 'Alt', '↑', '↓']], ['Set it and stay', ['Enter']], ['Old value back', ['Esc']]]],
+  ['In a number box', [['One step', ['↑', '↓']], ['Ten steps', ['Shift', '↑', '↓']], ['A tenth of a step', [isMac ? '⌥' : 'Alt', '↑', '↓']], ['Save to the robot', ['Enter']], ['Throw away what you typed', ['Esc']]]],
   ['On a saved run', [['Delete', [isMac ? '⌫' : 'Delete']], ['Rename', ['F2']], ['Compare', ['Enter']]]],
 ];
 export function Help({ close }: { close: () => void }) {

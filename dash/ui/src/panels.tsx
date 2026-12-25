@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Minus, Plus, RotateCcw, Copy, Check, Send, LineChart } from 'lucide-react';
+import { Minus, Plus, X, RotateCcw, Copy, Check, Send, LineChart } from 'lucide-react';
 import './panels.css';
-import { S, useStore, show, exact, last, used, edited, cmd, toast, changed, isDemo, coming, gesture, type Constant, type Val } from './store';
-import { color, DRAG } from './Graph';
-import { copy, Empty, Find, Menu, type Item } from './bits';
-import { calc, plus, step, stride } from './calc';
+import { S, useStore, show, exact, last, used, edited, unsaved, full, draft, save, meant, isNum, cmd, changed, isDemo, coming, gesture, type Constant, type Val } from './store';
+import { color, dragSignal } from './Graph';
+import { copy, Empty, Find, useMenu, type Item } from './bits';
+import { plus, step, stride } from './calc';
 export { copy } from './bits';
 export { Runs } from './Runs';
 export { Logs } from './Logs';
@@ -14,69 +14,66 @@ export type GraphRef = { id: string; title: string; signals: string[] };
 const abc = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' }).compare;
 
 export function Signals({ open, graphs, add }: { open: (n: string) => void; graphs: () => GraphRef[]; add: (graph: string, n: string) => void }) {
-  useStore(); const [q, setQ] = useState(''), [menu, setMenu] = useState<{ n: string; x: number; y: number } | null>(null), press = useRef<{ x: number; y: number; timer: number } | null>(null), held = useRef(false);
+  useStore(); const [q, setQ] = useState('');
   const names = [...S.cols.keys()].filter(n => n.toLowerCase().includes(q.trim().toLowerCase())).sort(abc), groups = [...new Set(names.map(n => n.split('/')[0]))].sort(abc);
-  const let_go = () => { clearTimeout(press.current?.timer); press.current = null; };
   const items = (n: string): Item[] => { const l = graphs().filter(g => !g.signals.includes(n)); return [{ label: 'New graph', icon: <LineChart size={14} />, run: () => open(n) }, ...(l.length ? [{ head: 'Add to' }, ...l.map(g => ({ label: g.title, icon: <Plus size={14} />, run: () => add(g.id, n) }))] : []), { label: 'Copy name', icon: <Copy size={14} />, run: () => copy(n, `Copied ${n}`) }]; };
+  const menu = useMenu(items);
   return <><Find hint="Find a signal" q={q} set={setQ} />
     <div className="scroll">{groups.map(g => <section key={g}><h3>{g}</h3>{names.filter(n => n.split('/')[0] === g).map(n =>
-      <button key={n} className="sig" aria-haspopup="menu" draggable={!matchMedia('(pointer: coarse)').matches} onDragStart={e => e.dataTransfer.setData(DRAG, n)} onClick={() => { if (held.current) held.current = false; else open(n); }}
-        onContextMenu={e => { e.preventDefault(); let_go(); const r = e.currentTarget.getBoundingClientRect(), keyed = !e.clientX && !e.clientY; setMenu({ n, x: keyed ? r.left + 24 : e.clientX, y: keyed ? r.bottom : e.clientY }); }}
-        onPointerDown={e => { held.current = false; if (e.pointerType === 'mouse') return; const x = e.clientX, y = e.clientY; press.current = { x, y, timer: window.setTimeout(() => { held.current = true; setMenu({ n, x, y }); }, 500) }; }}
-        onPointerMove={e => { const p = press.current; if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 9) let_go(); }} onPointerUp={let_go} onPointerCancel={let_go}
-        title="Click for a new graph, drag onto one, or right click for more"><i style={{ background: color(n) }} /><span>{n.split('/').slice(1).join('/') || n}</span><b>{show(last(n))}</b></button>)}</section>)}
+      <button key={n} className="sig" aria-haspopup="menu" draggable={!matchMedia('(pointer: coarse)').matches} onDragStart={e => dragSignal(e, n)} onClick={() => { if (!menu.held()) open(n); }} {...menu.on(n)}
+        title="Click for a new graph, drag it anywhere, or right click for more"><i style={{ background: color(n) }} /><span>{n.split('/').slice(1).join('/') || n}</span><b>{show(last(n))}</b></button>)}</section>)}
       {!names.length && <Empty>{q ? 'No signal has that name.' : <>No signals yet. In your loop, call <code>KDash.put("arm/angle", angle)</code> and then <code>KDash.update()</code>.</>}</Empty>}</div>
-    {menu && <Menu x={menu.x} y={menu.y} name={menu.n} items={items(menu.n)} close={() => setMenu(null)} />}</>;
+    {menu.shown}</>;
 }
 
-const full = (v: Val) => v == null ? '' : String(v);
-
 function Row({ c }: { c: Constant }) {
-  const [typed, setTyped] = useState<string | null>(null), [inside, setInside] = useState(false), box = useRef<HTMLInputElement>(null), opened = useRef(''), clicked = useRef(false);
+  const typed = S.drafts.get(c.id) ?? null, [inside, setInside] = useState(false), [, poke] = useState(0), setTyped = (t: string | null) => { draft(c, t); poke(n => n + 1); }, box = useRef<HTMLInputElement>(null), clicked = useRef(false);
   const drag = useRef<{ x: number; v: number; by: number } | null>(null), pace = useRef({ size: 0, by: 0, at: 0 });
-  const changedNow = c.value !== c.start, num = c.type === 'num' || c.type === 'int', whole = c.type === 'int', shown = typed ?? (inside ? full(c.value) : show(c.value));
-  const set = (x: Val, how?: { by?: number; say?: boolean }) => { x = whole && typeof x === 'number' ? Math.round(x) : x; if (x !== coming(c)) cmd.set(c.id, x, how); };
+  const changedNow = c.value !== c.start, num = isNum(c), bad = typed != null && meant(c, typed) == null, whole = c.type === 'int', shown = typed ?? (inside ? full(coming(c)) : show(coming(c)));
+  const set = (x: Val, how?: { by?: number; say?: boolean }) => { x = whole && typeof x === 'number' ? Math.round(x) : x; if (x === coming(c) || cmd.set(c.id, x, how)) setTyped(null); };
   // Selected again after each change, so typing replaces the whole number.
   useLayoutEffect(() => { if (typed == null && inside && document.activeElement === box.current) box.current!.select(); }, [shown, typed, inside]);
-  /** Only what was typed is sent. Visiting a box must never change the robot. */
-  const commit = (asked: boolean) => { if (typed == null) return; setTyped(null); pace.current.at = 0; if (!asked && typed === opened.current) return; if (!num) return set(typed); const n = calc(typed); if (n == null) toast(`${c.name} needs a number`); else set(n); };
   /** The step stays the same while you keep pressing, so up then down always ends where it began. */
   const bump = (d: number) => {
-    const p = pace.current, from = (typed != null ? calc(typed) : null) ?? coming(c) as number, t = Date.now(); setTyped(null);
+    const p = pace.current, from = typed == null || bad ? coming(c) as number : meant(c, typed) as number, t = Date.now();
     if (t - p.at > 3000 || !p.size) p.size = whole ? 1 : step(from || c.start as number); if (t - p.at > 800 || !p.by) p.by = gesture(); p.at = t;
     set(plus(from, whole ? Math.sign(d) * Math.max(1, Math.abs(d)) : d * p.size), { by: p.by });
   };
   const times = (e: { shiftKey: boolean; altKey: boolean }) => e.shiftKey ? 10 : e.altKey ? 0.1 : 1;
-  return <div className={'row' + (changedNow ? ' mod' : '')}>
-    <span className={'nm' + (num ? ' drag' : '')} title={num ? `${c.name}. Drag sideways to change.` : c.id}
+  return <div className={'row' + (typed != null ? ' unsaved' : changedNow ? ' mod' : '')}>
+    <span className={'nm' + (num ? ' drag' : '')} title={typed != null ? `${c.name} is unsaved. The robot still has ${full(c.value) || 'nothing'}.` : num ? `${c.name}. Drag sideways to change.` : c.id}
       onPointerDown={e => { if (num && e.button === 0) { drag.current = { x: e.clientX, v: coming(c) as number, by: gesture() }; e.currentTarget.setPointerCapture(e.pointerId); } }}
       onPointerMove={e => { const d = drag.current; if (!d) return; const k = Math.trunc((e.clientX - d.x) / 4); if (!k) return; d.x += k * 4; const by = k * (whole ? Math.max(1, times(e)) : times(e) * stride(d.v || c.start as number)); d.v = plus(d.v, by); set(d.v, { by: d.by }); }}
-      onLostPointerCapture={() => { drag.current = null; }}>{c.name}</span>
-    {changedNow && <button className="ic was" title={`Back to ${show(c.start)}, as in the code`} aria-label={`Set ${c.name} back to ${show(c.start)}`} onClick={() => set(c.start, { say: true })}><RotateCcw size={12} />{show(c.start)}</button>}
+      onLostPointerCapture={() => { drag.current = null; }}><i className="dot" />{c.name}{typed != null && <small>Robot has {show(c.value) || 'nothing'}</small>}</span>
+    {typed == null && changedNow && <button className="ic was" title={`Back to ${show(c.start)}, as in the code`} aria-label={`Set ${c.name} back to ${show(c.start)}`} onClick={() => set(c.start, { say: true })}><RotateCcw size={12} />{show(c.start)}</button>}
     {c.type === 'bool' ? <button role="switch" aria-checked={!!c.value} aria-label={c.name} className="switch" onClick={() => set(!c.value)}><i /></button>
       : c.type === 'enum' ? <select aria-label={c.name} value={String(c.value)} onChange={e => set(e.target.value)}>{c.options!.map(o => <option key={o}>{o}</option>)}</select>
-      : <span className="num">{num && <button tabIndex={-1} aria-label={`Lower ${c.name}`} onClick={e => bump(-times(e))}><Minus size={12} /></button>}
-          <input ref={box} aria-label={c.name} value={shown} spellCheck={false} autoCapitalize="off" autoCorrect="off" autoComplete="off" data-undo={typed == null ? 'page' : undefined} title={num ? 'Up and down change it. Shift is 10x, Alt is 0.1x. Maths like 1/80 works.' : undefined}
+      : <span className={'num' + (bad ? ' bad' : '')}>{typed != null ? <button tabIndex={-1} aria-label={`Discard ${c.name}`} title="Discard (Esc)" onClick={() => setTyped(null)}><X size={12} /></button> : num && <button tabIndex={-1} aria-label={`Lower ${c.name}`} onClick={e => bump(-times(e))}><Minus size={12} /></button>}
+          <input ref={box} aria-label={c.name} value={shown} spellCheck={false} autoCapitalize="off" autoCorrect="off" autoComplete="off" data-undo={typed == null ? 'page' : undefined} title={num ? 'Enter saves it to the robot. Up and down change it at once. Shift is 10x, Alt is 0.1x. Maths like 1/80 works.' : undefined}
             onPointerDown={() => { clicked.current = document.activeElement !== box.current; }} onMouseUp={e => { const t = e.currentTarget; if (clicked.current && t.selectionStart === t.selectionEnd) { e.preventDefault(); t.select(); } clicked.current = false; }}
-            onFocus={e => { pace.current.at = 0; flushSync(() => setInside(true)); e.target.select(); }} onChange={e => { if (typed == null) opened.current = full(c.value); setTyped(e.target.value); }} onBlur={() => { commit(false); setInside(false); }}
-            onKeyDown={e => { if (e.nativeEvent.isComposing) return; if (e.key === 'Enter') { commit(true); e.currentTarget.select(); } else if (e.key === 'Escape') { e.preventDefault(); const t = e.currentTarget; flushSync(() => setTyped(null)); t.blur(); } else if (num && !e.metaKey && !e.ctrlKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); bump((e.key === 'ArrowUp' ? 1 : -1) * times(e)); } }} />
-          {num && <button tabIndex={-1} aria-label={`Raise ${c.name}`} onClick={e => bump(times(e))}><Plus size={12} /></button>}</span>}
+            onFocus={e => { pace.current.at = 0; flushSync(() => setInside(true)); e.target.select(); }} onChange={e => { pace.current.at = 0; S.drafts.set(c.id, e.target.value); poke(n => n + 1); changed(); }} onBlur={() => { if (typed != null) setTyped(typed); setInside(false); }}
+            onKeyDown={e => { if (e.nativeEvent.isComposing) return; if (e.key === 'Enter') { pace.current.at = 0; save(c); poke(n => n + 1); e.currentTarget.select(); } else if (e.key === 'Escape') { e.preventDefault(); const t = e.currentTarget; flushSync(() => setTyped(null)); t.blur(); } else if (num && !e.metaKey && !e.ctrlKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); bump((e.key === 'ArrowUp' ? 1 : -1) * times(e)); } }} />
+          {typed != null ? <button tabIndex={-1} className="ok" aria-label={`Save ${c.name}`} title="Save to the robot (Enter)" disabled={bad} onClick={() => save(c)}><Check size={13} /></button> : num && <button tabIndex={-1} aria-label={`Raise ${c.name}`} onClick={e => bump(times(e))}><Plus size={12} /></button>}</span>}
   </div>;
 }
 
 /** As you would write it in the class. A bare 0.1 doesn't fit a float, and 3000000000 doesn't fit an int. */
 const literal = (c: Constant, v: Val) => v == null ? 'null' : c.type === 'text' ? JSON.stringify(v) : c.type === 'enum' ? `${c.java}.${v}` : c.java === 'float' ? `${v}f` : c.java === 'long' ? `${v}L` : c.type === 'num' && Number.isInteger(v) && !String(v).includes('e') ? `${v}.0` : String(v);
 
+/** So a closed group still shows that something in it is waiting or changed. */
+const Marks = ({ rows }: { rows: Constant[] }) => { const u = rows.filter(c => S.drafts.has(c.id)).length, m = rows.filter(c => !S.drafts.has(c.id) && c.value !== c.start).length; return <>{u > 0 && <em className="unsaved"><i className="dot" />{u} unsaved</em>}{m > 0 && <em className="mod"><i className="dot" />{m} changed</em>}</>; };
+
 export function Tune() {
   useStore(); const [all, setAll] = useState(false), [q, setQ] = useState('');
   const mine = S.constants.filter(used), near = S.uses[S.op] ?? [], rank = new Map(near.map((f, i) => [f, i])), scoped = !all && !!S.op, hit = (c: Constant) => c.id.toLowerCase().includes(q.trim().toLowerCase()),
-    list = (scoped ? [...mine].sort((a, b) => (rank.get(a.owner) ?? 1e9) - (rank.get(b.owner) ?? 1e9)) : S.constants).filter(hit), groups = [...new Set(list.map(c => c.group))], ed = edited();
+    list = (scoped ? [...mine].sort((a, b) => (rank.get(a.owner) ?? 1e9) - (rank.get(b.owner) ?? 1e9)) : S.constants).filter(hit), groups = [...new Set(list.map(c => c.group))], ed = edited(), wait = unsaved();
   const java = () => copy(ed.map(c => { const [cls, field] = c.owner.split('#'), rest = c.id.slice(c.group.length + 1 + field.length); return `${cls.split('.').pop()!.replace('$', '.')}.${field}${rest} = ${literal(c, c.value)}; // was ${literal(c, c.start)}`; }).join('\n'), 'Copied as Java');
-  return <><div className="seg" role="tablist"><button role="tab" aria-selected={!all} onClick={() => setAll(false)}>This OpMode{S.op ? ` ${mine.length}` : ''}</button><button role="tab" aria-selected={all} onClick={() => setAll(true)}>All {S.constants.length}</button></div>
+  return <><div className="seg" role="tablist"><button role="tab" aria-selected={!all} onClick={() => setAll(false)}>This OpMode{S.op ? ` (${mine.length})` : ''}</button><button role="tab" aria-selected={all} onClick={() => setAll(true)}>All ({S.constants.length})</button></div>
     {S.constants.length > 12 && <div className="bar"><Find hint="Find a constant" q={q} set={setQ} /></div>}
-    <div className="scroll">{groups.map((g, i) => { const rows = list.filter(c => c.group === g); return <details key={g + !!q + all + S.op} open={!!q || list.length <= 24 || (scoped && i < 2)}><summary>{g}<span>{rows.length}</span></summary>{rows.map(c => <Row key={c.id} c={c} />)}</details>; })}
+    <div className="scroll">{groups.map((g, i) => { const rows = list.filter(c => c.group === g); return <details key={g + !!q + all + S.op} open={!!q || list.length <= 24 || (scoped && i < 2)}><summary><span className="g">{g} <span>({rows.length})</span></span><Marks rows={rows} /></summary>{rows.map(c => <Row key={c.id} c={c} />)}</details>; })}
       {!list.length && <Empty>{q ? <>Nothing matches "{q}".</> : S.constants.length ? <>{S.op} doesn't use any tunable constants.</> : <>Put <code>@KTune</code> on a class and its public static fields show up here.</>}</Empty>}</div>
-    {ed.length > 0 && <footer><p>{ed.length === 1 ? '1 change' : `${ed.length} changes`}, lost when the robot restarts</p><button className="btn" onClick={java}><Copy size={14} />Copy as Java</button></footer>}</>;
+    {wait.length > 0 && <footer className="unsaved"><p><i className="dot" />{wait.length} unsaved. The robot is still using the old {wait.length === 1 ? 'value' : 'values'}.</p><div><button className="btn" onClick={() => wait.forEach(save)}><Check size={14} />Save {wait.length === 1 ? 'it' : `all ${wait.length}`} to the robot</button><button className="btn ghosty" onClick={() => { S.drafts.clear(); changed(); }}>Discard</button></div></footer>}
+    {ed.length > 0 && <footer className="mod"><p><i className="dot" />{ed.length} on the robot but not in your code. Lost when the robot restarts.</p><button className="btn" onClick={java}><Copy size={14} />Copy as Java</button></footer>}</>;
 }
 
 const SETUP = 'claude mcp add k-dash -- node dash/agent/server.mjs';

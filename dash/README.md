@@ -159,7 +159,7 @@ Stop reading at the first record that is cut short or whose check is wrong. Skip
 | 2 name | u16 signal id, then its name. Comes before the id is used |
 | 3 ids | u16 for each signal in the samples that follow |
 | 4 samples | u32 `t`, then a 32-bit float for each of those ids, in order. One loop |
-| 5 constant | JSON `{"t","id","value"}`. All of them at the start of each part, then each change from a page |
+| 5 constant | JSON `{"t","id","value"}`. All of them at the start of each part, then each change, from a page or from the robot's own code |
 | 6 state | JSON `{"t","op","phase"}`, phase is `init`, `running` or `stopped` |
 | 7 lost | u32 count of loops left out before this point |
 
@@ -181,6 +181,9 @@ Run the "K Dash on/off" OpMode and turn it off. Recording, if you turned it on, 
 - The hub keeps at least three minutes for a page that connects late. The last 30 seconds are complete (less above 100 loops a second). Older samples are thinned to 20 a second or fewer, so a very short spike can be missing after a reload.
 - At most 1,000 signal names. Don't put a changing number in a name.
 - The Tune panel finds constants by reading your compiled code. It misses constants reached through reflection.
-- A changed constant lasts until the app restarts. Use "Copy as Java" to keep it.
+- What you type is **unsaved** (amber ring) until you press Enter or Save. Then it is written to the static field in the running app, the same as FTC Dashboard does. The + and - buttons, dragging a name, switches and lists save at once.
+- A green dot means the robot has a value your code doesn't. It lasts until the app restarts. Use "Copy as Java" to keep it.
+- Arrays, and objects with public fields, show each part as its own constant, like `steps[1]`. Arrays longer than 64 are left out. So is anything that was `null` when the app started.
+- If your code changes a constant itself, the page follows within about a quarter of a second.
 - `kdash.gradle` builds Kalipso's real robot app (Android Gradle plugin 8.13.2, SDK 11.0). It hasn't been installed on a hub.
 - After a hot reload, K Dash tunes the new code, but the "This OpMode" list stays the same until a full install.

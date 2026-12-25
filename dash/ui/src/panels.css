@@ -35,3 +35,12 @@ kbd{font:12px var(--font);min-width:24px;height:23px;padding:0 6px;display:inlin
 @media(max-width:900px){.status .keys{display:none}}
 @media(pointer:coarse){.newest{min-height:40px}.kmenu button{padding-block:11px}}
 @media(max-width:500px){.bar .find{flex:1 0 100%;max-width:none}.bar select{flex:0 1 112px;width:112px}.bar .count{display:none}.logs li{flex-wrap:wrap;gap:0 8px;padding-block:2px}.logs li span,.logs li b{min-width:0}.logs li p{order:1;flex:1 0 100%}}
+
+/* A constant is unsaved (typed, not on the robot), changed (on the robot, not in the code), or neither. */
+.dot{display:none;width:8px;height:8px;border-radius:50%;flex:none;margin-right:7px;vertical-align:1px}.unsaved .dot{display:inline-block;border:2px solid var(--you)}.mod .dot{display:inline-block;background:var(--done)}
+.nm small{display:block;font-size:11.5px;line-height:1.3;color:var(--you);overflow:hidden;text-overflow:ellipsis}.row.unsaved .num{border-color:var(--you)}.row .num.bad{border-color:var(--stuck)}
+.num .ok{color:var(--you)}.num .ok:disabled{opacity:.35}
+.tool>footer>div{display:flex;gap:6px}.tool>footer>div .btn:first-child{flex:1}
+/* Shown inside another page. A hidden overflow passes the wheel and the finger to the page around it. */
+.inside:not(.using) :is(.scroll,.logs,.dv-tabs-container){overflow:hidden}.inside :is(.plot,.nm.drag){touch-action:pan-y}
+.inside *{overscroll-behavior:auto!important}/* the tab row keeps the wheel to itself otherwise */

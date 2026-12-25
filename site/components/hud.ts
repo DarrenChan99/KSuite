@@ -12,7 +12,7 @@ const TARGET = 33, KV = 0.0118, KP = 0.02, FOUND = 0.176; // the same start and 
 const clamp = (v: number) => v < 0 ? 0 : v > 1 ? 1 : v, ease = (t: number) => { t = clamp(t); return t * t * (3 - 2 * t); }, out = (t: number) => 1 - (1 - clamp(t)) ** 3;
 const ICE = '#cfe6ff', BLUE = '#7cc8ff', AGENT = '#c7b8ff', GOOD = '#5fd39a', LOW = '#f5b83d';
 /** When things happen, in seconds after the panels arrive. */
-const ASK = 0.9, PRESS = 2.7, GONE = 4.9, FIRST = 0.7, EVERY = 1.45;
+const ASK = 0.9, PRESS = 2.7, GONE = 4.9, /** Four balls, one every GAP, then time to recover. The second burst comes after the fix. */ BURST = 4, GAP = 0.22, FIRST = 0.6, EVERY = 3.5, shotAt = (n: number) => FIRST + Math.floor(n / BURST) * EVERY + n % BURST * GAP;
 
 type Place = [right: number, up: number, near: number, size: number];
 type Pane = { mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; g: CanvasRenderingContext2D; tex: THREE.CanvasTexture; w: number; h: number; wide: Place; phone?: Place; late: number; turn: number };
@@ -49,9 +49,9 @@ export function createHud(scene: THREE.Scene, eye: THREE.Vector3, look: THREE.Ve
   const floor = new THREE.Group(); root.add(floor); const compassM = lit(ICE, 0.75), coneM = lit(BLUE, 0.5); mesh(ticks(72, 1.95, 0.13, 9).rotateX(-Math.PI / 2), compassM, floor); mesh(new THREE.RingGeometry(1.9, 1.912, 128).rotateX(-Math.PI / 2), compassM, floor);
   const cone = mesh(new THREE.RingGeometry(1.92, 2.2, 32, 1, Math.PI - 0.16, 0.32).rotateX(-Math.PI / 2), coneM);
 
-  // Where each shot goes. Dots, and one ball on the way.
+  // Where each shot goes. Dots, and the balls on their way.
   const shotM = lit(ICE, 1.5), dot = new THREE.InstancedMesh(new THREE.SphereGeometry(0.028, 8, 6), shotM, 34); dot.layers.enable(GLOW); dot.frustumCulled = false; root.add(dot);
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.355, 32, 24), new THREE.MeshStandardMaterial({ color: '#f2cf1d', roughness: 0.5, transparent: true })); root.add(ball);
+  const round = new THREE.SphereGeometry(0.355, 32, 24), balls = Array.from({ length: BURST }, () => { const o = new THREE.Mesh(round, new THREE.MeshStandardMaterial({ color: '#f2cf1d', roughness: 0.5, transparent: true })); root.add(o); return { o, thrown: TARGET }; });
   /**
    * A ball comes up the middle of the turret, goes under the wheel, up the hood, and leaves at the hood's angle. Forward and up from the wheel's axle, 1 unit is 100 mm.
    * The speed is half the wheel's surface speed: a ball rolling between a wheel and a fixed hood. That half is an estimate, not a measurement. No drag. Shown at 0.45 speed.
@@ -70,17 +70,17 @@ export function createHud(scene: THREE.Scene, eye: THREE.Vector3, look: THREE.Ve
     L.l.position.lerpVectors(p, d, 0.5); L.l.scale.set(1, len, 1); L.l.quaternion.setFromUnitVectors(Y, c.copy(d).sub(p).normalize()); L.pin.position.copy(p); L.run.position.lerpVectors(p, q, t % 1); L.run.scale.setScalar(0.62); L.m.opacity = on * 0.75; L.k.opacity = on;
   };
 
-  let v = 0, watts = 0, kS = 0, clock = 0, shot = 9, next = FIRST, kick = 0, thrown = 0, alive = false, tick = 0; const log: [number, number][] = [];
-  const reset = () => { v = 0; kS = 0; clock = 0; shot = 9; next = FIRST; log.length = 0; for (let i = 0; i < 2600; i++) spin(0.001, i / 1000 - 2.6); };
+  let v = 0, watts = 0, kS = 0, clock = 0, shots = 0, kick = 0, alive = false, tick = 0; const log: [number, number][] = [];
+  const reset = () => { v = 0; kS = 0; clock = 0; shots = 0; log.length = 0; for (let i = 0; i < 2600; i++) spin(0.001, i / 1000 - 2.6); };
   const spin = (dt: number, now: number) => { watts = Math.max(0, Math.min(1, kS + KV * TARGET + KP * (TARGET - v))); v = Math.max(0, v + (watts - (v > 0.01 ? WHEEL.kS : Math.min(WHEEL.kS, watts)) - WHEEL.kV * v) / WHEEL.kA * dt); if (!log.length || now - log[log.length - 1][0] > 0.015) log.push([now, v]); };
-  const run = (dt: number) => { let ms = Math.round(dt * 1000); while (ms-- > 0) { clock += 0.001; shot += 0.001; kS = FOUND * ease((clock - PRESS - 0.15) / 0.5); if (clock >= next) { next += EVERY; thrown = v; v *= 0.86; shot = 0; kick = 1; } spin(0.001, clock); } while (log.length && log[0][0] < clock - 7) log.shift(); };
+  const run = (dt: number) => { let ms = Math.round(dt * 1000); while (ms-- > 0) { clock += 0.001; kS = FOUND * ease((clock - PRESS - 0.15) / 0.5); if (clock >= shotAt(shots)) { balls[shots++ % BURST].thrown = v; v *= 0.86; kick = 1; } spin(0.001, clock); } while (log.length && log[0][0] < clock - 7) log.shift(); };
 
   function draw(deg: number) {
     const gap = TARGET - v, fixed = kS > 0.17, tone = fixed ? GOOD : LOW;
     { const { g, w, h } = speed; glass(speed, BLUE); text(g, 'Flywheel speed', 14, 24, 12, '#b9c6d6'); text(g, v.toFixed(1), 14, 60, 34, '#fff', 600); const n = g.measureText(v.toFixed(1)).width; text(g, 'turns/s', 20 + n, 60, 12, '#b9c6d6');
       text(g, `${Math.abs(gap).toFixed(1)} ${gap < 0 ? 'over' : 'under'}`, w - 14, 60, 15, tone, 600, 'right'); text(g, `target ${TARGET}`, w - 14, 24, 12, '#b9c6d6', 500, 'right');
-      const x = (s: number) => 14 + (s - clock + 5) / 5 * (w - 28), y = (q: number) => 76 + (36 - q) / 16 * (h - 90); g.save(); g.beginPath(); g.rect(14, 70, w - 28, h - 82); g.clip();
-      g.strokeStyle = 'rgba(207,230,255,.1)'; g.lineWidth = 0.6; g.beginPath(); for (let q = 20; q <= 35; q += 5) { g.moveTo(14, y(q)); g.lineTo(w - 14, y(q)); } for (let s = Math.ceil(clock - 5); s <= clock; s++) { g.moveTo(x(s), 70); g.lineTo(x(s), h); } g.stroke();
+      const x = (s: number) => 14 + (s - clock + 5) / 5 * (w - 28), y = (q: number) => 76 + (36 - q) / 24 * (h - 90); g.save(); g.beginPath(); g.rect(14, 70, w - 28, h - 82); g.clip();
+      g.strokeStyle = 'rgba(207,230,255,.1)'; g.lineWidth = 0.6; g.beginPath(); for (let q = 15; q <= 35; q += 5) { g.moveTo(14, y(q)); g.lineTo(w - 14, y(q)); } for (let s = Math.ceil(clock - 5); s <= clock; s++) { g.moveTo(x(s), 70); g.lineTo(x(s), h); } g.stroke();
       if (log.length) { g.beginPath(); log.forEach(([s, q], i) => i ? g.lineTo(x(s), y(q)) : g.moveTo(x(s), y(q))); g.lineTo(x(clock), y(TARGET)); g.lineTo(x(log[0][0]), y(TARGET)); g.closePath(); g.fillStyle = fixed ? 'rgba(95,211,154,.13)' : 'rgba(245,184,61,.13)'; g.fill();
         g.beginPath(); log.forEach(([s, q], i) => i ? g.lineTo(x(s), y(q)) : g.moveTo(x(s), y(q))); g.strokeStyle = BLUE; g.lineWidth = 2.2; g.lineJoin = 'round'; g.stroke(); }
       g.setLineDash([5, 4]); g.beginPath(); g.moveTo(14, y(TARGET)); g.lineTo(w - 14, y(TARGET)); g.strokeStyle = '#fff'; g.lineWidth = 1; g.stroke(); g.setLineDash([]); g.restore(); }
@@ -107,7 +107,8 @@ export function createHud(scene: THREE.Scene, eye: THREE.Vector3, look: THREE.Ve
       arcG.setDrawRange(0, Math.floor(160 * clamp(v / 40) * come(0)) * 6); arcM.color.set(kS > 0.17 ? GOOD : BLUE).multiplyScalar(2 + kick * 2.5); dash.rotation.z = -t * 2.2; for (const [m, k] of [[dial, 0.7], [arcM, 1], [markM, 1], [spinM, 0.6], [compassM, 0.55], [coneM, 0.55]] as const) m.opacity = k * come(0);
       floor.position.copy(turretAt); floor.scale.setScalar(0.6 + 0.4 * out(on)); cone.position.copy(turretAt); cone.rotation.y = turret;
       from.copy(wheelAt); for (let i = 0; i < 34; i++) { path(i / 33 * FLY, TARGET, turret, a); const s = clamp(come(0.4) * 34 - i) * (1 - i / 45); dot.setMatrixAt(i, m4.makeScale(s, s, s).setPosition(a)); } dot.instanceMatrix.needsUpdate = true; shotM.opacity = 0.75;
-      const air = shot < EVERY - IN / SLOW ? shot * SLOW : (shot - EVERY) * SLOW; /* the next one is already on its way up */ ball.visible = air < FLY && !still && on > 0.6 && clock > FIRST - IN / SLOW; if (ball.visible) { path(clock < FIRST ? (clock - FIRST) * SLOW : air, thrown, turret, ball.position); ball.material.opacity = Math.min(1, (FLY - air) * 12); }
+      // Each ball is the newest one from its place in the burst that has started up the turret.
+      balls.forEach(({ o, thrown }, i) => { let n = Math.floor(clock / EVERY + 1) * BURST + i; while (n >= 0 && (clock - shotAt(n)) * SLOW < -IN) n -= BURST; const s = (clock - shotAt(n)) * SLOW; o.visible = n >= 0 && s < FLY && !still && on > 0.6; if (o.visible) { path(s, thrown, turret, o.position); o.material.opacity = Math.min(1, (FLY - s) * 12); } });
       panes.forEach((p, i) => {
         const place = !wide ? p.phone : i === 2 && squeeze < 0.9 ? undefined /* it would sit on the words */ : p.wide, k = place ? shows[i] : 0; p.mesh.visible = k > 0.01; if (!place) { leads[i].l.visible = leads[i].pin.visible = leads[i].run.visible = false; return; }
         at([place[0] * squeeze, place[1], place[2], 1], p.mesh.position); p.mesh.position.y += Math.sin(t * 0.9 + i * 1.9) * 0.035; p.mesh.lookAt(eye); p.mesh.rotateY(wide ? p.turn : p.turn * 0.4); p.mesh.scale.set(squeeze * place[3] * (0.55 + 0.45 * out(k)), squeeze * place[3] * Math.max(0.02, out(k * 1.5 - 0.5)), 1); p.mesh.material.opacity = Math.min(1, k * 1.6);

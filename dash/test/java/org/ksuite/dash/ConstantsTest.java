@@ -7,8 +7,16 @@ public final class ConstantsTest {
     public static void main(String[] a) throws Exception {
         Constants c = new Constants();
         c.add(Class.forName("team.a.Shooter")); c.add(Class.forName("team.b.Shooter")); c.add(String.class);
-        check(c.json().size() == 3, "finds @Config and @Configurable, skips final fields and plain classes");
+        check(c.json().size() == 8, "finds @Config and @Configurable, skips final fields and plain classes");
         check(c.get("Shooter.kP") != null && c.get("Shooter (b).kP") != null, "two classes with the same name both show");
+
+        c.get("Shooter.boxed").set(40.0); c.get("Shooter.steps[1]").set(60.0); c.get("Shooter.slots[0].kP").set(70.0);
+        check(team.a.Shooter.boxed == 40 && team.a.Shooter.steps[1] == 60 && team.a.Shooter.slots[0].kP == 70, "@Config: a Double, an array and an object in an array all change in the running class");
+        team.a.Shooter.gains = new team.a.Shooter.Gains(80); c.get("Shooter.gains.kP").set(81.0);
+        check(team.a.Shooter.gains.kP == 81, "a change reaches the object the code uses now, not the one it replaced");
+        check(c.moved().size() == 4, "it can tell which values differ from what the page was told");
+        team.a.Shooter.steps = new double[]{1}; boolean gone = false; try { c.get("Shooter.steps[1]").set(2.0); } catch (IllegalStateException x) { gone = true; }
+        check(gone && c.json().size() == 7, "a place that no longer exists is refused and left out");
 
         URL here = ConstantsTest.class.getProtectionDomain().getCodeSource().getLocation();
         // Loads its own copy of the team's classes, the way a hot reload does.

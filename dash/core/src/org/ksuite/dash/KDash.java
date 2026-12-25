@@ -254,6 +254,18 @@ public final class KDash {
         if (recorder != null && !phase.equals("stopped")) recorder.offer(f);
     }
 
+    private void tell(Constants.Entry e, Object now, boolean code) {
+        e.said = now;
+        post(Json.obj("k", "const", "id", e.id, "value", now, "t", clock(), "code", code));
+        synchronized (lock) { if (recorder != null) recorder.offer(new Recorder.Change(clock(), e.id, now)); }
+    }
+
+    /** An OpMode can write to a constant too. Looked at without holding up the loop, and checked again before it is sent. */
+    private void notice() {
+        List<Constants.Entry> l = constants.moved();
+        if (!l.isEmpty()) synchronized (applying) { for (Constants.Entry e : l) try { Object now = e.get(); if (!java.util.Objects.equals(now, e.said)) tell(e, now, true); } catch (IllegalAccessException | IllegalStateException ignored) { } }
+    }
+
     private void apply() { for (Runnable r; (r = changes.poll()) != null; ) r.run(); }
 
     /** Changes can only wait for update() if a loop calls it. This is for a stopped robot, for init, and for an OpMode that never calls it. */
@@ -286,6 +298,7 @@ public final class KDash {
             try {
                 applyWithoutLoop();
                 if (n % 20 == 0) postState();
+                if (n % 5 == 0) notice();
                 Object ops = helloAll ? opModes() : null;
                 synchronized (sending) {
                     if (server != mine) return;
@@ -438,8 +451,7 @@ public final class KDash {
                     try {
                         e.set(v);
                         Object now = e.get();
-                        post(Json.obj("k", "const", "id", e.id, "value", now, "t", clock()));
-                        synchronized (lock) { if (recorder != null) recorder.offer(new Recorder.Change(clock(), e.id, now)); }
+                        tell(e, now, false);
                     }
                     catch (Throwable x) { c.send(Json.write(Json.obj("k", "error", "text", x.getMessage(), "id", e.id))); }
                 } });

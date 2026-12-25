@@ -27,5 +27,18 @@ await p.close(); p = await open({ viewport: { width: 390, height: 844 }, hasTouc
 await ok('phone: two fingers zoom, the page does not', async () => {
   const r = await box(), c = await p.context().newCDPSession(p), at = d => [{ x: r.x + r.width / 2 - d, y: r.y + 80, id: 1 }, { x: r.x + r.width / 2 + d, y: r.y + 80, id: 2 }], s = await span(), send = (type, touchPoints) => c.send('Input.dispatchTouchEvent', { type, touchPoints });
   await send('touchStart', at(40)); for (let d = 50; d <= 110; d += 10) await send('touchMove', at(d)); await send('touchEnd', []); await wait(200); assert.ok(await span() < s, `${s} to ${await span()}`); assert.equal(await p.evaluate(() => visualViewport.scale), 1); });
+// ---- dragging signals between graphs ----
+{
+  const q = await open(), key = s => q.locator('.key', { hasText: s }), graph = s => q.locator('.graph', { has: key(s) });
+  const now = () => q.evaluate(() => [...document.querySelectorAll('.graph')].filter(g => g.offsetWidth).map(g => [...g.querySelectorAll('.key .name')].map(k => k.childNodes[1].textContent).join('+')).sort().join(' | '));
+  const becomes = async (want, why) => { let v; for (let i = 0; i < 40; i++) { v = await now(); if (v === want) return; await q.waitForTimeout(50); } assert.equal(v, want, why); };
+  const drop = async (s, to, x = 0.5, y = 0.5) => { const a = await key(s).boundingBox(), r = await to.boundingBox(); await q.mouse.move(a.x + 12, a.y + a.height / 2); await q.mouse.down(); await q.mouse.move(a.x + 30, a.y + 20, { steps: 3 }); await q.mouse.move(r.x + r.width * x, r.y + r.height * y, { steps: 8 }); await q.waitForTimeout(60); if (process.env.SHOT) await q.screenshot({ path: `${process.env.SHOT}-${s}-${x}-${y}.png` }); await q.mouse.up(); };
+  await ok('a signal leaves a graph of two for the middle of another', async () => { await becomes('error | power | target+speed'); await drop('target', graph('power')); await becomes('error | power+target | speed'); });
+  await ok('back again, and its own middle changes nothing', async () => { await drop('target', graph('speed')); await becomes('error | power | speed+target'); await drop('target', graph('speed')); await q.waitForTimeout(300); await becomes('error | power | speed+target'); });
+  for (const [side, x, y] of [['right', 0.97, 0.5], ['left', 0.03, 0.5], ['bottom', 0.5, 0.96]]) await ok(`at the ${side} edge it becomes its own graph, and dragged back that graph closes`, async () => { await drop('target', graph('speed'), x, y); await becomes('error | power | speed | target'); const a = await graph('speed').boundingBox(), b = await graph('target').boundingBox(); assert.ok(side === 'right' ? b.x > a.x + 50 : side === 'left' ? b.x < a.x - 50 : b.y > a.y + 50, 'it is on that side'); await drop('target', graph('speed')); await becomes('error | power | speed+target'); });
+  await ok('on the tabs it becomes a tab there', async () => { const n = await q.locator('.dv-tab').count(); await drop('target', q.locator('.dv-void-container').first()); await becomes('error | power | target'); assert.equal(await q.locator('.dv-tab').count(), n + 1); });
+  await ok('the right click menu moves it too', async () => { await key('target').click({ button: 'right' }); await q.getByRole('menuitem', { name: 'power', exact: true }).click(); await becomes('error | power+target | speed'); await key('target').click({ button: 'right' }); await q.getByRole('menuitem', { name: 'Move to a new graph' }).click(); await becomes('error | power | speed | target'); });
+  await q.close();
+}
 await ok('no page errors', async () => assert.deepEqual(errors, []));
 await b.close(); srv.close(); if (!process.exitCode) console.log(`${n} graph tests passed.`);

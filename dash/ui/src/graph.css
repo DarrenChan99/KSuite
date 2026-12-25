@@ -18,3 +18,4 @@
 /* In a small graph the words go and the icons stay. */
 .graph{container-type:size}@container (max-width:430px){.ic.back span,.menu-b>span{display:none}.ic.back{padding:0 7px}.menu-b svg:nth-of-type(2){display:none}.key .name b{min-width:0}}
 @container (max-width:320px){.ghead select{display:none}.ghead{gap:0!important;padding:6px 4px 2px 8px}.key{margin-right:0}.key .name{gap:5px}.ghead .ic{padding:0 6px}}
+.key[draggable=true],.key[draggable=true] .name{cursor:grab}

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import uPlot from 'uplot';
-import { Plus, Minus, X, Pause, Play, ChevronDown, MoveVertical, RotateCcw } from 'lucide-react';
-import { S, useStore, show as short, last, isDemo } from './store';
+import { Plus, Minus, X, Pause, Play, ChevronDown, LineChart, ArrowRight, MoveVertical, RotateCcw } from 'lucide-react';
+import { S, useStore, show as short, last, isDemo, isInside } from './store';
 import { auto, steady, ticks, label, zoom, stepFor, nice, type Auto, type Range, type Y } from './scale';
 import { view, now, zero, source, find, freeze, goLive, pan, zoomTime, setSpan, show } from './view';
+import { useMenu, type Item } from './bits';
 import './graph.css';
 
 /** Lavender is missing on purpose. In K Suite it means the agent. */
@@ -13,6 +14,10 @@ const goal = (n: string) => /target|goal|setpoint/i.test(n);
 export const color = (name: string) => goal(name) ? '#b6b6b6' : COLORS[Math.max(0, S.names.filter(n => !goal(n)).indexOf(name)) % (COLORS.length - 1)];
 const sync = uPlot.sync('k');
 export const DRAG = 'text/k-signal';
+/** The signal being dragged, and the graph it leaves. The browser hides a drag's own data until it is dropped. */
+export let dragged: { n: string; from?: string } | null = null;
+export const dragSignal = (e: React.DragEvent, n: string, from?: string) => { dragged = { n, from }; e.dataTransfer.setData(DRAG, n); e.dataTransfer.effectAllowed = 'copyMove'; };
+export type Moves = { others: () => { id: string; title: string; signals: string[] }[]; /** No graph id means a new graph. */ move: (n: string, to?: string) => void };
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 /** Each set of signals remembers its own Y axis. */
@@ -60,13 +65,13 @@ function YMenu({ y, range, pick, close }: { y: Y; range: Range; pick: (y: Y) => 
     <form className="opt" data-on={y.mode === 'locked'} onSubmit={e => { e.preventDefault(); if (okR) { pick({ mode: 'locked', min: a, max: b }); close(); } }}>
       <b>Locked</b><span>Never moves</span>
       <div><input aria-label="Lowest" inputMode="decimal" value={lo} aria-invalid={!okR} onFocus={e => e.target.select()} onChange={e => setLo(e.target.value)} /><i>to</i><input aria-label="Highest" inputMode="decimal" value={hi} aria-invalid={!okR} onFocus={e => e.target.select()} onChange={e => setHi(e.target.value)} /><button className="btn" disabled={!okR}>Use</button></div></form>
-    <p>Scroll to zoom in time. Scroll on the numbers to zoom them. Drag to move. Shift and drag to zoom into a box. Double click to go back.</p></>;
+    <p>{isInside ? 'The plus and minus buttons zoom time. Drag the numbers to stretch them.' : 'Scroll to zoom in time. Scroll on the numbers to zoom them.'} Drag to move. Shift and drag to zoom into a box. Double click to go back.</p></>;
 }
 
-export function Graph({ signals, onChange }: { signals: string[]; onChange: (s: string[]) => void }) {
+export function Graph({ id: panel, signals, onChange, moves }: { id: string; signals: string[]; onChange: (s: string[]) => void; moves: Moves }) {
   useStore();
   const box = useRef<HTMLDivElement>(null), rubber = useRef<HTMLDivElement>(null), plot = useRef<uPlot | null>(null), data = useRef<uPlot.AlignedData | null>(null);
-  const [over, setOver] = useState(false), [cursor, setCursor] = useState<number | null>(null), [hidden, setHidden] = useState<string[]>([]), [, redraw] = useState(0);
+  const [cursor, setCursor] = useState<number | null>(null), [hidden, setHidden] = useState<string[]>([]), [, redraw] = useState(0);
   const id = signals.join('|'), key = id + S.ghost;
   const [y, setY] = useState<Y>(() => saved()[id] ?? { mode: 'auto' });
   /** `hand` is a zoom made by hand. It wins until you double click, and is never saved. */
@@ -170,7 +175,9 @@ export function Graph({ signals, onChange }: { signals: string[]; onChange: (s: 
       const f: Record<string, () => void> = { ArrowLeft: () => pan(-(b - a) * 0.1), ArrowRight: () => pan((b - a) * 0.1), ArrowUp: () => hand([v[0] + t * 0.1, v[1] + t * 0.1]), ArrowDown: () => hand([v[0] - t * 0.1, v[1] - t * 0.1]), '+': () => zoomTime(0.8, (a + b) / 2), '=': () => zoomTime(0.8, (a + b) / 2), '-': () => zoomTime(1.25, (a + b) / 2), '[': () => zoomY(1.25, mid), ']': () => zoomY(0.8, mid), '0': reset, Home: reset, ' ': () => view.live ? freeze() : goLive() };
       if (f[e.key]) { e.preventDefault(); f[e.key](); }
     };
-    el.addEventListener('wheel', wheel, { passive: false }); el.addEventListener('pointerdown', begin); el.addEventListener('pointermove', move); el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('keydown', press);
+    // Inside another page the wheel belongs to that page. Only listening would already make its scrolling wait for this one.
+    if (!isInside) el.addEventListener('wheel', wheel, { passive: false });
+    el.addEventListener('pointerdown', begin); el.addEventListener('pointermove', move); el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('keydown', press);
     return () => { cancelAnimationFrame(A.raf); el.removeEventListener('wheel', wheel); el.removeEventListener('pointerdown', begin); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', end); el.removeEventListener('pointercancel', end); el.removeEventListener('keydown', press); ro.disconnect(); sync.unsub(u); u.destroy(); plot.current = null; };
   }, [key]);
 
@@ -200,10 +207,12 @@ export function Graph({ signals, onChange }: { signals: string[]; onChange: (s: 
   const add = (n: string) => { if (n && !signals.includes(n)) change([...signals, n]); };
   const at = (i: number) => cursor != null && data.current ? (data.current[i + 1] as any)?.[cursor] ?? null : last(signals[i]);
   const rest = [...S.cols.keys()].filter(n => !signals.includes(n)), A = axis.current, spans = [5, 15, 30, 60, 180], sec = +view.span.toPrecision(2);
+  const items = (n: string): Item[] => { const l = moves.others().filter(g => !g.signals.includes(n)); return [...(signals.length > 1 ? [{ label: 'Move to a new graph', icon: <LineChart size={14} />, run: () => moves.move(n) }] : []), ...(l.length ? [{ head: 'Move to' }, ...l.map(g => ({ label: g.title, icon: <ArrowRight size={14} />, run: () => moves.move(n, g.id) }))] : []), { label: 'Remove', icon: <X size={14} />, run: () => change(signals.filter(s => s !== n)) }]; };
+  const menu = useMenu(items);
   const mid = () => { const [a, b] = now(); return (a + b) / 2; };
-  return <div className={'graph' + (over ? ' over' : '')} onDragOver={e => { if (e.dataTransfer.types.includes(DRAG)) { e.preventDefault(); setOver(true); } }} onDragLeave={() => setOver(false)} onDrop={e => { setOver(false); add(e.dataTransfer.getData(DRAG)); }}>
+  return <div className="graph">
     <div className="ghead">
-      {signals.map((n, i) => <span className={'key' + (hidden.includes(n) ? ' off' : '')} key={n}><button className="name" aria-pressed={!hidden.includes(n)} title={hidden.includes(n) ? 'Show this line' : 'Hide this line'} onClick={() => setHidden(h => h.includes(n) ? h.filter(x => x !== n) : [...h, n])}><i style={{ background: color(n) }} />{n.split('/').pop()}<b>{short(at(i) == null ? null : +(at(i) as number).toFixed(3))}</b></button><button className="x" aria-label={`Remove ${n}`} title="Remove" onClick={() => change(signals.filter(s => s !== n))}><X size={12} /></button></span>)}
+      {signals.map((n, i) => <span className={'key' + (hidden.includes(n) ? ' off' : '')} key={n} draggable={!matchMedia('(pointer: coarse)').matches} onDragStart={e => dragSignal(e, n, panel)} {...menu.on(n)}><button className="name" aria-haspopup="menu" aria-pressed={!hidden.includes(n)} title={`Click to ${hidden.includes(n) ? 'show' : 'hide'}, drag it anywhere, or right click for more`} onClick={() => menu.held() || setHidden(h => h.includes(n) ? h.filter(x => x !== n) : [...h, n])}><i style={{ background: color(n) }} />{n.split('/').pop()}<b>{short(at(i) == null ? null : +(at(i) as number).toFixed(3))}</b></button><button className="x" aria-label={`Remove ${n}`} title="Remove" onClick={() => change(signals.filter(s => s !== n))}><X size={12} /></button></span>)}
       <Menu name="Add a signal" button={<Plus size={15} />}>{close => rest.length ? <div className="list">{rest.map(n => <button key={n} onClick={() => { add(n); close(); }}><i style={{ background: color(n) }} />{n}</button>)}</div> : <p>Every signal is already here.</p>}</Menu>
       <span className="sp" />
       {(A.hand || !view.live) && <button className="ic" aria-label="Reset the view" title="Reset the view (double click the graph)" onClick={reset}><RotateCcw size={14} /></button>}
@@ -214,6 +223,7 @@ export function Graph({ signals, onChange }: { signals: string[]; onChange: (s: 
     <div className="plot" ref={box} tabIndex={0} role="application" aria-label={`Graph of ${signals.join(', ') || 'nothing yet'}. Arrow keys move, plus and minus zoom time, square brackets zoom the numbers, 0 resets, space pauses.`}><div className="rubber" ref={rubber} /></div>
     {signals.length > 0 && <div className="zoom"><button aria-label="Zoom in" title="Zoom in" onClick={() => zoomTime(0.6, mid())}><Plus size={14} /></button><button aria-label="Zoom out" title="Zoom out" onClick={() => zoomTime(1 / 0.6, mid())}><Minus size={14} /></button></div>}
     {!signals.length && <p className="hint">Drag a signal here, or press the plus.</p>}
+    {menu.shown}
   </div>;
 }
 const grip = (was: number, is: number) => was < 24 || is < 24 ? 1 : was / is;
