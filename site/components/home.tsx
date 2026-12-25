@@ -23,7 +23,7 @@ function Opening({ open }: { open: boolean }) {
   }, []);
   return <div className={'opening' + (n >= 5 ? ' settled' : '')}>
     <div className="talk" aria-hidden={n < 5 ? undefined : true}>{HATE.map((h, i) => <p key={h} className={'say' + (n > i ? ' in' : '')}>{h}</p>)}<p className={'say us typing' + (n === 3 ? ' in' : '')} aria-hidden="true"><i /><i /><i /></p><p className={'say us' + (n >= 4 ? ' in' : '')}>K</p></div>
-    <div className="intro"><h1>K.</h1><p>Open tools and tested methods for FTC teams, and the agents they work with.</p><div className="row"><a className="btn main" href="#tools">See what it does</a>{open ? <Link className="btn" href="/library">Open K Library</Link> : <a className="btn" href={REPO}>See the code</a>}</div></div>
+    <div className="intro"><h1>K.</h1><p>Open tools and tested methods for FTC teams.</p><div className="row"><a className="btn main" href="#tools">See what it does</a>{open ? <Link className="btn" href="/library">Open K Library</Link> : <a className="btn" href={REPO}>See the code</a>}</div></div>
   </div>;
 }
 
