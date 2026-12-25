@@ -1,0 +1,67 @@
+---
+title: Shoot while the robot is moving
+description: The ball keeps the robot's speed, so aim at where the goal would be.
+status: draft
+notTested: A simulation with a simple example ball. Moving shots were not tested for this page.
+---
+
+Drop a ball from a moving car and it keeps going forward. A shot does the same. If the robot drives right, the ball drifts right. So aim to the left, by just as much as the ball will drift.
+
+<MovingShot />
+
+The trick is to pretend the robot is parked and the goal has moved. Then every tool for standing shots still works.
+
+## The math
+
+$$
+\vec p_\text{aim} = \vec p_\text{goal} - \vec v_\text{robot}\; t
+$$
+
+$\vec p_\text{goal}$ is the goal seen from the shooter in m, $\vec v_\text{robot}$ the shooter's speed over the field in m/s and $t$ the ball's flight time in s.
+
+There's a loop hiding in there. The flight time depends on the distance, and the distance changes when you move the aim point. So guess, and repeat:
+
+1. Take the flight time for the real distance.
+2. Move the aim point.
+3. Look up the flight time for the new distance. Go back to step 2.
+
+For the example ball in the drawing, five rounds land within 5 mm of the exact answer at a robot speed of 1.25 m/s.
+
+## On your robot
+
+```java
+/** Goal and speed in field meters, seen from the shooter. Returns the aim point. */
+double[] aimPoint(double gx, double gy, double vx, double vy) {
+    double x = gx, y = gy;
+    for (int i = 0; i < 5; i++) {
+        double t = lookUp(flightTime, Math.hypot(x, y));
+        x = gx - vx * t;
+        y = gy - vy * t;
+    }
+    return new double[] {x, y};
+}
+```
+
+`lookUp` and its table come from [the shot table page](/library/shot-table). Fill `flightTime` from slow motion video: count frames from leaving the shooter to reaching the goal. Then give the new distance to the shot table and the new direction to [the turret](/library/turret-aim).
+
+## Things that get in the way
+
+- **Drag.** The sideways speed fades during the flight, so the ball drifts less than $v\,t$. If you always aim too far over, use a slightly shorter time.
+- **Delay.** Work out where the robot will be when the ball leaves, not where it was when you measured.
+- **Turning.** A shooter away from the center also moves when the robot spins. Add $\omega$ times its distance from the center, at a right angle.
+- **A noisy speed.** Jitter in the speed shakes the aim. [Filter it lightly](/library/filters).
+
+## Get there in steps
+
+1. Score standing still, every time.
+2. Drive slowly past the goal at a steady speed.
+3. Go faster, and only then try speeding up or turning.
+
+Write down the hits at each step. If step 1 isn't reliable, moving won't fix it.
+
+<Write about="whether moving shots are worth the time for your robot this year" />
+
+## Sources
+
+- [FRC 6328's 2026 launch code](https://github.com/Mechanical-Advantage/RobotCode2026Public/blob/main/src/main/java/org/littletonrobotics/frc2026/subsystems/launcher/LaunchCalculator.java) repeats the same steps 20 times, looks ahead for delay and shortens the time for drag.
+- The site's test compares the repeated answer with an exact one.

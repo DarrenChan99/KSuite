@@ -1,0 +1,63 @@
+---
+title: Plan the move, then follow it
+description: Give the motor a target it can keep up with.
+status: draft
+notTested: The graph is math, not a robot run.
+---
+
+Telling a slide to jump 1 m asks for something no motor can do. The error starts huge, the power hits its limit and the end is rough. A motion profile is a plan of where the mechanism should be at every moment, at speeds it can really reach.
+
+<MotionProfile />
+
+## The math
+
+The plan speeds up at $a$, holds the top speed $v$, then slows down at $a$. The speed graph is a trapezoid.
+
+$$
+T = \frac{d}{v} + \frac{v}{a} \qquad \text{if } d \ge \frac{v^2}{a}
+$$
+
+$T$ is the total time in s, $d$ the distance in m, $v$ in m/s and $a$ in m/s². A shorter move never reaches $v$. It peaks at $\sqrt{d\,a}$ and the trapezoid becomes a triangle.
+
+## Does jerk matter?
+
+Jerk is how fast the acceleration changes. At each corner of a trapezoid it jumps at once, which can shake a tall lift or slosh a loose load. Rounding the corners spreads that jump out and costs a little time.
+
+People disagree on whether you need it. gm0 suggests trapezoids for most FTC uses. The FRC controls book calls S-curves unnecessary for FRC mechanisms, but also explains how high jerk excites vibration. Start with a trapezoid. If the mechanism still shakes at the corners, first lower $a$.
+
+## On your robot
+
+Pick $v$ at about 80% of the top speed you measured and $a$ low enough that the power never hits 1. That spare power is what lets feedback catch up. The 80% is a starting point, not a law.
+
+```java
+/** Where to be after t seconds of a move of d meters. {position, speed, acceleration} */
+double[] plan(double t, double d, double vMax, double aMax) {
+    double s = Math.signum(d);
+    d = Math.abs(d);
+    if (d == 0) return new double[] {0, 0, 0};
+    double top = Math.min(vMax, Math.sqrt(d * aMax));
+    double up = top / aMax, hold = d / top - up, end = 2 * up + hold;
+    t = Range.clip(t, 0, end);
+    if (t < up) return new double[] {s * aMax * t * t / 2, s * aMax * t, s * aMax};
+    if (t < up + hold) return new double[] {s * top * (t - up / 2), s * top, 0};
+    double left = end - t;
+    double slow = left > 0 ? -s * aMax : 0;
+    return new double[] {s * (d - aMax * left * left / 2), s * aMax * left, slow};
+}
+```
+
+Each loop, send the speed and acceleration to [feedforward](/library/feedforward) and let PID fix the gap between the planned and measured position.
+
+## Common mistakes
+
+- **Limits it can't reach.** Plot plan and position together. If the gap grows while speeding up, lower $a$. If it grows at top speed, lower $v$.
+- **Starting a new plan while moving.** This one assumes a standing start. Wait, or use a library that takes a starting speed.
+- **Counting loops as time.** Loops vary. Use `ElapsedTime`.
+
+<Write about="which mechanism got better with a profile, and which didn't need one" />
+
+## Sources
+
+- [gm0: Control loops](https://gm0.org/en/latest/docs/software/concepts/control-loops.html), motion profiles.
+- [Controls Engineering in FRC, by Tyler Veness](https://file.tavsys.net/control/controls-engineering-in-frc.pdf), 1-DOF motion profiles.
+- [WPILib: TrapezoidProfile](https://github.com/wpilibsuite/allwpilib/blob/main/wpimath/src/main/java/org/wpilib/math/trajectory/TrapezoidProfile.java)

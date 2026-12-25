@@ -1,0 +1,64 @@
+---
+title: When the motor has no more to give
+description: Power stops at 1. If your code keeps adding, it pays for it later.
+status: draft
+notTested: The two curves are a simulation with invented numbers.
+---
+
+A motor can't do more than full power. This limit is called saturation. It's normal at the start of a big move. The trouble starts when kI keeps adding up error that the motor can't work on yet. That is windup, and the mechanism flies past the target while the sum drains.
+
+<Windup />
+
+## The math
+
+$$
+u = \min(1,\ \max(-1,\ k_P e + k_I S))
+$$
+
+$$
+S \leftarrow S + e\,\Delta t
+$$
+
+$u$ is the power sent, $e$ the error, $S$ the summed error and $\Delta t$ the loop time in s. $S$ only shrinks when $e$ changes sign, which means after it has gone past the target.
+
+## Three ways to stop it
+
+1. **Stop adding at full power.** Skip the sum when the power is at its limit and the error pushes it further.
+2. **Limit the sum.** Never let the kI part pass a small power, such as 0.2.
+3. **Only add near the target.** Reset the sum when the error is large. WPILib calls this the I zone.
+
+```java
+double sum;
+
+double pi(double error, double dt) {
+    double asked = kP * error + kI * sum;
+    boolean full = Math.abs(asked) >= 1 && Math.signum(asked) == Math.signum(error);
+    if (!full) sum += error * dt;
+    return Range.clip(kP * error + kI * sum, -1, 1);
+}
+```
+
+Set `sum` to 0 when a new move starts and when the OpMode starts.
+
+## Do you need kI at all?
+
+Often you don't. A gap that stays the same is usually missing [feedforward](/library/feedforward) or [gravity](/library/gravity). The controls book says to prefer those, and to keep the integral for things you can't model.
+
+## Saturation without kI
+
+A planned move can ask for more than the motor has too. Log the power. If it sits at 1 for a long time, the [profile](/library/motion-profiles) is too fast, and no gain will fix that.
+
+On a drivetrain, cutting each wheel off at 1 changes the direction. Divide all the wheels by the largest one instead, as on [the mecanum page](/library/mecanum).
+
+## How to tell it's windup
+
+- It goes far past on long moves and is fine on short ones.
+- It gets worse after someone blocks the mechanism by hand.
+- In the log, the kI part is still large when the error crosses zero.
+
+<Write about="a time something kept pushing after it should have stopped" />
+
+## Sources
+
+- [Controls Engineering in FRC, by Tyler Veness](https://file.tavsys.net/control/controls-engineering-in-frc.pdf), integral term and manual tuning.
+- [WPILib: PIDController](https://github.com/wpilibsuite/allwpilib/blob/main/wpimath/src/main/java/org/wpilib/math/controller/PIDController.java), `setIZone` and `setIntegratorRange`.

@@ -1,0 +1,65 @@
+---
+title: Drive sideways with mecanum wheels
+description: Four lines of code, and why sideways is always a bit worse.
+status: draft
+notTested: The drawing assumes no slip. Real robots slip, most of all sideways.
+---
+
+A mecanum wheel has rollers set at 45° around its rim. The wheel can only push along the roller's axle, so each wheel pushes the robot diagonally. Spin the four wheels in the right mix and the parts you don't want cancel out.
+
+<MecanumWheels />
+
+## The math
+
+$$
+\begin{aligned}
+fl &= f + r + t & fr &= f - r - t \\
+bl &= f - r + t & br &= f + r - t
+\end{aligned}
+$$
+
+$f$ is forward, $r$ is right and $t$ is turning right, each from -1 to 1. $fl$ is the front left wheel's power, and so on.
+
+If a sum passes 1, divide all four by the largest. Cutting off only the big one would bend the path.
+
+```java
+void drive(double f, double r, double t) {
+    double fl = f + r + t, fr = f - r - t;
+    double bl = f - r + t, br = f + r - t;
+    double most = Math.max(1, Math.max(Math.max(Math.abs(fl), Math.abs(fr)),
+            Math.max(Math.abs(bl), Math.abs(br))));
+    frontLeft.setPower(fl / most);
+    frontRight.setPower(fr / most);
+    backLeft.setPower(bl / most);
+    backRight.setPower(br / most);
+}
+```
+
+Call it with `drive(-gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x)`. The stick's y is negative when pushed away from you.
+
+## Why strafing is weaker
+
+On paper it isn't. With perfect rollers, the same wheel speed gives the same speed forward and sideways. Two things spoil that:
+
+- **The rollers have to spin.** Driving straight, they barely turn. At a sideways speed $v$ they roll at $\sqrt{2}\,v$ under the full weight of the robot, so their friction matters. gm0 notes that wheels with ball bearings strafe better than ones with bushings.
+- **The wheels push against each other.** Going sideways, the front and back wheels on one side turn opposite ways. If one has less grip, the push doesn't cancel and the robot turns or slides.
+
+Exactly diagonal, two wheels stop and the other two do all the work. Top speed there is 71% of straight ahead, as the drawing shows.
+
+## On your robot
+
+- Seen from above, the rollers should make an X.
+- Put weight evenly on all four wheels. A twisted frame lifts one.
+- Measure your own strafe factor: drive 1 m forward and 1 m sideways by encoder counts and compare the real distances. gm0's sample multiplies the sideways stick by 1.1 and calls it driver preference.
+
+## Common mistakes
+
+- **It turns when it should strafe.** A motor is reversed or two wheels are swapped. Run one wheel at a time and check that each one rolls forward.
+- **It drifts while strafing.** Usually weight. A [heading loop](/library/tune-pid) can hide it.
+
+<Write about="how your drivers feel about strafing in a match" />
+
+## Sources
+
+- [gm0: Mecanum TeleOp](https://gm0.org/en/latest/docs/software/tutorials/mecanum-drive.html) and [Holonomic drivetrains](https://gm0.org/en/latest/docs/common-mechanisms/drivetrains/holonomic.html). gm0 explains weak strafing through slip. The roller speed above is worked out from the 45° angle.
+- [FTC SDK sample: field relative mecanum](https://github.com/FIRST-Tech-Challenge/FtcRobotController/blob/master/FtcRobotController/src/main/java/org/firstinspires/ftc/robotcontroller/external/samples/RobotTeleopMecanumFieldRelativeDrive.java)
