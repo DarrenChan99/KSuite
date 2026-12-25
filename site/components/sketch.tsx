@@ -35,9 +35,10 @@ export function Figure({ w = 680, h, svg, label, children, controls, note }: { w
 /** Which sliders move by themselves, and from where to where. Empty on real pages: there the reader moves them. */
 export const Play = createContext<Record<string, [number, number]>>({});
 export function Slide({ name, value, set, min, max, step, unit = '', digits = 0 }: { name: string; value: number; set: (n: number) => void; min: number; max: number; step: number; unit?: string; digits?: number }) {
-  const go = useContext(Play)[name], put = useRef(set), box = useRef<HTMLLabelElement>(null); put.current = set;
+  const go = useContext(Play)[name], put = useRef(set), box = useRef<HTMLLabelElement>(null), now = useRef(value); put.current = set; now.current = value;
   useEffect(() => {
-    if (!go || matchMedia('(prefers-reduced-motion: reduce)').matches) return; let raf = 0, last = 0, t = 0;
+    if (!go || matchMedia('(prefers-reduced-motion: reduce)').matches) return; // It starts from where the handle is, so pressing Play doesn't jump.
+    let raf = 0, last = 0, t = 1700 * Math.acos(Math.max(-1, Math.min(1, 1 - 2 * (now.current - go[0]) / (go[1] - go[0] || 1))));
     const tick = (now: number) => { raf = requestAnimationFrame(tick); if (now - last < 32) return; t += Math.min(50, now - last); last = now; const v = go[0] + (go[1] - go[0]) * (0.5 - 0.5 * Math.cos(t / 1700)); put.current(Math.round(v / step) * step); };
     const o = new IntersectionObserver(e => { cancelAnimationFrame(raf); if (e.at(-1)!.isIntersecting) raf = requestAnimationFrame(tick); }); o.observe(box.current!); return () => { o.disconnect(); cancelAnimationFrame(raf); };
   }, [go, step]);

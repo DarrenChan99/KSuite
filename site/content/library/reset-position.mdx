@@ -1,13 +1,24 @@
 ---
-title: Reset your position on a wall
+title: Reset odometry on a wall (relocalize)
 description: A wall is the cheapest sensor on the field. Use it to wipe out drift.
+aliases: [relocalization, relocalize, corner reset, wall align, rezero position, reset pose]
 status: draft
-notTested: Not tried on a robot. The sums are checked by a script and the code compiles against the FTC SDK.
+notTested: Not tried on a robot. The sums are checked by a script.
 ---
 
 Drift tends to grow until something outside the robot corrects it. A wall never moves. If the robot is pressed flat on it, you know one coordinate and the heading, whatever odometry thinks.
 
+<Guess ask="A wall is 1,790 mm from the field centre. A 400 mm long robot is pressed flat on it, nose first. Where is its middle, measured from the centre toward that wall?" options={["1,390 mm", "1,790 mm", "1,590 mm"]} answer={2} hints={["That takes off the whole length. The middle is only half a length behind the nose.", "That is where the nose is. You track the middle of the robot.", ""]}>
+
+1,790 minus half of 400 is 1,590 mm.
+
+</Guess>
+
+<Auto>
+
 <WallReset />
+
+</Auto>
 
 ## The math
 
@@ -30,22 +41,13 @@ The FTC docs measured 3,580 mm between opposite walls on one field, so a wall is
 
 ## In code
 
-```java
-// Drive gently into the far wall, facing it (heading 90 degrees).
-double speed = Math.hypot(pinpoint.getVelX(DistanceUnit.MM), pinpoint.getVelY(DistanceUnit.MM));
-double off = AngleUnit.normalizeDegrees(90 - pinpoint.getHeading(AngleUnit.DEGREES));
-if (pushTimer.seconds() > 0.4 && speed < 10 && Math.abs(off) < 5) {
-    stopDrive();
-    pinpoint.setPosY(WALL_Y - HALF_LENGTH, DistanceUnit.MM);
-    pinpoint.setHeading(90, AngleUnit.DEGREES);
-    finished = true;
-} else if (pushTimer.seconds() > 1.0) {
-    stopDrive();
-    finished = true; // keep the old position
-}
-```
+An example for a wall you face at heading 90°. Drive gently into it, then each loop:
 
-Run this until `finished`, and stop calling it after that. The times, speed and angle are examples. Three rules make this safe:
+1. **Good reset.** You have pushed for more than 0.4 s, the speed is under 10 mm/s and the heading is within 5° of 90°. Stop. Set $y$ to $y_\text{wall} - L/2$ and the heading to 90°. Done.
+2. **Give up.** Otherwise, after 1.0 s of pushing, stop and keep the old position. Done.
+3. Once done, stop running these steps.
+
+The times, speed and angle are examples. Three rules make this safe:
 
 1. **Push softly.** Low power squares the robot up. High power climbs or spins the wheels.
 2. **Check that it stopped,** and that the heading is already within a few degrees. If it's 20° out, you're touching something else.

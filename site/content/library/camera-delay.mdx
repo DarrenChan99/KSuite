@@ -1,13 +1,24 @@
 ---
-title: The picture is already old
+title: "Camera latency: the picture is already old"
 description: By the time your code reads a camera result, the robot has moved. Use the time of the picture.
+aliases: [vision latency, frame time, exposure, motion blur, timestamp, staleness]
 status: draft
 notTested: No delay was measured for this page. Measure your own camera.
 ---
 
 A camera result is about the past. The sensor collects light, the picture travels to the hub, the software looks for a tag, and then your loop gets around to reading it. The robot keeps moving the whole time.
 
+<Guess ask="A tag is 2 m ahead and the picture is 80 ms old. Which old picture misses by more: driving sideways at 1.5 m/s, or turning at 180° per second?" options={["Driving", "Turning", "About the same"]} answer={1} hints={["Driving gives 1.5 × 0.08 = 120 mm. Work out the turn as an angle, then as a distance at 2 m.", "", "One is 120 mm and the other is about half a meter."]}>
+
+Driving: $1.5 \times 0.08 = 0.12$ m. Turning: $180 \times 0.08 = 14.4$°, and at 2 m that is $2\tan 14.4° = 0.51$ m, about four times as much.
+
+</Guess>
+
+<Auto moves={{ "Total delay": [10, 150] }}>
+
 <LatePicture />
+
+</Auto>
 
 ## The math
 
@@ -27,38 +38,25 @@ Blur is separate. $t_e$ is the **exposure**, the time the camera collects light,
 
 Keep a short history of where the robot was. When a tag result comes in, look up the position at the time of the picture, not now.
 
-```java
-for (AprilTagDetection d : tags.getDetections()) {
-    double ageMs = (System.nanoTime() - d.frameAcquisitionNanoTime) / 1e6;
-    telemetry.addData("picture age", "%.0f ms", ageMs);
-}
-```
+**With a webcam,** each detection carries the time of its picture, `frameAcquisitionNanoTime`:
+
+$$
+t_\text{age} = \frac{t_\text{now} - t_\text{frame}}{10^6}
+$$
+
+$t_\text{now}$ is `System.nanoTime()` and $t_\text{frame}$ is the picture's time, both in nanoseconds. $t_\text{age}$ is in milliseconds.
 
 Look at the age on screen before you use it. It should be small and never negative. The SDK calls this the time the frame was captured. We don't know if it counts the exposure and the trip over USB, so measure the total too.
 
-On a Limelight, add these three. All are in milliseconds.
-
-```java
-LLResult r = limelight.getLatestResult();
-if (r != null && r.isValid()) {
-    double ageMs = r.getCaptureLatency() + r.getTargetingLatency() + r.getStaleness();
-    telemetry.addData("picture age", "%.0f ms", ageMs);
-}
-```
+**On a Limelight,** check that the result exists and is valid. Then add its capture latency, targeting latency and staleness. All three are in milliseconds.
 
 ## Set a short exposure
 
 Left alone, a webcam usually picks its own exposure, and that can be long in a dim room. Set it by hand and raise the **gain** (how much the picture is brightened) to make up for it.
 
-```java
-// Only works once portal.getCameraState() is STREAMING.
-ExposureControl exposure = portal.getCameraControl(ExposureControl.class);
-exposure.setMode(ExposureControl.Mode.Manual);
-sleep(50); // the SDK sample waits here too
-exposure.setExposure(6, TimeUnit.MILLISECONDS);
-GainControl gain = portal.getCameraControl(GainControl.class);
-gain.setGain(gain.getMaxGain());
-```
+1. Wait until the camera state is `STREAMING`. The settings don't work before that.
+2. Get the `ExposureControl`, set its mode to `Manual`, wait 50 ms as the SDK sample does, then set the exposure to 6 ms.
+3. Get the `GainControl` and set the gain to its maximum.
 
 6 ms is what the SDK's drive-to-tag sample uses. Run `ConceptAprilTagOptimizeExposure` to find the shortest one that still sees the tag.
 

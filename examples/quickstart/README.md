@@ -1,6 +1,6 @@
 # Quickstart
 
-A small FTC robot project with both tools: a drive OpMode, a flywheel OpMode with constants you tune live, and their graphs.
+A small FTC robot project with K Dash: a drive OpMode, a flywheel OpMode with constants you tune live, and their graphs. K Load is in the project but switched off.
 
 **It builds. It has never run on a robot.** K Load's line is commented out until its open problems are fixed and checked (task T0 in [`HANDOFF.md`](../../HANDOFF.md)).
 

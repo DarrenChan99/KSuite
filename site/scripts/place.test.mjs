@@ -1,8 +1,9 @@
 // Works out every sum in lib/place-math.ts a second way. Run: node scripts/place.test.mjs
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { build } from 'esbuild';
-const out = await build({ entryPoints: [new URL('../lib/place-math.ts', import.meta.url).pathname], bundle: true, format: 'esm', write: false });
+const out = await build({ entryPoints: [fileURLToPath(new URL('../lib/place-math.ts', import.meta.url))], bundle: true, format: 'esm', write: false });
 const m = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].text).toString('base64'));
 let n = 0; const ok = (name, f) => { f(); n++; }, near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) <= e, `${a} is not ${b}`), rad = Math.PI / 180;
 let seed = 7; const rnd = (a, b) => a + (b - a) * ((seed = seed * 48271 % 2147483647) / 2147483647);

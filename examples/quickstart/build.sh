@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Makes a robot project with both tools and builds its app. Nothing is installed on a robot.
+# Makes a robot project with K Dash (K Load is there, switched off) and builds its app. Nothing is installed on a robot.
 #   bash examples/quickstart/build.sh [new-project-folder]
 # The first run makes the project: FIRST's FtcRobotController, the TeamCode here, and K Suite inside it.
 # Later runs keep your files and only refresh ksuite/ before building.
@@ -8,6 +8,8 @@ set -eu
 here="$(cd "$(dirname "$0")" && pwd -P)"
 repo="$(cd "$here/../.." && pwd -P)"
 project="${1:-$here/build/robot}"
+# "my-robot/" would put my-robot.part inside the project.
+while [ "$project" != "${project%/}" ] && [ "$project" != / ]; do project="${project%/}"; done
 # FTC SDK 11.0 (Gradle 8.9, Android Gradle plugin 8.7.0), pinned to the commit its v11.0 tag names.
 sdk=40bc118a401cc9a6814d0eda0121b9fbca052337
 marker=.made-by-quickstart

@@ -1,6 +1,7 @@
 ---
-title: The life of an OpMode
+title: OpMode life cycle (init, start, stop)
 description: What runs when you press INIT, START and STOP.
+aliases: [opmode, linearopmode, iterative opmode, autonomous opmode, teleop, waitforstart, init loop, op mode]
 status: draft
 notTested: Read from the SDK source. Nothing here was timed on a robot.
 ---
@@ -9,29 +10,18 @@ An OpMode is one program you pick on the Driver Station. INIT gets it ready, STA
 
 The SDK gives you two ways to write one. They do the same job.
 
-<OpModeLife />
+<Auto>
+  <OpModeLife />
+</Auto>
 
 ## Two styles
 
 With `OpMode`, you fill in the methods above and the SDK calls them. With `LinearOpMode`, you write one method that runs from top to bottom:
 
-```java
-@TeleOp(name = "My TeleOp")
-public class MyTeleOp extends LinearOpMode {
-    @Override
-    public void runOpMode() {
-        DcMotor arm = hardwareMap.get(DcMotor.class, "arm");
-
-        waitForStart();
-
-        while (opModeIsActive()) {
-            arm.setPower(-gamepad2.left_stick_y);
-            telemetry.addData("arm", arm.getCurrentPosition());
-            telemetry.update();
-        }
-    }
-}
-```
+1. Make a class that extends `LinearOpMode`, and label it `@TeleOp` with the name the Driver Station should list.
+2. Write one method, `runOpMode()`. At the top, get each part from `hardwareMap` by its name in the configuration.
+3. Call `waitForStart()`.
+4. Loop while `opModeIsActive()`: read the gamepad, send powers, add telemetry and call `telemetry.update()`. For an arm, that is minus the second gamepad's left stick as the power, and the encoder position on screen.
 
 | `OpMode` | `LinearOpMode` |
 | --- | --- |
@@ -42,6 +32,12 @@ public class MyTeleOp extends LinearOpMode {
 | `stop()` | Code after that loop |
 
 Teams disagree on which is better. `LinearOpMode` reads like a story, and Game Manual 0 uses it everywhere. `OpMode` makes it harder to block the loop by accident. Pick one for the team.
+
+<Guess ask="A loop in your code waits for a sensor that never triggers, and never checks opModeIsActive(). You press STOP. What happens?" options={["The loop ends at once, because STOP ends all code", "The loop keeps going until the SDK forces it, which can restart the app", "The SDK waits for the sensor, however long that takes"]} answer={1} hints={["STOP asks your code to finish. A loop that never checks does not hear it.", "", "The SDK does not wait that long. It gives your code under a second."]}>
+
+The next part has the numbers: 900 ms, then force, then a restart if force fails.
+
+</Guess>
 
 ## What STOP does
 

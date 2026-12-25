@@ -1,6 +1,7 @@
 ---
-title: Steer every wheel
+title: "Swerve drive: steer every wheel"
 description: One module first, then four of them working together.
+aliases: [swerve, coaxial swerve, module optimization, azimuth, swerve module]
 status: draft
 notTested: This is the general method. We have not built or driven a swerve.
 ---
@@ -9,29 +10,32 @@ On a swerve drive every wheel can point anywhere. Each wheel sits in a module th
 
 ## One module
 
+<Guess ask="A wheel points at 0° and rolls forward. Now it has to push toward 135°. What gets it there with the least steering?" options={["Turn it to 135° and keep rolling forward", "Turn it to 45° and roll backward", "Turn it to -45° and roll backward"]} answer={2} hints={["It works, but it steers 135°. Reversing the wheel saves most of that.", "A wheel at 45° rolling backward pushes toward 225°, not 135°.", ""]}>
+
+Rolling backward at −45° pushes toward −45° + 180° = 135°. That is 45° of steering instead of 135°.
+
+</Guess>
+
 A module gets a direction and a speed. It has one trick: a wheel pointing at 170° and rolling forward does the same as one at -10° rolling backward. So it never has to steer more than 90°. If the new angle is farther than that, flip it and reverse the wheel.
 
 Steering takes time. Until the wheel points the right way it pushes the wrong way, so scale its speed by the cosine of the steering error.
 
-```java
-void module(double speed, double angle, double now) {
-    double error = AngleUnit.normalizeDegrees(angle - now);
-    if (Math.abs(error) > 90) {
-        error = AngleUnit.normalizeDegrees(error + 180);
-        speed = -speed;
-    }
-    driveMotor.setPower(speed * Math.cos(Math.toRadians(error)));
-    steer.setPower(Range.clip(kSteer * error, -1, 1));
-}
-```
+Each loop, for one module:
 
-`now` is the module's angle from an absolute encoder, in degrees. `steer` here is a servo in continuous mode (a `CRServo`).
+1. Take the error: wanted angle minus the module's angle now, wrapped into ±180°. The angle now comes from an absolute encoder.
+2. If the error is over 90° either way, add 180°, wrap again and reverse the speed.
+3. Drive power is the speed times the cosine of the error.
+4. Steer power is a gain times the error, held between -1 and 1. Here the steering motor is a servo in continuous mode (`CRServo` in the SDK).
 
 ## Four modules
 
 Every wheel gets the drive speed plus the speed its corner has when the robot turns.
 
-<SwerveVectors />
+<Auto>
+
+  <SwerveVectors />
+
+</Auto>
 
 $$
 \begin{aligned}

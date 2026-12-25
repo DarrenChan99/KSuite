@@ -1,9 +1,5 @@
-import { source } from '@/lib/source';
-import { createFromSource } from 'fumadocs-core/search/server';
+import { buildIndex } from '@/lib/search-index.mjs';
 
 export const revalidate = false;
-
-export const { staticGET: GET } = createFromSource(source, {
-  // https://docs.orama.com/docs/orama-js/supported-languages
-  language: 'english',
-});
+/** One small file the search box reads. It works on a static host. */
+export const GET = () => Response.json(buildIndex(undefined, !!process.env.PUBLIC));

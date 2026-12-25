@@ -1,6 +1,7 @@
 ---
 title: A checklist before every match
 description: People forget things when they are in a hurry. A short list on paper does not.
+aliases: [pre match, pit checklist, drive team, queue, inspection, preflight]
 status: draft
 notTested: This list was put together from the documents below. Change it to fit your robot.
 ---
@@ -36,6 +37,12 @@ Switch the robot off for everything except the sensor check. Keep hands clear of
 2. Hands off. Everyone steps back, because servos can move when you press init.
 3. Press init. Wait until your screen shows it is ready.
 4. Read the battery voltage, the heading and any warnings out loud.
+
+<Guess ask="Your robot checks itself during init and shows READY. Which of these can that line not notice?" options={["A low battery", "A loose wheel screw", "A camera that did not start"]} answer={1} hints={["The code can read the battery voltage.", "", "The code can ask the camera whether it is ready."]}>
+
+Code only knows what a sensor tells it. No sensor here feels a screw, so hands still have to.
+
+</Guess>
 
 ## Let the robot check itself
 

@@ -1,6 +1,7 @@
 ---
-title: Pick a path library
+title: Pick a path library (Road Runner, Pedro)
 description: Road Runner, Pedro Pathing, FTCLib and SolversLib side by side, from their own docs and code.
+aliases: [road runner, roadrunner, pedro, pedropathing, ftclib, solverslib, path following library]
 status: draft
 notTested: We have not raced these against each other. This is what their docs and code say.
 ---
@@ -24,6 +25,12 @@ You don't have to write a path follower. These four are free and open. They chan
 - **Season match.** On that date the Road Runner quickstart contained FTC SDK 11.0. The Pedro Pathing quickstart contained 12.0, the same as the official SDK. You can still add Road Runner to a newer project: its docs show the lines. We haven't tried it with 12.0.
 - **Android Studio.** Both quickstarts are Android Studio projects. Pedro Pathing says it doesn't work with OnBot Java or Blocks.
 - **Old tutorials.** Road Runner 1.0 isn't compatible with 0.5. Pedro Pathing 3 is a full rewrite. Look at the version before you copy code.
+
+<Guess ask="Your odometry reads 3% too far. On a 2 m drive the robot stops about 60 mm short. You switch to a different path library. What happens to the 60 mm?" options={["It stays", "About half goes, because a path follower corrects as it drives", "It all goes, if the new library is more accurate"]} answer={0} hints={["", "A follower corrects towards where it thinks it is, and that is the thing that's wrong.", "The library only sees the numbers odometry gives it. It can't tell they're 3% high."]}>
+
+Every library steers by the position it is given. When that says 2 m, the robot has really gone $2 / 1.03 = 1.94$ m. Fix [odometry](/library/measure-your-pods) first.
+
+</Guess>
 
 ## How to choose
 

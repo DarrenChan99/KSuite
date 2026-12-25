@@ -43,6 +43,8 @@ case "$1" in
     echo "1 file pushed" ;;
   version) echo "Android Debug Bridge version 1.0.41"; echo "Installed as $0" ;;
   shell)
+    # FAKE_MODE=taken: the robot picks the upload up as soon as it is handed over, then says nothing.
+    if [ "$FAKE_MODE" = taken ]; then case "$2" in "mv "*) sh -c "$(here "$2")"; rm -f "$FAKE_ROOT"/inbox/*; exit 0 ;; esac; fi
     # logcat is a file next to the shared folder, or nothing.
     case "$2" in logcat*) cat "$FAKE_ROOT/../logcat" 2>/dev/null; exit 0 ;; esac
     out="$(sh -c "$(here "$2")" 2>&1)"; code=$?

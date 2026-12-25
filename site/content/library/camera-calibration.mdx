@@ -1,6 +1,7 @@
 ---
 title: Calibrate your camera
 description: Without calibration a camera can point at a tag, but its distances are wrong.
+aliases: [calibration, lens distortion, checkerboard, chessboard, fx fy cx cy, uvc calibration]
 status: draft
 notTested: We have not compared a camera before and after calibration for this page.
 ---
@@ -9,13 +10,23 @@ Every lens is a little different. Calibration finds the numbers for yours: the f
 
 You show the camera a flat board with a known pattern from many angles. A program then finds the numbers that explain all the pictures best.
 
+<Auto>
+
 <CalibrationShots />
+
+</Auto>
 
 ## Check if you need it
 
 The SDK already has numbers for some cameras. FTC Docs lists the Logitech C270, C310 and C920, the Microsoft LifeCam HD-3000 and a goBILDA camera, each at certain resolutions. If yours is on the list **at the resolution you use**, you can start with those.
 
 If only the resolution is missing but the shape of the picture matches, the SDK scales the numbers and warns you.
+
+<Guess ask="Your code has a focal length that is 5% too big. A tag is really 2 m away. What does the code say?" options={["1.90 m", "2.00 m, only the angle changes", "2.10 m"]} answer={2} hints={["Distance goes up with the focal length, not down.", "The distance is worked out from the focal length, so it changes too.", ""]}>
+
+The code uses $Z = f\,s/p$. The tag size $s$ and its pixels $p$ are right, so $Z$ is wrong by the same 5% as $f$.
+
+</Guess>
 
 ## The math
 
