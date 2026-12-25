@@ -6,15 +6,13 @@ status: draft
 notTested: The math is checked. No robot was used for this page.
 ---
 
-Many strange robot bugs are a mixed unit or a flipped sign. The code runs, the numbers look sensible, and the robot goes the wrong way.
+Pick one length, one angle and one set of directions for the whole project, and write them down. A mixed unit or a flipped sign makes a robot go the wrong way while the code looks fine.
 
-Choose once for the whole project. Put the unit in the name: `liftInches`, `headingRad`, `speedTicksPerSec`.
+<SignDrive />
 
-<Auto>
-  <RobotSigns />
-</Auto>
+The two frames are real FTC conventions and they don't match. The SDK's Pinpoint sample uses x forward and y left. The FTC field uses x right and y away from the red wall. In both, a left turn (counterclockwise from above) is positive.
 
-Both drawings are real FTC conventions, and they don't match. The SDK's Pinpoint sample uses x forward and y left. The FTC field uses x right and y away from the red wall. In both, a turn to the left (counterclockwise, seen from above) is positive.
+Put the unit in the name: `liftInches`, `headingRad`, `speedTicksPerSec`.
 
 ## Units you will meet
 
@@ -39,6 +37,13 @@ $$
 
 The SDK's gyro sample uses 537.7 ticks and a 4 inch wheel. That gives $537.7 / (\pi \times 4) = 42.8$ ticks per inch.
 
+```java title="Turn ticks into inches"
+double ticksPerInch = 537.7 / (Math.PI * 4.0);
+double inches = motor.getCurrentPosition() / ticksPerInch;
+```
+
+Change `537.7` to your motor's ticks for one wheel turn and `4.0` to your wheel's diameter in inches.
+
 ## Turning the short way
 
 A robot at −170° that wants 170° should turn 20° right, not 340° left. Wrap every angle error before you use it:
@@ -49,16 +54,21 @@ $$
 
 $e$ is the error to use, $\theta_\text{target}$ is the heading you want and $\theta$ is the heading you have, all in radians.
 
-```java
-double error = AngleUnit.normalizeRadians(targetHeading - heading);
+```java title="Error, the short way round"
+double heading = 0; // your robot's heading, in radians
+double error = AngleUnit.normalizeRadians(target - heading);
 ```
+
+`target` is the heading you want, in radians. The call wraps the difference so the robot never turns more than half a circle.
 
 ## Check your signs
 
-1. Push the robot forward by hand. x (or whatever you call forward) should go up.
-2. Push it left. Your left number should go up.
-3. Turn it left. Heading should go up.
-4. Push the left stick forward and read `gamepad1.left_stick_y`. It goes negative. This is normal, so put a minus sign in front.
+Do what the drawing does, by hand, and read your numbers:
+
+1. Push it forward. x (or whatever you call forward) goes up.
+2. Push it left. Your left number goes up.
+3. Turn it left. Heading goes up.
+4. Push the left stick forward. `gamepad1.left_stick_y` goes negative. This is normal, so put a minus sign in front.
 
 ## Common mistakes
 
