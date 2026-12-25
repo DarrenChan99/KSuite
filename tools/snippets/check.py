@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Compile every java block in K Library against the FTC SDK. See README.md."""
-import hashlib, os, re, shutil, subprocess, sys, tempfile, urllib.request, zipfile
+import hashlib, os, re, shutil, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -30,8 +30,8 @@ STUBS = {"motor": "DcMotorEx motor", "power": "double power", "target": "double 
 def get(name, sha, url):
     path = LIB / name
     if not (path.exists() and hashlib.sha256(path.read_bytes()).hexdigest() == sha):
-        with urllib.request.urlopen(url) as r:
-            data = r.read()
+        # curl, like kload/check.sh: Python from python.org on a Mac has no certificates of its own.
+        data = subprocess.run(['curl', '-fsSL', url], check=True, stdout=subprocess.PIPE).stdout
         if hashlib.sha256(data).hexdigest() != sha:
             sys.exit(f"Wrong hash for {name} from {url}")
         path.write_bytes(data)
