@@ -36,7 +36,7 @@ $e_\text{left}$ is where it can stop, and $k_S$ is the power that friction takes
 
 ## The steps
 
-1. Clear the space, keep hands away and have someone ready on stop. Limit the power, for example to 0.4, while you find the direction.
+1. Put a drive base on blocks. Clear the space, stand clear of anything that spins or lifts and have someone ready on stop. Limit the power, for example to 0.4, while you find the direction.
 2. Check the sign. Positive power must raise the position. If it doesn't, a loop runs away from the target.
 3. Add [feedforward](/library/feedforward), and [gravity](/library/gravity) if the load hangs. Set kP, kI and kD to zero.
 4. Raise kP until it just starts to swing around the target.
@@ -48,12 +48,13 @@ For the D part, use the measured speed with a minus sign in place of the change 
 
 ```java title="P on position, D on speed"
 double pd(double target, double position, double velocity) {
-    return kP * (target - position) - kD * velocity;
+    double p = kP * (target - position) - kD * velocity;
+    return Math.max(-0.4, Math.min(0.4, p));
 }
 double kP, kD;
 ```
 
-`velocity` is the measured speed, in the units of `position` per second. Start with `kD` at 0, and limit the output while you check the sign.
+`velocity` is the measured speed, in the units of `position` per second. Start with `kD` at 0. The second line is the 0.4 limit from step 1: raise it once the sign is right.
 
 ## How you know it worked
 

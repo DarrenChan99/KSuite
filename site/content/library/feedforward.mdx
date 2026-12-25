@@ -53,24 +53,26 @@ This leaves out gearbox losses, so the real numbers are usually a bit higher. Us
 
 [Measure your mechanism](/library/system-identification) gives the full method. In short:
 
+Put the robot on blocks and stand clear of anything that spins or lifts.
+
 1. Raise the power slowly until the mechanism just moves. That is a first kS.
-2. Hold a few steady speeds and fit a line, as on [the flywheel page](/library/flywheel). Its slope is kV.
+2. Hold a few steady speeds. Multiply each power by battery voltage, divide by 12, and fit a line against speed, as on [the flywheel page](/library/flywheel). Its slope is kV.
 3. Fit kA last, from a run that speeds up.
 4. Multiply what you computed by 12 and divide by the battery voltage before sending it, so it means the same push all match. Decide what happens if the voltage reads 0.
 
 ```java title="Feedforward, fixed for the battery"
 double power(double v, double a, double volts) {
     double p = kS * Math.signum(v) + kV * v + kA * a;
-    return p * 12.0 / Math.max(volts, 9);
+    return p * 12.0 / (volts > 8 ? volts : 12);
 }
 double kS, kV, kA;
 ```
 
-Fill in `kS`, `kV` and `kA` from your fit, in the units of `v`. The `Math.max` keeps a failed voltage reading of 0 from asking for full power. Clip the result to -1 to 1 before you send it.
+Fill in `kS`, `kV` and `kA` as shares of power at 12 V, in the units of `v`. If your fit gave volts, divide each by 12 first. A voltage reading of 8 V or less counts as failed, so 0 can't ask for full power. Clip the result to -1 to 1 before you send it.
 
 ## How you know it worked
 
-Turn feedback off and ask for a few speeds you did not fit. The mechanism should land close, with both a full and a lower battery. Turn feedback back on: its share of the power should be small.
+With the space clear and a hand on stop, turn feedback off and ask for a few speeds you did not fit. The mechanism should land close, with both a full and a lower battery. Turn feedback back on: its share of the power should be small.
 
 <Write about="the first time a feedforward beat more kP for you">
 

@@ -100,16 +100,18 @@ export function worst(gain: number, lead: number, filter: boolean, plant = PLANT
 /** goBILDA 5203 19.2:1 at 12 V, from the maker's table: 9.2 A stall, 24.3 kg·cm stall, 0.25 A and 312 RPM with no load. J and the pieces are invented. */
 export const MOTOR = (() => { const R = 12 / 9.2, Kt = 24.3 * 0.0980665 / 9.2, Kv = 312 * Math.PI / 30 / (12 - 0.25 * R); return { R, Kt, Kv, drag: Kt * 0.25, J: 0.004 }; })();
 export const POWER = 0.8, EVERY = 20, RUN = 1600;
+/** The "empty run" the drawing compares with is one old log, not a perfect twin: taken on one battery, before the roller got stiffer. */
+export const LOGGED = { battery: 12.6, friction: 0.7 };
 type Push = { from: number; to: number; torque: number };
 export type Roll = { I: number[]; free: number[]; rpm: number[]; piece: Push | null };
 /** J dw/dt = Kt I - drag - load, I = (V - w/Kv) / R. One sample every 20 ms, with sensor noise. */
 export function roll(pushes: Push[], battery: number, seed: number, piece: Push | null = null, noise = 0.12): Roll {
   const r = rng(seed), { R, Kt, Kv, drag, J } = MOTOR, I: number[] = [], free: number[] = [], rpm: number[] = []; let w = 0, w0 = 0;
-  const amps = (speed: number) => (POWER * battery - speed / Kv) / R;
+  const amps = (speed: number, volts = battery) => (POWER * volts - speed / Kv) / R;
   for (let ms = 0; ms < RUN; ms++) {
-    if (ms % EVERY === 0) { I.push(amps(w) + noise * r.normal()); free.push(amps(w0)); rpm.push(w * 30 / Math.PI); }
+    if (ms % EVERY === 0) { I.push(amps(w) + noise * r.normal()); free.push(amps(w0, LOGGED.battery)); rpm.push(w * 30 / Math.PI); }
     let load = drag; for (const p of pushes) if (ms >= p.from && ms < p.to) load += p.torque * Math.min(1, (ms - p.from) / 30, (p.to - ms) / 30);
-    w = Math.max(0, w + (Kt * amps(w) - load) / J / 1000); w0 += (Kt * amps(w0) - drag) / J / 1000;
+    w = Math.max(0, w + (Kt * amps(w) - load) / J / 1000); w0 += (Kt * amps(w0, LOGGED.battery) - drag * LOGGED.friction) / J / 1000;
   }
   return { I, free, rpm, piece };
 }
@@ -128,7 +130,7 @@ export const SHOW = {
 /** CUSUM: add up what is over the allowance, never going below zero. In amp-seconds. */
 export function cusum(x: number[], allowance: number, dt = EVERY / 1000) { let s = 0; return x.map(v => s = Math.max(0, s + (v - allowance) * dt)); }
 export const ALLOW = 0.5;
-/** What gets compared with the threshold. 0: raw current. 1: current minus what a free roller would draw. 2: a running total of that. */
+/** What gets compared with the threshold. 0: raw current. 1: current minus the logged empty run. 2: a running total of that. */
 export const signal = (r: Roll, how: number) => { if (!how) return r.I; const extra = r.I.map((x, i) => x - r.free[i]); return how === 1 ? extra : cusum(extra, ALLOW); };
 const need = (holdMs: number) => Math.floor(holdMs / EVERY) + 1;
 /** First sample, from `from` on, where the signal has been over the threshold for the hold time. -1 if never. */
