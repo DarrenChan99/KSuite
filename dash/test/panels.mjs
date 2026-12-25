@@ -73,11 +73,11 @@ try {
   });
   await test('undo and redo go through changes in order, and only as normal set messages', async () => {
     await put(p, '3'); await exactly('3.0');
-    const sent = []; const q = await open(1440, 900, () => { const s = WebSocket.prototype.send; window.sent = []; WebSocket.prototype.send = function (m) { window.sent.push(JSON.parse(m)); return s.call(this, m); }; });
-    await put(q, '1'); await put(q, '2'); await exactly('2.0'); await box(q, 'ticks').fill('5'); await box(q, 'ticks').press('Enter'); await sleep(150);
+    const ticks = v => eventually(async () => (await values())[1], v), q = await open(1440, 900, () => { const s = WebSocket.prototype.send; window.sent = []; WebSocket.prototype.send = function (m) { window.sent.push(JSON.parse(m)); return s.call(this, m); }; });
+    await put(q, '1'); await put(q, '2'); await exactly('2.0'); await box(q, 'ticks').fill('5'); await box(q, 'ticks').press('Enter'); await ticks('5');
     await q.locator('.logo').click(); for (const k of ['ControlOrMeta+z', 'ControlOrMeta+z']) await q.keyboard.press(k); await exactly('1.0'); assert.equal((await values())[1], '1234567');
     // Redo only goes ahead once the page has heard the robot, so wait for the box, not just the robot.
-    await eventually(() => box(q, 'exact').inputValue(), '1'); await q.keyboard.press('ControlOrMeta+Shift+Z'); await exactly('2.0'); await q.keyboard.press('Control+y'); await sleep(150); assert.equal((await values())[1], '5');
+    await eventually(() => box(q, 'exact').inputValue(), '1'); await q.keyboard.press('ControlOrMeta+Shift+Z'); await exactly('2.0'); await eventually(() => box(q, 'exact').inputValue(), '2'); await q.keyboard.press('Control+y'); await ticks('5');
     for (let i = 0; i < 3; i++) await q.keyboard.press('ControlOrMeta+z'); await exactly('3.0'); await eventually(() => box(q, 'exact').inputValue(), '3'); await q.keyboard.press('ControlOrMeta+z'); await q.getByText('Nothing to undo').waitFor();
     assert.ok((await q.evaluate(() => window.sent)).every(m => m.k === 'set' && Object.keys(m).join() === 'k,id,value'));
   });
@@ -130,7 +130,7 @@ try {
   });
   await test('a long swipe deletes either way, a short one shows Delete, a tiny one does nothing', async () => {
     const row = () => r.locator('.run').first(), x = () => row().evaluate(e => new DOMMatrix(getComputedStyle(e).transform).e);
-    let up = await swipe(r, row(), -30, 20); await up(); await sleep(250); assert.equal(await x(), 0); assert.equal(await r.locator('.del').count(), 0);
+    let up = await swipe(r, row(), -30, 20); await up(); await sleep(250); await eventually(x, 0); assert.equal(await r.locator('.del').count(), 0);
     up = await swipe(r, row(), -100, 30); await eventually(async () => Math.abs(await x() + 100) < 3, true, 'the row follows the finger'); await r.locator('.del').waitFor(); await up(); await eventually(x, -88); await eventually(() => r.locator('.run').count(), 3);
     await r.locator('.del').click(); await sleep(300); await eventually(() => r.locator('.run').count(), 2);
     for (const d of [230, -230]) { await r.keyboard.press('ControlOrMeta+z'); await sleep(100); await eventually(() => r.locator('.run').count(), 3); up = await swipe(r, row(), d); await up(); await sleep(350); await eventually(() => r.locator('.run').count(), 2, `swipe ${d}`); }

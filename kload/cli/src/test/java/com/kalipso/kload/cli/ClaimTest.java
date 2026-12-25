@@ -80,8 +80,10 @@ public class ClaimTest {
         boolean now = !r.loaded.equals("base");
         if (said.contains("still waiting")) {
             if (now) return "it runs already: " + said;
-            r.opMode = false; Thread.sleep(700);
-            return r.loaded.equals("base") ? "NO OPMODE RUNS AND IT NEVER STARTED: " + said : null;
+            r.opMode = false;
+            // The sentence gives no time, and a busy Windows machine needs more than a second to check and load it.
+            for (long end = System.nanoTime() + 15_000_000_000L; r.loaded.equals("base") && System.nanoTime() < end; ) Thread.sleep(20);
+            return r.loaded.equals("base") ? "NO OPMODE RUNS AND IT NEVER STARTED, the robot says [" + answers(r) + "]: " + said : null;
         }
         if (said.contains("can't tell") || said.contains("After a restart it may run")) return null;
         if (said.contains("Your new code started")) return now ? null : said;
@@ -90,6 +92,12 @@ public class ClaimTest {
         if (!r.loaded.equals("base")) return "it runs: " + said;
         r.close(); r.start(); Thread.sleep(200);
         return r.loaded.equals("base") ? null : "it runs after a restart: " + said;
+    }
+    /** What the robot last wrote for the laptop, so a failure says why. */
+    static String answers(Robot r) throws IOException {
+        StringBuilder b = new StringBuilder();
+        try (java.util.stream.Stream<Path> s = Files.list(r.root.resolve("shared/answers"))) { for (Path p : (Iterable<Path>) s::iterator) b.append(new String(Files.readAllBytes(p), "UTF-8").replace('\n', ' ')); }
+        return b.toString();
     }
     final Set<String> kinds = Collections.synchronizedSet(new TreeSet<>());
 
