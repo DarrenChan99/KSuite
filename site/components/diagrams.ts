@@ -12,3 +12,4 @@ export * from './learn';
 export * from './figures-learn';
 // "Show the working": folded away until the reader asks.
 export { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
+export * from './figures-drive';
