@@ -15,7 +15,7 @@ public final class LogTest {
         KDash.start(new KDash.Robot() { public List<Map<String, Object>> opModes() { return new ArrayList<>(); } public void init(String n) { } public void start() { } public void stop() { } }, "t", 0, null);
         page = new Page(true); page.want("hello");
 
-        LogReader.start("sh", "-c", "echo '--------- beginning of main'; echo 'D/KLog_Up CELL (seen): cell: B'; echo 'E/Shooter : it: broke'; echo junk; echo 'I/Empty   :'; exec sleep 60");
+        LogReader.start("sh", "-c", "echo '--------- beginning of main'; echo 'D/KLog_Up CELL (seen): cell: B'; echo 'E/Shooter : it: broke'; echo junk; echo 'I/Empty   :'; read x");
         Thread.sleep(400);
         check(lines("junk") == 0 && lines("Empty") == 0 && last("KLog_Up CELL (seen)").equals("cell: B") && last("Shooter").equals("it: broke"), "logcat lines are read, with spaces in tags and colons in text");
         // No double quotes in these scripts: Java on Windows passes them to sh unescaped.
@@ -33,11 +33,14 @@ public final class LogTest {
         check(lines("K Dash") == 1 && last("K Dash").contains("no-such-logcat"), "without logcat the page says why, once");
         LogReader.stop(); Thread.sleep(200);
         check(threads() == 0, "no reader thread stays behind, not even one that was waiting to try again");
-        LogReader.start("sh", "-c", "printf 'D/Utf     : Gr\\303\\274\\303\\237e \\350\\205\\225 \\360\\237\\230\\200\\n'; printf 'D/Long    : '; head -c 3000000 /dev/zero | tr '\\0' x; echo; printf 'D/Bad     : a\\377b\\rD/Fake : c\\n'; echo 'D/After   : ok'; exec sleep 60"); Thread.sleep(700);
+        LogReader.start("sh", "-c", "printf 'D/Utf     : Gr\\303\\274\\303\\237e \\350\\205\\225 \\360\\237\\230\\200\\n'; printf 'D/Long    : '; head -c 3000000 /dev/zero | tr '\\0' x; echo; printf 'D/Bad     : a\\377b\\rD/Fake : c\\n'; echo 'D/After   : ok'; read x"); Thread.sleep(700);
         check(last("Utf").equals("Grüße 腕 😀") && last("Long").length() == 1003 && last("After").equals("ok"), "any script, a 3 MB line and broken bytes are read, and the next line is fine");
         check(lines("Fake") == 0 && last("Bad").startsWith("a"), "a carriage return can't fake a second line");
-        for (int i = 0; i < 20; i++) LogReader.start("sh", "-c", "exec sleep 61.7");
-        Thread.sleep(500); int left = 0; for (String s : new String(read(new ProcessBuilder("ps", "-eo", "args").start().getInputStream())).split("\n")) if (s.trim().equals("sleep 61.7")) left++;
+        // "read x" waits inside sh. On Windows a killed sh leaves a sleep behind, which holds the pipe open.
+        for (int i = 0; i < 20; i++) LogReader.start("sh", "-c", "read x");
+        // The JVM's own children, because ps differs between systems. By reflection, because this compiles for Java 8.
+        Thread.sleep(500); Class<?> handle = Class.forName("java.lang.ProcessHandle");
+        long left = ((java.util.stream.Stream<?>) handle.getMethod("children").invoke(handle.getMethod("current").invoke(null))).count();
         check(threads() == 1 && left == 1, "after 20 starts there is one reader and one logcat"); LogReader.stop();
 
         long t0 = System.nanoTime();
@@ -48,5 +51,4 @@ public final class LogTest {
         check(last("Loop").startsWith("rps 99999") || lines("Loop") > 1, "the last line of a burst arrives");
         KDash.stop(); System.exit(0);
     }
-    private static byte[] read(java.io.InputStream in) throws java.io.IOException { java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream(); for (int c; (c = in.read()) >= 0; ) b.write(c); return b.toByteArray(); }
 }

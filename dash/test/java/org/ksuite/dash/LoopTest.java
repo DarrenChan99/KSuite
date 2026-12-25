@@ -61,7 +61,7 @@ public final class LoopTest {
         check(worst < 100_000_000L, "the robot loop never waits for a page that connects, even if listing OpModes takes 150 ms");
         for (Page p : pages) { p.want("hello"); }
         sleep(300);
-        boolean fine = true; for (Page p : pages) fine &= !p.closed && ordered(p);
+        boolean fine = true; for (Page p : pages) { boolean good = !p.closed && ordered(p); if (!good) System.out.println("      page " + pages.indexOf(p) + (p.closed ? " was dropped" : " is open") + ", in order with over 1000 loops: " + ordered(p)); fine &= good; }
         check(fine, "every page got every loop once, in order"); for (Page p : pages) p.close();
     }
     private static void loop(int i) { for (int k = 0; k < 30; k++) KDash.put("sig/" + word(k), Math.sin(i / 50.0 + k)); KDash.update(); }
