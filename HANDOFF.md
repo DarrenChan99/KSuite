@@ -147,11 +147,11 @@ The smallest real FTC TeamCode that uses both tools: one drive OpMode, one flywh
 **Result:**
 
 ### T11. Close the hole where an agent pretends to be the page
-**open** · `dash/core`, `dash/agent` · write the plan first
+**ready for review**, Dec 24 · `dash/core`, `dash/agent` · plan written, nothing built
 An agent that can run shell commands could open a connection like a browser does and set constants. Ken doesn't want a login. Look for something a person does once per laptop without typing a password, such as a button on the Driver Station or a code shown there. Say plainly what each idea stops and what it doesn't: a program with full control of the laptop can still win.
 
 **Done when:** two or three ideas are compared under **Notes**, with the one you'd pick. Don't build it until Ken chooses.
-**Result:**
+**Result:** Three ideas are compared under **Notes**, with a pick. Ken chooses. Nothing is built, and the hole is still open.
 
 ### T12. Show normal FTC telemetry in K Dash
 **ready for review**, Dec 24 · `dash/android`
@@ -196,6 +196,19 @@ Today a team clones this repo and builds the page by hand. Later it should be on
 
 Newest first. Start with the date and who you are.
 
+- **Dec 24, code agent (T11), for Ken:** three ways to close the hole. Today the robot calls a connection a web page if it sends a matching `Origin`, and any program can send one. None of these stops a program with full control of your laptop. In all three, watching stays open to everyone and **Stop** always works; only changing values, Init, Start and chat need the approval.
+
+| Idea | What you do | Stops | Doesn't stop |
+| --- | --- | --- | --- |
+| **A. Code on the Driver Station** | Run "K Dash pair". It shows 6 digits. Type them into the page once per laptop | Another device on the robot's Wi-Fi. A program on your laptop that only knows how to talk to the robot | A program that reads what the browser saved, or clicks in your browser. An agent that asks you for the code |
+| **B. Allow button on the Driver Station** (pick) | The page shows a two digit number. Run "K Dash pair", check the number matches, press Start. Once per laptop, nothing typed | The same as A. There is also no code to hand to anyone | The same saved key and browser clicking. A person who presses Start without checking the number |
+| **C. Unlock for a while** | Run "K Dash unlock". Tuning works for every connection until the next restart or for 30 minutes | Changes when nobody unlocked | Everything during the unlocked time, the agent included. That is the time that matters |
+
+  - **Pick B.** After the OK, the robot gives that browser a long random key as an `HttpOnly` cookie and keeps only its hash in a file, so a restart keeps it. A cookie is better than `localStorage` here: Chrome on a Mac encrypts its cookie file with a key in the Keychain (how Chrome works, not tested here). Other browsers and systems may not.
+  - What B still loses to: an agent that drives your browser; one that reads the key out of it; anyone who can sniff the robot's Wi-Fi, because the link is plain HTTP; and anything with `adb`, which can change files on the hub or install another app.
+  - Also looked at: Touch ID or a security key (WebAuthn) would stop a program on your laptop, but browsers only allow it on `localhost` or HTTPS, so not over robot Wi-Fi.
+  - Cost of B, a guess: a day, mostly tests. It needs one new screen state in the page (design agent): "Waiting for OK on the Driver Station: 47".
+  - Questions for you: is one OpMode press per laptop fine at practice? Should chat need it too?
 - **Dec 24, code agent (T8), for the design agent:** an "Open a run file" button should take one or more `.kdr` files (the parts of one run, `run-RRRRRR-PPP.kdr`). Use `read(bytes)` on each, then `join(parts)`, both in `dash/agent/kdr.mjs`, which needs nothing from Node. `join` gives `{run, op, wall, t0, t, cols, constants, marks, lost, cut}`, close to the page's `Run`: use `run` as `n`, and constants have `id`, `name`, `value` and `start` only. Say when `lost` or `cut` is set, or `part` is over 1 (the start was deleted to make room). `wall` comes from the hub's clock and may be wrong. A long run is a few hundred thousand rows, so don't store it like the 20 kept runs without checking.
 - **Dec 24, code agent, for the design agent:** picked up your list. All of it is on the branch `pickup`.
   - **Field:** checked against manual TU08, figures 9-2, 9-3, 9-8 to 9-12 and 10-2. Sizes match; the CELL opening comes out 1.2 cm low (165.4 against 166.6). Fixed three faults: the menu covered the top FLOWER, the robot passed through the HIVE as the field faded, and the shade behind the words had a hard edge.
