@@ -63,6 +63,7 @@ html{background:#191919;scrollbar-color:#3d3d3d transparent}body{overflow-x:clip
 /* code is as quiet as an equation */
 .prose figure.shiki{background:var(--panel);border:0;border-radius:14px;box-shadow:none}
 /* a titled snippet: the name of the one idea, a copy button, a hairline, the code */
+.prose figure.shiki pre{width:auto;min-width:0}.prose figure.shiki .line{white-space:pre-wrap;overflow-wrap:anywhere}
 .prose figure.shiki>div:first-child:not(:only-child){border-bottom:1px solid var(--line);min-height:40px;padding-inline:16px 8px}.prose figure.shiki figcaption{font-size:14px;color:var(--text-2);margin:0}.prose figure.shiki figcaption~* button,.prose figure.shiki button{color:var(--text-3)}
 @media(max-width:700px){.prose table{font-size:14.5px}.prose :is(th,td){padding:9px 10px}.prose figure.shiki{font-size:12.5px}}
 /* two sliders a row, and a third one keeps its half instead of stretching across */
