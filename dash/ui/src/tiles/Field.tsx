@@ -3,15 +3,16 @@ import { S, useStore, last, isDemo, type Num } from '../store';
 import { toFtc, toScene, type Sys } from './fieldmap';
 import { createFlat, type Drawing, type Picture, type View } from './fieldview';
 import { create3d } from './field3d';
+import * as picture from './robotpic';
 import './field.css';
 
-type Saved = { view: View; sys: Sys; unit: 'm' | 'in'; size: number };
-const KEY = 'k-dash-field-1', HALF = 18.29, OUT = HALF * 1.075;
-const saved = (): Saved => { const d: Saved = { view: 'top', sys: 'ftc', unit: 'm', size: 0.45 }; try { return { ...d, ...JSON.parse(localStorage.getItem(KEY)!) }; } catch { return d; } };
-/** Each wall's name, and where it is. +x and +y are written on the walls they point at. */
+type Saved = { view: View; sys: Sys; unit: 'm' | 'in'; length: number; width: number };
+const KEY = 'k-dash-field-1', HALF = 18.29, LEAST = 0.2, MOST = 0.8;
+const saved = (): Saved => { const d: Saved = { view: 'top', sys: 'ftc', unit: 'm', length: 0.45, width: 0.45 }; try { const s = JSON.parse(localStorage.getItem(KEY)!); return { ...d, ...(s?.size && { length: s.size, width: s.size }), ...s }; } catch { return d; } };
+/** Each wall's name, and the middle of that wall. +x and +y are written on the walls they point at. */
 const WALLS: Record<Sys, [text: string, x: number, z: number, side?: boolean][]> = {
-  ftc: [['Audience  +x', 0, OUT], ['Far side', 0, -OUT], ['Blue  +y', OUT, 0, true], ['Red', -OUT, 0, true]],
-  pedro: [['Audience', 0, OUT], ['Far side  +y', 0, -OUT], ['Blue  +x', OUT, 0, true], ['Red', -OUT, 0, true], ['0, 0', -HALF * 1.01, OUT]],
+  ftc: [['Audience  +x', 0, HALF], ['Far side', 0, -HALF], ['Blue  +y', HALF, 0, true], ['Red', -HALF, 0, true]],
+  pedro: [['Audience', 0, HALF], ['Far side  +y', 0, -HALF], ['Blue  +x', HALF, 0, true], ['Red', -HALF, 0, true], ['0, 0', -HALF, HALF]],
 };
 
 /** The newest 3000 samples of a pose, as pieces of line. A null is a real gap, so no piece crosses it. */
@@ -31,11 +32,24 @@ export default function Field() {
   useStore();
   const [o, set] = useState(saved), put = (p: Partial<Saved>) => set(o => { const n = { ...o, ...p }; localStorage.setItem(KEY, JSON.stringify(n)); return n; });
   const [flat, setFlat] = useState(false);
+  const [menu, setMenu] = useState(false), [url, setUrl] = useState(picture.stored), [image, setImage] = useState<HTMLImageElement | null>(null), [note, setNote] = useState('');
+  useEffect(() => { if (!url) return setImage(null); const i = new Image(); let on = true; i.src = url; i.decode().then(() => { if (on) setImage(i); }, () => { if (on) { picture.forget(); setUrl(null); } }); return () => { on = false; }; }, [url]);
+  const pick = (file?: File) => { if (!file) return; setNote(''); picture.take(file).then(p => { setUrl(p.url); if (!p.kept) setNote('This browser would not store it, so it is gone when you close the page.'); }, e => setNote(e.message)); };
+  const robotButton = useRef<HTMLButtonElement>(null);
+  const side = (name: 'length' | 'width', text: string) => <label>{text}<input type="number" min={LEAST} max={MOST} step={0.01} key={o[name]} defaultValue={o[name]} aria-label={`Robot ${name} in metres`} onBlur={e => { const v = +e.target.value; if (v >= LEAST && v <= MOST) put({ [name]: v }); else e.target.value = String(o[name]); }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />m</label>;
   const box = useRef<HTMLDivElement>(null), drawing = useRef<Drawing | null>(null), shown = useRef<Picture | null>(null), sys = useRef(o.sys); sys.current = o.sys;
   /** The wall names follow the camera. */
   const place = useRef(() => {
     const d = drawing.current, el = box.current; if (!d || !el) return;
-    el.querySelectorAll<HTMLElement>(':scope>span').forEach((s, i) => { const [, x, z] = WALLS[sys.current][i], [left, top] = d.at(x, z); s.style.left = left + 'px'; s.style.top = top + 'px'; });
+    const above = el.classList.contains('top'), w = el.clientWidth, h = el.clientHeight;
+    el.querySelectorAll<HTMLElement>(':scope>span').forEach((s, i) => {
+      let [, x, z] = WALLS[sys.current][i];
+      // Turned, the HIVE hides the middle of the far wall, so the names sit along it, to one side.
+      if (!above && (!x || !z)) { x ||= HALF * 0.65; z ||= -HALF * 0.65; }
+      // Just outside the wall, and never off the edge.
+      const [cx, cy] = d.at(0, 0), [px, py] = d.at(x, z), n = Math.hypot(px - cx, py - cy) || 1, ux = (px - cx) / n, uy = (py - cy) / n, b = s.getBoundingClientRect(), by = 3 + Math.abs(ux) * b.width / 2 + Math.abs(uy) * b.height / 2;
+      s.style.left = Math.max(b.width / 2 + 2, Math.min(w - b.width / 2 - 2, px + ux * by)) + 'px'; s.style.top = Math.max(b.height / 2 + 2, Math.min(h - b.height / 2 - 2, py + uy * by)) + 'px';
+    });
   }).current;
 
   useEffect(() => {
@@ -56,10 +70,10 @@ export default function Field() {
   useEffect(() => {
     const d = drawing.current; if (!d) return;
     const was = shown.current, trail = path(S.cols.get('pose/x'), S.cols.get('pose/y'), o.sys, 3000);
-    const p: Picture = { robot: at && [...toScene(at), at.h], size: o.size, target: tx != null && ty != null ? toScene(toFtc(o.sys, { x: tx, y: ty, h: 0 })) : null,
+    const p: Picture = { robot: at && [...toScene(at), at.h], length: o.length, width: o.width, image, target: tx != null && ty != null ? toScene(toFtc(o.sys, { x: tx, y: ty, h: 0 })) : null,
       trail: was && same(was.trail, trail) ? was.trail : trail, ghost };
     // Nothing moved, nothing to draw.
-    if (was && was.trail === p.trail && was.ghost === p.ghost && String([was.robot, was.size, was.target]) === String([p.robot, p.size, p.target])) return;
+    if (was && was.trail === p.trail && was.ghost === p.ghost && was.image === p.image && String([was.robot, was.length, was.width, was.target]) === String([p.robot, p.length, p.width, p.target])) return;
     shown.current = p; d.show(p);
   });
 
@@ -69,14 +83,20 @@ export default function Field() {
   return <div className="field3d">
     <div className="fbar">
       {seg('View', [['top', 'Top'], ['3d', '3D']], flat ? 'top' : o.view, v => put({ view: v as View }), flat)}
-      <select aria-label="Coordinates you send" title="What your x and y mean" value={o.sys} onChange={e => put({ sys: e.target.value as Sys })}><option value="ftc">FTC, metres</option><option value="pedro">Pedro, inches</option></select>
-      {o.sys === 'ftc' && seg('Read in', [['m', 'm'], ['in', 'in']], o.unit, v => put({ unit: v as 'm' | 'in' }))}
-      <label>Robot<input type="number" min={0.2} max={0.6} step={0.01} key={o.size} defaultValue={o.size} aria-label="Robot size in metres" onBlur={e => { const v = +e.target.value; if (v >= 0.2 && v <= 0.6) put({ size: v }); else e.target.value = String(o.size); }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />m</label>
+      <select aria-label="Coordinates you send" title="What your x and y mean" value={o.sys} onChange={e => put({ sys: e.target.value as Sys })}><option value="ftc">FTC, m</option><option value="pedro">Pedro, in</option></select>
+      <button ref={robotButton} className="fbtn" aria-expanded={menu} onClick={() => setMenu(m => !m)}>Robot</button>
+      {menu && <div className="fmenu" role="group" aria-label="Robot" onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setMenu(false); robotButton.current?.focus(); } }}>
+        {side('length', 'Length')}{side('width', 'Width')}
+        <label className="file">Picture from above, front up<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="Picture of your robot from above" onChange={e => { pick(e.target.files?.[0]); e.target.value = ''; }} /></label>
+        {url && <button className="fbtn" onClick={() => { picture.forget(); setUrl(null); setNote(''); }}>Remove picture</button>}
+        {note && <p role="alert">{note}</p>}
+        <p>The picture stays in this browser. Its middle is the point your odometry reports.</p>
+      </div>}
     </div>
     <div ref={box} className={'fview ' + (flat ? 'top' : o.view)}>
       {WALLS[o.sys].map(([text, , , side]) => <span key={o.sys + text} className={side ? 'side' : undefined}>{text}</span>)}
       {x == null && <p className="hint">{isDemo ? 'Run Drive Square to see the robot here.' : <>Call <code>KDash.pose(x, y, heading)</code> to see the robot here.</>}</p>}
     </div>
-    <div className="fread" aria-label="Robot position"><span>x <b>{len(x)}</b></span><span>y <b>{len(y)}</b></span><span>heading <b>{h == null ? '–' : `${Math.round(Math.atan2(Math.sin(h), Math.cos(h)) * 180 / Math.PI)}°`}</b></span>{flat && <span>No 3D in this browser, so this is the flat drawing.</span>}</div>
+    <div className="fread" aria-label="Robot position"><span>x <b>{len(x)}</b></span><span>y <b>{len(y)}</b></span><span>heading <b>{h == null ? '–' : `${Math.round(Math.atan2(Math.sin(h), Math.cos(h)) * 180 / Math.PI)}°`}</b></span>{o.sys === 'ftc' && <button className="unit" title="Read in metres or inches" aria-label={`Read in ${inches ? 'inches' : 'metres'}. Change`} onClick={() => put({ unit: inches ? 'm' : 'in' })}>{inches ? 'in' : 'm'}</button>}{flat && <span>No 3D in this browser, so this is the flat drawing.</span>}</div>
   </div>;
 }

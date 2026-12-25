@@ -1,11 +1,17 @@
 .field3d{display:flex;flex-direction:column;height:100%;min-height:0;background:var(--canvas)}
-.fbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:6px 8px;font-size:12.5px;color:var(--text-2)}
+.fbar{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:6px 8px;font-size:12.5px;color:var(--text-2)}
 .fbar .pick{display:flex;border:1px solid var(--line-strong);border-radius:6px;overflow:hidden}
 .fbar .pick button{border:0;background:none;color:var(--text-2);padding:2px 9px;height:24px}.fbar .pick button[aria-pressed=true]{background:var(--raised);color:var(--text)}
 .fbar .pick button:focus-visible{outline-offset:-2px}
-.fbar select,.fbar input{height:26px;border:1px solid var(--line-strong);border-radius:6px;background:var(--canvas);color:var(--text);font-size:12.5px}
-.fbar input{width:52px;padding:0 6px;font-variant-numeric:tabular-nums}
-.fbar label{display:flex;align-items:center;gap:5px}
+.fbar select,.fmenu input{height:26px;border:1px solid var(--line-strong);border-radius:6px;background:var(--canvas);color:var(--text);font-size:12.5px}
+.fbtn,.fread .unit{height:26px;border:1px solid var(--line-strong);border-radius:6px;background:none;color:var(--text);padding:0 9px}
+.fbtn[aria-expanded=true]{background:var(--raised)}
+.fread .unit{height:20px;margin-left:auto;padding:0 8px;color:var(--text-2)}
+.fmenu{position:absolute;z-index:5;top:100%;left:8px;width:min(250px,calc(100% - 16px));max-height:60vh;overflow:auto;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:10px;background:var(--raised);border:1px solid var(--line-strong);border-radius:10px;box-shadow:0 12px 32px #0008}
+.fmenu input[type=number]{width:64px;padding:0 6px;font-variant-numeric:tabular-nums}
+.fmenu label{display:flex;align-items:center;gap:6px;color:var(--text)}.fmenu label.file{flex-direction:column;align-items:flex-start;align-self:stretch}
+.fmenu input[type=file]{height:auto;border:0;background:none;max-width:100%;color:var(--text-2)}
+.fmenu p{margin:0;line-height:1.4}.fmenu p[role=alert]{color:var(--text);border-left:2px solid var(--you);padding-left:8px}
 .fview{position:relative;flex:1;min-height:0;overflow:hidden}
 .fview canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .fview>span{position:absolute;translate:-50% -50%;font-size:11.5px;line-height:1;white-space:nowrap;color:var(--text-2);pointer-events:none}
@@ -15,4 +21,7 @@
 .fread b{color:var(--text);font-weight:500}
 /* Inside another page, a finger still scrolls that page. */
 .inside:not(.using) .fview canvas{touch-action:pan-y!important}
-@media(pointer:coarse){.fbar .pick button,.fbar select,.fbar input{height:36px}}
+@media(pointer:coarse){.fbar .pick button,.fbar select,.fbtn,.fmenu input[type=number],.fread .unit{height:36px}}
+/* A small cell keeps the toolbar on one row. */
+.field3d{container-type:inline-size}
+@container (max-width:270px){.fbar{gap:4px;padding-inline:6px}.fbar .pick button,.fbtn{padding-inline:6px}.fbar select{width:80px;padding:0}}

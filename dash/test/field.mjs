@@ -71,23 +71,60 @@ await test('the robot drives on the field in both views, on the right side of it
   }
   await moves(p); assert.deepEqual(errors, []);
 });
-await test('size and coordinates are remembered, and Pedro inches are read as such', async () => {
-  const p = await open(); await add(p);
-  const size = p.getByRole('spinbutton', { name: 'Robot size in metres' }); await size.fill('0.35'); await size.press('Enter');
-  await p.getByRole('combobox', { name: 'Coordinates you send' }).selectOption('pedro'); await view(p, '3D'); await p.getByText('0, 0').waitFor(); await view(p, 'Top');
-  await p.reload(); await add(p).catch(async () => p.locator('.fview canvas[data-view]').waitFor());
-  assert.equal(await size.inputValue(), '0.35'); assert.equal(await p.getByRole('combobox', { name: 'Coordinates you send' }).inputValue(), 'pedro'); await drive(p); assert.match(await p.locator('.fread').innerText(), /x -?\d+\.\d in/); await shot(p, 'pedro');
+const menu = p => p.getByRole('button', { name: 'Robot', exact: true }).click();
+const box = (p, side) => p.getByRole('spinbutton', { name: `Robot ${side} in metres` });
+const system = p => p.getByRole('combobox', { name: 'Coordinates you send' });
+await test('length, width and coordinates are remembered, and Pedro inches are read as such', async () => {
+  const p = await open(); await add(p); await menu(p);
+  assert.equal(await box(p, 'length').inputValue(), '0.45'); assert.equal(await box(p, 'width').inputValue(), '0.45');
+  for (const [side, v] of [['length', '0.6'], ['width', '0.3']]) { await box(p, side).fill(v); await box(p, side).press('Enter'); }
+  await system(p).selectOption('pedro'); await view(p, '3D'); await p.getByText('0, 0').waitFor(); await view(p, 'Top');
+  await p.reload(); await add(p).catch(async () => p.locator('.fview canvas[data-view]').waitFor()); await menu(p);
+  assert.equal(await box(p, 'length').inputValue(), '0.6'); assert.equal(await box(p, 'width').inputValue(), '0.3'); assert.equal(await system(p).inputValue(), 'pedro'); await drive(p); assert.match(await p.locator('.fread').innerText(), /x -?\d+\.\d in/); await shot(p, 'pedro');
 });
-await test('a run you compare with shows as a second path', async () => {
-  const p = await open(); await add(p); await drive(p); await sleep(2500); await p.getByRole('button', { name: 'Stop' }).click(); await p.locator('.stripe').getByRole('button', { name: 'Runs' }).click();
-  const line = () => p.locator('.fview canvas').evaluate(c => c.toDataURL().length); await p.getByRole('button', { name: 'Init' }).click(); await p.getByRole('button', { name: 'Start' }).click(); await sleep(500);
-  await p.getByRole('button', { name: 'Compare' }).first().click(); await sleep(400); await shot(p, 'ghost'); assert.deepEqual(errors, []);
+/** The colour on screen this far ahead and to the right of the robot's middle, as a fraction of the field. Seen from above, FTC. */
+const colour = async (p, ahead, right) => {
+  const c = p.locator('.fview canvas'), png = (await c.screenshot()).toString('base64');
+  return c.evaluate(async (c, [png, ahead, right]) => {
+    const i = new Image(); i.src = 'data:image/png;base64,' + png; await i.decode(); const g = Object.assign(document.createElement('canvas'), { width: i.width, height: i.height }).getContext('2d'); g.drawImage(i, 0, 0);
+    const h = parseFloat(document.querySelectorAll('.fread b')[2].textContent) * Math.PI / 180, [x, y] = c.dataset.robot.split(',').map(Number), k = (Math.min(c.clientWidth, c.clientHeight) - 40) / 3.6576;
+    const dx = -Math.sin(h) * ahead * k + Math.cos(h) * right * k, dy = -Math.cos(h) * ahead * k - Math.sin(h) * right * k;
+    const [r, gr, b] = g.getImageData(Math.round(x + dx), Math.round(y + dy), 1, 1).data; return r > 180 && gr < 90 ? 'red' : gr > 150 && r < 90 && b < 90 ? 'green' : b > 180 && r < 90 && gr < 90 ? 'blue' : r > 180 && gr > 180 && b < 90 ? 'yellow' : `${r},${gr},${b}`;
+  }, [png, ahead, right]);
+};
+await test('your own picture: the right way round, kept here only, a bad file says so, and Remove works', async () => {
+  const p = await open(); const elsewhere = []; p.on('request', r => { if (!r.url().startsWith(url) && !r.url().startsWith('data:') && !r.url().startsWith('blob:')) elsewhere.push(r.url()); });
+  await add(p); await drive(p); await sleep(1500); await p.getByRole('button', { name: 'Stop' }).click(); await menu(p);
+  // Green front, yellow back, blue left, red right.
+  const made = await p.evaluate(() => { const c = Object.assign(document.createElement('canvas'), { width: 900, height: 1200 }), g = c.getContext('2d'); for (const [f, x, y, w, h] of [['#00c800', 0, 0, 900, 400], ['#f0dc00', 0, 800, 900, 400], ['#0000e6', 0, 400, 450, 400], ['#e60000', 450, 400, 450, 400]]) { g.fillStyle = f; g.fillRect(x, y, w, h); } return c.toDataURL().split(',')[1]; });
+  const file = p.getByLabel('Picture of your robot from above'), give = (name, mimeType, buffer) => file.setInputFiles({ name, mimeType, buffer });
+  await give('a.svg', 'image/svg+xml', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>')); await p.getByRole('alert').getByText('Pick a PNG').waitFor();
+  await give('a.png', 'image/png', Buffer.from('not a picture')); await p.getByRole('alert').getByText('not a picture').waitFor();
+  await give('a.png', 'image/png', Buffer.alloc(11e6)); await p.getByRole('alert').getByText('over 10 MB').waitFor();
+  await give('me.png', 'image/png', Buffer.from(made, 'base64')); await p.getByRole('button', { name: 'Remove picture' }).waitFor();
+  for (const [side, v] of [['length', '0.8'], ['width', '0.6']]) { await box(p, side).fill(v); await box(p, side).press('Enter'); } await menu(p);
+  const seen = async () => [await colour(p, 0.27, 0), await colour(p, -0.27, 0), await colour(p, 0, -0.15), await colour(p, 0, 0.15)];
+  await sleep(300); assert.deepEqual(await seen(), ['green', 'yellow', 'blue', 'red']); await shot(p, 'picture'); await view(p, '3D'); await sleep(300); await shot(p, 'picture-3d'); await view(p, 'Top');
+  const kept = await p.evaluate(async () => { const i = new Image(); i.src = localStorage.getItem('k-dash-field-picture'); await i.decode(); return [i.width, i.height]; }); assert.deepEqual(kept, [384, 512]);
+  await p.reload(); await add(p).catch(async () => p.locator('.fview canvas[data-view]').waitFor()); await menu(p); await p.getByRole('button', { name: 'Remove picture' }).click();
+  assert.equal(await p.evaluate(() => localStorage.getItem('k-dash-field-picture')), null); assert.equal(await p.getByRole('button', { name: 'Remove picture' }).count(), 0);
+  assert.deepEqual(elsewhere, []); assert.deepEqual(errors, []);
+});
+await test('a run you compare with shows as a second path, and goes when you hide it', async () => {
+  const p = await open(); await add(p); await drive(p); await sleep(2500); await p.getByRole('button', { name: 'Stop' }).click(); await p.locator('.stripe').getByRole('button', { name: 'Runs' }).click(); await sleep(500);
+  const picture = async () => (await p.locator('.fview canvas').screenshot()).toString('base64'), plain = await picture();
+  await p.getByRole('button', { name: 'Compare' }).first().click(); await sleep(400); assert.notEqual(await picture(), plain, 'no second path'); await shot(p, 'ghost');
+  await p.getByRole('button', { name: 'Hide' }).first().click(); await sleep(400); assert.equal(await picture(), plain); assert.deepEqual(errors, []);
 });
 await test('360 px wide', async () => { const p = await open(360, 740); await add(p); await drive(p); await sleep(2500); await p.locator('.dv-tab', { hasText: 'Field' }).click(); await shot(p, 'narrow'); await view(p, '3D'); await sleep(300); await shot(p, 'narrow-3d'); assert.deepEqual(errors, []); });
 await test('losing WebGL, or never having it, falls back to a flat drawing with the robot on it', async () => {
   const p = await open(); await add(p); await drive(p);
   await p.locator('.fview canvas').evaluate(c => c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()); await p.locator('.fview canvas[data-view="flat"][data-robot]').waitFor(); await moves(p); await shot(p, 'flat');
   const q = await open(1440, 900, () => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : g.call(this, t, ...a); }; }), had = errors.length; await add(q); await drive(q); await q.locator('.fview canvas[data-view="flat"]').waitFor(); await moves(q);
+  // Their own picture is on the flat drawing too.
+  await q.evaluate(() => { const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), g = c.getContext('2d'); g.fillStyle = '#e60000'; g.fillRect(0, 0, 64, 64); localStorage.setItem('k-dash-field-picture', c.toDataURL()); });
+  await q.reload(); await add(q).catch(async () => q.locator('.fview canvas[data-view]').waitFor()); await drive(q); await sleep(300);
+  assert.deepEqual(await q.locator('.fview canvas').evaluate(c => { const [x, y] = c.dataset.robot.split(',').map(Number), d = c.width / c.clientWidth; return [...c.getContext('2d').getImageData(Math.round(x * d), Math.round(y * d), 1, 1).data]; }), [230, 0, 0, 255]);
   errors.length = had; // three says why it couldn't start, which is expected here
   assert.deepEqual(errors, []);
 });

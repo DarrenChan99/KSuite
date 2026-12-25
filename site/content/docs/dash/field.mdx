@@ -26,10 +26,18 @@ The arrow is the front of the robot. The blue line is where it has been.
 </Shot>
 
 - **Top** is exact, for reading a position. **3D** can be turned by dragging or with the arrow keys.
-- The robot is 0.45 m square. Type your size next to **Robot**.
-- The box on top of the robot shows through the HIVE and the FLOWERS.
+- The outline of the robot shows through the HIVE and the FLOWERS.
 - If you compare with a saved run, its path shows as a faint line.
 - If you send `pose/targetX` and `pose/targetY` with `KDash.put`, a ring shows the target.
+
+## Make it your robot
+
+Press **Robot** in the panel.
+
+- **Length** is front to back, **Width** is side to side. Both start at 0.45 m.
+- **Picture from above** puts your own picture on the field instead of the plain robot. Draw or photograph the robot with its front pointing up. A transparent PNG looks best.
+- The picture is stretched to your length and width. Its middle is the point your odometry reports, so if odometry tracks a point off center, add empty space to the picture until that point is in the middle.
+- It can be a PNG, JPEG, WebP or GIF up to 10 MB. The panel keeps a copy at most 512 pixels long, in this browser only. It is never sent to the robot or anywhere else. **Remove picture** deletes it.
 
 ## Which way is which
 
