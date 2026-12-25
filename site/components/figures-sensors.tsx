@@ -21,23 +21,23 @@ export function HallSlide() {
   return <Figure svg={ref} w={w} h={370} label="A magnet slides past a Hall sensor. The field rises and falls, the output turns on above one level and off below a lower one"
     controls={<><Slide name="Magnet position" value={x} set={setX} min={-25} max={25} step={0.5} unit=" mm" digits={1} /><Slide name="Air gap" value={gap} set={setGap} min={2.4} max={14} step={0.2} unit=" mm" digits={1} /><Pick label="Sliding" of={['Sliding right', 'Sliding left']} at={way} set={setWay} /></>}
     note={trips.length === 0 ? <>At this gap the field never reaches the on level. <b>The switch never fires.</b></> : trips.length === 2 ? <>It turns on at <b>{trips[0].x.toFixed(1)} mm</b> and off at <b>{trips[1].x.toFixed(1)} mm</b>. Turn the sliding direction round and the two places swap sides.</> : <>This close, the field on each side of the magnet is strong enough to fire it too. <b>{trips.length / 2} separate presses</b> in one pass, in this model.</>}>
-    <Box x={X - 17} y={my - 16} w={34} h={16} fill="#262626" /><Box x={X - 17} y={my - 16} w={17} h={16} fill={CORAL} stroke={CORAL} />
+    <Box x={X - 17} y={my - 16} w={34} h={16} fill="#262626" /><Box x={X - 17} y={my - 16} w={17} h={16} fill={DIM} stroke={DIM} />
     <Arrow a={[X + 22, my - 8]} b={[X + (way ? 6 : 56), my - 8]} stroke={way ? 'none' : DIM} />{way === 1 && <Arrow a={[X - 22, my - 8]} b={[X - 56, my - 8]} stroke={DIM} />}
     <Box x={a.X(0) - 26} y={sy} w={52} h={20} fill="#262626" /><Label x={a.X(0)} y={sy + 38} size={15} color={SOFT}>Hall sensor</Label>
     <Flat d={`M${a.X(0)} ${my}V${sy}`} dash="3 5" c={DIM} />
     <Lamp x={w - 100} y={24} on={on} yes="triggered" no="open" />
     <Axes a={a} xs={phone ? [-20, 0, 20] : [-20, -10, 0, 10, 20]} ys={[0, 1]} xl="magnet position, mm" yl="field" fy={v => v ? 'on' : '0'} />
-    <Flat d={`M${a.L} ${a.Y(M.ON)}H${a.R}`} c={AMBER} dash="6 6" /><Flat d={`M${a.L} ${a.Y(M.OFF)}H${a.R}`} c={BLUE} dash="6 6" />
-    <Label x={a.R} y={a.Y(M.ON) - 7} anchor="end" size={15} color={AMBER}>on above</Label><Label x={a.R} y={a.Y(M.OFF) - 7} anchor="end" size={15} color={BLUE}>off below</Label>
-    <Curve p={range(-25, 25, 201).map(v => [a.X(v), a.Y(M.field(v, gap))])} color={INK} />
-    {trips.map((t, i) => <circle key={i} cx={a.X(t.x)} cy={a.Y(M.field(t.x, gap))} r={5} fill={t.on ? AMBER : BLUE} />)}
+    <Flat d={`M${a.L} ${a.Y(M.ON)}H${a.R}`} c={AMBER} dash="6 6" /><Flat d={`M${a.L} ${a.Y(M.OFF)}H${a.R}`} c={DIM} dash="6 6" />
+    <Label x={a.R} y={a.Y(M.ON) - 7} anchor="end" size={15} color={AMBER}>on above</Label><Label x={a.R} y={a.Y(M.OFF) - 7} anchor="end" size={15} color={SOFT}>off below</Label>
+    <Curve p={range(-25, 25, 201).map(v => [a.X(v), a.Y(M.field(v, gap))])} color={BLUE} />
+    {trips.map((t, i) => <circle key={i} cx={a.X(t.x)} cy={a.Y(M.field(t.x, gap))} r={5} fill={t.on ? AMBER : SOFT} />)}
     <circle cx={X} cy={a.Y(M.field(x, gap))} r={6} fill="none" stroke={INK} strokeWidth={2} />
   </Figure>;
 }
 
 /** A ball crosses a light beam while the code looks now and then. */
 export function BeamGap() {
-  const { ref, w, phone } = useWidth(), [pos, setPos] = useState(-120), [v, setV] = useState(1), [loop, setLoop] = useState(60);
+  const { ref, w, phone } = useWidth(), [pos, setPos] = useState(-120), [v, setV] = useState(2), [loop, setLoop] = useState(100);
   const D = 127, k = (w - 40) / 340, cx = w / 2 + pos * k, top = 40, bot = 40 + 190, mid = (top + bot) / 2, cut = Math.abs(pos) < D / 2, t = M.blocked(D, 0, v), p = M.caught(t, loop);
   const x0 = 20, x1 = w - 20, ms = (x1 - x0) / 400, ty = 300;
   return <Figure svg={ref} w={w} h={354} label="A ball rolls through a light beam. The hub sees it only if a look happens while the beam is blocked"
@@ -45,28 +45,28 @@ export function BeamGap() {
     note={<>The beam is blocked for <b>{t.toFixed(0)} ms</b>. {p >= 1 ? <>A look every {loop} ms <b>always</b> lands inside that.</> : <>A look every {loop} ms catches it only <b>{(p * 100).toFixed(0)}%</b> of the time.</>} Ball width 127 mm is an example.</>}>
     <Box x={w / 2 - 20} y={top - 24} w={40} h={20} fill="#262626" /><Label x={w / 2 + 30} y={top - 8} anchor="start" size={16} color={SOFT}>emitter</Label>
     <Box x={w / 2 - 20} y={bot} w={40} h={20} fill="#262626" /><Label x={w / 2 + 30} y={bot + 16} anchor="start" size={16} color={SOFT}>receiver</Label>
-    <Flat d={`M${w / 2} ${top}V${cut ? mid - Math.sqrt((D / 2) ** 2 - pos * pos) * k : bot}`} c={CORAL} w={3} />
+    <Flat d={`M${w / 2} ${top}V${cut ? mid - Math.sqrt((D / 2) ** 2 - pos * pos) * k : bot}`} c={AMBER} w={3} />
     <circle cx={cx} cy={mid} r={D / 2 * k} fill="#2a2a2a" stroke={INK} strokeWidth={2} />
-    <Lamp x={phone ? 30 : 40} y={mid - 78} on={cut} yes="blocked" no="clear" />
-    <rect x={x0} y={ty - 14} width={Math.min(t * ms, x1 - x0)} height={28} rx={4} fill={CORAL} opacity={0.25} />
+    <Lamp x={phone ? 30 : 40} y={18} on={cut} yes="blocked" no="clear" />
+    <rect x={x0} y={ty - 14} width={Math.min(t * ms, x1 - x0)} height={28} rx={4} fill={AMBER} opacity={0.22} />
     <Flat d={`M${x0} ${ty}H${x1}`} />
-    {range(0, Math.floor(400 / loop), Math.floor(400 / loop) + 1).map(i => { const at = i * loop + loop * 0.5, seen = at < t; return at <= 400 && <path key={i} d={`M${x0 + at * ms} ${ty - 11}v22`} stroke={seen ? AMBER : DIM} strokeWidth={seen ? 3 : 1.5} />; })}
-    <Label x={x0} y={ty - 24} anchor="start" size={15} color={CORAL}>blocked</Label><Label x={x1} y={ty + 34} anchor="end" size={15} color={SOFT}>marks: when the code looks, over 400 ms</Label>
+    {range(0, Math.floor(400 / loop), Math.floor(400 / loop) + 1).map(i => { const at = i * loop + loop * 0.5, seen = at < t; return at <= 400 && <path key={i} d={`M${x0 + at * ms} ${ty - 11}v22`} stroke={seen ? GREEN : DIM} strokeWidth={seen ? 3 : 1.5} />; })}
+    <Label x={x0} y={ty - 24} anchor="start" size={15} color={AMBER}>blocked</Label><Label x={x1} y={ty + 34} anchor="end" size={15} color={SOFT}>marks: when the code looks, over 400 ms</Label>
   </Figure>;
 }
 
 /** An arm comes down on a plunger that trips before the hard stop. */
 export function PlungerTrip() {
   const { ref, w, phone } = useWidth(), [left, setLeft] = useState(30), [speed, setSpeed] = useState(300), [wait, setWait] = useState(10);
-  const over = M.overshoot(speed, wait), room = 4, k = 4.2, bx = phone ? 44 : w / 2 - 160, floor = 200, pressed = left <= room, ay = floor - 40 - Math.max(0, left) * k - 14, tipY = floor - 40 - room * k;
-  return <Figure svg={ref} w={w} h={250} label="A moving arm presses a switch plunger a few millimeters before it reaches the hard stop"
+  const over = M.overshoot(speed, wait), room = 4, k = 4.2, bx = phone ? 44 : w / 2 - 160, floor = 230, pressed = left <= room, ay = floor - 40 - Math.max(0, left) * k - 14, tipY = floor - 40 - room * k;
+  return <Figure svg={ref} w={w} h={280} label="A moving arm presses a switch plunger a few millimeters before it reaches the hard stop"
     controls={<><Slide name="Distance to the stop" value={left} set={setLeft} min={0} max={30} step={0.5} unit=" mm" digits={1} /><Slide name="Arm speed" value={speed} set={setSpeed} min={20} max={800} step={20} unit=" mm/s" /><Slide name="Code waits" value={wait} set={setWait} min={0} max={50} step={1} unit=" ms" /></>}
     note={over < room ? <>The switch trips 4 mm early. Waiting {wait} ms costs <b>{over.toFixed(1)} mm</b>, so {(room - over).toFixed(1)} mm is left to stop in.</> : <>Waiting {wait} ms costs <b>{over.toFixed(1)} mm</b>. That is more than the 4 mm of warning, so <b>the arm hits the stop</b> before the code believes the switch.</>}>
     <Flat d={`M16 ${floor}H${w - 16}`} />
     <Box x={bx} y={floor - 26} w={80} h={26} fill="#262626" /><Box x={bx + 28} y={pressed ? floor - 30 : tipY} w={24} h={pressed ? 6 : floor - 26 - tipY} fill={pressed ? AMBER : '#555'} stroke={pressed ? AMBER : INK} />
     <Box x={bx + 110} y={floor - 40} w={60} h={40} fill="#333" /><Label x={bx + 140} y={floor + 24} size={15} color={SOFT}>hard stop</Label><Label x={bx + 40} y={floor + 24} size={15} color={SOFT}>switch</Label>
     <Box x={bx - 12} y={ay} w={200} h={14} fill="#2a2a2a" /><Arrow a={[bx + 210, ay - 8]} b={[bx + 210, ay + 26]} stroke={DIM} /><Label x={bx + 90} y={ay - 8} size={15} color={SOFT}>arm</Label>
-    <Lamp x={w - 110} y={30} on={pressed} yes="pressed" no="not pressed" />
+    <Lamp x={w - 110} y={18} on={pressed} yes="pressed" no="not pressed" />
   </Figure>;
 }
 
@@ -94,15 +94,15 @@ function Piles({ a, b, names, limit, max, y, w, phone, unit }: { a: number[]; b:
   const x0 = 16, x1 = w - 16, X = (v: number) => x0 + clamp(v / max, 0, 1) * (x1 - x0), n = phone ? 32 : 50, H = 90;
   const bins = (xs: number[]) => xs.reduce((h, v) => (h[clamp(Math.floor(v / max * n), 0, n - 1)]++, h), Array<number>(n).fill(0));
   const hs = [bins(a), bins(b)], top = Math.max(...hs.flat());
-  return <g>{hs.map((h, g) => h.map((k, i) => k > 0 && <rect key={`${g}${i}`} x={x0 + i * (x1 - x0) / n + 0.5} y={y + H - H * k / top} width={(x1 - x0) / n - 1} height={H * k / top} rx={2} fill={g ? CORAL : AMBER} opacity={0.75} />))}
+  return <g>{hs.map((h, g) => h.map((k, i) => k > 0 && <rect key={`${g}${i}`} x={x0 + i * (x1 - x0) / n + 0.5} y={y + H - H * k / top} width={(x1 - x0) / n - 1} height={H * k / top} rx={2} fill={g ? BLUE : SOFT} opacity={0.75} />))}
     <Flat d={`M${x0} ${y + H}H${x1}`} />{range(0, max, 5).map(v => <text key={v} x={X(v)} y={y + H + 18} className="tick" textAnchor={v === 0 ? 'start' : v === max ? 'end' : 'middle'}>{v.toFixed(unit ? 0 : 2)}</text>)}
-    <Line p={[[X(limit), y - 4], [X(limit), y + H]]} stroke={INK} width={2.4} rough={0.3} /><Label x={clamp(X(limit), 40, w - 40)} y={y - 10} size={15}>limit</Label>
-    <Label x={x0} y={y + H + 40} anchor="start" size={16} color={AMBER}>{names[0]}</Label><Label x={x1} y={y + H + 40} anchor="end" size={16} color={CORAL}>{names[1]}</Label></g>;
+    <Line p={[[X(limit), y - 4], [X(limit), y + H]]} stroke={AMBER} width={2.4} rough={0.3} /><Label x={clamp(X(limit), 40, w - 40)} y={y - 10} size={15}>limit</Label>
+    <Label x={x0} y={y + H + 40} anchor="start" size={16} color={SOFT}>{names[0]}</Label><Label x={x1} y={y + H + 40} anchor="end" size={16} color={BLUE}>{names[1]}</Label></g>;
 }
 const verdict = (s: { gap: number; mid: number }, bad: number) => s.gap > 0 ? <>The piles are <b>{s.gap.toFixed(2)}</b> apart. Put the limit near <b>{s.mid.toFixed(2)}</b>. Your limit gets <b>{bad}</b> of 80 wrong.</> : <>The piles <b>overlap</b>, so no limit is always right. Yours gets <b>{bad}</b> of 80 wrong. Fix the mounting, not the number.</>;
 
 export function ColorThreshold() {
-  const { ref, w, phone } = useWidth(), [far, setFar] = useState(30), [room, setRoom] = useState(20), [lim, setLim] = useState(0.55), [y, r] = M.redShares(far, room / 100), s = M.split(y, r);
+  const { ref, w, phone } = useWidth(), [far, setFar] = useState(30), [room, setRoom] = useState(20), [lim, setLim] = useState(0.45), [y, r] = M.redShares(far, room / 100), s = M.split(y, r);
   return <Figure svg={ref} w={w} h={186} label="Two histograms of red share, one for the yellow piece and one for the red piece, with a limit between them"
     controls={<><Slide name="Farthest piece" value={far} set={setFar} min={10} max={100} step={5} unit=" mm" /><Slide name="Room light" value={room} set={setRoom} min={0} max={100} step={5} unit="%" /><Slide name="Limit" value={lim} set={setLim} min={0.4} max={0.85} step={0.01} digits={2} /></>}
     note={<>{verdict(s, M.wrong(y, r, lim))} Invented readings, 40 of each.</>}>
@@ -129,7 +129,7 @@ export function EchoTime() {
     note={kind ? <>There and back takes <b>{(t * 1000).toFixed(2)} ms</b>. A sensor that assumes 20 °C air would be <b>{drift >= 0 ? '+' : ''}{drift.toFixed(0)} mm</b> off here.</> : <>There and back takes <b>{(t * 1e9).toFixed(1)} billionths of a second</b>. 1 mm more distance adds only 0.0067 of a billionth, which is why this needs a special chip.</>}>
     <Box x={x0 - 44} y={y - 26} w={40} h={52} fill="#262626" /><Label x={x0 - 24} y={y + 48} size={15} color={SOFT}>sensor</Label>
     <Line p={[[xt, y - 40], [xt, y + 40]]} width={4} /><Label x={clamp(xt, 40, w - 30)} y={y + 62} size={15} color={SOFT}>wall</Label>
-    {[0, 1, 2].map(i => <path key={i} d={`M${at + (out ? -1 : 1) * i * 10} ${y - 16 + i * 2}q${out ? 9 : -9} ${16 - i * 2} 0 ${32 - i * 4}`} fill="none" stroke={kind ? AMBER : CORAL} strokeWidth={2.6 - i * 0.7} strokeLinecap="round" />)}
+    {[0, 1, 2].map(i => <path key={i} d={`M${at + (out ? -1 : 1) * i * 10} ${y - 16 + i * 2}q${out ? 9 : -9} ${16 - i * 2} 0 ${32 - i * 4}`} fill="none" stroke={BLUE} strokeWidth={2.6 - i * 0.7} strokeLinecap="round" />)}
     <Label x={(x0 + xt) / 2} y={20} size={16}>{out ? 'going out' : 'coming back'}</Label>
   </Figure>;
 }
@@ -143,9 +143,9 @@ export function LineScan() {
     note={<>Reading <b>{v.toFixed(2)}</b>. Halfway between tile and tape is the edge itself, which is what a line follower steers to. Higher up, the spot is wider and the whole curve flattens. The model is invented.</>}>
     <rect x={a.X(0)} y={floor} width={a.R - a.X(0)} height={12} fill="#cfcfcf" /><rect x={a.L} y={floor} width={a.X(0) - a.L} height={12} fill="#3a3a3a" />
     <Label x={a.R} y={floor - 8} anchor="end" size={15} color={SOFT}>tape</Label><Label x={a.L} y={floor - 8} anchor="start" size={15} color={SOFT}>tile</Label>
-    <path d={`M${X} ${sy}L${X - r * px} ${floor}H${X + r * px}Z`} fill={CORAL} opacity={0.2} /><Box x={X - 16} y={sy - 20} w={32} h={20} fill="#262626" />
+    <path d={`M${X} ${sy}L${X - r * px} ${floor}H${X + r * px}Z`} fill={AMBER} opacity={0.2} /><Box x={X - 16} y={sy - 20} w={32} h={20} fill="#262626" />
     <Axes a={a} xs={[-20, -10, 0, 10, 20]} ys={[0, 0.5, 1]} xl="position, mm (edge at 0)" yl="reading" />
-    <Curve p={range(-20, 20, 161).map(u => [a.X(u), a.Y(M.reflect(u, mm))])} color={INK} /><circle cx={X} cy={a.Y(v)} r={6} fill={AMBER} />
+    <Curve p={range(-20, 20, 161).map(u => [a.X(u), a.Y(M.reflect(u, mm))])} color={BLUE} /><circle cx={X} cy={a.Y(v)} r={6} fill={AMBER} />
   </Figure>;
 }
 
@@ -216,5 +216,35 @@ export function SpeedSteps() {
     <rect x={x0} y={48} width={end - x0} height={36} rx={5} fill={BLUE} opacity={0.18} /><Flat d={`M${x0} 66H${x1}`} />
     {range(1, Math.floor((x1 - x0) / q), Math.floor((x1 - x0) / q)).map(i => <path key={i} d={`M${x0 + i * q} 52v28`} stroke={i <= exact ? AMBER : DIM} strokeWidth={i <= exact ? 3 : 1.4} />)}
     <Label x={x0} y={36} anchor="start" size={16}>one counting window: {Math.floor(exact)} whole counts</Label><Label x={x0} y={116} anchor="start" size={15} color={SOFT}>marks: counts</Label>
+  </Figure>;
+}
+
+const CAMERAS: [string, number, number][] = [['Thrifty Cam 80°', 71, 1600], ['C920 at 640', 54.4, 640], ['Limelight 3A', 54.5, 640]];
+/** How many pixels a tag covers as it gets farther, against how far turning smears it. */
+export function TagPixels() {
+  const { ref, w, phone } = useWidth(), [hfov, setF] = useState(71), [px, setW] = useState(1600), [size, setS] = useState(100), [z, setZ] = useState(2), [ms, setMs] = useState(6), [turn, setT] = useState(90);
+  const f = M.focal(px, hfov), across = f * size / 1000 / z, blur = M.turnBlur(f, turn, ms), a = useAxes(0.5, 4, 0, 200, w, 260), bad = blur > across / 8;
+  return <Figure svg={ref} w={w} h={260} label="Pixels across a tag against distance, with a line for how many pixels turning smears the picture"
+    controls={<><Pick label="Camera" of={CAMERAS.map(c => c[0])} at={CAMERAS.findIndex(c => c[1] === hfov && c[2] === px)} set={i => { setF(CAMERAS[i][1]); setW(CAMERAS[i][2]); }} />
+      <Slide name="View across" value={hfov} set={setF} min={40} max={110} step={0.1} unit="°" /><Slide name="Picture width" value={px} set={setW} min={320} max={1920} step={160} unit=" px" /><Slide name="Tag size" value={size} set={setS} min={50} max={200} step={5} unit=" mm" /><Slide name="Distance" value={z} set={setZ} min={0.5} max={4} step={0.1} unit=" m" digits={1} /><Slide name="Exposure" value={ms} set={setMs} min={1} max={33} step={1} unit=" ms" /><Slide name="Turn speed" value={turn} set={setT} min={0} max={360} step={10} unit="°/s" /></>}
+    note={<>The tag is <b>{across.toFixed(0)} pixels</b> across and the smear is <b>{blur.toFixed(0)} pixels</b>. {bad ? <>The smear is more than one of the tag’s 8 squares, so expect trouble.</> : <>The smear is under one of the tag’s 8 squares.</>} That rule of thumb is our guess.</>}>
+    <Axes a={a} xs={[0.5, 1, 2, 3, 4]} ys={[0, 50, 100, 150, 200]} xl="distance, m" yl="pixels" />
+    <Curve p={range(0.5, 4, 141).filter(d => f * size / 1000 / d <= 185).map(d => [a.X(d), a.Y(f * size / 1000 / d)])} />
+    <Flat d={`M${a.L} ${a.Y(Math.min(200, blur))}H${a.R}`} c={bad ? CORAL : AMBER} w={2} dash="6 6" /><Label x={a.R} y={a.Y(Math.min(200, blur)) - 6} anchor="end" size={15} color={bad ? CORAL : AMBER}>smear</Label>
+    <circle cx={a.X(z)} cy={a.Y(Math.min(200, across))} r={6} fill={BLUE} /><Label x={clamp(a.X(z) + 10, a.L, a.R - 110)} y={a.Y(Math.min(188, across)) - 10} anchor="start" size={15} color={BLUE}>tag</Label>
+  </Figure>;
+}
+
+/** A moving post, photographed all at once and row by row. */
+export function ShutterSkew() {
+  const { ref, w } = useWidth(), [speed, setV] = useState(1500), [read, setR] = useState(20);
+  const lean = speed * read / 1000, pw = Math.min(150, (w - 40) / 2), k = pw / 200, cx = [w * 0.26, w * 0.74], top = 36, H = 130;
+  return <Figure svg={ref} w={w} h={212} label="The same moving post seen by a global shutter, upright, and a rolling shutter, leaning"
+    controls={<><Slide name="Speed in the picture" value={speed} set={setV} min={0} max={3000} step={100} unit=" px/s" /><Slide name="Time to read all rows" value={read} set={setR} min={0} max={33} step={1} unit=" ms" /></>}
+    note={<>The bottom row is read <b>{read} ms</b> after the top, so the post leans by <b>{lean.toFixed(0)} pixels</b>. The read time here is an example; yours is likely not listed.</>}>
+    {cx.map((x, i) => <g key={i}><Box x={x - pw / 2} y={top} w={pw} h={H} fill="#1f1f1f" stroke={RULE} />
+      {range(0, 9, 10).map(r => <rect key={r} x={x - 7 + (i ? (r / 9 - 0.5) * lean * k : 0)} y={top + 5 + r * 12} width={14} height={11} fill={i ? CORAL : BLUE} />)}
+      <Label x={x} y={top - 12} size={16}>{i ? 'rolling' : 'global'}</Label></g>)}
+    <Label x={w / 2} y={top + H + 30} size={15} color={SOFT}>post moving right</Label>
   </Figure>;
 }

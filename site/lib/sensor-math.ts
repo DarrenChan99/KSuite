@@ -80,3 +80,10 @@ export const lowPass = (xs: number[], a: number) => { let y = xs[0]; return xs.m
 export const batteryTrace = (n = 200) => Array.from({ length: n }, (_, i) => 13 - 0.1 * (i > 60 && i < 130 ? 20 + 15 * Math.exp(-(i - 61) / 6) : 3) + jitter(i) * 0.12);
 /** How far off the position can be after driving `m` meters with an error of `percent`, in mm. */
 export const trackError = (m: number, percent: number) => m * 1000 * percent / 100;
+
+// ---- cameras ----
+
+/** Focal length in pixels for a picture `width` pixels wide that sees `hfov` degrees across. */
+export const focal = (width: number, hfov: number) => width / 2 / Math.tan(hfov * Math.PI / 360);
+/** Smear in pixels near the middle of the picture while turning at `degPerSec` with an exposure of `ms`. */
+export const turnBlur = (f: number, degPerSec: number, ms: number) => f * degPerSec * Math.PI / 180 * ms / 1000;
