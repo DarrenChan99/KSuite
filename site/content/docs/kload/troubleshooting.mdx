@@ -11,6 +11,7 @@ For what `./gradlew kload` printed, see [What each message means](/docs/kload/me
 
 - Did it say `Running on the robot`? If not, [read the message](/docs/kload/messages/).
 - Was the change outside team code? A library or asset needs a full install.
+- Was an OpMode running? Stop it, then Init again.
 - Is it in an `@OnCreate`, `@OnCreateEventLoop` or `@OpModeRegistrar` method? Those keep running from the last full install.
 
 ## The build says "K Load and Sloth both swap team code"
@@ -26,18 +27,6 @@ There is no `kload.keys` file.
 ```
 
 Put the printed line in `TeamCode/src/main/assets/kload.keys`, then do a normal install.
-
-## "refusing to put a private key inside the git repo"
-
-Your home folder is itself a git repository. Add the line `.kload/` to its `.gitignore` and run the command again.
-
-## "already exists. I won't overwrite a key"
-
-This laptop already has a key. Its public line should already be in `kload.keys`.
-
-## "kload.keys is not usable"
-
-Each line is one laptop name, a space, and its key. Two lines can't use the same name.
 
 ## Even a normal build fails
 
