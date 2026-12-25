@@ -41,3 +41,17 @@ export function setSpan(s: number) { if (view.live) { view.span = s; changed(); 
 /** Where to read samples from for the time on screen. */
 export function source() { return kept && S.t.length && kept.t.length && S.t[0] / 1000 > now()[0] && kept.t[0] < S.t[0] ? kept : S; }
 export function find(t: number[], ms: number) { let a = 0, b = t.length; while (a < b) { const m = (a + b) >> 1; if (t[m] < ms) a = m + 1; else b = m; } return a; }
+
+/** The saved run lined up on the live time axis, so both start together. */
+export function ghost(name: string, T: number[]) {
+  const r = S.runs.find(r => r.n === S.ghost), c = r?.cols.get(name), start = S.runStart ?? S.runs[0]?.t0;
+  if (!r || !c || start == null) return T.map(() => undefined);
+  const src = source(), col = src.cols.get(name);
+  let j = 0, i = find(src.t, T[0]);
+  return T.map(t => {
+    // A break in the live line is a break here too.
+    while (i < src.t.length && src.t[i] < t) i++;
+    if (col?.[i] === null) return null;
+    const want = t - start + r.t0; if (want < r.t[0] || want > r.t.at(-1)!) return null; while (j < r.t.length - 1 && r.t[j] < want) j++; return c[j];
+  });
+}

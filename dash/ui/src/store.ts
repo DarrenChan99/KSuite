@@ -235,8 +235,11 @@ export function receive(m: any) {
     } else {
       if (m.phase !== 'stopped' && (S.phase === 'stopped' || m.op !== S.op) && !(was && was.phase !== 'stopped')) { S.logFrom = clock(); S.logTo = Infinity; }
       if (m.phase === 'stopped' && (S.phase !== 'stopped' || (was && was.phase !== 'stopped'))) S.logTo = clock() + 3000;
-      if (m.phase === 'running' && S.phase !== 'running') { gap(); S.runStart = S.t.at(-1) ?? 0; }
+      // The run starts when the robot says so. The last sample may be long before, from before the robot was stopped.
+      if (m.phase === 'running' && S.phase !== 'running') { gap(); S.runStart = Math.max(m.t ?? 0, S.t.at(-1) ?? 0); }
       if (m.phase !== 'running' && S.phase === 'running') endRun();
+      // A stopped robot sends nothing, so the break goes in now, or the next sample is joined to this one.
+      if (m.phase === 'stopped' && S.phase !== 'stopped') gap();
     }
     if (m.uses) S.uses = { [m.op]: m.uses };
     S.op = m.op; S.phase = m.phase; S.battery = m.battery; S.agent = m.agent;

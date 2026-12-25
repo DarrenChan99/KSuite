@@ -17,6 +17,7 @@ rm -rf build/rec; java -Xmx256m -cp build/classes org.ksuite.dash.RecordTest bui
 node test/runs.mjs build/rec; rm -rf build/rec
 node test/logs.mjs
 node --no-warnings test/scale.mjs
+node test/gap.mjs
 if node -e "require('playwright')" 2>/dev/null; then node test/graph.mjs; node --no-warnings test/panels.mjs; else echo "SKIPPED: graph and panel tests. Install Playwright to run them."; fi
 node test/test.mjs & bridge=$!
 node test/ui.mjs
