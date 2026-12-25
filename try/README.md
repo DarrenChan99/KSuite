@@ -13,7 +13,7 @@ Both use a pretend robot. The Windows files have not been run on Windows yet.
 
 ## K Dash
 
-Press Start on an OpMode, then drag a signal onto a graph. The dashboard is the real one. The robot isn't.
+Press Init, then Start. Then drag a signal onto a graph or change a number in Tune. The dashboard is the real one. The robot isn't.
 
 ## K Load
 
