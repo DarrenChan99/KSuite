@@ -1,0 +1,60 @@
+---
+title: Bearings and shafts
+description: Hold every shaft in two places, and keep the load between them.
+status: draft
+notTested: The forces are worked out for a simple drawing, not measured.
+---
+
+A **shaft** carries something that turns. A **bearing** lets it turn with little rubbing. One bearing alone lets the shaft wobble like a pencil in a hole. Two bearings hold it in line.
+
+Where you put the load matters as much. A load hanging past the last bearing pushes on it harder than the load itself.
+
+<ShaftSupport />
+
+## The math
+
+$$
+\begin{gathered}
+F_\text{near} = F\,\frac{a + b}{a} \\[6pt]
+F_\text{far} = F\,\frac{b}{a}
+\end{gathered}
+$$
+
+- $F$ is the load.
+- $a$ is the distance between the two bearings.
+- $b$ is how far the load hangs past the near one.
+- $F_\text{far}$ pulls the other way, so the far bearing gets lifted.
+
+With $a = 40$ mm, $b = 20$ mm and a 10 N load, the near bearing carries 15 N and the far one 5 N. If you move the load between the bearings, each carries 5 N.
+
+A shaft that hangs out also bends, and that grows with the cube of the length. Keep $b$ short and $a$ long.
+
+## Do it
+
+1. Put a bearing in each of two plates. Keep the plates apart with **standoffs**, the metal posts between plates.
+2. Put the wheel or gear between the plates. If it has to hang out, put it close to the plate.
+3. Stop the shaft from sliding. Use a **collar**, a ring clamped to the shaft, or a clip on each side.
+4. Put a thin spacer between the collar and the bearing. It should touch only the inner ring.
+5. Spin it by hand before you add the belt or motor. It should coast.
+
+## Live or dead
+
+- A **live axle** turns with the wheel. It is simple and can drive several things at once.
+- A **dead axle** stays still and the wheel spins on it with its own bearings. The still axle can also hold two plates apart.
+
+## Common mistakes
+
+- **Driving a wheel straight on the motor shaft.** Every hit goes into the gearbox. Support the other end too.
+- **Bearings that aren't in line.** If it turns freely with loose screws and gets stiff when tight, the holes don't match.
+- **Three bearings on one shaft.** They almost never line up. Use two.
+- **Grease in the wrong place.** Oil on a rubber wheel or a brake makes it slip.
+
+## Read next
+
+[Belts, chains and gears](/library/belts-chains-gears) and [Pick a material](/library/materials).
+
+## Sources
+
+- [gm0: live and dead axles](https://gm0.org/en/latest/docs/common-mechanisms/power-transmission/motion-mounting.html)
+- [gm0: direct drive and hanging shafts](https://gm0.org/en/latest/docs/common-mechanisms/power-transmission/direct-drive.html)
+- [gm0: keeping a shaft in place](https://gm0.org/en/latest/docs/common-mechanisms/power-transmission/shaft-retention.html)

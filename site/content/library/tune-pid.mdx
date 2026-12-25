@@ -1,0 +1,70 @@
+---
+title: Tune a position loop, step by step
+description: One number at a time, with a graph, and a way to know when to stop.
+status: draft
+notTested: The steps are the usual method. The graph is a simulation with invented numbers.
+---
+
+Tuning is an experiment. Change one number, run the same move, and look at the graph. If you change two numbers you won't know which one helped.
+
+Try it here first. Raise kP until it goes past the target, then add kD.
+
+<TunePosition />
+
+## The math
+
+$$
+\text{power} = k_P\,e + k_I \int e\,dt + k_D\,\frac{de}{dt}
+$$
+
+$e$ is the error, target minus position. For a slide it's in meters, so $k_P$ is power per meter. $k_D$ is power per m/s, and it works like a brake.
+
+With kP alone, a level mechanism stops when the push gets as small as friction:
+
+$$
+e_\text{left} \approx \frac{k_S}{k_P}
+$$
+
+In the simulation kS is 0.05. At a kP of 2 that leaves 0.05 ÷ 2 = 25 mm.
+
+## The steps
+
+1. Clear the space, keep hands away and have someone ready on stop. Limit the power, for example to 0.4, while you find the direction.
+2. Check the sign. Positive power must raise the position. If it doesn't, a loop runs away from the target.
+3. Add [feedforward](/library/feedforward), and [gravity](/library/gravity) if the load hangs. Set kP, kI and kD to zero.
+4. Raise kP until it just starts to swing around the target.
+5. Raise kD until the swing stops. If the motor buzzes, the sensor noise is getting through, so go back a step.
+6. Still a small gap? Improve the feedforward. Add kI only if that isn't enough, with [a limit on it](/library/saturation).
+7. Test with a full and a low battery, loaded and empty, both directions.
+
+```java
+double lastPosition;
+final ElapsedTime loop = new ElapsedTime();
+
+double pd(double target, double position) {
+    double dt = Math.max(loop.seconds(), 1e-3);
+    loop.reset();
+    double speed = (position - lastPosition) / dt;
+    lastPosition = position;
+    return kP * (target - position) - kD * speed;
+}
+```
+
+This uses the measured speed in place of the change in error. It gives the same braking, and no kick when the target jumps. Set `lastPosition` once before you start.
+
+## Speed loops are different
+
+A flywheel's speed usually needs only feedforward and kP. The book below says velocity loops typically don't need kD.
+
+<Write about="what you look at on the graph, and when you call it good enough" />
+
+## Common mistakes
+
+- **It swings no matter what.** Look for a slow loop or loose gears before lowering kP. Late readings make any loop swing.
+- **It was fine yesterday.** Compare the battery voltage first.
+- **It's good in one direction only.** Usually gravity that nobody added.
+
+## Sources
+
+- [Controls Engineering in FRC, by Tyler Veness](https://file.tavsys.net/control/controls-engineering-in-frc.pdf), the sections on manual tuning and the derivative term.
+- [gm0: Control loops](https://gm0.org/en/latest/docs/software/concepts/control-loops.html)

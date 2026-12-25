@@ -1,0 +1,76 @@
+---
+title: A checklist before every match
+description: People forget things when they are in a hurry. A short list on paper does not.
+status: draft
+notTested: This list was put together from the documents below. Change it to fit your robot.
+---
+
+Most checks are easy. They get missed because the queue is loud and time is short. Keep the list short enough to finish, let one person read it out, and let another person touch each thing and answer.
+
+## In the pit, after each match
+
+| Check | Good means |
+| --- | --- |
+| Battery | Fresh one in, strapped down, nothing sharp near it |
+| Power plugs | Pushed in fully. They don't wiggle |
+| Wires | None are pinched, pulled or near a moving part |
+| Screws | Wheels, shafts and motor mounts are tight |
+| Belts and chains | Not slack, all teeth there |
+| Sensors | Each one changes on screen when you trigger it |
+| Camera | Lens is clean and the mount hasn't moved |
+
+## In the queue
+
+| Check | Good means |
+| --- | --- |
+| Driver station | Charged, connected, no warnings |
+| Gamepads | Both plugged in and answering |
+| Auto | Right side, right start, said out loud |
+| Game pieces | The right number loaded |
+
+## On the field
+
+1. Place the robot against its mark. Check it from two sides.
+2. Press init. Wait until your screen shows it is ready.
+3. Read the battery voltage, the heading and any warnings out loud.
+4. Hands off. Everyone steps back.
+
+## Let the robot check itself
+
+Show one line during init that says ready or says what is wrong. A person can read one line.
+
+```java
+String problem = "";
+if (batteryVolts < 12.5) problem += "battery ";   // pick your own limit
+if (!cameraReady) problem += "camera ";
+if (!homePressed) problem += "arm not home ";
+telemetry.addLine(problem.isEmpty() ? "READY" : "CHECK: " + problem);
+telemetry.update();
+```
+
+## Tools that already exist
+
+- **Self-Inspect** in the Driver Station menu checks versions and settings before inspection.
+- The Driver Station can **load your TeleOp by itself** when auto ends.
+- It also has a **practice timer** for match timing.
+
+<Write about="what went wrong in a match that a list would have caught">
+
+- After each event, add the thing that went wrong and take off a line nobody needs.
+
+</Write>
+
+## Common mistakes
+
+- **A list of 40 lines.** Nobody finishes it. Move slow checks to the night before.
+- **Ticking from memory.** Touch the part, then answer.
+- **Changing code in the queue.** If you must, run it once in the pit first.
+
+## Read next
+
+[Keep people and robot safe](/library/safe-robot) and [When a sensor lies](/library/sensors).
+
+## Sources
+
+- [FTC Docs: preparing for competition](https://ftc-docs.firstinspires.org/en/latest/tech_tips/tech-tips/tech-tip-competition-prep/tech-tip-competition-prep.html)
+- [FTC Docs: best practices](https://ftc-docs.firstinspires.org/en/latest/robot_building/best_practices/robot-best-practices.html)

@@ -38,7 +38,7 @@ async function keep(p, t) {
   await mkdir(OLD, { recursive: true }); const last = (await readdir(OLD)).filter(f => f.replace(/\.\d+\.mdx$/, '') === p).sort().at(-1);
   if (last && Date.now() - (await stat(path.join(OLD, last))).mtimeMs < 300000) return; await writeFile(path.join(OLD, `${p}.${Date.now()}.mdx`), t);
 }
-const figures = async () => { const out = ['Pages']; for (const f of ['figures', 'concepts', 'labs']) for (const m of (await readFile(at(`components/${f}.tsx`), 'utf8').catch(() => '')).matchAll(/^export function (\w+)/gm)) out.push(m[1]); return out; };
+const figures = async () => { const out = ['Pages']; for (const f of (await readdir(at('components'))).filter(f => /^(figures.*|concepts|labs)\.tsx$/.test(f))) for (const m of (await readFile(at(`components/${f}`), 'utf8')).matchAll(/^export function (\w+)/gm)) out.push(m[1]); return out; };
 const meta = async () => JSON.parse(await readFile(path.join(DIR, 'meta.json'), 'utf8'));
 async function tree() {
   const names = (await readdir(DIR)).filter(f => /^[a-z0-9-]+\.mdx$/.test(f)).map(f => f.slice(0, -4)), { pages } = await meta(), info = {};

@@ -1,0 +1,60 @@
+---
+title: Slow down for tight bends
+description: How sharp a curve is, and how fast you can take it.
+status: draft
+notTested: Not tried on a robot. The sums are checked by a script.
+---
+
+**Curvature** says how sharply a path bends. It's one divided by the radius of the circle that fits the path at that spot. A straight line has curvature 0. A 250 mm radius bend has curvature 4 per metre.
+
+Two things limit speed in a bend. The wheels can only push sideways so hard before they slide. And the outside wheel has further to go, so it runs out of speed first.
+
+<CornerSpeed />
+
+## The math
+
+$$
+\kappa = \frac{1}{r}
+\qquad
+v \le \sqrt{\frac{a}{|\kappa|}}
+\qquad
+v \le \frac{v_\text{wheel}}{1 + (l + w)\,|\kappa|}
+$$
+
+- $\kappa$: curvature, in 1/m. $r$: radius of the bend, in m.
+- $v$: the robot's speed, in m/s.
+- $a$: the sideways acceleration your wheels can hold, in m/s².
+- $v_\text{wheel}$: top speed of a wheel, in m/s.
+- $l + w$: half the wheelbase plus half the track width, in m.
+
+The first limit is the usual $v^2/r$. The second is for a mecanum robot that faces along the path. A tank drive uses just $w$. If the robot keeps facing one way instead of turning with the path, there's no turning term, and the second limit is just the robot's top speed in that direction.
+
+For a curve given as $x(t)$, $y(t)$:
+
+$$
+\kappa = \frac{x'y'' - y'x''}{\left(x'^2 + y'^2\right)^{3/2}}
+$$
+
+**Example.** With $a = 4$ m/s² and a 0.5 m radius, grip allows $\sqrt{4 \times 0.5} = 1.4$ m/s. With 2 m/s wheels and $l + w = 0.3$ m, the wheels allow $2 / 1.6 = 1.25$ m/s. The lower one wins.
+
+## On your robot
+
+1. Find $a$: drive circles of a known radius and speed up slowly until the robot slides outwards. Then $a = v^2/r$. Use less than that. Clear the floor first and keep someone ready to press Stop. If a wheel starts to lift, stop there: a tall robot tips before it slides.
+2. For every point on the path, work out both limits and keep the smaller.
+3. You have to slow down **before** the bend. Work backwards from it with your [braking limit](/library/slow-down-in-time).
+
+Grip is shared. Braking or speeding up in a bend uses some of it, so leave room.
+
+## Common mistakes
+
+- **One top speed for the whole path.** Either the straights are slow or the bends go wide.
+- **Wide on every bend, fine on straights.** That's grip or missing sideways push, not odometry. Compare what the pods say with where the robot is.
+- **Four times the grip only doubles the speed.** A wider bend is usually the easier fix.
+
+See [Draw smooth curves](/library/splines) for ways to widen a bend.
+
+## Sources
+
+- [Quintic Splines for FTC, Ryan Brott](https://github.com/acmerobotics/road-runner/blob/master/doc/pdf/Quintic_Splines_for_FTC.pdf), curvature
+- [Mobile Robot Kinematics for FTC, Ryan Brott](https://github.com/acmerobotics/road-runner/blob/master/doc/pdf/Mobile_Robot_Kinematics_for_FTC.pdf), mecanum drives
+- [Pedro Pathing docs, Introduction](https://github.com/Pedro-Pathing/Docs/blob/master/content/docs/pathing/index.mdx)

@@ -1,0 +1,57 @@
+---
+title: Turn the short way, and stop on time
+description: A turn is a short drive measured in degrees.
+status: draft
+notTested: Not tried on a robot. The sums are checked by a script and the code compiles against the FTC SDK.
+---
+
+Turning on the spot has two parts: go the short way, and slow down before you get there. A plan for the turning speed does better than a plain P controller, because it never asks for more than the robot can do.
+
+<TurnProfile />
+
+## The math
+
+Speed up at $\alpha$, cruise at $\omega$, slow down at $\alpha$. A short turn never reaches cruising speed:
+
+$$
+t = \begin{cases}
+2\sqrt{\theta/\alpha} & \text{if } \theta < \omega^2/\alpha \\[6pt]
+\theta/\omega + \omega/\alpha & \text{otherwise}
+\end{cases}
+$$
+
+- $t$: time for the turn, in seconds.
+- $\theta$: size of the turn, in degrees.
+- $\omega$: top turning speed, in degrees per second.
+- $\alpha$: how fast the turning speed can change, in degrees per second².
+
+**Example.** With $\omega = 180$ and $\alpha = 180$, everything under 180° is a short turn. A 90° turn takes $2\sqrt{0.5} = 1.4$ s. Raising the top speed wouldn't help it at all. Raising $\alpha$ would.
+
+## In code
+
+```java
+double error = AngleUnit.normalizeDegrees(target - heading);   // the short way
+double speed = Math.min(MAX_TURN, Math.sqrt(2 * TURN_BRAKE * Math.abs(error)));
+double turnSpeed = Math.copySign(speed, error);                // degrees per second, + is left
+```
+
+This is the [braking sum](/library/slow-down-in-time) with angles. It limits only the slowing down. Limit how fast `turnSpeed` may grow as well, or the wheels slip at the start.
+
+## Better: turn while driving
+
+A turn on the spot costs its whole time. A mecanum or swerve robot can turn on the way, and the turn costs almost nothing if it finishes before the drive does. It does use some of the wheels' speed, so plan the drive a little slower. A 90° turn that takes 1.4 s, done four times, is 5.6 s of your auto.
+
+Spread the turn over the middle of the path. Then both ends are calm.
+
+## Common mistakes
+
+- **Nearly 180° turns go a different way each run.** Left and right are the same length, so noise decides. If a wire or an arm cares, choose the direction yourself: turn to a halfway heading first.
+- **It stops a degree short.** The last bit of power is less than friction. Add a kS term or accept a tolerance.
+- **It swings around the target.** Too much P, a slow loop, or $\alpha$ set higher than the robot can do.
+- **It lands well but the position moved.** Turning shows wrong [pod offsets](/library/measure-your-pods).
+
+## Sources
+
+- [Road Runner quickstart, MecanumDrive](https://github.com/acmerobotics/road-runner-quickstart/blob/master/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/MecanumDrive.java), turn limits that start at π rad/s and π rad/s²
+- [Controls Engineering in FRC, Motion profiles](https://github.com/calcmogul/controls-engineering-in-frc/blob/main/motion-planning/motion-profiles/1-dof-motion-profiles.tex)
+- [FTC SDK sample, RobotAutoDriveByGyro](https://github.com/FIRST-Tech-Challenge/FtcRobotController/blob/master/FtcRobotController/src/main/java/org/firstinspires/ftc/robotcontroller/external/samples/RobotAutoDriveByGyro_Linear.java)

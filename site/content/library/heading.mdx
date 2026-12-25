@@ -1,0 +1,66 @@
+---
+title: Keep your heading right
+description: Take the short way round, and know what makes a gyro drift.
+status: draft
+notTested: Not tried on a robot. The sums are checked by a script and the code compiles against the FTC SDK.
+---
+
+Heading is the most valuable number your robot has, because every step is rotated by it. Two things go wrong. The angle **wraps**: just past 180° it becomes −180°. And it **drifts**: a gyro adds up turning speed, so its small errors add up too.
+
+<ShortWay />
+
+## Wrap every difference
+
+At 170° with a target of −160°, plain subtraction says "turn 330° right". The real gap is 30° left. Bring every heading error back into ±180° before you use it:
+
+$$
+\begin{gathered}
+e = \Delta - 360^\circ \cdot \text{round}\!\left(\frac{\Delta}{360^\circ}\right) \\[8pt]
+ \Delta = \theta_\text{target} - \theta
+\end{gathered}
+$$
+
+$e$ is the wrapped error, and $\theta$ and $\theta_\text{target}$ are the two headings, all in degrees.
+
+The SDK does it for you:
+
+```java
+double heading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+double error = AngleUnit.normalizeDegrees(target - heading);
+```
+
+Wrap the **difference**. Two headings that are each inside ±180° can still be 330° apart.
+
+## Set up the IMU
+
+```java
+imu = hardwareMap.get(IMU.class, "imu");
+imu.initialize(new IMU.Parameters(new RevHubOrientationOnRobot(
+        RevHubOrientationOnRobot.LogoFacingDirection.UP,
+        RevHubOrientationOnRobot.UsbFacingDirection.FORWARD)));
+imu.resetYaw(); // only when the robot sits flat and faces your zero direction
+```
+
+Use the directions your hub is really mounted in. Heading is kept between OpModes, so TeleOp can carry on from auto if you don't reset it. Restarting the robot or the app loses it.
+
+## Drift
+
+| Kind | Grows with | How to see it |
+| --- | --- | --- |
+| Offset | Time, even parked | Leave the robot still and watch the number |
+| Scale | How much you turn | Turn 10 full circles against a wall and compare |
+
+Gravity can correct pitch and roll. It can't correct heading, because turning on a flat floor doesn't change which way is down. The only cures are a better gyro, a scale correction, or something outside the robot: a [wall](/library/reset-position) or a [camera](/library/camera).
+
+To find a scale error, turn one way only. Turning back again cancels it.
+
+## Common mistakes
+
+- **The robot spins almost all the way round** near 180°. A difference wasn't wrapped.
+- **Averaging 179° and −179° to get 0°.** Average the wrapped difference instead.
+- **Trusting an exact 0.** It can mean the sensor stopped. See [When a sensor lies](/library/sensors).
+
+## Sources
+
+- [FTC docs, Universal IMU interface](https://github.com/FIRST-Tech-Challenge/ftcdocs/blob/main/docs/source/programming_resources/imu/imu.rst), yaw drift and resetYaw
+- [FTC SDK sample, RobotAutoDriveByGyro](https://github.com/FIRST-Tech-Challenge/FtcRobotController/blob/master/FtcRobotController/src/main/java/org/firstinspires/ftc/robotcontroller/external/samples/RobotAutoDriveByGyro_Linear.java), which wraps the error the same way

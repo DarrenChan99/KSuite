@@ -1,0 +1,61 @@
+---
+title: Pick a path library
+description: Road Runner, Pedro Pathing, FTCLib and SolversLib side by side, from their own docs and code.
+status: draft
+notTested: We have not raced these against each other. This is what their docs and code say.
+---
+
+You don't have to write a path follower. These four are free and open. They change often, so this page has a date: everything below was read on **December 24, 2026**.
+
+| | Road Runner | Pedro Pathing | FTCLib | SolversLib |
+| --- | --- | --- | --- | --- |
+| Version | core 1.0.1 (January 5, 2025), FTC part 0.1.25 (August 22, 2025) | 3.0.2 (October 15, 2026) | 2.1.1 (February 22, 2023) | 0.3.6 (September 15, 2026) |
+| Last change to the code | September 15, 2025, in the FTC part | December 24, 2026 | February 22, 2023 | December 10, 2026 |
+| Follows | A timetable. Its docs explain how to follow the path instead | The nearest point on the path | Look-ahead (pure pursuit) and timetables | The same, as a fork of FTCLib. An extra package runs Pedro Pathing paths as commands |
+| Drives | Mecanum and tank | Mecanum and swerve. You can add another drive that slides sideways. Not tank | Mecanum, tank and H-drive | The same, plus swerve |
+| Position from | Drive encoders, 2 or 3 pods, Pinpoint, OTOS | 2 or 3 pods, 3 pods and IMU, Pinpoint, OctoQuad, OTOS | Its own odometry classes | Its own odometry classes |
+| Runs steps with | Actions, built in | Ivy commands, a separate package | Commands, built in | Commands, built in |
+| Licence | MIT | BSD 3-clause | BSD 3-clause style | BSD 3-clause style |
+
+"OTOS" is SparkFun's optical position sensor. A "tank" drive can't slide sideways.
+
+## Check before you install
+
+- **Season match.** On that date the Road Runner quickstart contained FTC SDK 11.0. The Pedro Pathing quickstart contained 12.0, the same as the official SDK. You can still add Road Runner to a newer project: its docs show the lines. We haven't tried it with 12.0.
+- **Android Studio.** Both quickstarts are Android Studio projects. Pedro Pathing says it doesn't work with OnBot Java or Blocks.
+- **Old tutorials.** Road Runner 1.0 isn't compatible with 0.5. Pedro Pathing 3 is a full rewrite. Look at the version before you copy code.
+
+## How to choose
+
+- **Tank drive:** Road Runner, or FTCLib and its fork.
+- **Swerve:** Pedro Pathing or SolversLib.
+- **You want the same timing every run:** a timetable. See [Choose a path or a trajectory](/library/path-or-trajectory).
+- **You expect to be bumped:** a path follower.
+- **You want to learn how it works:** write [pure pursuit](/library/pure-pursuit) yourself first.
+- **Someone near you already uses one:** that's a very good reason. Help at 9 pm is worth more than a feature.
+
+All of them need good [odometry](/library/measure-your-pods). No library fixes a position that's wrong.
+
+## Claims to be careful with
+
+You'll read that one is faster than another. We found no fair race that shows it: same robot, same battery, same paths. If you run one, publish the logs.
+
+<Write about="which one you use, why, and what you'd tell a new team">
+
+- Say which version and which season.
+- Say what took longest to tune.
+
+</Write>
+
+## Sources
+
+- [Road Runner docs, Installation](https://github.com/acmerobotics/road-runner/blob/master/road-runner-docs/site/content/raw-docs/v1-0/installation.md)
+- [Road Runner, FTC part](https://github.com/acmerobotics/road-runner-ftc)
+- [Road Runner docs, Tuning](https://github.com/acmerobotics/road-runner/blob/master/road-runner-docs/site/content/raw-docs/v1-0/tuning/index.md)
+- [Road Runner docs, Path following](https://github.com/acmerobotics/road-runner/blob/master/road-runner-docs/site/content/raw-docs/v1-0/guides/path-following/_index.md)
+- [Pedro Pathing docs, Prerequisites](https://github.com/Pedro-Pathing/Docs/blob/master/content/docs/pathing/prerequisites.mdx)
+- [Pedro Pathing docs, Tuning](https://github.com/Pedro-Pathing/Docs/blob/master/content/docs/pathing/tuning/index.mdx)
+- [Pedro Pathing quickstart](https://github.com/Pedro-Pathing/Quickstart)
+- [Pedro Pathing source](https://github.com/Pedro-Pathing/PedroPathing)
+- [FTCLib](https://github.com/FTCLib/FTCLib)
+- [SolversLib](https://github.com/FTC-23511/SolversLib)

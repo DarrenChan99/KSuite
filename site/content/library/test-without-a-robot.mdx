@@ -1,0 +1,75 @@
+---
+title: Test code without a robot
+description: Keep the thinking in plain Java, and a laptop can check it in seconds.
+status: draft
+notTested: The example test runs on a laptop with JUnit. We have not run it through Android Studio.
+---
+
+There is one robot and it is in pieces. Your code doesn't have to wait for it.
+
+Most bugs are in the thinking: a flipped sign, a wrong angle, a state that never ends. That part needs only numbers, so any laptop can run it. Keep it in classes that never mention a motor.
+
+<TestShell />
+
+## Split it
+
+This class works out the short way to turn. It has no SDK in it.
+
+```java
+public class Angles {
+    /** The same angle, from -180 up to 180 degrees. */
+    public static double wrap(double degrees) {
+        double d = (degrees + 180) % 360;
+        if (d < 0) d += 360;
+        return d - 180;
+    }
+}
+```
+
+## Test it
+
+```java
+import static org.junit.Assert.assertEquals;
+import org.junit.Test;
+
+public class AnglesTest {
+    @Test public void turnsTheShortWay() {
+        double target = 170, heading = -170;
+        assertEquals(-20, Angles.wrap(target - heading), 1e-9);
+    }
+    @Test public void leavesSmallAnglesAlone() {
+        assertEquals(45, Angles.wrap(45), 1e-9);
+    }
+}
+```
+
+The robot is at −170° and wants 170°. The answer must be 20° to the right, so −20. Work the answer out by hand first. A test copied from the code's own output only proves the code hasn't changed.
+
+## Set it up in Android Studio
+
+1. Put this in `TeamCode/build.gradle`, inside `dependencies`: `testImplementation 'junit:junit:4.13.2'`
+2. Put the test in `TeamCode/src/test/java`, in the same package as the class.
+3. Click the green arrow beside the test, or run `./gradlew :TeamCode:testDebugUnitTest`.
+
+SDK and Android classes may be missing or empty in these tests. An Android call throws an error that says "not mocked". Take it as a hint: move the hardware call out of the class you are testing.
+
+## What to test first
+
+- Math with angles, units and signs
+- A state machine: feed it events and check the state
+- Old faults: replay the numbers from a bad run's [log](/library/logging)
+
+## What it can't tell you
+
+A laptop doesn't know about friction, a loose wire or a motor plugged into the wrong port. A passing test means the logic is right for the cases you thought of. [Five checks for a fix](/library/five-checks) shows what comes next.
+
+<Write about="the first bug a laptop test caught for you" />
+
+## Read next
+
+[Robot structure](/library/robot-structure), [units and signs](/library/units-and-signs).
+
+## Sources
+
+- [Build local unit tests](https://developer.android.com/training/testing/local-tests), Android Developers
+- [JUnit 4](https://github.com/junit-team/junit4)

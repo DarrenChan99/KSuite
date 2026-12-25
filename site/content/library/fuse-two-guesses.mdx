@@ -1,0 +1,64 @@
+---
+title: Blend odometry with a camera
+description: Move part of the way to the camera, by how much you trust each one.
+icon: merge
+status: draft
+notTested: Not tried on a robot. The sums are checked by a script and the code compiles against the FTC SDK.
+---
+
+Odometry is smooth but drifts. A camera that sees an AprilTag doesn't drift but jumps about. You can keep the best of both: let odometry run all the time, and when a good camera reading arrives, move part of the way towards it.
+
+How far? Towards the one you trust more. Trust here is a number: the **spread**, or standard deviation, which is the usual size of its error.
+
+<TwoGuesses />
+
+## The math
+
+$$
+\begin{gathered}
+K = \frac{\sigma_o^2}{\sigma_o^2 + \sigma_c^2} \\[8pt]
+x = x_o + K\,(x_c - x_o) \\[8pt]
+\sigma = \sqrt{1 - K}\;\sigma_o
+\end{gathered}
+$$
+
+- $x_o$, $x_c$: what odometry and the camera say, in mm.
+- $\sigma_o$, $\sigma_c$: their spreads, in mm.
+- $K$: how far to move, from 0 (ignore the camera) to 1 (believe only the camera).
+- $\sigma$: the spread afterwards. It's always smaller than both.
+
+**Example.** Spreads of 20 and 40 mm give $K = 0.2$. With the camera 60 mm away, you move 12 mm.
+
+After that, $\sigma_o$ grows again as you drive. Doing this on every loop, for x, y and heading together, is the idea behind a **Kalman filter**.
+
+## The camera is late
+
+A picture takes time to take and process. At 1 m/s, a picture that is 100 ms old is 100 mm behind. So compare it with where odometry was **when the picture was taken**, and add the correction to where you are now:
+
+```java
+// then = the pose you saved at the moment the picture was taken.
+double k = odoSpread * odoSpread / (odoSpread * odoSpread + camSpread * camSpread);
+double moveX = k * (cameraX - thenX), moveY = k * (cameraY - thenY);
+x += moveX;
+y += moveY;
+odoSpread *= Math.sqrt(1 - k); // make it grow again as you drive
+for (double[] old : savedPoses) { old[0] += moveX; old[1] += moveY; }
+```
+
+Keep about half a second of old poses to look this up. The last line moves them too. Without it, a picture that was already on its way gets the same correction a second time. The shortcut is right when the heading was right. Pedro Pathing's FusionLocalizer goes further: it goes back to that moment, corrects, and replays the steps since.
+
+## Finding the spreads
+
+- **Camera:** park at several distances, log 100 readings, and take the standard deviation. It grows with distance.
+- **Odometry:** drive a known loop many times and see how far off it ends.
+
+## Common mistakes
+
+- **Blending bad readings.** This math expects honest noise. Throw out wild readings first, as in [When to trust the camera](/library/camera).
+- **Treating 10 frames as 10 separate checks.** If the camera is mounted 2° off, every frame has the same error, and averaging doesn't help.
+- **Blending headings without [wrapping](/library/heading)** the difference.
+
+## Sources
+
+- [Controls Engineering in FRC, Two-sensor problem](https://github.com/calcmogul/controls-engineering-in-frc/blob/main/estimation-and-localization/stochastic-control-theory/two-sensor-problem.tex)
+- [Pedro Pathing source, FusionLocalizer](https://github.com/Pedro-Pathing/PedroPathing/blob/main/core/src/main/java/com/pedropathing/localization/FusionLocalizer.java)

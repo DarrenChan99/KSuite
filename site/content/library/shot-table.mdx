@@ -1,0 +1,73 @@
+---
+title: Build a shot table
+description: Test a few distances, then let the robot fill in the gaps.
+status: draft
+notTested: The table on this page is invented. Make your own.
+---
+
+You could work out every shot with physics, but drag, spin and grip are hard to know. A shot table skips all that. Find the wheel speed and angle that score from a few distances, write them down, and draw straight lines between them.
+
+<ShotTable />
+
+## The math
+
+$$
+y = y_0 + (y_1 - y_0)\,\frac{d - d_0}{d_1 - d_0}
+$$
+
+$d$ is the distance now. $d_0$ and $d_1$ are the tested distances on each side of it, and $y_0$ and $y_1$ are the values that worked there. Use it once for speed and once for hood angle.
+
+Straight lines cut the corner of a curve. The worst miss between two rows is about
+
+$$
+\frac{(d_1 - d_0)^2}{8}\,\lvert y'' \rvert
+$$
+
+where $y''$ is how sharply the true curve bends. Half the spacing means a quarter of the miss. So add rows where the numbers change fastest.
+
+## On your robot
+
+```java
+final TreeMap<Double, Double> speeds = new TreeMap<>();
+
+void fillTable() {
+    speeds.put(1.0, 32.0);   // meters, wheel turns per second
+    speeds.put(2.0, 39.5);
+    speeds.put(3.0, 53.0);
+}
+
+double lookUp(TreeMap<Double, Double> t, double d) {
+    Map.Entry<Double, Double> a = t.floorEntry(d), b = t.ceilingEntry(d);
+    if (a == null) return t.firstEntry().getValue();
+    if (b == null) return t.lastEntry().getValue();
+    if (a.getKey().equals(b.getKey())) return a.getValue();
+    double s = (d - a.getKey()) / (b.getKey() - a.getKey());
+    return a.getValue() + s * (b.getValue() - a.getValue());
+}
+```
+
+Past the ends it holds the last value. Better still, show the driver "too far" and don't shoot. Do the same when the distance is NaN, because this code then gives the last row, the fastest one. If you use FTCLib's `InterpLUT`, note that it throws an error outside its range.
+
+## How to collect it
+
+1. Fix the [flywheel](/library/flywheel) first. A table can't correct a wheel that misses its target.
+2. Pick a distance. Change only the speed until shots land in the middle of the goal, not just inside it.
+3. Shoot at least ten and write down how many scored.
+4. Move 0.5 m and repeat. Add rows in between where the speed jumps.
+5. Then test at distances that aren't in the table. That is the real check.
+
+Measure distance the same way the robot will in a match. If the camera reads 5 cm long, a table built from the camera cancels that out.
+
+<Write about="how many rows you needed, and where it still missed" />
+
+## Common mistakes
+
+- **Two values changed at once.** If hood and speed both move, many pairs score and the table gets bumpy. Choose the angle first and keep it smooth.
+- **Built on a full battery only.** If the wheel can't reach the speed on a low battery, the far rows are too hopeful.
+- **Wrong place to measure from.** Use the shooter's position, not the middle of the robot.
+
+## Sources
+
+- [WPILib: InterpolatingDoubleTreeMap](https://github.com/wpilibsuite/allwpilib/blob/main/wpimath/src/main/java/org/wpilib/math/interpolation/InterpolatingDoubleTreeMap.java) works this way.
+- [FTCLib: InterpLUT](https://github.com/FTCLib/FTCLib/blob/master/core/src/main/java/com/arcrobotics/ftclib/util/InterpLUT.java) uses a smooth curve in place of straight lines.
+- [FRC 6328's 2026 launch code](https://github.com/Mechanical-Advantage/RobotCode2026Public/blob/main/src/main/java/org/littletonrobotics/frc2026/subsystems/launcher/LaunchCalculator.java) is a real example, with ten rows for angle and speed.

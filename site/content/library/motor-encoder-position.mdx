@@ -1,0 +1,64 @@
+---
+title: Track position without pods
+description: The encoders in your drive motors and the hub IMU get you a rough position for free.
+status: draft
+notTested: Not tried on a robot. The sums are checked by a script and the code compiles against the FTC SDK.
+---
+
+You don't need odometry pods to start. The drive motors already have encoders. Add up how far the four wheels rolled, take heading from the IMU, and you have a rough position. It's less accurate because driven wheels slip.
+
+<WheelMix />
+
+## The math
+
+For mecanum wheels, in mm of rolling for one loop:
+
+$$
+\begin{gathered}
+\Delta f = \frac{FL + FR + BL + BR}{4} \\[8pt]
+\Delta l = \frac{-FL + FR + BL - BR}{4}
+\end{gathered}
+$$
+
+$$
+\Delta\theta = \frac{-FL + FR - BL + BR}{4\,(l + w)}
+$$
+
+- $FL$, $FR$, $BL$, $BR$: how far each wheel rolled. F and B are front and back, L and R are left and right.
+- $\Delta f$, $\Delta l$: how far the robot moved forward and left.
+- $l$, $w$: half the distance between front and back wheels, and half the distance between left and right wheels.
+
+Use the IMU for the turn if you can. Wheels that slip in a turn spoil $\Delta\theta$ the most.
+
+Ticks become mm with $\pi D / (N G)$: wheel diameter $D$, ticks per motor output turn $N$, and extra gearing $G$. The SDK's gyro sample uses 537.7 ticks and a 4 inch (101.6 mm) wheel, which is 0.594 mm for each tick.
+
+## In code
+
+```java
+double forward = (fl + fr + bl + br) / 4;
+double left = (-fl + fr + bl - br) / 4 * SIDEWAYS_SCALE;
+double turn = Math.toRadians(AngleUnit.normalizeDegrees(yaw - lastYaw));
+```
+
+`SIDEWAYS_SCALE` is there because mecanum rollers slip more when strafing. Push or drive the robot 1 m to the side and divide the real distance by the reported one. Then [add the steps up as arcs](/library/pose-exponential).
+
+## What to expect
+
+- gm0 calls it quite inaccurate on mecanum, but good enough for a basic auto if you limit acceleration.
+- Straight and slow is best. Fast starts, hard stops and strafing are worst.
+- It fails completely when the robot pushes against something: the wheels turn, the robot doesn't.
+
+So speed up gently, prefer driving forward over strafing, and [reset on a wall](/library/reset-position) between tasks.
+
+## Common mistakes
+
+- **One motor's encoder counts backwards.** Driving forward then shows about half the distance. Look at the four numbers one by one.
+- **Changing motor direction in one OpMode only.** That changes the encoder's sign too.
+- **Too much trust.** If the auto needs to be within a few centimetres after several moves, you want [dead wheels](/library/dead-wheels) or a camera.
+
+## Sources
+
+- [Mobile Robot Kinematics for FTC, Ryan Brott](https://github.com/acmerobotics/road-runner/blob/master/doc/pdf/Mobile_Robot_Kinematics_for_FTC.pdf), mecanum drives
+- [gm0, Dead wheels](https://github.com/gamemanual0/gm0/blob/main/source/docs/common-mechanisms/dead-wheels.rst), drive encoder localization
+- [gm0, Holonomic drivetrains](https://github.com/gamemanual0/gm0/blob/main/source/docs/common-mechanisms/drivetrains/holonomic.rst), slip when strafing
+- [FTC SDK sample, RobotAutoDriveByGyro](https://github.com/FIRST-Tech-Challenge/FtcRobotController/blob/master/FtcRobotController/src/main/java/org/firstinspires/ftc/robotcontroller/external/samples/RobotAutoDriveByGyro_Linear.java), motor and wheel numbers

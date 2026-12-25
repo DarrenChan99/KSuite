@@ -1,0 +1,71 @@
+---
+title: See where the ball will land
+description: The sum with no air, what drag does to it, and what nobody can tell you without a test.
+status: draft
+notTested: The curves are math for example balls. We have not measured the drag of any real game ball here.
+---
+
+Once a ball leaves the shooter, only its speed, its angle and the air matter. The sum without air is easy and tells you roughly what to build. The real ball falls shorter, so final numbers come from testing.
+
+<BallFlight />
+
+## No air
+
+$$
+y = x\tan\theta - \frac{g\,x^2}{2\,v^2\cos^2\theta}
+$$
+
+$y$ is the height above the launch point and $x$ the distance along the floor, both in m. $v$ is the launch speed in m/s, $\theta$ the launch angle and $g$ is 9.81 m/s².
+
+Turn it around to get the speed that hits a goal $x$ away and $h$ higher:
+
+$$
+v = \sqrt{\frac{g\,x^2}{2\cos^2\theta\,(x\tan\theta - h)}}
+$$
+
+If $x\tan\theta$ is less than $h$, no speed is enough. The angle is too flat.
+
+For a goal 2.5 m away and 0.7 m up at 55° that gives about 5.7 m/s.
+
+## With air
+
+$$
+a_\text{drag} = \frac{\rho\,C_d\,A}{2\,m}\,v^2
+$$
+
+$\rho$ is the density of air, about 1.2 kg/m³. $C_d$ is the drag coefficient, $A$ the area the ball shows to the wind in m² and $m$ its mass in kg. There's no short formula for the path, so a program adds it up in small steps.
+
+Light, big balls slow down the most, since $A$ goes up and $m$ goes down. A common value of $C_d$ for a smooth ball is 0.47. Balls with holes, seams or fuzz are different.
+
+## Spin
+
+A wheel shooter with a fixed hood gives the ball backspin. Backspin lifts the ball a little and topspin pulls it down. How much depends on the ball, its spin and its speed. The curves here leave spin out, and for your ball the size of it is unknown until you film it.
+
+## On your robot
+
+1. Use the no-air sum to choose an angle and a rough speed.
+2. Film a shot from the side against something with marks on it. Compare the path with the curve.
+3. Trust the film. Build a [shot table](/library/shot-table) from tests, not from this page.
+
+```java
+/** Launch speed in m/s with no air. NaN means that angle can't reach it. */
+double launchSpeed(double x, double h, double degrees) {
+    double a = Math.toRadians(degrees), c = Math.cos(a);
+    return Math.sqrt(9.81 * x * x / (2 * c * c * (x * Math.tan(a) - h)));
+}
+```
+
+Wear safety glasses, and keep everyone out of the line of fire.
+
+## Common mistakes
+
+- **Thinking wheel speed is ball speed.** With one wheel and a fixed hood, a ball that rolls without slipping leaves at about half the wheel's surface speed. Slip makes it less.
+- **Measuring from the floor.** $h$ is from where the ball leaves the shooter.
+- **Testing with one ball.** Worn and new balls can fly differently.
+
+<Write about="how far real shots landed from the sum" />
+
+## Sources
+
+- The no-air formulas are standard projectile motion. The site's test checks them against a step by step simulation.
+- [FRC 6328's 2026 ball simulation](https://github.com/Mechanical-Advantage/RobotCode2026Public/blob/main/src/main/java/org/littletonrobotics/frc2026/util/FuelSim.java) uses the same drag formula, 1.2041 kg/m³ and 0.47 for a smooth ball.

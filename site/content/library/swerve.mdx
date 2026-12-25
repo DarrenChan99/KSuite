@@ -1,0 +1,65 @@
+---
+title: Steer every wheel
+description: One module first, then four of them working together.
+status: draft
+notTested: This is the general method. We have not built or driven a swerve.
+---
+
+On a swerve drive every wheel can point anywhere. Each wheel sits in a module that does two jobs: steer and roll. All the wheels can push the same way, so it moves in any direction without the losses of mecanum rollers.
+
+## One module
+
+A module gets a direction and a speed. It has one trick: a wheel pointing at 170° and rolling forward does the same as one at -10° rolling backward. So it never has to steer more than 90°. If the new angle is farther than that, flip it and reverse the wheel.
+
+Steering takes time. Until the wheel points the right way it pushes the wrong way, so scale its speed by the cosine of the steering error.
+
+```java
+void module(double speed, double angle, double now) {
+    double error = AngleUnit.normalizeDegrees(angle - now);
+    if (Math.abs(error) > 90) {
+        error = AngleUnit.normalizeDegrees(error + 180);
+        speed = -speed;
+    }
+    driveMotor.setPower(speed * Math.cos(Math.toRadians(error)));
+    steer.setPower(Range.clip(kSteer * error, -1, 1));
+}
+```
+
+`now` is the module's angle from an absolute encoder, in degrees. `steer` here is a servo in continuous mode (a `CRServo`).
+
+## Four modules
+
+Every wheel gets the drive speed plus the speed its corner has when the robot turns.
+
+<SwerveVectors />
+
+$$
+\begin{aligned}
+v_{x,i} &= v_x - \omega\,y_i \\
+v_{y,i} &= v_y + \omega\,x_i \\
+\text{speed}_i &= \sqrt{v_{x,i}^2 + v_{y,i}^2} \\
+\text{angle}_i &= \operatorname{atan2}(v_{y,i},\,v_{x,i})
+\end{aligned}
+$$
+
+$v_x$ is forward and $v_y$ is left, in m/s. $\omega$ is the turn rate to the left in radians per second. $x_i$ and $y_i$ say where wheel $i$ sits from the robot's center, in m, forward and left.
+
+If any wheel comes out faster than it can go, scale all four down together. That keeps the direction right.
+
+## Is it worth it?
+
+It's the hardest drivetrain to build and to code. Four modules means four things to steer, four absolute encoders and four times the parts. Before you choose it, check the current manual for motor and servo limits and count what's left for the rest of the robot.
+
+<Write about="whether you would build a swerve, and what would have to be true first" />
+
+## Common mistakes
+
+- **Wheels fight each other.** One module's zero is off. Line them all up against a straight bar and save each offset.
+- **Wheels snap to 0° when the stick is let go.** `atan2(0, 0)` is 0. If the speed is near zero, keep the last angle.
+- **It pulls sideways when it starts.** The wheels roll before they point the right way. Check the cosine part.
+- **It curves while turning and driving.** The loop is slow and the robot turns between updates. Faster loops help first.
+
+## Sources
+
+- [WPILib: SwerveDriveKinematics](https://github.com/wpilibsuite/allwpilib/blob/main/wpimath/src/main/java/org/wpilib/math/kinematics/SwerveDriveKinematics.java), and [SwerveModuleVelocity](https://github.com/wpilibsuite/allwpilib/blob/main/wpimath/src/main/java/org/wpilib/math/kinematics/SwerveModuleVelocity.java) for the 90° trick.
+- [Controls Engineering in FRC, by Tyler Veness](https://file.tavsys.net/control/controls-engineering-in-frc.pdf), swerve drive kinematics.

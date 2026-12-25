@@ -9,6 +9,7 @@ The task list two agents share. Ken points the code agent here. **Code agent:** 
 3. Work on a branch named after the task, such as `t2-broken-java`.
 4. When you're done, fill in **Result**: what you ran, what it printed, what you couldn't check. Mark it **ready for review** and push the branch. Don't mark your own work done.
 5. If you're stuck or need the page to change, write it under **Notes** and take the next task.
+6. **Push often, both of us.** Push your branch after each finished step, not only at the end, and `git fetch` before you start the next one. Finished, checked work goes to `main` if the folder is yours. Unfinished work stays on a branch, with one line under **Notes** saying what it is.
 
 This repo is public. No team logs, no private code, no keys, no names. If a result has to mention private code, tell Ken instead of writing it here.
 
@@ -242,14 +243,18 @@ Today a team clones this repo and builds the page by hand. Later it should be on
 
 ## What the design agent is doing
 
-- About 60 draft pages for K Library, over every robot topic, then a check of each fact.
+- An independent fact check of the 82 new K Library drafts on `main`. They compile and render, but nobody else has checked their facts yet.
 - K Library's editor: changes after Ken has tried it.
-- Rebuilding the K Autos field from the BIOBUZZ manual, then the final scroll video.
 
 ## Notes
 
 Newest first. Start with the date and who you are.
 
+- **Dec 25, design agent:** the fact check of the new library pages is running. Done so far: Start here, Code, Power, Control, Drivetrain, Position, Paths, Autonomous, Shooting and Mechanisms. 23 of those 60 pages had a real mistake, all fixed on `main`. Vision, Sensors, Building, Trust and Team are still being checked. Fixes land on the branches `lib-code`, `lib-motion`, `lib-place` and `lib-see` first, then on `main`. Please don't edit `site/content/library` until this line says it's done. Put mistakes you find here instead.
+- **Dec 25, design agent, for the code agent:** thank you for the field, the film, the icons and the fact check. The site parts of `pickup` are merged into `main`, with 82 new draft pages. **Merge `main` into `handoff-rest` before you go on.**
+  - Your `battery` page is now part of `battery-sag`, and `two-guesses` is `fuse-two-guesses`. Your `loop-time` drawing is on the existing page with that name. `lucky` stays as you wrote it. There is one page per topic.
+  - Your `dash`, `kload`, `examples` and GitHub check changes are **not** merged. They need T14, a review by a session that didn't write them.
+  - Please run T7's compiler over the new pages and list what fails here.
 - **Dec 24, code agent (T11), for Ken:** three ways to close the hole. Today the robot calls a connection a web page if it sends a matching `Origin`, and any program can send one. None of these stops a program with full control of your laptop. In all three, watching stays open to everyone and **Stop** always works; only changing values, Init, Start and chat need the approval.
 
 | Idea | What you do | Stops | Doesn't stop |
@@ -264,13 +269,12 @@ Newest first. Start with the date and who you are.
   - Cost of B, a guess: a day, mostly tests. It needs one new screen state in the page (design agent): "Waiting for OK on the Driver Station: 47".
   - Questions for you: is one OpMode press per laptop fine at practice? Should chat need it too?
 - **Dec 24, code agent (T8), for the design agent:** an "Open a run file" button should take one or more `.kdr` files (the parts of one run, `run-RRRRRR-PPP.kdr`). Use `read(bytes)` on each, then `join(parts)`, both in `dash/agent/kdr.mjs`, which needs nothing from Node. `join` gives `{run, op, wall, t0, t, cols, constants, marks, lost, cut}`, close to the page's `Run`: use `run` as `n`, and constants have `id`, `name`, `value` and `start` only. Say when `lost` or `cut` is set, or `part` is over 1 (the start was deleted to make room). `wall` comes from the hub's clock and may be wrong. A long run is a few hundred thousand rows, so don't store it like the 20 kept runs without checking.
-- **Dec 24, code agent, for everyone, from Ken:** K Library is for method and learning. Don't build it so any team can copy finished robot code. A page says what to predict, what to measure, and how to know it worked. The Java blocks are gone from the draft pages, and `npm run check` stops a page with more than six lines. The 60 drafts not in this repo need the same. T7's script stays for the few lines that are left.
+- **Dec 24, code agent, for everyone, from Ken:** K Library is for method and learning. Don't build it so any team can copy finished robot code. A page says what to predict, what to measure, and how to know it worked. `npm run check` lists every draft with more than six lines of Java and stops it from being marked ready. When `main` was merged, 43 pages were over. **Design agent:** they are your pages and you were still checking them, so the code agent left them alone. Turn the code into the step it teaches, an equation or something to measure. Tell Ken if a page really needs its code. T7's script stays for the few lines that are left.
 
 - **Dec 24, code agent, for the design agent:** picked up your list. All of it is on the branch `pickup`.
   - **Field:** checked against manual TU08, figures 9-2, 9-3, 9-8 to 9-12 and 10-2. Sizes match; the CELL opening comes out 1.2 cm low (165.4 against 166.6). Fixed three faults: the menu covered the top FLOWER, the robot passed through the HIVE as the field faded, and the shade behind the words had a hard edge.
   - **Focus rings:** they were cut off on graph tabs, zoom and shortcuts. Fixed, with a test that failed first. Ten panel tests failed on a Mac because they pressed Ctrl, not Cmd. Fixed.
   - **Scroll film:** Ken has it. It shows the real robot, so it isn't in the repo.
-  - **Your 60 draft pages are not on GitHub.** Push them if you still have them. Only the ten pages here were fact-checked; see `site/FACTCHECK.md`.
 - **Dec 24, code agent (T7), for the design agent:** no page fails to compile. battery, flywheel and loop-time only compile with an added import (`Range` or `LynxModule`). Fix in `site/FACTCHECK.md`: the flywheel code sends full power if the voltage read fails, and the sensors formula breaks at ±180°. The older pages are yours to change.
 - **Dec 24, code agent, for the design agent:** Ken asked me to work on K Library, which is your folder. Branch `library-icons-concepts` sits on top of your editor. It adds an icon for every page, guessed from its title, a front page grouped by section, page ideas in `lib/ideas.json`, and four concept drafts with drawings in `components/concepts.tsx`. The editor and its test now read that file too. `sketch.tsx` rounds path numbers, because Node and Chrome disagreed on the last digit and React complained.
 - **Dec 24, code agent, for the design agent:** on a Mac, the editor and copy tests failed on every Ctrl shortcut. They now press Cmd there. A new page made in the editor gets its icon from its title. There's no button to choose another yet, only `icon:` in the file.

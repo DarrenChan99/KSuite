@@ -1,0 +1,64 @@
+---
+title: Know how hard your robot can push
+description: Past a point the wheels spin, and more motor changes nothing.
+status: draft
+notTested: The numbers are sums for a made-up 12 kg robot. The grip of 1.0 is a guess to show the method.
+---
+
+The floor pushes your robot, not the motor. The floor can only push so hard before the wheels slip. After that a stronger motor just spins the wheels. If the robot is tall it can also tip before it slips.
+
+<TipLimit />
+
+## The math
+
+$$
+F_\text{max} = \mu\,m\,g \qquad a_\text{max} = \mu\,g
+$$
+
+$F_\text{max}$ is the hardest push in N, $\mu$ is the grip between wheel and floor (no unit), $m$ is the mass on the driven wheels in kg and $g$ is 9.81 m/s².
+
+The second one is for a robot with every wheel driven, so the mass cancels. A heavier robot pushes harder, but it can't speed up any faster.
+
+With perfect mecanum rollers each wheel pushes at 45°, so going straight you get $\frac{1}{\sqrt 2}$, or 71%, of that.
+
+$$
+a_\text{tip} = \frac{g\,b}{h}
+$$
+
+$b$ is the distance along the floor from the center of mass to the wheels it tips over, and $h$ is the height of the center of mass, both in m. Tipping comes first when $\frac{b}{h}$ is less than $\mu$.
+
+## A worked example
+
+Take 12 kg, a grip of 1.0, $b$ = 0.15 m and $h$ = 0.25 m.
+
+- Slip: 1.0 × 12 × 9.81 = 118 N, which is 9.8 m/s². On mecanum, 6.9 m/s².
+- Tip: 9.81 × 0.15 ÷ 0.25 = 5.9 m/s². This robot lifts its wheels before it slips.
+- Motors: the [feedforward example](/library/feedforward) could push 304 N at a standstill, over twice what the floor allows.
+
+So at the start of a move, the floor and the height set the limit. The motors only matter at higher speed.
+
+## Measure your own grip
+
+1. Lock the wheels so they can't turn, for example with a strap or a clamp. BRAKE mode is not enough: it only resists while the motor turns. This example robot would roll along at 0.1 m/s with a pull of just 304 × 0.1 ÷ 1.54 = 20 N.
+2. Pull the robot along a field tile with a luggage scale until it slides at a steady speed.
+3. Divide the pull in N by the weight in N. A scale in kg works too: pull in kg over mass in kg.
+
+Do it on clean and dirty wheels. Do it forward and sideways. With locked mecanum wheels the rollers still roll, so the answer already has the 71% in it. Don't take it off twice.
+
+## On your robot
+
+- Set the acceleration in your [motion profile](/library/motion-profiles) below both limits. Encoders on driven wheels lie when they slip.
+- Raise a lift only when slow, since $h$ goes up with it.
+- Clean the wheels between matches. It's the cheapest grip there is.
+
+<Write about="the time your robot tipped or got pushed around" />
+
+## Common mistakes
+
+- **Gearing down for more push when the wheels already slip.** You only lose speed.
+- **Heavy parts up high.** Move the battery down before you slow the robot down.
+
+## Sources
+
+- The limits are friction and torque balance, worked out above.
+- [gm0: Motor power](https://gm0.org/en/latest/docs/power-and-electronics/motor-guide/motor-power.html) for the motor numbers. It also notes that mecanum wheels generally slip before the motors stall.

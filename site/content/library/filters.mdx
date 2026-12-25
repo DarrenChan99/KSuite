@@ -1,0 +1,64 @@
+---
+title: Clean up a noisy sensor
+description: Every filter trades noise for delay. Pick the one that matches the noise.
+icon: wave
+status: draft
+notTested: The readings on this page are made up to show the difference.
+---
+
+A noisy reading makes a loop twitch. A filter calms it by using older readings too, so its answer is always a little late. A late answer can make a fast loop swing. Use the least filter that works.
+
+<FilterLab />
+
+## Two filters worth knowing
+
+**Low pass** moves part of the way to each new reading. It's good for steady fuzz.
+
+$$
+y \leftarrow y + \alpha\,(z - y)
+$$
+
+$z$ is the new reading, $y$ the filtered value and $\alpha$ a number from 0 to 1. Small $\alpha$ is smooth and slow. On a steady move it runs late by
+
+$$
+\text{delay} = \frac{1-\alpha}{\alpha}\,\Delta t
+$$
+
+where $\Delta t$ is the time between readings. With $\alpha$ = 0.2 and 20 ms that is 80 ms.
+
+**Median** sorts the last few readings and takes the middle one. One wild value can't move it much. With $n$ readings it runs late by $\frac{n-1}{2}\Delta t$, so 40 ms for five readings at 20 ms.
+
+| The noise | Use |
+| --- | --- |
+| Small fuzz all the time | Low pass |
+| Mostly good, a wild value now and then | Median |
+| Both | Median first, then low pass |
+
+```java
+final double[] last = new double[5];
+int count;
+
+double median(double z) {
+    last[count++ % last.length] = z;
+    double[] sorted = Arrays.copyOf(last, Math.min(count, last.length));
+    Arrays.sort(sorted);
+    return sorted[sorted.length / 2];
+}
+```
+
+## Common mistakes
+
+- **Filtering an angle.** The middle of 179° and -179° isn't 0°. Filter the change, with the wrap removed.
+- **Counting the same reading twice.** If the sensor updates slower than your loop, a median of five may hold one real reading. Only add new ones.
+- **Changing the loop time.** The same $\alpha$ gives a different delay at a different loop speed.
+- **Hiding a dead sensor.** A filter makes bad data look calm. Check it first, as in [when a sensor lies](/library/sensors).
+
+Before you filter, look for the cause: a loose plug, a wire next to a motor, or a speed worked out over too short a time.
+
+<Write about="a sensor you filtered, and one you should have fixed instead" />
+
+## Sources
+
+- [WPILib: LinearFilter](https://github.com/wpilibsuite/allwpilib/blob/main/wpimath/src/main/java/org/wpilib/math/filter/LinearFilter.java) for the single pole low pass.
+- [WPILib: MedianFilter](https://github.com/wpilibsuite/allwpilib/blob/main/wpimath/src/main/java/org/wpilib/math/filter/MedianFilter.java), which suggests it for rare, extreme values.
+- The delays are worked out in the site's own test, by running each filter on a steady ramp.

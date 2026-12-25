@@ -1,0 +1,67 @@
+---
+title: From a pixel to a spot on the floor
+description: If the object is on the floor, one camera is enough to say how far away it is.
+status: draft
+notTested: The formula was checked by projecting floor points back to pixels. It has not been tried on a robot here.
+---
+
+A pixel is only a direction. But if you know the object is **on the floor**, there is just one place where that direction meets the floor. Camera height, camera tilt and a bit of trigonometry give you the spot.
+
+<PixelGround />
+
+## The math
+
+$$
+\begin{gathered}
+\alpha = \theta + \arctan\frac{v - c_y}{f} \\[6pt]
+d = \frac{h}{\tan\alpha} \\[6pt]
+x = \frac{u - c_x}{f}\,\left(d\cos\theta + h\sin\theta\right)
+\end{gathered}
+$$
+
+- $(u, v)$ is the pixel. $v$ counts down from the top.
+- $(c_x, c_y)$ is the center of the picture and $f$ is the focal length, all in pixels.
+- $h$ is the height of the lens above the floor.
+- $\theta$ is how far the camera is tilted down, and $\alpha$ is the angle down to this pixel.
+- $d$ is the distance ahead along the floor and $x$ is the distance to the right, in the same unit as $h$.
+
+If $\alpha$ is zero or less, the pixel is at or above the horizon and never meets the floor.
+
+## In code
+
+```java
+// Returns {ahead, right} in the unit of height, or null.
+static double[] floorSpot(double u, double v, double f, double cx, double cy,
+                          double height, double tiltRadians) {
+    double down = tiltRadians + Math.atan((v - cy) / f);
+    if (down <= Math.toRadians(2)) return null; // near the horizon: useless
+    double ahead = height / Math.tan(down);
+    double depth = ahead * Math.cos(tiltRadians) + height * Math.sin(tiltRadians);
+    return new double[] {ahead, (u - cx) / f * depth};
+}
+```
+
+The answer is measured from the point on the floor under the lens. Add where the camera sits on the robot. If the robot is moving, use [where it was when the picture was taken](/library/camera-delay).
+
+## Set it up
+
+1. Measure the lens height with a ruler.
+2. Don't measure the tilt with a protractor. Put an object at a known distance and change the tilt number until the answer is right.
+3. Check at three other distances. If near is right and far is wrong, adjust the tilt again.
+
+## Common mistakes
+
+- **Using the middle of the object.** The formula needs a point that touches the floor. For a tall object use the bottom edge of the blob.
+- **Mounting the camera low.** A low camera sees the floor at a shallow angle, so one pixel is worth a lot of distance. Higher is better.
+- **A mount that bends.** If the tilt moves by 1° after a hit, every distance is wrong.
+- **Lens bend.** Pixels near the edges are off unless you correct them. See [Calibrate your camera](/library/camera-calibration).
+
+## Read next
+
+[Find a game piece by color](/library/find-a-color) and [What a camera can measure](/library/camera-model).
+
+## Sources
+
+- The formula comes from the pinhole model, worked out on this page.
+- [OpenCV: the camera matrix](https://github.com/opencv/opencv/blob/4.x/doc/py_tutorials/py_calib3d/py_calibration/py_calibration.markdown)
+- [Focal lengths in the SDK calibration file](https://github.com/FIRST-Tech-Challenge/FtcRobotController/blob/master/TeamCode/src/main/res/xml/teamwebcamcalibrations.xml)

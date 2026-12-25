@@ -1,0 +1,74 @@
+---
+title: Current, stalls and jams
+description: A stalled motor turns all its power into heat. Notice it and let go.
+status: draft
+notTested: The curve is a model. The limit and times in the code are examples to tune.
+---
+
+Current is what a motor pays for torque. Push harder and it draws more. When it can't turn at all, it draws the most and does no work. That is a stall.
+
+A stall for a moment is normal. Every motor starts from one. A stall that lasts heats the motor, drains the battery and can blow the fuse.
+
+<CurrentSpikes />
+
+## The math
+
+A stalled motor makes no motion, so all its electrical power becomes heat:
+
+$$
+P_\text{heat} = V\,I_s
+$$
+
+- $P_\text{heat}$ is heat, in watts
+- $V$ is the voltage, in volts
+- $I_s$ is the stall current, in amps
+
+For a common 12 V FTC motor with 11 A of stall current, that is $12 \times 11 = 132$ W inside something you can hold in one hand.
+
+Four of them stalled want $4 \times 11 = 44$ A. The battery's fuse is 20 A. A fuse doesn't blow at once, but it will if that lasts.
+
+## Notice a jam
+
+A start and a jam look the same at first. Time tells them apart, so act only when current stays high.
+
+```java
+// Once, before the loop
+intake.setCurrentAlert(7, CurrentUnit.AMPS);
+ElapsedTime sinceNormal = new ElapsedTime();
+boolean jammed = false;
+
+// Every loop
+if (!intake.isOverCurrent()) sinceNormal.reset();
+if (sinceNormal.seconds() > 0.3) jammed = true;
+if (gamepad2.bWasPressed()) jammed = false; // the driver says try again
+intake.setPower(jammed ? 0 : 1);
+```
+
+The motor stays off until the driver presses B. That matters. With the motor off the current is normal again, so code that restarts on normal current is back in the jam one loop later.
+
+To clear a jam without the driver, use a [state machine](/library/state-machines): stop, reverse for a moment, then try again a set number of times. **Turn the robot off before you reach in to clear one.**
+
+`isOverCurrent()` is part of a [bulk read](/library/loop-time), so it is cheap when those are on. `getCurrent(CurrentUnit.AMPS)` costs a hub command each time. Use it to find your limit: log a normal run and a gentle jam, then choose a number between them.
+
+## Use a stall on purpose
+
+Driving a lift gently into its bottom stop, and watching current rise, tells you where zero is. Use low power and a time limit.
+
+## Common mistakes
+
+- **Holding a lift up with a motor near stall.** Use a higher [gear ratio](/library/gear-ratios), a spring or a brake.
+- **A target the arm can't reach.** The motor pushes against the hard stop for the whole match. Move the target back a little.
+- **Checking current for one loop only.** Every start trips it.
+- **Watching one motor.** The fuse feels the total, servos included.
+
+<Write about="a mechanism that kept stalling, and what fixed it" />
+
+## Read next
+
+[What a motor can give](/library/motor-curve), [battery sag](/library/battery-sag).
+
+## Sources
+
+- [Motor power](https://gm0.org/en/latest/docs/power-and-electronics/motor-guide/motor-power.html) and [SDK motors](https://gm0.org/en/latest/docs/software/adv-control-system/sdk-motors.html), Game Manual 0
+- [Battery care and fuses](https://ftc-docs.firstinspires.org/en/latest/tech_tips/tech-tips/tech-tip-battery-care/tech-tip-battery-care.html), FTC Docs
+- SDK source: [current alerts](https://github.com/OpenFTC/Extracted-RC/blob/master/Hardware/src/main/java/com/qualcomm/hardware/lynx/LynxDcMotorController.java)

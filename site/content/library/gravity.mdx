@@ -1,0 +1,69 @@
+---
+title: Hold a lift or an arm against gravity
+description: A lift needs the same push everywhere. An arm needs a cosine.
+status: draft
+notTested: The numbers are sums from a motor table, not measurements.
+---
+
+Gravity never stops pulling, so a hanging load needs power even when it's standing still. PID alone only gives that power after the load has sagged. Add it up front and the load stays put.
+
+A lift feels the same pull at every height. An arm doesn't: only the sideways distance to the weight counts.
+
+<ArmGravity />
+
+## The math
+
+$$
+\text{lift} = k_G \qquad \text{arm} = k_G \cos\theta
+$$
+
+$k_G$ is the power that holds the load still, from 0 to 1. For an arm it's the power when level. $\theta$ is the arm's angle, with 0° level and 90° straight up.
+
+You can estimate it for a lift:
+
+$$
+k_G \approx \frac{m\,g\,r}{n\,\tau_\text{stall}\,G}
+$$
+
+$m$ is the lifted mass in kg, $g$ is 9.81 m/s², $r$ the spool radius in m, $n$ the number of motors, $\tau_\text{stall}$ the stall torque of the bare motor in N·m and $G$ the gear ratio. For 3 kg on a 20 mm radius spool and one 13.7:1 motor with 0.19 N·m:
+
+$$
+\frac{3 \times 9.81 \times 0.020}{0.19 \times 13.7} = 0.23
+$$
+
+## On your robot
+
+1. Support the load so it can't drop on anyone. Set kP, kI and kD to zero.
+2. For an arm, start level. Raise the power slowly until it just creeps up and write it down.
+3. Lower the power until it just creeps down and write that down too.
+4. The middle of the two is kG. Half the gap between them is kS, since friction helps you hold.
+5. Check an arm again at 45°. It should hold with 0.71 of kG.
+
+```java
+// Degrees above level. levelTicks is the reading when the center of mass is level with the pivot.
+double armDegrees() {
+    return (arm.getCurrentPosition() - levelTicks) / ticksPerDegree;
+}
+
+double armGravity() {
+    return kG * Math.cos(Math.toRadians(armDegrees()));
+}
+```
+
+Add `armGravity()` to what your PID gives. Keep adding it when the arm is at its target.
+
+## Common mistakes
+
+- **Letting go of it.** kG only works while the code runs. When the OpMode stops or the power goes off, the load can fall. Lower it first and keep people out from under it.
+- **Zero in the wrong place.** If 0° is where the arm rests, the cosine is wrong everywhere. Level means the line from the pivot to the center of mass, which isn't always the tube. Test: straight up should need almost no power.
+- **Degrees given to `Math.cos`.** Java wants radians.
+- **One kG for loaded and empty.** Picking something up changes the mass. Use two values.
+- **A lift that changes weight.** On some lifts more stages hang from the string as it rises, so kG can grow with height. See [lifts](/library/lifts).
+
+<Write about="how your team holds a load, and what you do if power is lost" />
+
+## Sources
+
+- [gm0: Control loops](https://gm0.org/en/latest/docs/software/concepts/control-loops.html), gravity compensated feedforward.
+- [WPILib: ArmFeedforward](https://github.com/wpilibsuite/allwpilib/blob/main/wpimath/src/main/java/org/wpilib/math/controller/ArmFeedforward.java) and [ElevatorFeedforward](https://github.com/wpilibsuite/allwpilib/blob/main/wpimath/src/main/java/org/wpilib/math/controller/ElevatorFeedforward.java)
+- [gm0: Motor power](https://gm0.org/en/latest/docs/power-and-electronics/motor-guide/motor-power.html) for the stall torque.

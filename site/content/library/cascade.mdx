@@ -1,0 +1,67 @@
+---
+title: Put a speed loop inside a position loop
+description: The outer loop picks a speed. The inner loop makes it happen.
+icon: loop
+status: draft
+notTested: This page explains the idea. No robot was tuned for it.
+---
+
+One loop that turns position straight into power has to deal with friction, battery and distance all at once. Split the job. The outer loop looks at the distance left and asks for a speed. The inner loop only has to hit that speed.
+
+<CascadeLoops />
+
+## The math
+
+$$
+v_\text{target} = k_{P,x}\,(x_\text{target} - x), \quad \text{at most } v_\text{max}
+$$
+
+$$
+\begin{aligned}
+\text{power} &= k_S \operatorname{sign}(v_\text{target}) + k_V v_\text{target} \\
+&\quad + k_{P,v}\,(v_\text{target} - v)
+\end{aligned}
+$$
+
+$x$ is position in m and $v$ is speed in m/s. $k_{P,x}$ has the unit 1/s: a value of 4 asks for 0.4 m/s when you're 0.1 m away. $k_{P,v}$ is power per m/s.
+
+One nice result: the outer loop can never ask for more than $v_\text{max}$, so you get a speed limit for free.
+
+## How to tune it
+
+1. **Inner loop first.** Ask for steady speeds and tune kS, kV and the inner kP, as on [the flywheel page](/library/flywheel).
+2. **Then the outer loop.** Raise $k_{P,x}$ until it starts to go past the target, then back off.
+3. **Keep the inner loop faster.** The outer loop assumes the speed it asks for shows up right away. A common rule of thumb is several times faster. If both are equally slow, they fight and swing.
+
+```java
+double cascade(double target, double x, double v) {
+    double vTarget = Range.clip(kPx * (target - x), -vMax, vMax);
+    return kS * Math.signum(vTarget) + kV * vTarget + kPv * (vTarget - v);
+}
+
+void holdSlide(double target) {
+    double x = lift.getCurrentPosition() * metersPerTick;
+    double v = lift.getVelocity() * metersPerTick;
+    lift.setPower(Range.clip(cascade(target, x, v) + kG, -1, 1));
+}
+```
+
+`getVelocity()` gives encoder ticks per second. Set `kG` to 0 for a level slide.
+
+## Is it the same as PID?
+
+Partly. Multiply it out and the inner kP on speed does what kD does. What you gain is the speed limit, a feedforward in the middle, and two small problems to tune one at a time.
+
+## Common mistakes
+
+- **Tuning the outer loop first.** Every change to the inner loop then undoes your work.
+- **Buzzing at the target.** The kS part flips sign with a tiny error. Turn it off inside a small band around the target.
+- **Two inner loops.** RUN_USING_ENCODER already has one in the hub. Use that with `setVelocity`, or your own with RUN_WITHOUT_ENCODER, not both.
+
+<Write about="whether the split was worth it on a mechanism you tuned" />
+
+## Sources
+
+- [gm0: Control loops](https://gm0.org/en/latest/docs/software/concepts/control-loops.html)
+- [Controls Engineering in FRC, by Tyler Veness](https://file.tavsys.net/control/controls-engineering-in-frc.pdf), which shows that a PD loop is one loop on position and one on speed.
+- [FTC Docs: Motor modes](https://ftc-docs.firstinspires.org/en/latest/tech_tips/tech-tips/tech-tip-motor-modes/tech-tip-motor-modes.html)

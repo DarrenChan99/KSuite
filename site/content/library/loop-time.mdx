@@ -1,39 +1,83 @@
 ---
-title: What a slow loop costs
-description: Between two loops, the robot drives blind.
+title: Why loop time matters
+description: Most of a slow loop is waiting for the hub. Ask it fewer questions.
 status: draft
-notTested: This page explains the idea. The numbers are examples, not from our robot.
+notTested: The times are estimates from Game Manual 0. Measure your own robot.
 ---
 
-<Write about="a time the robot reacted too late" />
+Loop time is how long one trip round your main loop takes. Shorter loops react sooner and let you use stronger control without shaking.
+
+Between two loops the robot drives blind:
 
 <LoopGap />
+
+The math in your code is usually quick. Talking to the hub is slow, because each command waits for the one before it. Game Manual 0 puts one command at about 2 ms on a Control Hub and 3 ms over USB.
+
+<LoopBudget />
 
 ## The math
 
 $$
-\text{blind distance} = v \cdot \Delta t
+\Delta t \approx t_c\,(R + W) + t_\text{rest}
 $$
 
-Meters per second times milliseconds gives millimeters, so you can do it in your head. 1.5 m/s and 50 ms is 75 mm.
+- $\Delta t$ is the loop time, in milliseconds
+- $t_c$ is the time for one command, in milliseconds
+- $R$ and $W$ are how many reads and writes you send
+- $t_\text{rest}$ is everything else: I2C sensors, your own code, telemetry
 
-## Where the time goes
+Read the position and speed of four motors on one hub, then set their powers. That is eight reads and four writes, and costs $2 \times (8 + 4) = 24$ ms. A bulk read turns the eight reads into one: $2 \times (1 + 4) = 10$ ms. Each hub needs its own bulk read. At 1,500 mm/s, the robot moves 36 mm between looks with the first and 15 mm with the second.
 
-<Write about="what you found when you timed our loop">
+## Turn on bulk reads
 
-- Each ordinary sensor read is its own command to the hub. A bulk read gets every sensor on that hub in one command, except I2C. [Game Manual 0](https://gm0.org/en/latest/docs/software/tutorials/bulk-reads.html)
-- I2C sensors are left out of bulk reads, so each one still costs its own time.
-- Our own loop time isn't on this page yet. It needs a log.
+```java
+List<LynxModule> hubs = hardwareMap.getAll(LynxModule.class);
+for (LynxModule hub : hubs) hub.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
 
-</Write>
+ElapsedTime timer = new ElapsedTime();
+waitForStart();
+timer.reset();
+while (opModeIsActive()) {
+    for (LynxModule hub : hubs) hub.clearBulkCache(); // once, at the top
 
-## Measure yours
+    int left = leftDrive.getCurrentPosition();
+    int right = rightDrive.getCurrentPosition();
 
-1. Save the time at the top of each loop. Subtract the last one.
-2. Log the slowest loop as well as the average. The slowest one is what makes you miss.
-3. Turn on bulk reads, so the hub sends its sensor values together. Predict the new loop time first, then run it again.
-4. Remove one sensor at a time to find the expensive one.
+    telemetry.addData("left", left);
+    telemetry.addData("right", right);
+    telemetry.addData("loop ms", timer.milliseconds());
+    timer.reset();
+    telemetry.update();
+}
+```
 
-## What still fails
+`AUTO` is safer to start with: it clears itself when you read the same thing twice. In `MANUAL`, forgetting `clearBulkCache()` gives you the same old numbers forever.
 
-<Write about="what you gave up to get a faster loop" />
+## What costs time
+
+| Thing | Cost |
+| --- | --- |
+| Encoders | One command per hub with bulk reads |
+| `setPower` with a new value | One command |
+| `setPower` with the same value | None for up to 500 ms. The SDK skips it |
+| `setTargetPosition` | One command every time, even with the same target |
+| Motor current, battery voltage | One command each. They aren't in the bulk read |
+| I2C sensors, such as distance and color | Several commands each |
+
+Read slow sensors every few loops, or only when you need them.
+
+## Common mistakes
+
+- **Threads.** Commands still wait in line, so a second thread doesn't speed them up.
+- **Looking only at the average.** One slow loop in a hundred can still make a robot twitch. Log the slowest one too.
+- **Reading an encoder again for telemetry.** Save it in a variable.
+
+## Read next
+
+[Logging](/library/logging), [how a robot thinks](/library/how-a-robot-thinks).
+
+## Sources
+
+- [SDK communication](https://gm0.org/en/latest/docs/software/adv-control-system/sdk-communication.html) and [bulk reads](https://gm0.org/en/latest/docs/software/tutorials/bulk-reads.html), Game Manual 0
+- [Bulk read sample](https://github.com/FIRST-Tech-Challenge/FtcRobotController/blob/master/FtcRobotController/src/main/java/org/firstinspires/ftc/robotcontroller/external/samples/ConceptMotorBulkRead.java), which times all three modes on your robot
+- SDK source: [motor writes](https://github.com/OpenFTC/Extracted-RC/blob/master/Hardware/src/main/java/com/qualcomm/hardware/lynx/LynxDcMotorController.java) and [the 500 ms limit](https://github.com/OpenFTC/Extracted-RC/blob/master/RobotCore/src/main/java/com/qualcomm/robotcore/util/LastKnown.java)

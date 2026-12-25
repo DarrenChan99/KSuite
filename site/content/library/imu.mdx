@@ -1,0 +1,73 @@
+---
+title: "The IMU: which way am I facing?"
+description: A gyro is quick and smooth but drifts. Gravity fixes tilt. Nothing fixes heading.
+status: draft
+notTested: Drift was not measured for this page.
+---
+
+The Control Hub has a small chip called an IMU. It holds two main sensors.
+
+- A **gyro** measures how fast the robot turns. Adding that up over time gives the angle.
+- An **accelerometer** feels gravity, so it knows which way is down. It is noisy when the robot bumps or speeds up.
+
+The chip mixes the two. For tilt, gravity keeps correcting the gyro. For **heading**, the way the robot faces, gravity can't help. So heading slowly drifts and tilt does not.
+
+<GyroAndGravity />
+
+## The math
+
+$$
+\begin{gathered}
+\theta_t = \theta_{t-1} + \omega\,\Delta t \\[6pt]
+\text{drift} = b\,t
+\end{gathered}
+$$
+
+$\theta$ is the angle, $\omega$ is the turn rate from the gyro, and $\Delta t$ is the time between readings. $b$ is a small constant error in the turn rate. It adds up every second, even when the robot is parked.
+
+## On an FTC robot
+
+Tell the SDK how the hub is mounted. Then the angles are for the robot, not for the hub.
+
+```java
+IMU imu = hardwareMap.get(IMU.class, "imu");
+imu.initialize(new IMU.Parameters(new RevHubOrientationOnRobot(
+        RevHubOrientationOnRobot.LogoFacingDirection.UP,
+        RevHubOrientationOnRobot.UsbFacingDirection.FORWARD)));
+imu.resetYaw(); // the way you face now becomes 0
+
+double heading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+double turnRate = imu.getRobotAngularVelocity(AngleUnit.DEGREES).zRotationRate;
+```
+
+Turning left makes yaw go up. Angles run from -180 to 180, so take care when you subtract two of them:
+
+```java
+double error = AngleUnit.normalizeDegrees(target - heading);
+```
+
+Heading is kept between OpModes until someone restarts the robot or calls `resetYaw()`. That lets TeleOp carry on from auto.
+
+## Measure your drift
+
+1. Park the robot. Write down the heading, wait two and a half minutes, and read it again.
+2. Turn it by hand exactly ten times, back to the same line against a wall. The difference is your turning error.
+3. Do both a few times. The second number usually matters more, because robots turn a lot.
+
+## Common mistakes
+
+- **Wrong mounting in code.** Tip the robot's nose up by hand. Only pitch should change.
+- **Resetting while moving.** Call `resetYaw()` only when the robot is still and square.
+- **An I2C device on port 0.** It shares wires with the IMU. FTC Docs says to avoid it, because it can make the IMU stop answering.
+- **Trusting a 0.** A failed read can look like "facing straight ahead". See [When a sensor lies](/library/sensors).
+
+## Read next
+
+[Why your position drifts](/library/odometry) shows what one degree costs.
+
+## Sources
+
+- [FTC Docs: IMU](https://ftc-docs.firstinspires.org/en/latest/programming_resources/imu/imu.html)
+- [FTC Docs: hub tips](https://ftc-docs.firstinspires.org/en/latest/tech_tips/tech-tips/tech-tip-hub-tips/tech-tip-hub-tips.html)
+- [SDK sample: IMU](https://github.com/FIRST-Tech-Challenge/FtcRobotController/blob/master/FtcRobotController/src/main/java/org/firstinspires/ftc/robotcontroller/external/samples/SensorIMUOrthogonal.java)
+- [SDK 12 core source](https://repo1.maven.org/maven2/org/firstinspires/ftc/RobotCore/12.0.0/RobotCore-12.0.0-sources.jar), in `IMU.java`

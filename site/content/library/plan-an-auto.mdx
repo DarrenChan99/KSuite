@@ -1,0 +1,69 @@
+---
+title: Plan an auto that fits
+description: A time budget first, then points worth the risk.
+status: draft
+notTested: Not tried on a robot. The sums are checked by a script and the code compiles against the FTC SDK.
+---
+
+The autonomous period is 30 seconds. A plan that needs 29 on a good day doesn't fit. Write down every step with its time, leave some spare, and only then ask which extra score is worth trying. Check the current manual for this season's times and points.
+
+<AutoBudget />
+
+## Make the budget
+
+1. Time each step on the real robot, ten times. Write down the **slow** ones, not the average.
+2. Add them up. Include waiting: a claw that closes in 0.4 s, a flywheel that needs a second.
+3. Keep 10 to 15% spare. That's a starting point, not a rule from anyone.
+4. Put the safe points first. What you score at second 5 is usually safe from trouble at second 28.
+
+## Is the extra worth it?
+
+Average points for steps in order, when a failed step ends the run:
+
+$$
+E = p_1 s_1 + p_1 p_2 s_2 + p_1 p_2 p_3 s_3 + \dots
+$$
+
+$p$ is the chance that a step works, from 0 to 1. $s$ is its points. Each step only counts if everything before it worked.
+
+If a step wins $G$ points when it works and loses $C$ points when it doesn't, it pays off when:
+
+$$
+p > \frac{C}{G + C}
+$$
+
+**Example, with made-up points.** A third score is worth 12. When it fails, the robot runs late and loses 8 for parking. It has to work more than $8/20 = 40\%$ of the time.
+
+That's the average over many matches. In one match you may want something else: when you only need a few points to win, take the safe plan.
+
+## In code
+
+Decide on the robot, with the time that's really left:
+
+```java
+double left = 30.0 - autoTimer.seconds();
+if (left > THIRD_CYCLE_TIME + PARK_TIME + SPARE) {
+    startThirdCycle();
+} else {
+    startPark();
+}
+```
+
+Reset `autoTimer` right after `waitForStart()`, not in init.
+
+<Write about="how you chose the steps in your last auto">
+
+- What your partner can do changes the answer. Ask which side and which pieces they want.
+- A short auto that always works is easier to fit next to a partner.
+
+</Write>
+
+## Common mistakes
+
+- **Timing on a fresh battery.** Do half the runs on a used one.
+- **One long auto with no choices.** Give it places where it can [drop a step](/library/recover-when-it-fails).
+- **Guessing $p$.** Count runs. [How many runs](/library/reliable-autos) explains what a count tells you.
+
+## Sources
+
+- [FTC docs, Auto load OpMode](https://github.com/FIRST-Tech-Challenge/ftcdocs/blob/main/docs/source/programming_resources/shared/auto_load_opmode/auto-load-opmode.rst), match periods

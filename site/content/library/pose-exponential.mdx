@@ -1,0 +1,62 @@
+---
+title: Add up arcs, not straight lines
+description: Why turning while driving bends every step, and the small fix for it.
+status: draft
+notTested: Not tried on a robot. The sums are checked by a script and the code compiles against the FTC SDK.
+---
+
+Odometry adds up one small step for each loop. If the robot turns while it moves, that step is a piece of a circle. Treat it as a straight line in the old direction and you miss a little every loop, always to the same side.
+
+The idea has a scary name, the **pose exponential**. All it says is: assume the speed and the turning rate stayed the same during the loop, then use the exact answer for that.
+
+<LoopsCorner />
+
+## The math
+
+$$
+\begin{bmatrix} a \\ b \end{bmatrix} =
+\begin{bmatrix}
+\dfrac{\sin\Delta\theta}{\Delta\theta} & -\dfrac{1-\cos\Delta\theta}{\Delta\theta} \\[8pt]
+\dfrac{1-\cos\Delta\theta}{\Delta\theta} & \dfrac{\sin\Delta\theta}{\Delta\theta}
+\end{bmatrix}
+\begin{bmatrix} \Delta f \\ \Delta l \end{bmatrix}
+$$
+
+- $\Delta f$, $\Delta l$: how far forward and left the robot moved this loop, in mm.
+- $\Delta\theta$: how much it turned this loop, in radians.
+- $a$, $b$: the same step after bending it, still in the robot's old directions. [Rotate it by the old heading](/library/coordinates) and add it to the position.
+
+When $\Delta\theta$ is close to zero you would divide by zero. Use $1 - \Delta\theta^2/6$ and $\Delta\theta/2$ there instead.
+
+## In code
+
+```java
+double s, c;
+if (Math.abs(turn) < 1e-6) { s = 1 - turn * turn / 6; c = turn / 2; }
+else { s = Math.sin(turn) / turn; c = (1 - Math.cos(turn)) / turn; }
+
+double a = s * forward - c * sideways, b = c * forward + s * sideways;
+x += a * Math.cos(heading) - b * Math.sin(heading);
+y += a * Math.sin(heading) + b * Math.cos(heading);
+heading += turn;
+```
+
+## How much does it matter?
+
+Take a robot at 1 m/s, turning 180° a second, with a 20 ms loop. Each loop is 20 mm and 3.6°, so a straight step in the old direction is about 0.6 mm off to the side.
+
+At those speeds the robot drives a circle of 318 mm radius. Over a quarter turn (25 loops) the small misses add up to **14 mm**. A straight step in the **halfway** heading ends only **0.1 mm** off. The picture above shows a wider bend of 500 mm, so its numbers are bigger. So the big gain is using the turn from the middle of the step. The arc is just as easy and is exact.
+
+## Common mistakes
+
+- **Rotating by the new heading.** That misses to the other side by the same amount.
+- **Blaming this for a big error.** A wrong [offset or tick count](/library/measure-your-pods) usually does more harm.
+- **Slow loops.** The arc is only exact if speed was steady inside the loop.
+
+See the arc drawn for one step in [Why your position drifts](/library/odometry).
+
+## Sources
+
+- [Controls Engineering in FRC, Pose exponential](https://github.com/calcmogul/controls-engineering-in-frc/blob/main/estimation-and-localization/pose-estimation/pose-exponential.tex)
+- [Mobile Robot Kinematics for FTC, Ryan Brott](https://github.com/acmerobotics/road-runner/blob/master/doc/pdf/Mobile_Robot_Kinematics_for_FTC.pdf), constant velocity odometry
+- [gm0, Odometry](https://github.com/gamemanual0/gm0/blob/main/source/docs/software/concepts/odometry.rst), which advises against straight steps

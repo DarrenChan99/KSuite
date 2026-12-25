@@ -1,0 +1,72 @@
+---
+title: Find a game piece by color
+description: Look for a hue, not for an exact color. Then keep only blobs of the right size and shape.
+status: draft
+notTested: The code compiles against SDK 12. We have not run it on a robot for this page.
+---
+
+A camera gives every pixel as red, green and blue. In the shade all three numbers drop, so a rule like "red above 200" fails. It is easier to split the color into **hue** (which color), **saturation** (how strong) and **value** (how bright). That is HSV. Hue barely moves when the light gets dimmer.
+
+<LightAndHue />
+
+After that, the steps are always the same: keep the pixels in your color range, join touching pixels into **blobs**, and drop blobs that are the wrong size or shape.
+
+## The math
+
+$$
+\begin{gathered}
+V = \max(R,G,B) \\[6pt]
+S = \frac{V - \min(R,G,B)}{V}
+\end{gathered}
+$$
+
+If the light is $k$ times as strong, $R$, $G$ and $B$ are all multiplied by $k$. It cancels out of $S$, and out of hue in the same way. Only $V$ changes.
+
+## On an FTC robot
+
+The SDK has a Color Locator that does the whole job. Its ready-made ranges use YCrCb, another way to keep brightness apart from color.
+
+```java
+ColorBlobLocatorProcessor finder = new ColorBlobLocatorProcessor.Builder()
+        .setTargetColorRange(ColorRange.BLUE)
+        .setContourMode(ColorBlobLocatorProcessor.ContourMode.EXTERNAL_ONLY)
+        .setRoi(ImageRegion.asUnityCenterCoordinates(-0.75, 0.75, 0.75, -0.75))
+        .setBlurSize(5)
+        .build();
+
+// In the loop, after building a VisionPortal with this processor:
+List<ColorBlobLocatorProcessor.Blob> blobs = finder.getBlobs();
+ColorBlobLocatorProcessor.Util.filterByCriteria(
+        ColorBlobLocatorProcessor.BlobCriteria.BY_CONTOUR_AREA, 200, 20000, blobs);
+if (!blobs.isEmpty()) {
+    RotatedRect box = blobs.get(0).getBoxFit(); // biggest first
+    telemetry.addData("center", "%.0f, %.0f", box.center.x, box.center.y);
+}
+```
+
+Area is in pixels, so the right limits depend on your resolution and distance.
+
+<Callout type="warn" title="Hue goes to 179, not 255">
+
+OpenCV stores hue as half the angle, 0 to 179. FTC Docs says to scale hue to 255, but the SDK 12 source uses the 0 to 179 kind. If your range finds nothing, check this first.
+
+</Callout>
+
+## Common mistakes
+
+- **Red in HSV.** Red sits at both ends of the hue scale, near 0 and near 179. One range can't hold both. Use the SDK's `ColorRange.RED` instead.
+- **Tuning at home only.** Check your range again under the lights at the event.
+- **Glare.** A shiny spot is white and has no hue. Turn the camera or lower the [exposure](/library/camera-delay).
+- **Searching the whole picture.** Ignore the parts where a game piece can't be.
+
+## Read next
+
+[From a pixel to a spot on the floor](/library/pixel-to-floor) turns the center of a blob into a place to drive to.
+
+## Sources
+
+- [FTC Docs: color processing](https://ftc-docs.firstinspires.org/en/latest/color_processing/index.html)
+- [FTC Docs: color spaces](https://ftc-docs.firstinspires.org/en/latest/color_processing/color-spaces/color-spaces.html)
+- [SDK sample: color locator](https://github.com/FIRST-Tech-Challenge/FtcRobotController/blob/master/FtcRobotController/src/main/java/org/firstinspires/ftc/robotcontroller/external/samples/ConceptVisionColorLocator_Rectangle.java)
+- [OpenCV: hue range](https://github.com/opencv/opencv/blob/4.x/doc/py_tutorials/py_imgproc/py_colorspaces/py_colorspaces.markdown)
+- [SDK 12 vision source](https://repo1.maven.org/maven2/org/firstinspires/ftc/Vision/12.0.0/Vision-12.0.0-sources.jar), in `ColorBlobLocatorProcessorImpl.java`

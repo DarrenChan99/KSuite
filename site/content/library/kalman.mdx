@@ -1,0 +1,73 @@
+---
+title: Blend a guess with a sensor
+description: A Kalman filter in one dimension, with bell curves before the algebra.
+icon: merge
+status: draft
+notTested: The code compiles, but nobody here has run it on a robot.
+---
+
+You have two answers to one question. Odometry says you are 1.1 m from the corner. A distance sensor says 1.8 m. Neither is perfect. The best answer is between them, closer to the one you trust more. A Kalman filter does that every loop, and it keeps track of how sure it is.
+
+<KalmanBlend />
+
+Make the sensor less sure and the blend slides back to the guess. The blend is always narrower than both, because two clues beat one.
+
+## The math
+
+The filter keeps a value $x$ and its variance $P$. Variance is the spread squared, so being unsure by 0.2 m is a variance of 0.04 m².
+
+**Guess.** Move by what the wheels say, and get a little less sure.
+
+$$
+x \leftarrow x + \Delta x \qquad P \leftarrow P + Q
+$$
+
+**Correct.** Move toward the sensor, and get more sure.
+
+$$
+\begin{aligned}
+K &= \frac{P}{P + R} \\
+x &\leftarrow x + K\,(z - x) \\
+P &\leftarrow (1 - K)\,P
+\end{aligned}
+$$
+
+$\Delta x$ is the movement since the last loop, $z$ the sensor reading, $Q$ the variance added by each guess and $R$ the sensor's variance. $K$ is how far to move toward the sensor, from 0 to 1.
+
+```java
+double x, P = 1;
+
+void guess(double moved) {
+    x += moved;
+    P += Q;
+}
+
+void correct(double z) {
+    double K = P / (P + R);
+    x += K * (z - x);
+    P *= 1 - K;
+}
+```
+
+Call `guess` every loop. Call `correct` only when the sensor has a new reading.
+
+## Where Q and R come from
+
+- **R:** park the robot, record 100 readings and take their variance. Do it at a few distances, since many sensors get worse far away.
+- **Q:** drive a known distance many times. Take the variance of the odometry error at the end and divide by the number of loops.
+
+Only the ratio of Q to R decides how it settles. If both stay fixed, $K$ settles to one number and the filter becomes a [low pass](/library/filters) that also uses the wheels. That simple version is a fine place to start.
+
+## Common mistakes
+
+- **Trusting it with a wrong sensor.** The math assumes errors that average to zero. A crooked mount doesn't average out. Reject [readings that can't be real](/library/sensors) first.
+- **Using the same reading twice.** The filter gets too sure and stops listening.
+- **Old readings.** A camera picture shows where the robot was. Compare it with the position from that moment.
+
+<Write about="where you would trust the wheels over the camera, and the other way round" />
+
+## Sources
+
+- [Controls Engineering in FRC, by Tyler Veness](https://file.tavsys.net/control/controls-engineering-in-frc.pdf), Kalman filter. The full version uses matrices for many values at once.
+- [WPILib: KalmanFilter](https://github.com/wpilibsuite/allwpilib/blob/main/wpimath/src/main/java/org/wpilib/math/estimator/KalmanFilter.java)
+- The site's own test checks the blend by multiplying the two bell curves point by point.

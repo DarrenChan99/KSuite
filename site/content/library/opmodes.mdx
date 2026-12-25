@@ -1,0 +1,76 @@
+---
+title: The life of an OpMode
+description: What runs when you press INIT, START and STOP.
+status: draft
+notTested: Read from the SDK source. Nothing here was timed on a robot.
+---
+
+An OpMode is one program you pick on the Driver Station. INIT gets it ready, START lets the robot move, and STOP ends it.
+
+The SDK gives you two ways to write one. They do the same job.
+
+<OpModeLife />
+
+## Two styles
+
+With `OpMode`, you fill in the methods above and the SDK calls them. With `LinearOpMode`, you write one method that runs from top to bottom:
+
+```java
+@TeleOp(name = "My TeleOp")
+public class MyTeleOp extends LinearOpMode {
+    @Override
+    public void runOpMode() {
+        DcMotor arm = hardwareMap.get(DcMotor.class, "arm");
+
+        waitForStart();
+
+        while (opModeIsActive()) {
+            arm.setPower(-gamepad2.left_stick_y);
+            telemetry.addData("arm", arm.getCurrentPosition());
+            telemetry.update();
+        }
+    }
+}
+```
+
+| `OpMode` | `LinearOpMode` |
+| --- | --- |
+| `init()` | Code above `waitForStart()` |
+| `init_loop()` | `while (opModeInInit())` |
+| `start()` | Code just after `waitForStart()` |
+| `loop()` | `while (opModeIsActive())` |
+| `stop()` | Code after that loop |
+
+Teams disagree on which is better. `LinearOpMode` reads like a story, and Game Manual 0 uses it everywhere. `OpMode` makes it harder to block the loop by accident. Pick one for the team.
+
+## What STOP does
+
+The SDK first asks the hubs to go to a safe state, then asks your code to finish. If your code is still going after 900 ms, the SDK tries to force it to stop. If that fails too, it restarts the app.
+
+So every loop you write needs a way out:
+
+```java
+while (opModeIsActive() && lift.isBusy()) {
+    telemetry.addData("lift", lift.getCurrentPosition());
+    telemetry.update();
+}
+```
+
+## Common mistakes
+
+- **"Stuck in stop()".** You have a loop that never checks `opModeIsActive()`.
+- **It moves before START.** Something above `waitForStart()` sends power or a servo position. Check the current manual before you move anything in INIT.
+- **"Ended prematurely".** You forgot `waitForStart()`.
+- **Auto's position is lost in TeleOp.** Each OpMode starts fresh. The SDK's `blackboard` can carry a value over. It is wiped when the robot restarts.
+
+<Write about="which style your team uses, and why" />
+
+## Read next
+
+[How a robot thinks](/library/how-a-robot-thinks), [state machines](/library/state-machines).
+
+## Sources
+
+- SDK source: [LinearOpMode](https://github.com/OpenFTC/Extracted-RC/blob/master/RobotCore/src/main/java/com/qualcomm/robotcore/eventloop/opmode/LinearOpMode.java), [OpMode](https://github.com/OpenFTC/Extracted-RC/blob/master/RobotCore/src/main/java/com/qualcomm/robotcore/eventloop/opmode/OpMode.java), [stopping an OpMode](https://github.com/OpenFTC/Extracted-RC/blob/master/RobotCore/src/main/java/com/qualcomm/robotcore/eventloop/opmode/OpModeManagerImpl.java)
+- [LinearOpMode or OpMode](https://gm0.org/en/latest/docs/software/getting-started/linear-opmode-vs-opmode.html), Game Manual 0
+- [Blackboard sample](https://github.com/FIRST-Tech-Challenge/FtcRobotController/blob/master/FtcRobotController/src/main/java/org/firstinspires/ftc/robotcontroller/external/samples/ConceptBlackboard.java)

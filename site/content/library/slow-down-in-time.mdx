@@ -1,0 +1,66 @@
+---
+title: Brake at the right moment
+description: How far you need to stop, and the speed you can still have.
+status: draft
+notTested: Not tried on a robot. The sums are checked by a script and the code compiles against the FTC SDK.
+---
+
+Twice the speed needs four times the distance to stop. That's why a robot that parks well at half speed flies past the target at full speed. Work out the braking distance and you can drive fast for longer, then stop in the right place.
+
+<StopInTime />
+
+## The math
+
+$$
+d = v\,t_d + \frac{v^2}{2a}
+\qquad\qquad
+v_\text{max} = \sqrt{2\,a\,d}
+$$
+
+- $d$: distance to stop, in m.
+- $v$: speed now, in m/s.
+- $a$: how hard the robot can slow down, in m/s².
+- $t_d$: the delay before braking starts, in seconds. Loop time and old sensor readings both count.
+- $v_\text{max}$: the fastest you may go with $d$ metres left, with no delay.
+
+**Example.** At 1.5 m/s with $a = 3$ m/s², you need 0.375 m. At 0.75 m/s you need 0.094 m. A 0.1 s delay at 1.5 m/s adds another 0.15 m.
+
+## In code
+
+```java
+double left = distanceLeft - speed * DELAY;          // where we'll be when it acts
+double allowed = Math.sqrt(2 * BRAKE * Math.max(0, left));
+double targetSpeed = Math.min(MAX_SPEED, allowed);
+```
+
+Give `targetSpeed` to your drive controller on every loop. The same sum works for arms, lifts and [turns](/library/turns).
+
+## Measure your robot
+
+1. Clear a long lane, with someone ready to press Stop. Get up to a steady speed. Log speed and position.
+2. Set the brake behaviour you use in a match, and cut the power. Watch the distance.
+3. $a = v^2 / (2d)$. Do it at two or three speeds, forwards and sideways.
+
+Use about 80% of what you measure as a first try. That's a rule of thumb, not a tested number. It leaves some push for corrections.
+
+If $a$ changes a lot with speed, one number isn't enough. Pedro Pathing fits the braking distance with a part that grows with speed and a part that grows with speed squared.
+
+<Write about="how hard your robot can brake, and what it does when you ask for more">
+
+- A tall robot can tip before its wheels slide.
+- A heavy load changes the answer.
+
+</Write>
+
+## Common mistakes
+
+- **Twice the speed, twice the overshoot.** There's a delay you didn't count.
+- **Twice the speed, four times the overshoot.** $a$ is set too high.
+- **Creeps the last few centimetres.** The square root asks for very low speeds near the end, below what friction allows. Add a friction term (kS), or stop within a tolerance.
+- **Hard braking spoils position** if you use [drive encoders](/library/motor-encoder-position), because the wheels slide.
+
+## Sources
+
+- [Controls Engineering in FRC, Motion profiles](https://github.com/calcmogul/controls-engineering-in-frc/blob/main/motion-planning/motion-profiles/1-dof-motion-profiles.tex)
+- [Pedro Pathing docs, Deceleration](https://github.com/Pedro-Pathing/Docs/blob/master/content/docs/pathing/reference/deceleration.mdx)
+- [Pedro Pathing source, Foresight](https://github.com/Pedro-Pathing/PedroPathing/blob/main/core/src/main/java/com/pedropathing/algorithm/Foresight.java), getVelocityToBrakeInTime

@@ -1,0 +1,74 @@
+---
+title: Keep people and robot safe
+description: Assume every sensor will fail once. Then make sure the robot still stops.
+status: draft
+notTested: The code compiles against SDK 12. We have not run it for this page.
+---
+
+A robot can pinch a finger or tear itself apart in less time than it takes to react. Don't count on one thing to stop it. Use layers, so that each one catches what got past the one before.
+
+<SafetyLayers />
+
+## Why a person is not enough
+
+$$
+d = v\,(t_\text{react} + t_\text{stop})
+$$
+
+$d$ is how far something moves before it stops, $v$ is its speed, $t_\text{react}$ is the time a person needs to press stop and $t_\text{stop}$ is the time the robot needs to come to rest. If those two add up to 1 second, a robot at 1.5 m/s travels 1.5 m.
+
+The SDK also gives an OpMode about 900 ms to finish after stop is pressed. If your code is stuck in a loop, that time is spent moving. That is why every loop should check `opModeIsActive()`.
+
+## Limits in code
+
+Put the limits in one place that every command passes through.
+
+```java
+static final int LOW = 0, HIGH = 2000; // ticks, from your own mechanism
+
+void moveArm(double power) {
+    int now = arm.getCurrentPosition();
+    if (now >= HIGH && power > 0) power = 0;
+    if (now <= LOW && power < 0) power = 0;
+    arm.setPower(Range.clip(power, -0.5, 0.5));
+}
+```
+
+Then give every wait a time limit:
+
+```java
+ElapsedTime clock = new ElapsedTime();
+while (opModeIsActive() && !atTarget() && clock.seconds() < 1.5) {
+    moveArm(0.3);
+}
+moveArm(0);
+```
+
+A soft limit is only as good as the encoder. If the encoder starts at the wrong place, the limit is in the wrong place too. That is why you still need a hard stop on the frame. See [homing](/library/switches-and-beam-breaks).
+
+## When you test
+
+1. Say "clear" and wait for an answer before you press start. One person drives. Another watches the robot with a hand on stop.
+2. Wear safety glasses. Tie back hair and loose sleeves.
+3. First run of new code: wheels off the floor, low power.
+4. Know what lets go when power is cut. An arm or lift can fall. Hold it up or let it down first.
+5. Take the battery out, or at least switch it off, before hands go in.
+6. Keep people out of line with a spinning wheel. Put a guard over it.
+
+## Common mistakes
+
+- **`while (!done)` with no other way out.** Always add `opModeIsActive()` and a time limit.
+- **Moving during init.** The SDK says the robot should only move freely after start.
+- **Long `sleep()` calls.** The motors keep their last power while the code sleeps.
+- **A fallback that is worse.** If a sensor fails, stop that mechanism and tell the driver. Don't guess.
+
+<Write about="your team's rules for testing" />
+
+## Read next
+
+[Motor current as a sensor](/library/current-as-a-sensor) can find a jam. [Five checks for a fix](/library/five-checks) says when a fix is ready for the floor.
+
+## Sources
+
+- [SDK 12 core source](https://repo1.maven.org/maven2/org/firstinspires/ftc/RobotCore/12.0.0/RobotCore-12.0.0-sources.jar), in `LinearOpMode.java` and `OpModeInternal.java`
+- Check the safety rules in the current manual.

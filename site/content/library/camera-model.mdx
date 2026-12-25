@@ -1,0 +1,58 @@
+---
+title: What a camera can measure
+description: A camera measures angles. One number, the focal length, turns pixels into them.
+status: draft
+notTested: The numbers come from the SDK calibration file, not from a camera we measured.
+---
+
+Think of a camera as a box with a tiny hole. Light from each point goes straight through the hole and lands on one pixel. So a pixel tells you a **direction**, not a distance.
+
+This simple picture is called the pinhole model. Its main number is the **focal length**. In code it is measured in pixels, not millimeters.
+
+<PinholeView />
+
+## The math
+
+$$
+\begin{gathered}
+u = c_x + f\,\frac{X}{Z} \\[6pt]
+p = \frac{f\,s}{Z} \\[6pt]
+\text{view} = 2\arctan\frac{w}{2f}
+\end{gathered}
+$$
+
+- $u$ is the pixel column, and $c_x$ is the middle column of the picture.
+- $X$ is how far to the side the point is, and $Z$ is how far ahead. Use the same unit for both.
+- $f$ is the focal length in pixels.
+- $p$ is how many pixels tall an object of real size $s$ looks.
+- $w$ is the width of the picture in pixels. The last formula gives the **field of view**, the angle the camera can see.
+
+## A real example
+
+These focal lengths are in the SDK. The angles are worked out with the formula above.
+
+| Camera | Picture | Focal length | View across |
+| --- | --- | --- | --- |
+| Logitech C270 | 640 by 480 | 822 px | 43° |
+| Logitech C920 | 640 by 480 | 622 px | 54° |
+| Logitech C920 | 640 by 360 | 464 px | 69° |
+
+The same C920 sees much wider at 640 by 360. At 640 by 480 the sides of the picture are cut off.
+
+FTC Docs lists the C920 at 78°. Its focal length at 1920 by 1080 gives 69° across and 77° from corner to corner. So the number on the box is probably the corner to corner one. Plan with the angle across.
+
+## Common mistakes
+
+- **Using one focal length for every resolution.** Change the resolution and $f$ changes too.
+- **Picking a wide lens for far targets.** A wider view puts fewer pixels on the same object.
+- **Trusting the edges.** Real lenses bend straight lines, and the bend grows toward the edges. [Calibration](/library/camera-calibration) measures that bend.
+
+## Read next
+
+[Calibrate your camera](/library/camera-calibration), then [how a tag gives a position](/library/apriltags). [When to trust the camera](/library/camera) shows how error grows with distance.
+
+## Sources
+
+- [Focal lengths in the SDK calibration file](https://github.com/FIRST-Tech-Challenge/FtcRobotController/blob/master/TeamCode/src/main/res/xml/teamwebcamcalibrations.xml)
+- [FTC Docs: webcams for VisionPortal](https://ftc-docs.firstinspires.org/en/latest/apriltag/vision_portal/visionportal_webcams/visionportal-webcams.html)
+- [OpenCV: camera calibration](https://github.com/opencv/opencv/blob/4.x/doc/py_tutorials/py_calib3d/py_calibration/py_calibration.markdown)

@@ -1,0 +1,76 @@
+---
+title: Log enough to explain a bad run
+description: Save the target, the reading, the power and the battery on one clock.
+status: draft
+notTested: The code compiles. We have not timed what the file writing costs.
+---
+
+The fault happened once, in a match, eight minutes ago. Nobody was reading telemetry. A log is the only witness.
+
+Record enough to answer three questions: what did the robot want, what did it see, and what did it do?
+
+<LogStory />
+
+## What to record
+
+| Column | Why |
+| --- | --- |
+| Time since start | Puts everything on one clock |
+| Loop time | Shows a slow loop |
+| State or step | Shows what the code thought it was doing |
+| Target and measured value | Shows the error |
+| Power sent | Shows whether the code tried |
+| Battery voltage | Separates weak power from bad tuning |
+| Sensor status | Shows [a sensor that stopped](/library/sensors) |
+
+Also write one line at the top with the OpMode name, the date and which version of the code it was. A log you can't match to its code is half a log.
+
+## Two places to write
+
+`RobotLog` adds a line to the robot's own log file. Use it for events:
+
+```java
+RobotLog.ii("Lift", "RAISING to DUMPING at %d ticks", ticks);
+```
+
+A CSV file is better for numbers you want to graph:
+
+```java
+File folder = new File(AppUtil.FIRST_FOLDER, "runs");
+AppUtil.getInstance().ensureDirectoryExists(folder);
+try (PrintWriter log = new PrintWriter(new BufferedWriter(new FileWriter(new File(folder, System.currentTimeMillis() + ".csv"))))) {
+    log.println("seconds,loopMs,target,ticks,power");
+    ElapsedTime total = new ElapsedTime(), loop = new ElapsedTime();
+    while (opModeIsActive()) {
+        int ticks = lift.getCurrentPosition();
+        double power = Range.clip((target - ticks) * 0.005, -1, 1);
+        lift.setPower(power);
+        log.println(total.seconds() + "," + loop.milliseconds() + "," + target + "," + ticks + "," + power);
+        loop.reset();
+    }
+} catch (IOException e) {
+    telemetry.addData("log failed", e.getMessage());
+    telemetry.update();
+}
+```
+
+The buffer saves lines up and writes them in groups. `try` closes the file even when you press STOP. A sudden power loss can still lose the last lines. If the file can't be opened, this example skips the whole loop and the lift never moves. In a match, let the robot run without its log.
+
+The robot's own log is `robotControllerLog.txt`. The SDK also saves shorter match logs in `FIRST/matchlogs`. It keeps nine at most, so copy the one you need the same day.
+
+## Common mistakes
+
+- **Reading a sensor again just to log it.** That costs [loop time](/library/loop-time), and the log may show a different number from the one the code used.
+- **Logging only when something looks wrong.** You also need a good run to compare with.
+- **A wrong clock.** FTC suggests checking the date and time on your devices, so you can match a log to a match.
+
+<Write about="a fault you only found because of a log" />
+
+## Read next
+
+[Finding a bug](/library/debug-method), [battery sag](/library/battery-sag).
+
+## Sources
+
+- [Using log files](https://ftc-docs.firstinspires.org/en/latest/control_system_troubleshooting/using_log_files/using-log-files.html), FTC Docs
+- SDK source: [RobotLog](https://github.com/OpenFTC/Extracted-RC/blob/master/RobotCore/src/main/java/com/qualcomm/robotcore/util/RobotLog.java)
