@@ -45,4 +45,4 @@ To take it out again, delete that line and the `KDash` calls.
 
 ## K Load on a real robot
 
-Not yet. The first four problems in task T0 of [`HANDOFF.md`](../HANDOFF.md) come first.
+**It has never run on a hub.** The problems in task T0 of [`HANDOFF.md`](../HANDOFF.md) are fixed and reviewed on a laptop, except one: Gradle's configuration cache must stay off. The first try needs the robot on blocks and a person beside it. Follow [first time on a hub](../site/content/docs/kload/first-time.mdx).

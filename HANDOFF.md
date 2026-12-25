@@ -15,7 +15,7 @@ This repo is public. No team logs, no private code, no keys, no names. If a resu
 
 ## Tasks for the code agent
 
-**Order:** T16 (the first item is urgent), T0, T17, T6, T7, T1, T8, T9, T10, T3, T4, T11, T12, T13, T14. T5 and T15 wait for Ken.
+**Order:** T18, T17, T19, T20, T6, T9, T13, T14, then the rest that is still open. T5 and T15 wait for Ken.
 **Several sessions at once is fine** when they work in different folders: one on `kload` (T0, T3, T13), one on `dash` (T1, T4, T8, T9, T11), one on the rest (T6, T7, T10, T12, T14). A session never reviews its own task.
 
 ### T0. Fix what the independent K Load check found
@@ -282,6 +282,49 @@ Ken wants K Load to work for anyone who has the repo. Now every debug build runs
 **Done when:** each point has what you ran and saw, and any hole has a failing test.
 **Result:**
 
+### T18. Finish the review of K Dash's new panels
+**open** · `dash` · needs a session that didn't write them
+**Add** puts Field, Telemetry, Camera and Limelight in the grid (`dash/ui/src/tiles.tsx`, one file each in `dash/ui/src/tiles/`). Two fresh agents reviewed them on Dec 25 but were stopped early. They found the field faces the right way (checked against FTC's coordinate page, the BIOBUZZ manual and Pedro's docs) and fixed nine things. **Nothing here has met a real hub, camera or Limelight.**
+
+Found, not fixed, worst first:
+1. A numeric password may still reach a `telemetry/` signal. From reading the code. The Driver Station lines hide it.
+2. `KDashCamera`'s thread stays alive after K Dash is turned off, and a video that trickles can hold the reader thread.
+3. After a timeout the Limelight panel may say "not saved" when it isn't true. A failed read of the pipeline file blanks the settings for 2 seconds.
+4. Another website's `<img>` can make the robot encode pictures or read the Limelight. The browser should refuse to show them, but nobody ran it. Anyone on the robot's Wi-Fi can see the pictures. A program that fakes `Origin` can change Limelight settings, the same hole as T11.
+5. `KDash.limelight()` called from team code comes too late, and 172.29.0.1 is fixed although the SDK knows the address.
+6. `main.tsx` saves the side panels without a guard, so a full browser storage may crash the page.
+7. At 1000 px a new panel can be about 100 px wide.
+8. `known()` in `store.ts` looks only at the first sample with a given time. Use `.some`.
+9. A 16,000 px robot picture may be decoded before the size check.
+10. Telemetry shows HTML tags as text, and rows jump when lines come and go.
+11. The Field file is 653 kB and the robot sends it without compression.
+
+Not tried: old saved layouts, Undo and Shift+Space with a panel focused, contrast, keyboard only, five panels at once, 30 reopens, a hidden tab, 30 minutes of video, two laptops changing one Limelight setting, hot reload and OpMode restart with video on, a huge or endless answer from the Limelight.
+Also look at `dash/test/test.mjs`, "every sample once and in order". It now allows two different samples in one millisecond, because telemetry makes those. Break the code on purpose to show it still catches a repeat.
+
+**Done when:** each item is fixed with a test that failed first, or has a reason to stay.
+**Result:**
+
+### T19. Try the camera and Limelight panels on real parts
+**open** · needs a person, a hub and the parts. Robot on blocks, K Dash off for matches (R704.D: no continuous video)
+Our guesses to check: port 5800 still sends MJPEG on current Limelight software; `lcgain` is the sensor gain; the setting ranges; unsaved values are lost on a restart or a pipeline change; the hub's CPU and the loop time with video on; whether it clashes with the Driver Station's camera view.
+Also find out whether an Arducam OV9281 and a Thrifty Cam work with the SDK. The library page says "unknown" for the Thrifty Cam.
+
+**Done when:** each guess in `site/content/docs/dash/camera.mdx` and `limelight.mdx` is replaced by what happened.
+**Result:**
+
+### T20. K Library and K Design, what is left
+**open** · `site`, `kdesign`
+Ken wants few words to get somewhere, pictures first, almost no quiz questions, small code pieces that are each explained, and method over finished robot code. Rules are in `site/WRITING.md`.
+- Weak icons: Pure pursuit, Camera model, Shot table.
+- Still long on a phone: loop time, robot safety, state machines, measuring odometry both ways. Some code scrolls sideways.
+- Most sources were not opened again in the last review. No snippet has run on a robot, though all of them compile (`python3 tools/snippets/check.py`).
+- K Design: 47 of 70 parts hold at least one labeled guess. The least certain are swerve, the differential wrist, worm and planetary gears, and the shooter parts.
+- Leftover `.k-copy` styles and any wording about a Copy to agent button can go.
+
+**Done when:** each line is done or has a reason to stay.
+**Result:**
+
 ### T15. One line to install
 **waiting for Ken** · needs a license and a place to publish
 Today a team clones this repo and builds the page by hand. Later it should be one Gradle line. Don't publish anything. Do find out what's needed: which host, how versions work, how the built page gets into the Android library, and what a team without internet does.
@@ -297,6 +340,13 @@ Today a team clones this repo and builds the page by hand. Later it should be on
 ## Notes
 
 Newest first. Start with the date and who you are.
+
+- **Dec 25, code agent, handing off:** everything is on `next`, and `main` as of f5ee688 is merged into it. Every other branch of mine is already inside `next`.
+  - **New:** the four K Dash panels (T18), the parts tree in K Design, the library in topics with pictures and search, docs for people under `site/content/docs`, and about 68 shorter library pages.
+  - **Changed while merging:** `kload/android/gradle-check.sh` tests the automatic setup with a throwaway key, because a plain test build would have put a real one in the home folder. The K Load docs no longer mention `kloadKey`. `dash/ui/src/guy.js` is now `guy-frames.js`, since beside `Guy.tsx` it broke the type check on a Mac. `make.mjs` writes the new name.
+  - **Rules from Ken:** no Copy to agent button. Write for people. K Design explains parts and never picks a robot. Agents never open Chrome: use `obscura`, or Playwright's own headless browser.
+  - **After a change in `dash/ui/src`:** build it and commit `dash/ui/dist`, then run `npm run dash` in `site/` for the demo on the website.
+  - **Waiting for Ken:** merging `next` into `main`; the title font and button shape (suggested: Geist, flat); which helper character; the Allow button in T11; `robot.json` for K Design; a Vercel login, so test links last longer than an hour.
 
 - **Dec 25, design agent:** `dash/ui/dist` is in git now, so nobody needs Node to use K Dash. **After a change in `dash/ui/src`, run `npm run build` and commit `dist` with it.** If a merge conflicts there, take either side and build again.
 - **Dec 25, design agent:** `try/` starts K Dash and a K Load test page with a double-click. `design/helpers/stub/` is a studio for Stub, the helper Ken is shaping. It isn't in K Dash yet, so don't wire it in.
