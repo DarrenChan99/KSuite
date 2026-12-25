@@ -6,7 +6,7 @@ status: draft
 notTested: Not tried on a robot. The sums are checked by a script.
 ---
 
-A **dead wheel**, or odometry pod, is a small free wheel with an encoder. It has no motor, so it doesn't spin when the drive wheels slip. Two pods point forward and one points sideways. When the robot turns, the two forward pods read different amounts, and that difference is the turn.
+A **dead wheel** (odometry pod) is a small free wheel with an encoder. With no motor, it doesn't spin when the drive wheels slip. The difference between two forward pods is the turn.
 
 <Auto>
 
@@ -14,9 +14,9 @@ A **dead wheel**, or odometry pod, is a small free wheel with an encoder. It has
 
 </Auto>
 
-## The math, three wheels
+## Three pods
 
-For one loop, with every distance in mm and angles in radians:
+For one loop, distances in mm and angles in radians:
 
 $$
 \begin{gathered}
@@ -27,15 +27,29 @@ $$
 $$
 
 - $L$, $R$, $S$: how far the left, right and side pods rolled.
-- $y_L$, $y_R$: how far left of the tracking point each forward pod is. A pod on the right side has a negative number.
+- $y_L$, $y_R$: how far left of the tracking point each forward pod is. A right-side pod is negative.
 - $x_S$: how far ahead of it the side pod is. Behind is negative.
-- $\Delta f$, $\Delta l$, $\Delta\theta$: how far the robot moved forward and left, and how much it turned counterclockwise.
+- $\Delta f$, $\Delta l$, $\Delta\theta$: moved forward, moved left, turned counterclockwise.
 
-If the forward pods are the same distance from the middle, $\Delta f$ is just their average.
+If the forward pods are equally far from the middle, $\Delta f$ is just their average.
 
-## Two wheels and an IMU
+```java title="Three pods to one step"
+double[] step(double left, double right, double side) { // mm since the last loop
+    double turn = (right - left) / (Y_LEFT - Y_RIGHT);
+    double forward = (Y_LEFT * right - Y_RIGHT * left) / (Y_LEFT - Y_RIGHT);
+    double sideways = side - X_SIDE * turn;
+    return new double[] {forward, sideways, turn};
+}
+static final double Y_LEFT = 90, Y_RIGHT = -90, X_SIDE = -120; // mm, yours
+```
 
-Take one forward pod away and let a gyro measure the turn:
+- `turn` is in radians, left is positive.
+- Change the three constants to where [your pods really are](/library/measure-your-pods).
+- These are robot directions. [Add them up as arcs](/library/pose-exponential) to get a place on the field.
+
+## Two pods and an IMU
+
+A gyro measures the turn instead of the second forward pod:
 
 $$
 \Delta f = F + y_F\,\Delta\theta
@@ -43,22 +57,9 @@ $$
 \Delta l = S - x_S\,\Delta\theta
 $$
 
-$F$ is the forward pod's reading and $y_F$ is how far left it sits.
+$F$ is the forward pod's reading and $y_F$ how far left it sits.
 
-## In code
-
-```java
-// Distances in mm since the last loop, heading in radians.
-double turn = (right - left) / (Y_LEFT - Y_RIGHT);
-double forward = (Y_LEFT * right - Y_RIGHT * left) / (Y_LEFT - Y_RIGHT);
-double sideways = side - X_SIDE * turn;
-```
-
-These are robot directions. [Add them up as arcs](/library/pose-exponential) to get a place on the field.
-
-## Which one?
-
-gm0 says three wheels often track heading better but cost more and need careful tuning. Two wheels rely on the gyro, so they drift with it. A board with its own gyro changes that trade, so test on your own robot.
+gm0 says three wheels often track heading better but cost more and need careful tuning. Two rely on the gyro, so they drift with it. A board with its own gyro changes that trade, so test on your robot.
 
 ## Common mistakes
 
