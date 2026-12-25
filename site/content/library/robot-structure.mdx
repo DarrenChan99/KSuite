@@ -6,25 +6,35 @@ status: draft
 notTested: This is advice about code. There is nothing to measure.
 ---
 
-On a small robot, one long OpMode works. Then you add an auto. Now two files name the same motors, and you fix a bug in only one of them.
+Give each part of the robot its own class, often called a subsystem. It is the only code that touches that part's motors and sensors, and TeleOp and auto both ask it for things.
 
-Split the code by parts of the robot. Each part, often called a subsystem, is the only code that touches its own motors and sensors. TeleOp and auto both ask it for things.
+<RequestPath />
 
-<Auto>
-  <CodeLayers />
-</Auto>
+Without this, two OpModes name the same motors and you fix a bug in only one of them.
 
 ## One part
 
-A lift part, with made-up numbers:
+```java title="The motor's name, written once"
+class Lift {
+    private final DcMotorEx motor;
+    Lift(HardwareMap map) {
+        motor = map.get(DcMotorEx.class, "lift");
+    }
+}
+```
 
-1. Name the limits once, with units: bottom is 0 and top is 1,800 encoder ticks from the bottom. It is close enough within 20 ticks.
-2. Keep the motor private. Get it from `hardwareMap` by the name `lift`, inside this class only.
-3. When the lift is created, set it to brake at zero power. Then, in this order: reset the encoder, set the target to the bottom, and switch to `RUN_TO_POSITION`.
-4. Offer `goTo(ticks)`. It clips the request to between bottom and top, sets that target and sets full power.
-5. Offer `atTarget()`. It is true when the position is within 20 ticks of the target.
+`"lift"` is the name in your robot configuration. `private` means no OpMode can set the power directly.
 
-`motor` is private, so no OpMode can set its power directly. The limit in `goTo` can't be skipped.
+```java title="The only way to move the lift"
+void goTo(DcMotorEx lift, int ticks) {
+    int now = lift.getCurrentPosition();
+    boolean sane = now > -50 && now < 1850; // else something is wrong
+    lift.setTargetPosition(Range.clip(ticks, 0, 1800)); // lowest and highest
+    lift.setPower(sane ? 0.5 : 0); // nonsense reading: stop
+}
+```
+
+Put it inside `Lift`. The limits are made up: use yours. The motor must already be in `RUN_TO_POSITION`, with the encoder reset while the lift was down. This cannot catch a dead encoder, which reads one number forever, so watch the lift and give every move [a time limit](/library/safe-robot).
 
 ## Four rules that pay off
 
@@ -35,7 +45,7 @@ A lift part, with made-up numbers:
 
 ## Common mistakes
 
-- **Resetting encoders in the constructor.** The lift above does this. It is fine in auto. If TeleOp then starts with the lift raised, it will call that height zero. Reset only when you know the lift is down.
+- **Resetting encoders in the constructor.** If TeleOp starts with the lift raised, it will call that height zero. Reset only when you know the lift is down.
 - **Creating a part twice.** Two `Lift` objects both command one motor.
 - **`static` variables for robot state.** They keep their value after the OpMode ends, so the second run starts differently from the first.
 - **`hardwareMap` in a field's starting value.** It isn't ready yet. Use it in `init()`, `runOpMode()` or a constructor called from there.

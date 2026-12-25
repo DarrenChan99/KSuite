@@ -6,40 +6,38 @@ status: draft
 notTested: Not run on a robot.
 ---
 
-A robot has one loop, but it can still do several jobs at once. The trick is to make every job take a tiny step and return right away. The loop gives each job a turn, many times a second.
+One loop can do several jobs at once if every job takes a tiny step and returns right away. A `sleep()` breaks this: nobody else gets a turn until it ends.
 
-A `sleep()` breaks this. Nobody else gets a turn until it ends.
-
-<Auto>
-  <SideBySide />
-</Auto>
+<BothJobs />
 
 ## The smallest version
 
-A job is anything that can answer "are you done yet?" after taking one step.
+A job is anything that can take one small step and answer "are you done yet?".
 
-Give every job one method, `step()`. It does one small piece of work and returns true when the job is finished. Then two combiners cover most autos:
+```java title="Two jobs, side by side"
+void both(java.util.function.BooleanSupplier arm, java.util.function.BooleanSupplier drive, ElapsedTime t) {
+    boolean armDone = false, driveDone = false;
+    while (opModeIsActive() && t.seconds() < 5 && !(armDone && driveDone)) {
+        if (!armDone) armDone = arm.getAsBoolean(); // true means finished
+        if (!driveDone) driveDone = drive.getAsBoolean();
+    }
+    motor.setPower(0); // and every other motor a job uses
+}
+```
 
-- **In order.** Remember which job you are on. Each call steps only that one. When it returns true, move to the next. Finished after the last.
-- **Side by side.** Each call steps every job that isn't finished, and remembers which ones are. Finished when all of them are.
+Each turn of the loop gives every unfinished job one step. The loop ends when both are done, after 5 seconds, or at STOP. Pass a timer you just made, and change `5`.
 
-Both combiners are jobs too, so you can put one inside the other.
-
-An auto then reads like a plan:
-
-An auto then reads like a plan:
+The other combiner is **in order**: step only the first job until it returns true, then only the next. With both, an auto reads like a plan:
 
 $$
 \text{auto} = \text{together}\big(\text{drive},\ \text{inOrder}(\text{raise},\ \text{dump},\ \text{lower})\big)
 $$
 
-Here together is side by side and inOrder is in order. After START, call the whole plan's `step()` once a loop until it returns true or `opModeIsActive()` turns false, and update telemetry each time.
-
 ## Libraries that do this
 
 You don't have to write your own. The same idea has several names:
 
-- **Actions** in Road Runner. `run()` returns true to be run again, which is the opposite of the `step()` above. `SequentialAction` and `ParallelAction` combine them.
+- **Actions** in Road Runner. `run()` returns true to be run again, which is the opposite of the jobs above. `SequentialAction` and `ParallelAction` combine them.
 - **Commands** in FTCLib. A command also says which part of the robot it needs, so two commands can't fight over one motor.
 
 Both run in your main loop, not in extra threads. A library saves work, and it also adds something every teammate has to learn. For two or three jobs, a [state machine](/library/state-machines) may be enough.

@@ -6,9 +6,13 @@ status: draft
 notTested: This is a method, not a measurement.
 ---
 
-Guessing feels fast. You change three things, it works, and you don't know why. Next week it breaks again.
+Make it happen again, cut the problem in half, change one thing. Guessing feels fast, but if you change three things and it works, you don't know why.
 
-A bug hunt has an order. The goal of each step is to make the place where the bug can hide smaller.
+<Auto moves={{ "First broken commit": [1, 16] }}>
+  <BisectSteps />
+</Auto>
+
+The drawing cuts **history** in half: if it worked last week, test the change in the middle. The same trick works on the robot.
 
 ## The steps
 
@@ -21,11 +25,7 @@ A bug hunt has an order. The goal of each step is to make the place where the bu
 
 ## Cut the history in half
 
-If it worked last week, the bug is in a change made since. Test the middle one. Good means the bug came later, and broken means it was already there.
-
-<Auto moves={{ "First broken commit": [1, 16] }}>
-  <BisectSteps />
-</Auto>
+Good in the middle means the bug came later. Broken means it was already there.
 
 $$
 \text{tests} \le \lceil \log_2 n \rceil

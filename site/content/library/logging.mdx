@@ -6,13 +6,9 @@ status: draft
 notTested: We have not timed what the file writing costs.
 ---
 
-The fault happened once, in a match, eight minutes ago. Nobody was reading telemetry. A log is the only witness.
+Record on one clock what the robot **wanted**, what it **saw** and what it **did**. When a fault happens once in a match, the log is the only witness.
 
-Record enough to answer three questions: what did the robot want, what did it see, and what did it do?
-
-<Auto>
-  <LogStory />
-</Auto>
+<LogPlay />
 
 ## What to record
 
@@ -32,26 +28,23 @@ Also write one line at the top with the OpMode name, the date and which version 
 
 `RobotLog` adds a line to the robot's own log file. Use it for events:
 
-```java
-RobotLog.ii("Lift", "RAISING to DUMPING at %d ticks", ticks);
+```java title="Note an event"
+RobotLog.ii("Lift", "RAISING to DUMPING at %d ticks", motor.getCurrentPosition());
 ```
 
-A CSV file is better for numbers you want to graph:
+`"Lift"` is the tag you search for later. `%d` is replaced by the number.
 
-1. Make a folder named `runs` under `AppUtil.FIRST_FOLDER`, and make sure it exists.
-2. Open a new file there, named with `System.currentTimeMillis()` and ending in `.csv`, through a buffered writer.
-3. Write one header line: `seconds,loopMs,target,ticks,power`.
-4. Each loop, read the position once. Use that one number for the power and for the line in the file. For the lift in this example the power is
+A CSV file is better for numbers you want to graph. Each loop, write one row:
 
-$$
-u = \text{clip}\big(0.005\,(n_\text{target} - n),\ -1,\ 1\big)
-$$
+```java title="One row of the file"
+int ticks = motor.getCurrentPosition(); // read once, use it everywhere
+String row = String.format(java.util.Locale.US, "%.3f,%d,%.2f",
+        getRuntime(), ticks, motor.getPower());
+```
 
-where $u$ is motor power, $n$ is the measured position and $n_\text{target}$ the wanted one, both in encoder ticks, and clip keeps the result from −1 to 1.
+`getRuntime()` is seconds on one clock. Add a column for your target and write the header line to match. `Locale.US` keeps the decimal point a dot.
 
-5. Open the file inside `try`, so it is closed for you. If it fails, show `log failed` in telemetry.
-
-The buffer saves lines up and writes them in groups. `try` closes the file even when you press STOP. A sudden power loss can still lose the last lines. Watch where the control loop goes: if it sits inside the `try` and the file can't be opened, the whole loop is skipped and the lift never moves. In a match, let the robot run without its log.
+To write the file: make a `runs` folder under `AppUtil.FIRST_FOLDER`, name the file with `System.currentTimeMillis()`, and open it through a buffered writer inside `try`, so STOP still closes it. A sudden power loss can lose the last lines. If the file can't be opened, show `log failed` and **run the robot anyway**: don't put the control loop inside the `try`.
 
 The robot's own log is `robotControllerLog.txt`. The SDK also saves shorter match logs in `FIRST/matchlogs`. It keeps nine at most, so copy the one you need the same day.
 
