@@ -6,7 +6,9 @@ status: draft
 notTested: This list was put together from the documents below. Change it to fit your robot.
 ---
 
-Most checks are easy. They get missed because the queue is loud and time is short. Keep the list short enough to finish, let one person read it out, and let another person touch each thing and answer.
+Use a short list, with one person reading it out and another touching each thing and answering. The queue is loud and time is short, so easy checks get missed.
+
+<PreMatch />
 
 ## In the pit, after each match
 
@@ -42,14 +44,15 @@ Switch the robot off for everything except the sensor check. Keep hands clear of
 
 Show one line during init that says ready or says what is wrong. A person can read one line.
 
-```java
+```java title="One line during init"
+double volts = hardwareMap.voltageSensor.iterator().next().getVoltage();
 String problem = "";
-if (batteryVolts < 12.5) problem += "battery ";   // pick your own limit
-if (!cameraReady) problem += "camera ";
-if (!homePressed) problem += "arm not home ";
+if (!(volts >= 12.5)) problem += "battery "; // a failed reading counts too
 telemetry.addLine(problem.isEmpty() ? "READY" : "CHECK: " + problem);
 telemetry.update();
 ```
+
+`12.5` is an example: pick your own limit. Add one `if` for each thing your code can check, such as a camera that isn't ready or an arm not at its switch.
 
 ## Tools that already exist
 

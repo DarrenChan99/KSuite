@@ -6,11 +6,9 @@ status: draft
 notTested: We have not run it for this page.
 ---
 
-A robot can pinch a finger or tear itself apart in less time than it takes to react. Don't count on one thing to stop it. Use layers, so that each one catches what got past the one before.
+Don't count on one thing to stop the robot. Use layers, so each catches what got past the one before: a robot can hurt a finger or itself faster than you can react.
 
-<Auto>
-  <SafetyLayers />
-</Auto>
+<LayerCatch />
 
 ## Why a person is not enough
 
@@ -24,18 +22,28 @@ When stop is pressed, SDK 12 first asks the hubs to cut power to the motors, the
 
 ## Limits in code
 
-Put the limits in one place that every command passes through.
+Put the limits in one place that every arm command passes through.
 
-Every command to the arm goes through one function:
+```java title="One gate for every arm command"
+double gate(double power, int ticks) {
+    if (!(ticks > -100 && ticks < 2100)) return 0; // nonsense reading
+    if (ticks >= 2000 && power > 0) power = 0; // high limit
+    if (ticks <= 0 && power < 0) power = 0; // low limit
+    return Range.clip(power, -0.5, 0.5);
+}
+```
 
-1. Read the arm's position.
-2. At or above the high limit, turn any upward power into 0. At or below the low limit, do the same for downward power. In this example the limits are 0 and 2,000 ticks. Take yours from your own mechanism.
-3. Clip what is left to between −0.5 and 0.5.
-4. Send it to the motor.
+Send the arm motor only what `gate` returns. `0` and `2000` ticks are examples, so take yours from your mechanism. `0.5` caps the power.
 
-Then give every wait a time limit:
+```java title="Every wait can give up"
+ElapsedTime t = new ElapsedTime();
+while (opModeIsActive() && t.seconds() < 1.5 && motor.getCurrentPosition() < 1000) {
+    motor.setPower(0.3);
+}
+motor.setPower(0);
+```
 
-A move then has three ways to end: the arm is at the target, 1.5 s have passed, or `opModeIsActive()` turns false. While none of those is true, ask for 0.3 power. Afterwards ask for 0.
+It ends three ways: the arm arrives, 1.5 s pass, or you press STOP. Change the target, the time and the power.
 
 A soft limit is only as good as the encoder. If the encoder starts at the wrong place, the limit is in the wrong place too. That is why you still need a hard stop on the frame. See [homing](/library/switches-and-beam-breaks).
 

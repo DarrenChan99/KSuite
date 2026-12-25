@@ -6,9 +6,7 @@ status: draft
 notTested: The times are estimates from Game Manual 0. Measure your own robot.
 ---
 
-Loop time is how long one trip round your main loop takes. Shorter loops react sooner and let you use stronger control without shaking.
-
-Between two loops the robot drives blind:
+Loop time is how long one trip round your main loop takes. Most of a slow loop is waiting for the hub, so ask it fewer questions.
 
 <Auto moves={{ "Loop time": [8, 95] }}>
   <LoopGap />
@@ -20,9 +18,11 @@ Speed times time: 1.5 m/s for 0.05 s is 0.075 m. Meters per second times millise
 
 </Guess>
 
-The math in your code is usually quick. Talking to the hub is slow, because each command waits for the one before it. Game Manual 0 puts one command at about 2 ms on a Control Hub and 3 ms over USB.
+Between two loops the robot drives blind. The math in your code is usually quick, but talking to the hub is slow, because each command waits for the one before it. Game Manual 0 puts one command at about 2 ms on a Control Hub and 3 ms over USB.
 
-<LoopBudget />
+<Auto moves={{ "Reads": [0, 12] }}>
+  <LoopBudget />
+</Auto>
 
 ## The math
 
@@ -39,28 +39,37 @@ Read the position and speed of four motors on one hub, then set their powers. Th
 
 ## Turn on bulk reads
 
-```java
+```java title="Switch it on, before START"
 List<LynxModule> hubs = hardwareMap.getAll(LynxModule.class);
-for (LynxModule hub : hubs) hub.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
+for (LynxModule hub : hubs) {
+    hub.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
+}
+```
 
-ElapsedTime timer = new ElapsedTime();
-waitForStart();
-timer.reset();
+This goes above `waitForStart()`. `MANUAL` means you say when the hub is asked again.
+
+```java title="Clear once, at the top of every loop"
+List<LynxModule> hubs = hardwareMap.getAll(LynxModule.class);
 while (opModeIsActive()) {
-    for (LynxModule hub : hubs) hub.clearBulkCache(); // once, at the top
+    for (LynxModule hub : hubs) hub.clearBulkCache();
+    int ticks = motor.getCurrentPosition(); // from that one message
+    telemetry.addData("ticks", ticks);
+    telemetry.update();
+}
+```
 
-    int left = leftDrive.getCurrentPosition();
-    int right = rightDrive.getCurrentPosition();
+Forget `clearBulkCache()` and you get the same old numbers forever. `AUTO` mode is safer to start with: it clears itself when you read the same thing twice.
 
-    telemetry.addData("left", left);
-    telemetry.addData("right", right);
+```java title="Time your loop"
+ElapsedTime timer = new ElapsedTime();
+while (opModeIsActive()) {
     telemetry.addData("loop ms", timer.milliseconds());
     timer.reset();
     telemetry.update();
 }
 ```
 
-`AUTO` is safer to start with: it clears itself when you read the same thing twice. In `MANUAL`, forgetting `clearBulkCache()` gives you the same old numbers forever.
+`loop ms` is the time since the last pass. Read it before and after you change something.
 
 ## What costs time
 
