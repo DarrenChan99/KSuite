@@ -47,7 +47,7 @@ export function SlipOrStall() {
     <Axes a={a} xs={[0, 10, 20, 30, 40]} ys={[0, 100, 200, 300, 400]} xl="gear ratio" yl={phone ? 'N' : 'push at the floor (N)'} />
     <Curve p={[[a.X(0), a.Y(grip)], [a.X(40), a.Y(grip)]]} color={GREEN} /><Curve p={range(0, Math.min(40, motorRatio(400)), 40).map(x => [a.X(x), a.Y(motorPush(4, MOTOR.torque, x, 0.048))])} />
     <Line p={[[a.X(g), a.B], [a.X(g), a.Y(Math.min(400, motors, grip))]]} stroke={AMBER} dash="5 6" rough={0.3} /><circle cx={a.X(g)} cy={a.Y(Math.min(400, motors, grip))} r={7} fill={AMBER} />
-    <Label x={a.R} y={a.Y(grip) - 10} anchor="end" size={16} color={GREEN}>grip</Label><Label x={a.X(phone ? 27 : 24)} y={a.Y(motorPush(4, MOTOR.torque, 24, 0.048)) - 8} anchor="end" size={16} color={BLUE}>motors</Label>
+    <Label x={a.R} y={a.Y(grip) - 10} anchor="end" size={16} color={GREEN}>grip</Label><Label x={a.X(22)} y={a.Y(motorPush(4, MOTOR.torque, 24, 0.048))} anchor="end" size={16} color={BLUE}>motors</Label>
   </Figure>;
 }
 const motorRatio = (push: number) => push * 0.048 / (4 * MOTOR.torque);
@@ -92,11 +92,11 @@ export function LiftHold() {
 
 /** An arm that keeps swinging after it stops. */
 export function ArmBounce() {
-  const { ref, w, phone } = useWidth(), [ramp, setT] = useState(0.2), [len, setL] = useState(300), L = len / 1000, hz = armHz(armStiffness(70e9, 0.025, 0.003, L), 0.2), acc = 4, left = leftSwing(acc, hz, ramp) * 1000, a = useAxes(0.05, 0.6, 0, 16, w, 300), pts = range(0.05, 0.6, 220).map(T => [a.X(T), a.Y(Math.min(16, leftSwing(acc, hz, T) * 1000))] as P);
+  const { ref, w, phone } = useWidth(), [ramp, setT] = useState(0.2), [len, setL] = useState(300), L = len / 1000, hz = armHz(armStiffness(70e9, 0.025, 0.003, L), 0.2), acc = 4, left = leftSwing(acc, hz, ramp) * 1000, a = useAxes(0.05, 0.6, 0, 10, w, 300), pts = range(0.05, 0.6, 220).map(T => [a.X(T), a.Y(Math.min(10, leftSwing(acc, hz, T) * 1000))] as P);
   return <Figure svg={ref} w={w} h={300} label="How far an arm keeps swinging against how long it took to speed up. It dips to zero at whole numbers of bounces" controls={<><Slide name="Time to speed up" value={ramp} set={setT} min={0.05} max={0.6} step={0.005} unit=" s" digits={2} /><Slide name="Arm length" value={len} set={setL} min={200} max={400} step={10} unit=" mm" /></>}
     note={<>This arm bounces <b>{hz.toFixed(1)} times a second</b>. After the move its tip still swings <b>{left.toFixed(1)} mm</b> each way. Example: 200 g on a 25 by 3 mm aluminum bar, tip speeding up at 4 m/s², no damping.</>}>
-    <Axes a={a} xs={[0.1, 0.2, 0.3, 0.4, 0.5, 0.6]} ys={[0, 4, 8, 12, 16]} xl="seconds spent speeding up" yl={phone ? 'mm' : 'left-over swing (mm)'} />
-    <Curve p={pts} /><circle cx={a.X(ramp)} cy={a.Y(Math.min(16, left))} r={7} fill={AMBER} />
+    <Axes a={a} xs={[0.1, 0.2, 0.3, 0.4, 0.5, 0.6]} ys={[0, 2, 4, 6, 8, 10]} xl="seconds spent speeding up" yl={phone ? 'mm' : 'left-over swing (mm)'} />
+    <Curve p={pts} /><circle cx={a.X(ramp)} cy={a.Y(Math.min(10, left))} r={7} fill={AMBER} />
     {hz * 0.6 >= 1 && 1 / hz <= 0.6 && <><Line p={[[a.X(1 / hz), a.B], [a.X(1 / hz), a.T + 26]]} stroke={GREEN} dash="5 6" rough={0.3} /><Label x={a.X(1 / hz) + 8} y={a.T + 36} anchor="start" size={16} color={GREEN}>{phone ? '1 bounce' : 'exactly one bounce'}</Label></>}
   </Figure>;
 }
@@ -159,13 +159,13 @@ export function BeltWrap() {
     note={<>The belt wraps <b>{angle.toFixed(0)}°</b>, so <b>{mesh.toFixed(1)} teeth</b> are in mesh. {few ? <b>Under 6: it can jump or shear.</b> : 'Six or more.'} 5 mm pitch, 72 teeth on the big pulley.</>}>
     <Circle x={x1} y={y} r={d * k / 2} fill="#242424" stroke={few ? CORAL : GREEN} /><Circle x={x2} y={y} r={D * k / 2} fill="#242424" />
     <Line p={[pt(x1, d * k / 2, -1), pt(x2, D * k / 2, -1)]} stroke={BLUE} width={3} rough={0.3} /><Line p={[pt(x1, d * k / 2, 1), pt(x2, D * k / 2, 1)]} stroke={BLUE} width={3} rough={0.3} />
-    <Label x={Math.max(4, x1 - 34)} y={y + d * k / 2 + 40} anchor="start" size={16} color={few ? CORAL : GREEN}>{mesh.toFixed(1)} teeth</Label>
+    <Label x={Math.max(4, x1 - 34)} y={y + D * k / 2 + 18} anchor="start" size={16} color={few ? CORAL : GREEN}>{mesh.toFixed(1)} teeth</Label>
   </Figure>;
 }
 
 /** Two scales under the front and back wheels. */
 export function TwoScales() {
-  const { ref, w, phone } = useWidth(), [front, setF] = useState(5), back = 12 - front, x = fromScales(340, front, back), a = phone ? 40 : 160, b = w - a, at = a + (b - a) * x / 340, y = 108;
+  const { ref, w, phone } = useWidth(), [front, setF] = useState(7), back = 12 - front, x = fromScales(340, front, back), a = phone ? 40 : 160, b = w - a, at = a + (b - a) * x / 340, y = 108;
   return <Figure svg={ref} w={w} h={220} label="A robot resting on two scales. The balance point sits nearer the scale that reads more" controls={<Slide name="Front scale" value={front} set={setF} min={1} max={11} step={0.5} unit=" kg" digits={1} />}
     note={<>The back scale reads {back.toFixed(1)} kg, so the balance point is <b>{x.toFixed(0)} mm</b> ahead of the back axle. A 12 kg example with axles 340 mm apart.</>}>
     <Box x={a - 24} y={60} w={b - a + 48} h={34} fill={FILL} />{[a, b].map((p, i) => <g key={i}><Circle x={p} y={y} r={18} fill="#1f1f1f" /><Box x={p - 34} y={128} w={68} h={30} fill="#303030" /><Label x={p} y={149} size={16} color={BLUE}>{(i ? front : back).toFixed(1)} kg</Label><Label x={p} y={180} size={15} color={SOFT}>{i ? 'front' : 'back'}</Label></g>)}
