@@ -1,0 +1,79 @@
+---
+title: Do steps without waiting
+description: A state machine remembers where it is, so the loop never has to stop.
+status: draft
+notTested: The example is a sketch. It has not run on a robot.
+---
+
+A lift that raises, dumps and lowers has steps. Writing them with `sleep()` freezes the rest of the robot. A state machine doesn't wait. It remembers which step it is on, checks once a loop whether to move on, and lets the loop continue.
+
+It has three parts: a list of states, what to do in each one, and what ends each one.
+
+<LiftStates />
+
+Press the events in a strange order. A state ignores anything it isn't waiting for, and that is what makes this safe when a driver mashes buttons.
+
+## The code
+
+```java
+enum LiftState { WAITING, RAISING, DUMPING, LOWERING }
+LiftState state = LiftState.WAITING;
+ElapsedTime inState = new ElapsedTime();
+
+void go(LiftState next) {
+    state = next;
+    inState.reset();
+}
+
+/** Call this once every loop. */
+void updateLift() {
+    switch (state) {
+        case WAITING:
+            if (gamepad2.xWasPressed()) go(LiftState.RAISING);
+            break;
+        case RAISING:
+            lift.setTargetPosition(TOP);
+            if (Math.abs(lift.getCurrentPosition() - TOP) < 20) go(LiftState.DUMPING);
+            else if (inState.seconds() > 2.0) go(LiftState.LOWERING);
+            break;
+        case DUMPING:
+            bucket.setPosition(DUMP);
+            if (inState.seconds() > 0.5) go(LiftState.LOWERING);
+            break;
+        case LOWERING:
+            bucket.setPosition(HOLD);
+            lift.setTargetPosition(BOTTOM);
+            if (Math.abs(lift.getCurrentPosition() - BOTTOM) < 20) go(LiftState.WAITING);
+            break;
+    }
+}
+```
+
+The lift motor is in `RUN_TO_POSITION` with a power already set, so giving it a target is enough. The 20 ticks, 0.5 s and 2 s are examples. Pick yours by watching the lift.
+
+## Give every wait a way out
+
+Each state should end two ways: the thing happened, or it took too long. Without the 2 second limit, a jammed lift stays in RAISING for the rest of the match.
+
+Decide what "too long" does. Here it gives up and comes down. Whatever you choose, show it to the driver and put it in the log.
+
+## When you don't need one
+
+If an auto does one thing after another and nothing else has to happen meanwhile, plain methods in order are easier to read. Game Manual 0 makes the same point.
+
+## Common mistakes
+
+- **Resetting the timer every loop.** Then 0.5 s never passes. Reset it only when the state changes.
+- **A `while` loop inside a state.** That is a hidden wait.
+- **Several true or false flags instead of one state.** Four flags allow 16 combinations, and most make no sense.
+- **Not logging changes.** Write one line each time the state changes.
+
+<Write about="a mechanism you moved from sleeps to a state machine" />
+
+## Read next
+
+[Doing two things at once](/library/actions-and-commands), [logging](/library/logging).
+
+## Sources
+
+- [Finite state machines](https://gm0.org/en/latest/docs/software/concepts/finite-state-machines.html), Game Manual 0

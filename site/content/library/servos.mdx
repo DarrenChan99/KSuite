@@ -1,0 +1,74 @@
+---
+title: How servos work
+description: You send a position, and the servo does the rest. It never tells you if it got there.
+status: draft
+notTested: The numbers come from documents. No servo was measured.
+---
+
+A servo is a small motor with gears, a position sensor and its own controller in one case. You send it a position. It turns until it gets there and pushes back if something moves it.
+
+The signal goes one way. `getPosition()` returns the last position you asked for, not where the servo is.
+
+<ServoPulse />
+
+## The math
+
+The position becomes a pulse. The length of the pulse is the message.
+
+$$
+t = t_0 + p\,(t_1 - t_0)
+$$
+
+- $t$ is the pulse length, in microseconds (µs)
+- $p$ is the number you give `setPosition`, from 0 to 1
+- $t_0$ and $t_1$ are the shortest and longest pulse
+
+The SDK's default is 600 to 2400 µs, so a change of 0.01 is 18 µs. Many servos accept 500 to 2500. Choose "Full Range Servo" in the configuration, or set it in code:
+
+```java
+ServoImplEx wrist = hardwareMap.get(ServoImplEx.class, "wrist");
+wrist.setPwmRange(new PwmControl.PwmRange(500, 2500));
+wrist.setPosition(0.5);
+```
+
+The default range cuts some servos short. One that turns 300° over 500 to 2500 µs reaches only 270° with it.
+
+Changing the range moves every position except 0.5. Do it before you find your positions, not after.
+
+## Know when it is done
+
+There is no signal to wait for, so use time. Servo speed is given in seconds for 60°, with no load:
+
+$$
+T = \frac{\theta}{60}\,s
+$$
+
+$T$ is the time in seconds, $\theta$ is the angle in degrees and $s$ is the listed seconds per 60°. FTC Docs lists the REV Smart Servo at 0.14 s at 6 V, so 180° takes at least 0.42 s. With a load it takes longer. Time it on your robot. Some servos have an extra wire that reports their real position.
+
+## Power
+
+| Source | Voltage | Limit |
+| --- | --- | --- |
+| Control or Expansion Hub | 5 V | 2 A for each pair of ports, 5 A in all |
+| REV Servo Power Module | 6 V | 15 A in all |
+
+Ports 0 and 1 share a limit, and so do 2 and 3, and 4 and 5. Put hungry servos on different pairs. A servo gets faster and stronger at 6 V. A power module also stays on after the OpMode ends, so some servos move or hold when the hub's would go limp.
+
+## Common mistakes
+
+- **Pushing against a hard stop.** The servo stalls, gets hot and drags down its neighbor. Move the position back until the buzzing stops.
+- **Two servos on one arm.** If they disagree by a little, they fight. Set each one with the horn off first.
+- **Treating a continuous servo like a normal one.** It has no position. The signal sets its speed, and the SDK class is `CRServo`.
+- **Moving in INIT.** The first `setPosition` moves the servo at full speed from wherever it is. Keep hands clear.
+
+<Write about="how you find and record servo positions" />
+
+## Read next
+
+[State machines](/library/state-machines), [wiring and static](/library/wiring-and-static).
+
+## Sources
+
+- [SDK servos](https://gm0.org/en/latest/docs/software/adv-control-system/sdk-servos.html) and [choosing a servo](https://gm0.org/en/latest/docs/power-and-electronics/servo-guide/choosing-servo.html), Game Manual 0
+- [Using servos](https://ftc-docs.firstinspires.org/en/latest/tech_tips/tech-tips/tech-tip-using-servos/tech-tip-using-servos.html), [servo power](https://ftc-docs.firstinspires.org/en/latest/robot_building/best_practices/robot-best-practices.html) and [servo speeds](https://ftc-docs.firstinspires.org/en/latest/tech_tips/tech-tips/tech-tip-motor-servo-power/tech-tip-motor-servo-power.html), FTC Docs
+- SDK source: [servo commands](https://github.com/OpenFTC/Extracted-RC/blob/master/Hardware/src/main/java/com/qualcomm/hardware/lynx/LynxServoController.java)

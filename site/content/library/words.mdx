@@ -1,0 +1,66 @@
+---
+title: Words this library uses
+description: Short meanings for the terms on the other pages.
+status: draft
+notTested: These are definitions. There is nothing to test.
+---
+
+Look a word up here, then follow the link for the full page.
+
+## Code
+
+| Word | Meaning |
+| --- | --- |
+| OpMode | One program you can pick on the Driver Station. See [the life of an OpMode](/library/opmodes) |
+| TeleOp, Auto | OpModes for the driver, and for running with no driver |
+| SDK | FTC's code that your code sits on |
+| Loop time | How long one trip round the main loop takes. See [loop time](/library/loop-time) |
+| Blocking | Code that makes everything else wait until it finishes |
+| State machine | Code that is always in one named state and moves on when something happens. See [state machines](/library/state-machines) |
+| Subsystem | One part of the robot and the only code allowed to move it. See [robot structure](/library/robot-structure) |
+| Bulk read | One message that fetches every encoder on a hub |
+| Edge | The moment a button changes, not the time it is held. See [gamepads](/library/gamepads) |
+
+## Control
+
+| Word | Meaning |
+| --- | --- |
+| Target, setpoint | The value you want |
+| Error | Target minus measured |
+| Feedforward | The guess: power worked out before any error exists. kS and kV are part of it |
+| Feedback | The correction: power that depends on the error. kP is part of it. See [PID](/library/pid) |
+| Overshoot | Going past the target |
+| Saturated | Already at full power, so asking for more does nothing |
+
+## Where the robot is
+
+| Word | Meaning |
+| --- | --- |
+| Pose | Position and heading together: x, y and an angle |
+| Heading, yaw | Which way the robot faces |
+| Odometry | Adding up small movements to track the pose. See [drift](/library/odometry) |
+| Drift | Error that grows as you add up |
+| Dead wheel, pod | A small wheel with an encoder and no motor, used only to measure |
+| IMU | The sensor that measures turning |
+| AprilTag | A printed square a camera can use to find its own position. See [cameras](/library/camera) |
+
+## Motors and power
+
+| Word | Meaning |
+| --- | --- |
+| Encoder | Counts how far a shaft turned |
+| Tick, count | One step of an encoder |
+| Free speed | How fast a motor turns with nothing attached |
+| Stall | Power is on and the shaft isn't turning. See [current and stalls](/library/current-and-stalls) |
+| Torque | Turning force: force times distance from the center |
+| Gear ratio | Motor turns for one turn of the output. See [gear ratios](/library/gear-ratios) |
+| Sag | Battery voltage dropping while current flows. See [battery sag](/library/battery-sag) |
+| PWM | Switching power or a signal on and off quickly. See [servos](/library/servos) |
+| ESD | A static shock. See [wiring and static](/library/wiring-and-static) |
+
+Some words have more than one meaning. "Counts" and "pulses" on an encoder datasheet can differ by a factor of four, so check which one is meant.
+
+## Sources
+
+- [Game Manual 0's software glossary](https://gm0.org/en/latest/docs/software/software-glossary.html) and [its note on counts and pulses](https://gm0.org/en/latest/docs/software/adv-control-system/sdk-motors.html)
+- [FTC Docs](https://ftc-docs.firstinspires.org/index.html)

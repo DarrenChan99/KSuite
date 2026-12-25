@@ -1,0 +1,73 @@
+---
+title: Git for a robotics team
+description: Always have one version that works, and know what changed.
+status: draft
+notTested: This is a way of working. Try it and keep what helps.
+---
+
+Git saves snapshots of your code, called commits, with a note about each. It answers three questions at an event: what changed, who changed it, and how do we get back to the version that worked?
+
+You need only a small part of it.
+
+<BranchFlow />
+
+## The rules
+
+1. **`main` always runs on the robot.** If it is broken, fixing it is the next job.
+2. **One branch for one job.** Name it after the job: `lift-timeout`, not `sam-stuff`.
+3. **Commit small.** One idea in each commit makes a bad one easy to find and undo.
+4. **Say what and why.** "Give up on the lift after 2 s, it jammed" beats "fixes".
+5. **Test on the robot before you merge.** Write in the merge what you tested.
+6. **Tag the code you compete with.** Then you can always go back.
+
+## The commands
+
+```bash
+git switch main
+git pull                          # get everyone's work
+git switch -c lift-timeout        # start a branch
+# edit, build, test
+git add TeamCode
+git commit -m "Give up on the lift after 2 s, it jammed"
+git push -u origin lift-timeout   # then open a pull request
+```
+
+After the robot test, merge the pull request. Before an event:
+
+```bash
+git tag event-1
+git push origin event-1
+```
+
+To go back to exactly that code:
+
+```bash
+git switch --detach event-1
+```
+
+## At an event
+
+Changes happen fast and people are tired. Commit before each change, even a messy one. A commit takes seconds, and it is the difference between undoing a change and trying to remember it.
+
+Say out loud which branch is on the robot. The laptop that last downloaded the code decides, not GitHub.
+
+## Common mistakes
+
+- **Sharing code by message or USB stick.** Nobody knows which copy is newest.
+- **A branch that lives for a month.** The longer it lives, the harder the merge. Merge small pieces.
+- **Two people in one file.** Splitting the code into [parts](/library/robot-structure) helps more than any git trick.
+- **Passwords or keys in a commit.** Deleting the file later doesn't remove it from the history. Change the key.
+- **Changing files outside `TeamCode`.** It makes the next SDK update hard to merge.
+
+Teams disagree about pull requests. For two people they can be more ceremony than help. For five they catch mistakes. A tested `main` matters more than how you get there.
+
+<Write about="your team's rule for what may go on the robot at an event" />
+
+## Read next
+
+[Finding a bug](/library/debug-method), which uses git to find the change that broke something.
+
+## Sources
+
+- [Git tutorial](https://git-scm.com/docs/gittutorial)
+- [Fork and clone the SDK from GitHub](https://ftc-docs.firstinspires.org/en/latest/programming_resources/tutorial_specific/android_studio/fork_and_clone_github_repository/Fork-and-Clone-From-GitHub.html), FTC Docs

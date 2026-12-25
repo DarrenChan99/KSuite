@@ -1,0 +1,73 @@
+---
+title: Make the gamepad feel right
+description: Count a press once, ignore stick drift, and give the thumb finer control.
+status: draft
+notTested: The curve is a sum. No driver has tried these numbers.
+---
+
+Two problems show up in almost every first TeleOp. A button that should do something once does it many times. A stick that nobody is touching moves the robot.
+
+Both have short fixes.
+
+## One press, one action
+
+Your loop may run dozens of times while a button is held. You want the moment it goes down, called an edge.
+
+```java
+if (gamepad1.aWasPressed()) {
+    intakeOn = !intakeOn;
+}
+intake.setPower(intakeOn ? 1 : 0);
+```
+
+`aWasPressed()` is true once for each press. It asks "was it pressed since I last asked?", so asking uses up the answer. Call it once in the loop and save the result if two parts need it. The SDK forgets old presses at INIT and at START.
+
+There is one of these for each button, and `WasReleased` too.
+
+## Shape the stick
+
+<StickShape />
+
+$$
+y = \operatorname{sign}(x)\left(\frac{|x| - d}{1 - d}\right)^{n}
+$$
+
+- $x$ is the stick, from −1 to 1
+- $y$ is the power to send, from −1 to 1
+- $d$ is the deadband: how much stick to ignore. When $|x|$ is $d$ or less, $y$ is 0
+- $n$ is the curve. 1 is straight, and higher is gentler near the middle
+
+With $d = 0.05$ and $n = 2$, half stick gives 0.22 power. Dividing by $1 - d$ matters: without it, the power jumps as soon as the stick leaves the deadband.
+
+```java
+static double shape(double x, double deadband, double curve) {
+    double a = Math.abs(x);
+    if (a <= deadband) return 0;
+    return Math.signum(x) * Math.pow((a - deadband) / (1 - deadband), curve);
+}
+```
+
+## Common mistakes
+
+- **The robot creeps.** Print the stick value with no thumb on it. FTC suggests centering the sticks, then unplugging the gamepad and plugging it in again. Then set the deadband just above what is left.
+- **Forward is backward.** Pushing a stick forward gives a negative number.
+- **Squaring loses the sign.** `x * x` is never negative, so the robot can't reverse.
+- **The Driver Station already has a deadzone** for some gamepads. Yours adds to it.
+- **A toggle the driver loses track of.** Two buttons, one for on and one for off, are easier to trust. A rumble can also tell them.
+
+<Write about="the button layout your driver settled on">
+
+- What changed after the driver used it for a week is more useful than the layout itself.
+
+</Write>
+
+## Read next
+
+[Units and signs](/library/units-and-signs), [state machines](/library/state-machines).
+
+## Sources
+
+- [Edge detection sample](https://github.com/FIRST-Tech-Challenge/FtcRobotController/blob/master/FtcRobotController/src/main/java/org/firstinspires/ftc/robotcontroller/external/samples/ConceptGamepadEdgeDetection.java) and [the SDK code behind it](https://github.com/OpenFTC/Extracted-RC/blob/master/RobotCore/src/main/java/com/qualcomm/robotcore/hardware/GamepadStateChanges.java)
+- [Gamepad usage](https://gm0.org/en/latest/docs/software/tutorials/gamepad.html), Game Manual 0
+- [Gamepad calibration and drift](https://ftc-docs.firstinspires.org/en/latest/tech_tips/tech-tips/tech-tip-gamepad-drift/tech-tip-gamepad-drift.html), FTC Docs
+- [SDK release notes](https://github.com/FIRST-Tech-Challenge/FtcRobotController#release-information), for the deadzones

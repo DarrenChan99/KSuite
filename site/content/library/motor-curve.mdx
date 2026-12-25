@@ -1,0 +1,62 @@
+---
+title: What a motor can give
+description: Speed, torque, current and power are tied together. Know one and you know the rest.
+status: draft
+notTested: The model is a straight line through published numbers. We have not measured a motor for this page.
+---
+
+A motor doesn't have one strength. With nothing attached it spins fast and pushes with almost no force. Hold it still and it pushes its hardest without moving. Every job sits somewhere between.
+
+Two facts cover most of it. More load means less speed and more current. The most useful power comes at half load.
+
+<MotorLoad />
+
+## The math
+
+At a fixed voltage, a brushed DC motor is close to a straight line:
+
+$$
+\omega = \omega_f\left(1 - \frac{\tau}{\tau_s}\right) \qquad I = I_f + (I_s - I_f)\frac{\tau}{\tau_s}
+$$
+
+Useful power is torque times speed:
+
+$$
+P = \tau\,\omega \qquad P_\text{max} = \tfrac14\,\tau_s\,\omega_f
+$$
+
+- $\tau$ is the load torque and $\tau_s$ is the stall torque, in newton meters
+- $\omega$ is the speed and $\omega_f$ is the free speed, in radians per second
+- $I$ is the current, $I_f$ the free current and $I_s$ the stall current, in amps
+- $P$ is mechanical power, in watts
+
+Game Manual 0 lists dyno numbers for a bare goBILDA motor at 12 V: 5,900 RPM free, 0.19 N m and 11 A at stall, and 29 W at most. The formula gives $\tfrac14 \times 0.19 \times 618 = 29.3$ W, so it agrees.
+
+At that point the motor draws 5.65 A, or $12 \times 5.65 = 67.8$ W. Only 43% becomes motion. The rest is heat.
+
+## Use it
+
+1. Find the load torque: force times distance from the center.
+2. Divide by your [gear ratio](/library/gear-ratios) to get the torque at the motor.
+3. Compare it with stall torque. Stay under half. A quarter runs cooler.
+
+Vendor pages list numbers after the gearbox. The bare motors behind the common brands are nearly the same, so the gearbox is the real choice.
+
+## Voltage moves the line
+
+Free speed and stall torque both grow with voltage. On an 11 V battery, the free speed is 11/12 of the 12 V value. This is why the same power feels weaker late in a match. See [battery sag](/library/battery-sag).
+
+## Common mistakes
+
+- **Multiplying free speed by stall torque.** No motor gives both at once. The real peak is a quarter of that.
+- **Expecting half power to give half speed.** With friction and load it gives less.
+- **Trusting the last digit.** Published curves differ with the testing method, and real curves bend a little. Game Manual 0's text says speed at half load is slightly above half. The straight line says exactly half.
+
+## Read next
+
+[Gear ratios](/library/gear-ratios), [current and stalls](/library/current-and-stalls).
+
+## Sources
+
+- [Motor power](https://gm0.org/en/latest/docs/power-and-electronics/motor-guide/motor-power.html) and [choosing a motor](https://gm0.org/en/latest/docs/power-and-electronics/motor-guide/choosing-motor.html), Game Manual 0
+- [Calculating motor and servo power](https://ftc-docs.firstinspires.org/en/latest/tech_tips/tech-tips/tech-tip-motor-servo-power/tech-tip-motor-servo-power.html), FTC Docs

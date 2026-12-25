@@ -1,0 +1,68 @@
+---
+title: How a robot thinks
+description: Read the sensors, pick the powers, send them. Then do it again, many times a second.
+status: draft
+notTested: A general explanation. The numbers are sums, not measurements.
+---
+
+A robot program is a loop. Each time round, it senses, decides and acts. The robot moves a little, so the next time round the numbers have changed.
+
+It never sees the world in between. If a loop takes a long time, the robot is acting on old news.
+
+<RobotLoop />
+
+## The math
+
+How far the robot moves before it looks again:
+
+$$
+d = v\,\Delta t
+$$
+
+- $d$ is the distance moved in one loop, in millimeters
+- $v$ is the robot's speed, in millimeters per second
+- $\Delta t$ is the time of one loop, in seconds
+
+At 1,500 mm/s with a 20 ms loop, that is $1500 \times 0.020 = 30$ mm. Halve the loop time and it drops to 15 mm.
+
+## On your robot
+
+Keep the three parts apart in your code. Read everything first, then do the thinking, then send the powers.
+
+```java
+while (opModeIsActive()) {
+    // Sense
+    double forward = -gamepad1.left_stick_y;
+    int ticks = lift.getCurrentPosition();
+
+    // Decide
+    double liftPower = ticks < 1000 ? 0.5 : 0;
+
+    // Act
+    leftDrive.setPower(forward);
+    rightDrive.setPower(forward);
+    lift.setPower(liftPower);
+}
+```
+
+Reading each sensor once has a second benefit. Every decision in that loop uses the same numbers, so two parts of the code can't disagree.
+
+## Common mistakes
+
+- **Waiting inside the loop.** A `sleep(500)` stops all three parts for half a second. The motors keep the last power they were given. [Doing two things at once](/library/actions-and-commands) shows what to do instead.
+- **Deciding once.** Code that sets a power and never checks again can't fix a miss. That is the difference between a timer and [a control loop](/library/pid).
+- **Believing every reading.** Sensing is only useful if you notice when [a sensor lies](/library/sensors).
+
+<Write about="the moment this clicked for you or a teammate">
+
+- A good story here is a robot that kept driving because the code was busy somewhere else.
+
+</Write>
+
+## Read next
+
+[Why loop time matters](/library/loop-time), [the life of an OpMode](/library/opmodes).
+
+## Sources
+
+- [Basic OpMode sample](https://github.com/FIRST-Tech-Challenge/FtcRobotController/blob/master/FtcRobotController/src/main/java/org/firstinspires/ftc/robotcontroller/external/samples/BasicOpMode_Linear.java) in the FTC SDK. It has the same read, decide, send order.
