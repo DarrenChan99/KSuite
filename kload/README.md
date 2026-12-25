@@ -88,7 +88,7 @@ FTC Dashboard's `@Config` values follow the new code. Other tools can do the sam
 ./check.sh
 ```
 
-About six minutes on a 10-core Mac held to 6 cores, with the `kload.gradle` part. `./check.sh --mutants` breaks the Java 21 ways, one at a time, and prints which test caught each. `./check.sh --full` adds the big model, the broken variants and the Sloth bugs. That needs `GRADLE_HOME`, set to Gradle 8.13. With 8.9, Sloth's own source does not compile.
+About six minutes on a 10-core Mac held to 6 cores, with the `kload.gradle` part. `./check.sh --mutants` breaks the Java 22 ways, one at a time, and prints which test caught each. `./check.sh --full` adds the big model, the broken variants and the Sloth bugs. That needs `GRADLE_HOME`, set to Gradle 8.13. With 8.9, Sloth's own source does not compile.
 
 With `ANDROID_HOME` and `GRADLE_HOME` set, both also build a small FTC app with `kload.gradle` and send code from it to the pretend robot. `--full` fails without them. The first run downloads the Android Gradle plugin and the SDK libraries.
 
@@ -99,7 +99,7 @@ With `ANDROID_HOME` and `GRADLE_HOME` set, both also build a small FTC app with 
 | It never gets stuck | Model checked: 5,340,104 states with 2 bundles and 1 full install |
 | The model can fail | 13 broken versions of it, all caught |
 | The Java does the same | **Tested**: 3,864 power cuts at every storage step, 4,019 runs with a second cut during recovery, random lives, every truncation and bit flip of a bundle, errors from full private and shared storage, 6 laptops at once |
-| The Java tests can fail | 21 broken versions of the Java, all caught |
+| The Java tests can fail | 22 broken versions of the Java, all caught |
 | The deploy command doesn't say false things | Tested through a stand-in adb. The link breaks at each of its first 9 calls, in 3 ways, with and without an OpMode: 81 runs. Each time the answer is compared with what the robot runs. Also with robot storage that fails at each step (176 runs) and a link that drops for a while (162 runs) |
 | A normal install beats hot code, even of the same APK | The real `KLoad.java`, on SDK 11.0.0 and 12.0.0, with stand-ins for Android and the robot, on a laptop. Whether a real hub changes the install time is not tested |
 | `kload.gradle` builds, fingerprints and sends | A small FTC app made by the check, SDK 11.0.0, Android Gradle plugin 8.7.0, Gradle 8.9 and 8.13, pretend robot |
