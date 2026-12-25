@@ -1,0 +1,53 @@
+---
+title: Watch and tune a Limelight
+description: A Limelight 3A's picture, numbers, pipelines and main camera settings, through the hub.
+aliases: [Limelight3A, AprilTag, exposure, gain, pipeline, tx, ty, ta]
+tested: Only against a stand-in that follows the documentation. No real Limelight has been tried.
+---
+
+## Open it
+
+Plug the Limelight 3A into the Control Hub's USB 3.0 port, as [Limelight's guide](https://docs.limelightvision.io/docs/docs-limelight/getting-started/limelight-3a) says. In K Dash press **Add**, then **Limelight**. There is no code to write.
+
+<Shot src="/docs/dash/limelight.jpg" alt="The Limelight panel: a drawn picture marked SIMULATED, tx, ty, ta, tag 7, latency, the pipeline, and an exposure marked as not saved.">
+A stand-in, not a Limelight. Exposure has been changed and not saved.
+</Shot>
+
+**How you know it worked:** show it an AprilTag on an AprilTag pipeline. Its number should appear under **Tags**, and `tx` should change as you move it sideways.
+
+## Tune it
+
+Type a value and press **Enter**.
+
+| You see | It means |
+| --- | --- |
+| `Not sent` | Only on this page |
+| `On the camera, not saved` | The camera is using it. Press **Save on the camera** to keep it |
+| `Back to 1200` | What was there before you first changed it. It sends that value, which you then save |
+
+**Put back** returns unsaved values to the saved ones. Saving keeps everything the camera is running in that pipeline, also unsaved changes made somewhere else. You can't switch pipelines while something is unsaved. An agent can't change any of this.
+
+The panel has exposure, sensor gain, black level and red and blue balance, when the pipeline has them. For everything else use the Limelight's own page, `http://limelight.local:5801`, with the Limelight plugged into your laptop.
+
+## If your address is different
+
+```java title="Before K Dash starts, in KDashRobot.java"
+KDash.limelight("172.29.0.1");
+```
+
+That is where K Dash looks. Change it there if yours is elsewhere.
+
+## Why it goes through the hub
+
+The Limelight sits on the hub's USB port, on its own small network. As far as we know a laptop on the hub's Wi-Fi can't reach it directly (not checked on a hub). So the hub reads it for you. The page can't name an address or a path: it can only ask for a pipeline, one of the five settings, or a save.
+
+The requests are from Limelight's [REST API](https://docs.limelightvision.io/docs/docs-limelight/apis/rest-http-api), port 5807. The video is port 5800.
+
+## What is not known
+
+- **The video.** Port 5800 as the picture comes from Limelight's change log and other people's tools. Newer software also has a second kind of stream. If you see numbers but no picture, tell us.
+- **The setting names** come from pipeline files teams have published. That `lcgain` is **Sensor gain** is our reading of them and of [another team tool](https://github.com/ConnorSawaya/limelight-training-recorder). The lowest and highest values are that tool's, not Limelight's.
+- Whether an unsaved value survives a pipeline switch or a restart. K Dash assumes it is gone.
+- If code or the Limelight's own page changes a value without saving, K Dash can't see it: it reads saved values.
+
+Turning K Dash [off for matches](/docs/dash/matches/) stops all of this.

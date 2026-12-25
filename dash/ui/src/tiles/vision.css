@@ -1,0 +1,32 @@
+.vision{height:100%;display:flex;flex-direction:column;background:var(--canvas);container-type:size;overflow:auto}
+.feed{flex:1 0 auto;display:flex;flex-direction:column;height:100%;min-height:130px}
+.pic{flex:1;min-height:0;position:relative;display:grid;place-items:center;padding:8px 8px 0}
+.pic canvas{position:absolute;inset:8px 8px 0;width:calc(100% - 16px);height:calc(100% - 8px);object-fit:contain}
+.pic.old canvas{opacity:.45;filter:grayscale(1)}
+.pic .nothing{color:var(--text-2);text-align:center;display:grid;gap:6px;padding:8px;max-width:34ch;font-size:13px}
+.pic .note{position:absolute;left:50%;translate:-50%;bottom:6px;width:max-content;max-width:calc(100% - 20px);background:#191919e6;border:1px solid var(--line-strong);border-radius:8px;padding:3px 9px;font-size:12.5px;text-align:center}
+.pic .note.bad{color:var(--you)}
+.feedbar{display:flex;align-items:center;gap:2px;padding:3px 8px 4px;font-size:12px;color:var(--text-3);font-variant-numeric:tabular-nums}
+.feedbar [aria-pressed=true]{background:var(--raised);color:var(--text)}
+.limelight .feed{flex:none;height:min(58cqh,75cqw)}
+.llside{display:grid;gap:8px;align-content:start;padding:4px 10px 12px;font-size:13px}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 10px;margin:0}
+.readout dt{font-size:11.5px;color:var(--text-3)}.readout dd{margin:0;font:13px var(--mono);overflow-wrap:anywhere}
+.pipe{display:flex;align-items:center;gap:8px;color:var(--text-2)}.pipe select{width:70px;height:28px}
+.llrow label{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--text-2)}
+.llrow input{width:76px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--panel);text-align:center;font:12.5px var(--mono)}
+.llrow input:focus-visible{border-color:var(--line-strong)}
+.llrow.unsaved input{border-color:#7a5d22;color:var(--you)}.llrow input[aria-invalid=true]{border-color:var(--stuck)}
+.llrow p{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:2px 8px;font-size:12px;color:var(--text-3);text-align:right}
+.llrow.unsaved p{color:var(--you)}
+.llrow p button{border:0;background:none;padding:2px 0;color:var(--text-2);text-decoration:underline;font-size:12px}
+.llside footer{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:8px;position:sticky;bottom:0;background:var(--canvas)}
+.llside footer p{color:var(--you);font-size:12.5px}.llside footer div{display:flex;flex-wrap:wrap;gap:6px}
+.llsaid{color:var(--text-2)}.llsaid.bad{color:var(--you)}
+.llpage{color:var(--text-3);font-size:12px}.llpage a,.nothing a{color:var(--text-2)}
+/* A wide cell puts the picture beside the numbers. A container can't restyle itself, hence llwrap. */
+@container (min-width:620px){
+  .llwrap{display:grid;grid-template-columns:minmax(0,1fr) 290px;height:100cqh}
+  .limelight .feed{height:100cqh;min-height:0}
+  .llside{overflow:auto;height:100cqh;padding-top:10px}
+}
