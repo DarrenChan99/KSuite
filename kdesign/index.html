@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>K Design: choose your robot</title>
-<meta name="description" content="A map of the ways to build an FTC robot. Pick an intake, a transfer and a scorer, see a sketch of the robot they make, and what clashes.">
+<title>Parts of a robot · K Design</title>
+<meta name="description" content="Every part of an FTC robot as a tree. See how each one works with moving drawings, try your own numbers, and compare ways of building it.">
 <meta name="theme-color" content="#191919">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23212121'/%3E%3Cpath d='M9 7v18M23 7 10 17m5-4 9 12' fill='none' stroke='%23ededed' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="core/tokens.css">
@@ -12,28 +12,26 @@
 </head>
 <body>
 <header>
-  <h1>K Design</h1><p>Choose your robot</p>
-  <button type="button" class="k-copy tight" id="copy"></button>
+  <a class="brand" href="#">K Design</a>
+  <button type="button" class="btn small" id="back" hidden>Back</button>
+  <nav id="crumbs" aria-label="Where you are"></nav>
+  <div class="search"><input id="q" type="search" placeholder="Search parts  /" aria-label="Search parts" role="combobox" aria-expanded="false" aria-controls="hits" autocomplete="off"><ul id="hits" role="listbox" hidden></ul></div>
 </header>
-<nav id="tabs" aria-label="Parts of the robot"></nav>
-<div id="botwrap"><div id="bot"></div><p id="empty">Pick a part and it appears here.</p><button type="button" class="btn small" id="big">Look closer</button></div>
-<main id="view" aria-label="Design map">
-  <div id="stage"><svg id="wires" width="1" height="1" aria-hidden="true"></svg></div>
+<main>
+  <div id="stage" hidden><svg id="links" aria-hidden="true"></svg><div id="nodes"></div><p id="blurb"></p></div>
+  <nav id="list" aria-label="Parts" hidden></nav>
+  <div id="view" hidden></div>
 </main>
-<aside id="side" aria-label="Your robot"></aside>
-<div id="sheet" hidden></div>
-<button type="button" id="peek" hidden></button>
-<p id="live" class="sr" aria-live="polite"></p>
+<p class="hint">Open a branch. Arrow keys move, Enter opens, Esc goes back, / searches.</p>
 <noscript><p>K Design needs JavaScript. It runs entirely in your browser.</p></noscript>
 <script src="core/rough.js"></script>
-<script src="core/k-copy.js"></script>
 <script src="core/data.js"></script>
-<script src="core/examples.js"></script>
 <script src="team/team.js"></script>
-<script src="core/engine.js"></script>
+<script src="core/tex.js"></script>
+<script src="core/geom.js"></script>
 <script src="core/ink.js"></script>
-<script src="core/thumbs.js"></script>
-<script src="core/robot.js"></script>
+<script src="core/scenes.js"></script>
+<script src="core/calc.js"></script>
 <script src="core/app.js"></script>
 </body>
 </html>

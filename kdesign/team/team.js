@@ -1,8 +1,9 @@
 /* Your team's changes. K Suite updates never overwrite this file.
-   Add an option:  options: { out: [{ id: 'catapult', name: 'Catapult', what: '...', watch: '...', effort: 2, motors: 1, servos: 1 }] }
-   Add a clash:    clashes: [['catapult', 'turret', 'Why it clashes']]
-   Add a pairing:  goesWith: [['catapult', 'stop', 'Why']]
-   Change limits:  limits: { motors: 8, servos: 10 }
-   Add links:      examples: { catapult: [{ label: 'Our prototype', url: 'https://...' }] }
+   Add a component under any branch (its id is in core/data.js, or in the address bar):
+     nodes: [{ parent: 'swing', id: 'ourarm', name: 'Our arm', what: '...', how: '...', see: '...', scene: 'pivot', calc: 'arm',
+               gain: ['...'], pay: ['...'], breaks: ['...'], parts: ['...'], lib: ['arms'] }]
+   scene and calc reuse a drawing or calculator. Leave them out for text only.
+   Add a source: sources: { ours: ['Our build notes', 'https://...'] }, then src: ['ours'] on a node.
+   Start the sliders at your numbers: values: { load: 0.8, spool: 40, mass: 13 }
    Run  node check.mjs  after an edit. */
 globalThis.KD_TEAM = {};
