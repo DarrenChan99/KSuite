@@ -176,7 +176,10 @@ public class ClaimTest {
     /** Another laptop's clock is a day ahead. Sends from this one must still work. */
     @Test public void aLaptopWithAClockThatIsBehindCanStillSend() throws Exception {
         Robot r = new Robot(tmpDir()); r.start();
-        r.engine.accept(Bundle.sign(System.currentTimeMillis() + 86400000L, LIBS, "", Collections.singletonMap("code.jar", new byte[9]), key));
+        long ahead = System.currentTimeMillis() + 86400000L;
+        r.engine.accept(Bundle.sign(ahead, LIBS, "", Collections.singletonMap("code.jar", new byte[9]), key));
+        // The robot writes its status a moment later. A laptop that reads the old one is rightly refused, and would be a different test.
+        for (int i = 0; i < 500 && !new String(Files.readAllBytes(r.root.resolve("shared/status")), "UTF-8").contains("highest " + ahead); i++) Thread.sleep(20);
         assertNull(check(r, adb(r, ""), 3, 0)); assertTrue(kinds.toString(), kinds.contains("ok")); r.close();
     }
 }
