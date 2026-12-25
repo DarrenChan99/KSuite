@@ -29,7 +29,9 @@ $$
 G = \frac{2 \times 5.9}{0.19} = 62
 $$
 
-A 62:1 ratio runs at 5,900 ÷ 62 = 95 RPM with no load, and about half that at half its stall torque. So it could swing 90° in around a third of a second. Losses in the gearbox eat some of that, so round the ratio up.
+A 62:1 ratio runs at 5,900 ÷ 62 = 95 RPM with no load, and about half that at half its stall torque. At that speed 90° takes about a third of a second. Starting and stopping add to it, and the gearbox loses some, so expect longer and round the ratio up.
+
+Holding this arm level takes half of the stall torque while the motor stands still, so all that power becomes heat. If it has to wait there, balance it or gear it down more.
 
 ## Counterbalance
 
@@ -46,6 +48,7 @@ Aim to leave a little weight, not zero. The arm then always falls the same way a
 - Use a [motion profile](/library/motion-profiles). gm0 warns that a long arm stopped suddenly can break a gearbox or tip the robot.
 - Do the last part of the reduction at the pivot with a gear, chain or belt. Don't hang the arm on the motor's shaft.
 - Put hard stops at both ends. Code limits can fail.
+- Keep people out of the swing. When power goes off, the arm falls. A stretched spring can snap it up, so take the spring off before you work on it.
 
 ```java
 /** Torque at the pivot in N·m. Use it to check a gear ratio before you build. */

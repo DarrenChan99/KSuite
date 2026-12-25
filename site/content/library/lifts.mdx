@@ -34,6 +34,7 @@ Both need 29 W. Pick the spool and gear ratio to match, with room to spare. gm0 
 
 ## On your robot
 
+- Keep hands out of the slides, and never reach under a raised lift. It drops when the power goes off.
 - Limit it in code at both ends, and add a switch at the bottom to reset the encoder.
 - Give it [gravity feedforward](/library/gravity). In a continuous lift each stage that joins adds its weight, so the holding power steps up.
 - Pull it down as well as up. gm0 lists the options, and warns that elastic slows the way up.
@@ -52,7 +53,7 @@ double liftPower(double targetTicks) {
 ## Common mistakes
 
 - **The string jumps off a pulley.** It isn't pulling straight, or it goes slack on the way down.
-- **It gets slower with each try.** The string piles up on the spool and changes its size. Use a wider spool.
+- **The same ticks give a different height.** The string piles up on the spool and makes it thicker, so each turn winds more. Use a wider spool, so the string never overlaps.
 - **It tilts and jams.** The slides aren't parallel. Move it by hand first.
 
 <Write about="which one you'd build next time and why" />

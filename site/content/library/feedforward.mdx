@@ -47,6 +47,7 @@ double feedforward(double v, double a) {
 
 void drive(double v, double a) {
     double volts = hardwareMap.voltageSensor.iterator().next().getVoltage();
+    volts = Math.max(volts, 9);   // a failed reading of 0 would mean full power
     motor.setPower(Range.clip(feedforward(v, a) * 12.0 / volts, -1, 1));
 }
 ```

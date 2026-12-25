@@ -40,7 +40,7 @@ $$
 5. Check an arm again at 45°. It should hold with 0.71 of kG.
 
 ```java
-// Degrees above level. Set levelTicks by putting a spirit level on the arm.
+// Degrees above level. levelTicks is the reading when the center of mass is level with the pivot.
 double armDegrees() {
     return (arm.getCurrentPosition() - levelTicks) / ticksPerDegree;
 }
@@ -54,7 +54,8 @@ Add `armGravity()` to what your PID gives. Keep adding it when the arm is at its
 
 ## Common mistakes
 
-- **Zero in the wrong place.** If 0° is where the arm rests, the cosine is wrong everywhere. Test: straight up should need almost no power.
+- **Letting go of it.** kG only works while the code runs. When the OpMode stops or the power goes off, the load can fall. Lower it first and keep people out from under it.
+- **Zero in the wrong place.** If 0° is where the arm rests, the cosine is wrong everywhere. Level means the line from the pivot to the center of mass, which isn't always the tube. Test: straight up should need almost no power.
 - **Degrees given to `Math.cos`.** Java wants radians.
 - **One kG for loaded and empty.** Picking something up changes the mass. Use two values.
 - **A lift that changes weight.** On some lifts more stages hang from the string as it rises, so kG can grow with height. See [lifts](/library/lifts).

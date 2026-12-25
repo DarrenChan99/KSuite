@@ -46,7 +46,9 @@ If your limits overlap, for example -200° to 200°, some directions have two an
 ## On your robot
 
 - Put soft limits in code a few degrees before the hard stop.
-- Home it on every start. An encoder begins at zero wherever the turret is.
+- Home it on every start. When the hub powers on, an encoder begins at zero wherever the turret is.
+- When `pick` gives NaN, stop the turret and don't shoot. Check with `Double.isNaN`, and never send NaN to a motor.
+- Keep hands and wires clear. A turret can swing almost a full turn without warning.
 - When the robot turns, the turret has to turn back just as fast. Add the robot's turn rate as [feedforward](/library/feedforward): `-robotTurnRate` in the turret's target speed.
 - Don't shoot during a long swing. Check that the error is small first.
 
