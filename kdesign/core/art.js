@@ -56,7 +56,7 @@ for (const [id, [rig, back]] of Object.entries(LIFTS)) add(id, back ? .95 : .75,
 
 /* ---------- parts drawn for the small size ---------- */
 add('passive', .5, u => { const open = 20 - u * 14, side = d => path(`M${150 + d * 8} 62L${f(150 + d * (26 + open))} 92L${f(150 + d * (8 + open))} 128`, 'm');
-  return spoke(48, 76, 30, u * 7, 'm') + path('M16 62Q22 24 62 36', 'p') + arrow(52, 33, 64, 38, 'p') + ball(56, 122, 18) + line([[8, 142], [192, 142]], 's') + line([[100, 14], [100, 134]], 'dash') + line([[150, 10], [150, 44]], 's') + rect(134, 44, 32, 18, 's') + side(-1) + side(1) + ball(150, 118, 18); });
+  return spoke(48, 76, 30, -u * 7, 'm') + path('M80 62Q74 24 34 36', 'p') + arrow(44, 33, 32, 38, 'p') + ball(56, 122, 18) + line([[8, 142], [192, 142]], 's') + line([[100, 14], [100, 134]], 'dash') + line([[150, 10], [150, 44]], 's') + rect(134, 44, 32, 18, 's') + side(-1) + side(1) + ball(150, 118, 18); });
 add('grate', .5, u => { const up = u * 30; return [0, 1, 2].map(i => line([[36 + i * 44, 70], [36 + i * 44, 126]], 's')).join('') + line([[36, 126], [124, 126]], 's') + [0, 1, 2].map(i => line([[58 + i * 44, 92 - up], [58 + i * 44, 140 - up]], 'm')).join('') + line([[58, 140 - up], [176, 140 - up]], 'm') + ball(102, 70 - Math.max(0, up - 14), 22); });
 add('hood', .4, u => spoke(84, 100, 34, u * 6, 's') + path(`M32 110C22 60 52 36 ${f(84 + u * 24)} ${f(40 + u * 8)}`, 'm') + path('M38 66Q52 34 100 34', 'dash') + run([[96, 40], [134, 14 + u * 36], [178, 6 + u * 66]], 'aim') + arrow(132, 16 + u * 34, 160, 4 + u * 56, 's') + ball(100, 56, 13));
 add('channel', 0, () => ART.structure[1](0));
