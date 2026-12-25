@@ -183,7 +183,7 @@ public class DeployTest {
             said = e.getMessage();
         }
         boolean runsNow = !r.loaded.equals("base");
-        if (said.contains("NOT running yet")) {
+        if (said.contains("still waiting")) {
             assertFalse(name + ": " + said, runsNow);
             r.opMode = false;
             Thread.sleep(800);
@@ -247,7 +247,7 @@ public class DeployTest {
     public void aRunningOpModeGivesItsOwnAnswer() throws Exception {
         robot.opMode = true;
         Deploy.Stop e = stops(Deploy.WAITING, deploy("ok"));
-        assertTrue(e.getMessage().contains("NOT running yet"));
+        assertTrue(e.getMessage().contains("still waiting"));
         assertEquals("base", robot.loaded);
         robot.opMode = false;
         for (int i = 0; i < 100 && robot.loaded.equals("base"); i++) Thread.sleep(20);

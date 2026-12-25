@@ -78,7 +78,7 @@ public class ClaimTest {
             kinds.add("ok"); return id.equals(r.loaded) ? null : "said running, but " + r.loaded; } catch (Deploy.Stop e) { said = e.getMessage(); }
         kinds.add(said.replaceAll("[0-9]+", "").substring(0, Math.min(60, said.length())));
         boolean now = !r.loaded.equals("base");
-        if (said.contains("NOT running yet")) {
+        if (said.contains("still waiting")) {
             if (now) return "it runs already: " + said;
             r.opMode = false; Thread.sleep(700);
             return r.loaded.equals("base") ? "NO OPMODE RUNS AND IT NEVER STARTED: " + said : null;

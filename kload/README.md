@@ -37,7 +37,7 @@ After that, this sends your code:
 ./gradlew kload
 ```
 
-It says "Running on the robot" only after the robot said so itself. If an OpMode is running, the new code waits for it to stop. It says "NOT running yet" only while the robot is still answering. If the Wi-Fi or the robot's storage breaks at a bad moment, it says "I can't tell which code will run". Then check the robot before you drive.
+It says "Running on the robot" only after the robot said so itself. If an OpMode is running, the new code waits for it to stop. It then says the code "was still waiting when the robot last answered". That can be out of date if the robot app restarts at that moment, so treat the new code as running until you know. If the Wi-Fi or the robot's storage breaks at a bad moment, it says "I can't tell which code will run". Then check the robot before you drive.
 
 When the robot starts hot loaded code, the Driver Station shows a warning that says so. A normal install from Android Studio, even of the same app, goes back to the installed code.
 

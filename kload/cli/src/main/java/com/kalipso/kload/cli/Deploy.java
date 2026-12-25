@@ -144,17 +144,18 @@ public final class Deploy {
                 default:
                     Thread.sleep(150);
             }
-            // "Not running yet" is only worth saying if the robot says it now. So wait a little for its next beats.
+            // "Still waiting" is only worth saying if the robot said it just now. So wait a little for its next beats.
+            // Even then it is old news: an app restart between reads can start the code. So the message says "last answered", never "not running".
             long over = System.nanoTime() - end;
             boolean live = phase.equals("waiting") || phase.equals("unchecked");
             if (over >= 0 && (!live || alive || over >= 5_000_000_000L)) break;
         }
         log.done("swap and health check", step, "no final answer. Last seen: " + (phase.isEmpty() ? "nothing" : phase));
         if (alive && phase.equals("waiting")) {
-            throw new Stop(WAITING, "Your new code is on the robot and checked, but NOT running yet. It starts when the OpMode stops.");
+            throw new Stop(WAITING, "Your new code is on the robot and checked. It was still waiting when the robot last answered, and it starts when the OpMode stops or the app restarts. Until you know, treat it as running.");
         }
         if (alive && phase.equals("unchecked")) {
-            throw new Stop(WAITING, "Your new code is on the robot but NOT running yet. When the OpMode stops, the robot checks it and starts it if it is good.");
+            throw new Stop(WAITING, "Your new code is on the robot. It was still waiting when the robot last answered. When the OpMode stops or the app restarts, the robot checks it and starts it if it is good. Until you know, treat it as running.");
         }
         if (phase.equals("trial")) {
             throw new Stop(NO_ANSWER, "Your new code started, but the robot never said it was healthy. Check the robot.");

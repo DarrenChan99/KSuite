@@ -61,7 +61,9 @@ Not checked: a hub. Whether Android changes `lastUpdateTime` when the same APK i
 4. `Rig.java` forgot all confirmed code when one was dropped. Tightened.
 5. The first-hub step could not tell whether the same APK beats hot code. Added `adb install -r`.
 
-**These follow-up fixes are not reviewed yet.** The tests for 1 and 2 failed first. After them `./check.sh` ended in `ALL PASSED` (core 58 of 58, laptop side 39). `--mutants` and `--full` were not run again, so the numbers above are from before them.
+**Second review:** another fresh agent, Dec 24. A first try on a hub, on blocks, with a person present, is still OK. They showed that fix 1 could still be wrong: a stalled read plus an app restart also gives two beat changes. Asking the robot now and then can never prove what runs now. So the laptop no longer says "NOT running yet". It says the code "was still waiting when the robot last answered", and to treat it as running. Low, not fixed: reads slower than about 2 s end in "lost contact"; if the fallback also fails to load, a waiting bundle can read "replaced" though it may run after a restart (`Engine.java:192`, by reading); if deletes fail, new deploys can be blocked too (`Desk.java:54`, by reading).
+
+**The new wording is not reviewed.** The tests for 1 and 2 failed first. After them `./check.sh` ended in `ALL PASSED` (core 58 of 58, laptop side 39). `--mutants` and `--full` were not run again, so the numbers above are from before them.
 
 Seen and not fixed:
 - The lines `kload.gradle` itself writes in the run log hide the home folder and user name, but not passwords or Wi-Fi names.
