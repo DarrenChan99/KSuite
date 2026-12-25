@@ -59,6 +59,8 @@ final class Limelight implements Closeable {
         if (!closed && (poller == null || !poller.isAlive())) {
             // Numbers from before the last page closed are old.
             error = "No answer yet"; results = null; fps = null; temp = null;
+            // Nobody asked the camera in between, so it could have restarted and K Dash would not know.
+            if (!sent.isEmpty()) said = "K Dash stopped watching for a while. If the camera restarted, unsaved changes are gone";
             poller = thread("k-dash limelight", this::poll);
         }
     }
@@ -73,7 +75,7 @@ final class Limelight implements Closeable {
     synchronized Map<String, Object> state() {
         List<Object> l = new ArrayList<>();
         Map<String, Double> was = before.get(pipeline);
-        for (String k : SETTINGS.keySet()) if (saved.containsKey(k))
+        for (String k : SETTINGS.keySet()) if (error.isEmpty() && saved.containsKey(k))
             l.add(Json.obj("key", k, "min", SETTINGS.get(k)[0], "max", SETTINGS.get(k)[1], "saved", saved.get(k), "sent", sent.get(k), "was", was == null ? null : was.get(k)));
         return Json.obj("set", true, "error", error, "said", said, "name", name, "type", type, "fps", fps, "temp", temp, "pipeline", pipeline, "results", results, "settings", l);
     }
@@ -101,9 +103,9 @@ final class Limelight implements Closeable {
             final Object shown = m.get("pipeline");
             r = () -> save(num(shown));
         } else throw new IllegalArgumentException("unknown Limelight command");
+        look();
         synchronized (this) { said = ""; }
         if (!commands.offer(r)) throw new IllegalArgumentException("The Limelight is busy. Try again");
-        look();
     }
 
     private static Double num(Object o) {
@@ -148,18 +150,23 @@ final class Limelight implements Closeable {
 
     private void poll() {
         long status = 0, file = 0;
+        int misses = 0;
         while (!closed && Media.now() - looked < IDLE_MS) {
             for (Runnable r; !closed && (r = commands.poll()) != null; ) r.run();
             Map<?, ?> res = json(call("GET", "/results", null));
             if (res == null) {
                 synchronized (this) {
                     error = "No answer from the Limelight"; results = null; fps = null; temp = null;
-                    if (!sent.isEmpty()) said = "The Limelight stopped answering. Changes that were not saved may be lost";
-                    sent.clear(); saved = new LinkedHashMap<>(); pipeline = -1; file = 0;
+                    // One slow answer is not a restart: the camera is still running what was sent.
+                    if (++misses >= 3) {
+                        if (!sent.isEmpty()) said = "The Limelight stopped answering. Changes that were not saved may be lost";
+                        sent.clear(); saved = new LinkedHashMap<>(); pipeline = -1; file = 0;
+                    }
                 }
                 pause(500);
                 continue;
             }
+            misses = 0;
             Double p = num(res.get("pID"));
             List<Object> tags = new ArrayList<>();
             if (res.get("Fiducial") instanceof List) for (Object o : (List<?>) res.get("Fiducial")) if (o instanceof Map && tags.size() < 32) tags.add(((Map<?, ?>) o).get("fID"));

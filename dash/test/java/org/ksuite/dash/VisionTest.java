@@ -49,7 +49,7 @@ public final class VisionTest {
         ll = new FakeLimelight();
         KDash.limelight("127.0.0.1", ll.apiPort(), ll.videoPort());
         KDash.start(ROBOT, "t", 0, null);
-        camera(); slow(); limelight(); broken(); off();
+        camera(); slow(); limelight(); doubt(); broken(); off();
         System.out.println(failed == 0 ? "All vision tests passed." : failed + " FAILED");
         System.exit(failed == 0 ? 0 : 1);
     }
@@ -130,6 +130,31 @@ public final class VisionTest {
         s = state();
         check(s.get("results") == null && !"".equals(s.get("error")), "after nobody looked for a while, old numbers are not shown as live");
         until(x -> "".equals(x.get("error")));
+    }
+
+    /** What the panel says about an unsaved value stays true, and a full house of pictures doesn't blank the numbers. */
+    private static void doubt() throws Exception {
+        List<Socket> held = new ArrayList<>();
+        String seq = get("/media/camera?after=-1").head.get("x-seq");
+        for (int i = 0; i < 8; i++) held.add(ask("/media/camera?after=" + seq));
+        sleep(150);
+        check(get("/media/limelight.json").status == 200, "eight pictures being fetched don't turn away the Limelight's numbers");
+        for (Socket x : held) x.close();
+        sleep(600);
+        Page page = new Page(true); page.want("hello");
+        Map<?, ?> s = until(x -> "".equals(x.get("error")) && !((List<?>) x.get("settings")).isEmpty());
+        page.say("k", "limelight", "do", "set", "key", "exposure", "value", 300, "pipeline", s.get("pipeline"));
+        until(x -> setting(x, "exposure").get("sent") != null);
+        ll.hiccups = 1;
+        for (int i = 0; i < 20; i++) { state(); sleep(100); }
+        s = until(x -> "".equals(x.get("error")) && !((List<?>) x.get("settings")).isEmpty());
+        check(ll.hiccups == 0 && Double.valueOf(300).equals(setting(s, "exposure").get("sent")), "one missed answer does not forget what is unsaved");
+        sleep(2500);
+        s = until(x -> "".equals(x.get("error")) && !((List<?>) x.get("settings")).isEmpty());
+        check(String.valueOf(s.get("said")).contains("stopped watching"), "after a spell with nobody looking, an unsaved value is not vouched for");
+        page.say("k", "limelight", "do", "set", "key", "exposure", "value", 1200, "pipeline", s.get("pipeline"));
+        until(x -> setting(x, "exposure").get("sent") == null);
+        page.close();
     }
 
     private static void broken() throws Exception {
