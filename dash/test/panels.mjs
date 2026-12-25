@@ -37,6 +37,22 @@ await test('maths is worked out safely and exactly', () => {
 });
 let p = await open();
 try {
+  await test('Tab shows where you are: every stop has a ring, and nothing cuts it off', async () => {
+    const q = await tab(await browser.newContext({ viewport: { width: 1440, height: 900 } })), bad = new Set(), seen = new Set(); await panel(q, 'Signals'); await q.locator('.logo').click();
+    for (let i = 0; i < 120; i++) {
+      await q.keyboard.press('Tab');
+      const r = await q.evaluate(() => {
+        const e = document.activeElement, c = getComputedStyle(e), b = e.getBoundingClientRect(), o = parseFloat(c.outlineOffset) + parseFloat(c.outlineWidth); if (e === document.body) return null;
+        const name = `${e.tagName}.${e.className} ${e.getAttribute('aria-label') || e.textContent.slice(0, 20)}`;
+        if (e.matches('input,textarea,.grip')) return { name }; // these light up their box or themselves instead
+        if (c.outlineStyle === 'none' || !parseFloat(c.outlineWidth)) return { name, bad: 'no ring' };
+        for (let a = e.parentElement; a; a = a.parentElement) { if (getComputedStyle(a).overflow === 'visible') continue; const k = a.getBoundingClientRect(); if (b.left - o < k.left - 1 || b.right + o > k.right + 1 || b.top - o < k.top - 1 || b.bottom + o > k.bottom + 1) return { name, bad: 'cut off by ' + a.className }; }
+        return { name };
+      });
+      if (r) { seen.add(r.name); if (r.bad) bad.add(`${r.name}: ${r.bad}`); }
+    }
+    assert.ok(seen.size > 20, `only reached ${seen.size} stops`); assert.deepEqual([...bad], []); await q.context().close();
+  });
   await test('arrows step, Shift is ten times, Alt is a tenth, and up then down is exactly where it began', async () => {
     const b = box(p, 'exact'); await put(p, '20'); await exactly('20.0');
     await b.press('ArrowUp'); await exactly('21.0'); await b.press('Shift+ArrowUp'); await exactly('31.0'); await b.press('Alt+ArrowDown'); await exactly('30.9');
@@ -55,15 +71,15 @@ try {
   await test('undo and redo go through changes in order, and only as normal set messages', async () => {
     const sent = []; const q = await open(1440, 900, () => { const s = WebSocket.prototype.send; window.sent = []; WebSocket.prototype.send = function (m) { window.sent.push(JSON.parse(m)); return s.call(this, m); }; });
     await put(q, '1'); await put(q, '2'); await exactly('2.0'); await box(q, 'ticks').fill('5'); await box(q, 'ticks').press('Tab'); await sleep(150);
-    await q.locator('.logo').click(); for (const k of ['Control+z', 'Control+z']) await q.keyboard.press(k); await exactly('1.0'); assert.equal((await values())[1], '1234567');
-    await q.keyboard.press('Control+Shift+Z'); await exactly('2.0'); await q.keyboard.press('Control+y'); await sleep(150); assert.equal((await values())[1], '5');
-    for (let i = 0; i < 3; i++) await q.keyboard.press('Control+z'); await exactly('3.0'); await q.keyboard.press('Control+z'); await q.getByText('Nothing to undo').waitFor();
+    await q.locator('.logo').click(); for (const k of ['ControlOrMeta+z', 'ControlOrMeta+z']) await q.keyboard.press(k); await exactly('1.0'); assert.equal((await values())[1], '1234567');
+    await q.keyboard.press('ControlOrMeta+Shift+Z'); await exactly('2.0'); await q.keyboard.press('Control+y'); await sleep(150); assert.equal((await values())[1], '5');
+    for (let i = 0; i < 3; i++) await q.keyboard.press('ControlOrMeta+z'); await exactly('3.0'); await q.keyboard.press('ControlOrMeta+z'); await q.getByText('Nothing to undo').waitFor();
     assert.ok((await q.evaluate(() => window.sent)).every(m => m.k === 'set' && Object.keys(m).join() === 'k,id,value'));
   });
   await test('undo pressed before the robot answers undoes the newest change', async () => {
     // Every answer from the robot reaches this page 300 ms late.
     const q = await open(1440, 900, () => { const d = Object.getOwnPropertyDescriptor(WebSocket.prototype, 'onmessage'); Object.defineProperty(WebSocket.prototype, 'onmessage', { ...d, set(f) { d.set.call(this, f && (e => setTimeout(() => f.call(this, e), 300))); } }); });
-    await put(q, '7'); await exactly('7.0'); await sleep(500); await put(q, '8'); await q.keyboard.press('Control+z'); await sleep(900); await exactly('7.0'); await q.keyboard.press('Control+Shift+Z'); await exactly('8.0'); await put(q, '3'); await exactly('3.0');
+    await put(q, '7'); await exactly('7.0'); await sleep(500); await put(q, '8'); await q.keyboard.press('ControlOrMeta+z'); await sleep(900); await exactly('7.0'); await q.keyboard.press('ControlOrMeta+Shift+Z'); await exactly('8.0'); await put(q, '3'); await exactly('3.0');
   });
   await test('ten minutes at 100 loops a second stay on the page and it still moves, and a late log line lands by its time', async () => {
     const q = await open(1440, 900, () => { const d = Object.getOwnPropertyDescriptor(WebSocket.prototype, 'onmessage'); Object.defineProperty(WebSocket.prototype, 'onmessage', { ...d, set(f) { window.give = m => f?.call(this, { data: JSON.stringify(m) }); d.set.call(this, f && (e => { if (!window.mute) f.call(this, e); })); } }); });
@@ -82,16 +98,16 @@ try {
     const rows = (await readFile(await file.path(), 'utf8')).split('\n').length; assert.ok(rows > 59000, `only ${rows} samples were kept`);
   });
   await test('one drag is one undo', async () => {
-    const q = await open(); await put(q, '5'); await exactly('5.0'); const l = await q.locator('.nm.drag').first().boundingBox(); await q.mouse.move(l.x + 5, l.y + 8); await q.mouse.down(); await q.mouse.move(l.x + 90, l.y + 8, { steps: 12 }); await q.mouse.up(); await sleep(150); assert.notEqual((await values())[0], '5.0'); await q.keyboard.press('Control+z'); await exactly('5.0');
+    const q = await open(); await put(q, '5'); await exactly('5.0'); const l = await q.locator('.nm.drag').first().boundingBox(); await q.mouse.move(l.x + 5, l.y + 8); await q.mouse.down(); await q.mouse.move(l.x + 90, l.y + 8, { steps: 12 }); await q.mouse.up(); await sleep(150); assert.notEqual((await values())[0], '5.0'); await q.keyboard.press('ControlOrMeta+z'); await exactly('5.0');
   });
   await test('undo leaves text you are typing alone, and works in a box where nothing is typed', async () => {
-    const q = await open(); await put(q, '4'); await exactly('4.0'); await box(q, 'exact').pressSequentially('77'); await q.keyboard.press('Control+z'); await sleep(150); assert.equal((await values())[0], '4.0', 'typing'); await box(q, 'exact').press('Escape');
-    await panel(q, 'Logs'); await q.getByPlaceholder('Search the log').fill('abc'); await q.keyboard.press('Control+z'); await sleep(150); assert.equal((await values())[0], '4.0', 'search box');
-    await put(q, '6'); await exactly('6.0'); await q.keyboard.press('Control+z'); await exactly('4.0'); await eventually(() => box(q, 'exact').inputValue(), '4');
+    const q = await open(); await put(q, '4'); await exactly('4.0'); await box(q, 'exact').pressSequentially('77'); await q.keyboard.press('ControlOrMeta+z'); await sleep(150); assert.equal((await values())[0], '4.0', 'typing'); await box(q, 'exact').press('Escape');
+    await panel(q, 'Logs'); await q.getByPlaceholder('Search the log').fill('abc'); await q.keyboard.press('ControlOrMeta+z'); await sleep(150); assert.equal((await values())[0], '4.0', 'search box');
+    await put(q, '6'); await exactly('6.0'); await q.keyboard.press('ControlOrMeta+z'); await exactly('4.0'); await eventually(() => box(q, 'exact').inputValue(), '4');
   });
   await test('undo does not wipe out a newer change from another browser unless you say so', async () => {
     const a = await open(), b = await open(); await put(a, '10'); await exactly('10.0'); await put(b, '20'); await exactly('20.0'); await a.locator('.logo').click();
-    await a.keyboard.press('Control+z'); await a.getByText('exact has changed since, to 20').waitFor(); await sleep(150); assert.equal((await values())[0], '20.0');
+    await a.keyboard.press('ControlOrMeta+z'); await a.getByText('exact has changed since, to 20').waitFor(); await sleep(150); assert.equal((await values())[0], '20.0');
     await a.getByRole('button', { name: /^Set .* anyway$/ }).click(); await exactly('4.0');
   });
   await test('back to code shows a message with Undo', async () => { const q = await open(); await q.getByRole('button', { name: /Set (.*\.)?exact back/ }).click(); await exactly('0.123456789012'); await q.locator('.toast').getByRole('button', { name: 'Undo' }).click(); await exactly('4.0'); });
@@ -101,14 +117,14 @@ try {
     for (let i = 0; i < 3; i++) await record(r); await eventually(() => r.locator('.run > b').allInnerTexts(), ['Run 3', 'Run 2', 'Run 1']);
     await r.locator('.run').nth(1).focus(); await r.keyboard.press('Delete'); await eventually(() => r.locator('.run > b').allInnerTexts(), ['Run 3', 'Run 1']); assert.match(await focus(r), /^Run 1/);
     await r.locator('.toast').getByRole('button', { name: 'Undo' }).click(); await eventually(() => r.locator('.run > b').allInnerTexts(), ['Run 3', 'Run 2', 'Run 1']);
-    await r.locator('.run').first().focus(); await r.keyboard.press('Backspace'); await sleep(9000); assert.equal(await r.locator('.toast').count(), 0); await r.keyboard.press('Control+z'); await eventually(() => r.locator('.run').count(), 3, 'still possible after the message is gone');
+    await r.locator('.run').first().focus(); await r.keyboard.press('Backspace'); await sleep(9000); assert.equal(await r.locator('.toast').count(), 0); await r.keyboard.press('ControlOrMeta+z'); await eventually(() => r.locator('.run').count(), 3, 'still possible after the message is gone');
   });
   await test('a long swipe deletes either way, a short one shows Delete, a tiny one does nothing', async () => {
     const row = () => r.locator('.run').first(), x = () => row().evaluate(e => new DOMMatrix(getComputedStyle(e).transform).e);
     let up = await swipe(r, row(), -30, 20); await up(); await sleep(250); assert.equal(await x(), 0); assert.equal(await r.locator('.del').count(), 0);
     up = await swipe(r, row(), -100, 30); assert.ok(Math.abs(await x() + 100) < 3, 'the row follows the finger'); await r.locator('.del').waitFor(); await up(); await sleep(250); assert.equal(await x(), -88); await eventually(() => r.locator('.run').count(), 3);
     await r.locator('.del').click(); await sleep(300); await eventually(() => r.locator('.run').count(), 2);
-    for (const d of [230, -230]) { await r.keyboard.press('Control+z'); await sleep(100); await eventually(() => r.locator('.run').count(), 3); up = await swipe(r, row(), d); await up(); await sleep(350); await eventually(() => r.locator('.run').count(), 2, `swipe ${d}`); }
+    for (const d of [230, -230]) { await r.keyboard.press('ControlOrMeta+z'); await sleep(100); await eventually(() => r.locator('.run').count(), 3); up = await swipe(r, row(), d); await up(); await sleep(350); await eventually(() => r.locator('.run').count(), 2, `swipe ${d}`); }
     await r.locator('.toast').getByRole('button', { name: 'Undo' }).click(); await eventually(() => r.locator('.run').count(), 3);
   });
   await test('double click renames a run, and names and runs survive a reload', async () => {
@@ -139,12 +155,12 @@ try {
     await q.getByRole('button', { name: 'Init' }).click(); await q.getByRole('button', { name: 'Start' }).click(); await q.getByText('Running', { exact: true }).waitFor(); await q.getByRole('tab', { name: /^All/ }).click(); await box(q, 'label').focus(); await q.keyboard.press('Escape'); await q.keyboard.press('Escape'); await sleep(200); assert.equal(await q.locator('.phase').innerText(), 'Running');
     assert.match(await q.getByRole('button', { name: 'Stop' }).getAttribute('title'), /Shift\+Space/); await panel(q, 'Tune'); const was = await box(q, 'label').inputValue(); await box(q, 'label').focus(); await q.keyboard.press('Shift+Space'); await q.getByText('Stopped', { exact: true }).waitFor(); assert.equal(await box(q, 'label').inputValue(), was);
   });
-  await test('no key starts or inits the robot', async () => { const q = await open(); if (await q.locator('.phase').innerText() !== 'Stopped') await q.getByRole('button', { name: 'Stop' }).click(); await sleep(700); for (const k of ['Enter', 'Space', 'i', 's', 'r', 'Control+Enter', 'Shift+Enter', 'Control+i']) await q.keyboard.press(k); await sleep(200); assert.equal(await q.locator('.phase').innerText(), 'Stopped'); });
+  await test('no key starts or inits the robot', async () => { const q = await open(); if (await q.locator('.phase').innerText() !== 'Stopped') await q.getByRole('button', { name: 'Stop' }).click(); await sleep(700); for (const k of ['Enter', 'Space', 'i', 's', 'r', 'ControlOrMeta+Enter', 'Shift+Enter', 'Control+i']) await q.keyboard.press(k); await sleep(200); assert.equal(await q.locator('.phase').innerText(), 'Stopped'); });
 
   await test('Escape closes the panel you are in and gives focus back, slash finds the search, ? lists the keys', async () => {
     const q = await open(); await panel(q, 'Signals'); await panel(q, 'Logs'); await q.locator('.logo').click(); await q.keyboard.press('/'); assert.equal(await focus(q), 'Search the log'); await q.keyboard.type('zz'); await q.keyboard.press('Escape'); assert.equal(await q.getByPlaceholder('Search the log').inputValue(), ''); assert.equal(await q.locator('.tool.bottom').count(), 1);
     await q.keyboard.press('Escape'); assert.equal(await q.locator('.tool.bottom').count(), 0); assert.equal(await focus(q), 'Logs'); assert.equal(await q.locator('.tool.left').count(), 1);
-    await q.keyboard.press('Control+f'); assert.equal(await focus(q), 'Find a signal'); await q.keyboard.type('?'); assert.equal(await q.locator('dialog').count(), 0); await q.getByRole('button', { name: 'Clear search' }).click(); assert.equal(await focus(q), 'Find a signal');
+    await q.keyboard.press('ControlOrMeta+f'); assert.equal(await focus(q), 'Find a signal'); await q.keyboard.type('?'); assert.equal(await q.locator('dialog').count(), 0); await q.getByRole('button', { name: 'Clear search' }).click(); assert.equal(await focus(q), 'Find a signal');
     await q.locator('.stripe').getByRole('button', { name: 'Runs' }).focus(); await q.keyboard.press('?'); await q.getByRole('dialog', { name: 'Keyboard shortcuts' }).waitFor(); await q.keyboard.press('Escape'); assert.equal(await q.locator('dialog').count(), 0); assert.equal(await q.locator('.tool').count(), 2, 'only the list closed'); assert.equal(await focus(q), 'Runs');
   });
   await test('signals are in order, and right click or a long press adds one to a graph', async () => {

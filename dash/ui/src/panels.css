@@ -2,7 +2,7 @@
 .top:focus,.runs:focus{outline:none}
 .tool .find{position:relative}.find .clear{flex:none;border:0;background:none;color:var(--text-3);width:20px;height:20px;margin-right:-4px;border-radius:50%;display:grid;place-items:center;padding:0}.find .clear:hover{background:var(--raised);color:var(--text)}
 .find:focus-within,.num:focus-within,.ask:focus-within{border-color:var(--text-3)}
-.logs:focus-visible,.run:focus-visible,.sig:focus-visible,summary:focus-visible{outline-offset:-2px}
+.logs:focus-visible,.run:focus-visible,.sig:focus-visible,summary:focus-visible,.dv-tab:focus-visible,.zoom button:focus-visible,.keys:focus-visible{outline-offset:-2px}
 .num input::selection{background:#565656}
 
 .grip:hover{transition:background .12s .15s}.grip:focus-visible{outline:none;background:var(--text-3)}
