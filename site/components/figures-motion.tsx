@@ -98,7 +98,7 @@ export function CascadeLoops() {
 }
 
 export function KalmanBlend() {
-  const { ref, w } = useWidth(), [sa, setA] = useState(0.3), [sb, setB] = useState(0.2), A = 1.1, B = 1.8, c = blend(A, sa, B, sb), k = keys([['the guess', AMBER], ['the sensor', GREEN], ['the blend', BLUE]], w), y0 = tall(k), a = useAxes(0, 3, 0, 5, w, 270, 0, y0);
+  const { ref, w } = useWidth(), [sa, setA] = useState(0.3), [sb, setB] = useState(0.2), A = 1.1, B = 1.8, c = blend(A, sa, B, sb), k = keys([['the guess', AMBER], ['the sensor', GREEN], ['the blend', BLUE]], w), y0 = tall(k), a = useAxes(0, 3, 0, 6, w, 270, 0, y0);
   const bell = (m: number, s: number) => range(0, 3, 240).map(x => [a.X(x), a.Y(Math.exp(-(((x - m) / s) ** 2) / 2) / s / Math.sqrt(2 * Math.PI))] as P);
   return <Figure svg={ref} w={w} h={y0 + 270} label="Two bell curves, a guess and a sensor reading, and the narrower curve that combines them" controls={<><Slide name="Guess is unsure by" value={sa} set={setA} min={0.1} max={0.6} step={0.01} unit=" m" digits={2} /><Slide name="Sensor is unsure by" value={sb} set={setB} min={0.1} max={0.6} step={0.01} unit=" m" digits={2} /></>}
     note={<>K is <b>{c.K.toFixed(2)}</b>, so the blend moves {(c.K * 100).toFixed(0)}% of the way from the guess to the sensor: {c.x.toFixed(2)} m. It is unsure by {c.s.toFixed(2)} m, less than either one.</>}>
@@ -192,12 +192,12 @@ export function TurretWrap() {
 }
 
 export function MovingShot() {
-  const { ref, w, phone } = useWidth(), [side, setS] = useState(1.2), [toward, setT] = useState(0), D = 3, ball = 5, st = lead(0, D, side, toward, d => d / ball), z = st[st.length - 1], k = phone ? 68 : 80, x = w / 2, y = 24 + 4.65 * k, at = (a: number, b: number): P => [x + a * k, y - b * k], aim = Math.atan2(z.x, z.y) * 180 / Math.PI, goal = at(0, D), v = at(z.x, z.y), far = Math.hypot(v[0] - goal[0], v[1] - goal[1]) > 24;
+  const { ref, w, phone } = useWidth(), [side, setS] = useState(1.2), [toward, setT] = useState(0), D = 3, ball = 5, st = lead(0, D, side, toward, d => d / ball, 40), z = st[st.length - 1], k = phone ? 68 : 80, x = w / 2, y = 24 + 4.65 * k, at = (a: number, b: number): P => [x + a * k, y - b * k], aim = Math.atan2(z.x, z.y) * 180 / Math.PI, goal = at(0, D), v = at(z.x, z.y), far = Math.hypot(v[0] - goal[0], v[1] - goal[1]) > 24;
   return <Figure svg={ref} w={w} h={y + 62} label="A robot driving past a goal and aiming at a point beside it" controls={<><Slide name="Speed to the right" value={side} set={setS} min={-2} max={2} step={0.1} unit=" m/s" digits={1} /><Slide name="Speed to the goal" value={toward} set={setT} min={-1.5} max={1.5} step={0.1} unit=" m/s" digits={1} /></>}
-    note={<>Aim <b>{Math.abs(aim).toFixed(1)}° {Math.abs(aim) < 0.05 ? '' : aim < 0 ? 'left' : 'right'}</b> of the goal and shoot as if it were {Math.hypot(z.x, z.y).toFixed(2)} m away. It's really {D} m. Flight time {z.t.toFixed(2)} s, for an example ball that covers 5 m of floor each second and has no drag.</>}>
+    note={<>Aim {Math.abs(aim) < 0.05 ? <b>straight at the goal</b> : <><b>{Math.abs(aim).toFixed(1)}° {aim < 0 ? 'left' : 'right'}</b> of the goal</>} and shoot as if it were {Math.hypot(z.x, z.y).toFixed(2)} m away. It's really {D} m. Flight time {z.t.toFixed(2)} s, for an example ball that covers 5 m of floor each second and has no drag.</>}>
     <Line p={[at(0, 0), goal]} stroke={GREEN} width={2.2} /><Line p={[at(0, 0), v]} stroke={AMBER} dash="7 7" /><Circle x={goal[0]} y={goal[1]} r={15} stroke={GREEN} fill="#1f3329" />{far && <Circle x={v[0]} y={v[1]} r={10} stroke={AMBER} dash="4 5" />}
     <Label x={goal[0] + (side >= 0 ? 26 : -26)} y={goal[1] + 6} color={GREEN} anchor={side >= 0 ? 'start' : 'end'}>goal</Label><Label x={v[0]} y={v[1] > goal[1] + 20 && Math.abs(v[0] - goal[0]) < 60 ? v[1] + 32 : v[1] - (far ? 18 : 24)} color={AMBER}>aim here</Label>
-    <Bot x={x} y={y} s={20} />{Math.hypot(side, toward) > 0.05 && <Arrow a={at(0, 0)} b={at(side * 0.7, toward * 0.7)} stroke={BLUE} width={3} />}<Label x={x} y={y + 46} color={BLUE} size={16}>robot's speed</Label>
+    <Bot x={x} y={y} s={20} />{Math.hypot(side, toward) > 0.05 && <Arrow a={at(0, 0)} b={at(side * 0.7, toward * 0.7)} stroke={BLUE} width={3} />}<Label x={x + (side >= 0 ? -30 : 30)} y={y + 8} color={BLUE} size={16} anchor={side >= 0 ? 'end' : 'start'}>robot's speed</Label>
   </Figure>;
 }
 

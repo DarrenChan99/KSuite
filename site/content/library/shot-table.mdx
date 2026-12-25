@@ -46,7 +46,7 @@ double lookUp(TreeMap<Double, Double> t, double d) {
 }
 ```
 
-Past the ends it holds the last value. Better still, show the driver "too far" and don't shoot. If you use FTCLib's `InterpLUT`, note that it throws an error outside its range.
+Past the ends it holds the last value. Better still, show the driver "too far" and don't shoot. Do the same when the distance is NaN, because this code then gives the last row, the fastest one. If you use FTCLib's `InterpLUT`, note that it throws an error outside its range.
 
 ## How to collect it
 

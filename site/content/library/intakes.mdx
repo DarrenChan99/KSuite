@@ -27,11 +27,11 @@ $$
 
 with $v_\text{robot}$ the robot's speed in m/s.
 
-- $s$ less than $v_\text{robot}$: you push the ball away while you chase it.
-- $s$ equal to $v_\text{robot}$: the ball rolls in place and you drive over it.
+- $s$ less than $v_\text{robot}$: the ball rolls away while you chase it, so it goes in slowly.
+- $s$ equal to $v_\text{robot}$: the ball stays where it is and you drive over it.
 - $s$ greater: the ball comes to you.
 
-So the surface must be faster than your top driving speed, with room for slip. gm0's rule of thumb is that faster is often better, up to where pieces fly out.
+The ball enters the robot at $\frac{v_\text{robot} + s}{2}$, so a slow roller can still work when nothing slips. Aim for a surface faster than your top driving speed anyway, so a ball that slips doesn't get away. gm0's rule of thumb is that faster is often better, up to where pieces fly out.
 
 ## Squeeze
 
@@ -66,6 +66,8 @@ void runIntake(boolean in, boolean out) {
 ```
 
 Find `jamAmps` by watching the current in a normal pickup and in a real jam. The 300 ms ignores the short spike when a motor starts. A jam then runs it backward for a quarter of a second. Always give the driver a reverse button.
+
+Keep fingers, hair and sleeves away from the roller. This code turns it by itself after a jam, so switch the robot off before you pull a stuck ball out.
 
 ## Common mistakes
 
