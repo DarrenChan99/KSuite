@@ -131,7 +131,7 @@ try {
   await test('a long swipe deletes either way, a short one shows Delete, a tiny one does nothing', async () => {
     const row = () => r.locator('.run').first(), x = () => row().evaluate(e => new DOMMatrix(getComputedStyle(e).transform).e);
     let up = await swipe(r, row(), -30, 20); await up(); await sleep(250); assert.equal(await x(), 0); assert.equal(await r.locator('.del').count(), 0);
-    up = await swipe(r, row(), -100, 30); assert.ok(Math.abs(await x() + 100) < 3, 'the row follows the finger'); await r.locator('.del').waitFor(); await up(); await sleep(250); assert.equal(await x(), -88); await eventually(() => r.locator('.run').count(), 3);
+    up = await swipe(r, row(), -100, 30); await eventually(async () => Math.abs(await x() + 100) < 3, true, 'the row follows the finger'); await r.locator('.del').waitFor(); await up(); await eventually(x, -88); await eventually(() => r.locator('.run').count(), 3);
     await r.locator('.del').click(); await sleep(300); await eventually(() => r.locator('.run').count(), 2);
     for (const d of [230, -230]) { await r.keyboard.press('ControlOrMeta+z'); await sleep(100); await eventually(() => r.locator('.run').count(), 3); up = await swipe(r, row(), d); await up(); await sleep(350); await eventually(() => r.locator('.run').count(), 2, `swipe ${d}`); }
     await r.locator('.toast').getByRole('button', { name: 'Undo' }).click(); await eventually(() => r.locator('.run').count(), 3);
