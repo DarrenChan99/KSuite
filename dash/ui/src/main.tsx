@@ -2,13 +2,15 @@ import { Mark } from './mark';
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { DockviewReact, type AddPanelOptions, type DockviewApi, type IDockviewPanelProps } from 'dockview-react';
-import { Activity, SlidersHorizontal, ScrollText, Bot, History, Map as MapIcon, Square, Play, Power, LineChart, X, Keyboard } from 'lucide-react';
+import { Activity, SlidersHorizontal, ScrollText, Bot, History, Plus, Square, Play, Power, LineChart, X, Keyboard } from 'lucide-react';
 import 'dockview-react/dist/styles/dockview.css';
 import 'uplot/dist/uPlot.min.css';
 import './style.css';
 import { S, useStore, connect, cmd, isDemo, isInside, hush, linger } from './store';
 import { Graph, DRAG, dragged } from './Graph';
-import { Signals, Tune, Runs, Logs, Agent, Field } from './panels';
+import { Signals, Tune, Runs, Logs, Agent } from './panels';
+import { TILES, tileViews } from './tiles';
+import { Menu } from './bits';
 import { Help, useKeys, STOP } from './keys';
 
 const GraphPanel = (p: IDockviewPanelProps<{ signals: string[] }>) => {
@@ -35,7 +37,7 @@ function drops(api: DockviewApi) {
     if (from) leave(from, n);
   });
 }
-const views = { graph: GraphPanel, field: () => <Field /> };
+const views = { graph: GraphPanel, ...tileViews };
 const LAYOUT = 'k-dash-layout-1', SIDES = 'k-dash-sides-1';
 
 type Tool = 'signals' | 'tune' | 'agent' | 'runs' | 'logs';
@@ -62,7 +64,8 @@ function App() {
   const small = innerWidth < 900;
   const [sides, setSides] = useState<Sides>(() => isDemo || small ? { left: small ? null : 'tune', right: innerWidth > 1150 ? 'agent' : null, bottom: null, w: { left: 270, right: 300, bottom: 200 } } : load(SIDES, { left: 'tune', right: 'agent', bottom: null, w: { left: 280, right: 320, bottom: 200 } }));
   useEffect(() => { if (!isDemo) localStorage.setItem(SIDES, JSON.stringify(sides)); }, [sides]);
-  const addField = () => { const f = dock?.getPanel('field'); if (f) f.api.setActive(); else dock?.addPanel({ id: 'field', component: 'field', title: 'Field' }); };
+  const addTile = (id: string) => { const p = dock?.getPanel(id); if (p) p.api.setActive(); else dock?.addPanel({ id, component: id, title: TILES[id].name, position: innerWidth > 760 && dock.panels.length ? { direction: 'right' } : undefined }); };
+  const [adding, setAdding] = useState<{ x: number; y: number } | null>(null);
   const recent = useRef<Tool | null>(null), [snap, setSnap] = useState<Tool | null>(null), [help, setHelp] = useState(false), bar = useRef<HTMLElement>(null);
   const toggle = (t: Tool) => setSides(s => { const side = TOOLS[t].side; const next = { ...s, [side]: s[side] === t ? null : t }; recent.current = next[side]; if (small && side !== 'bottom' && next[side]) next[side === 'left' ? 'right' : 'left'] = null; if (small && t === 'logs' && next.bottom) next.left = next.right = null; return next; });
   /** The keyboard goes back to the button that opened the panel. */
@@ -97,7 +100,8 @@ function App() {
       {S.phase !== 'stopped' && <button className="btn stop" title={`Stop (${STOP})`} aria-keyshortcuts="Shift+Space" onClick={() => op_('stop')}><Square size={14} />Stop</button>}
       <span className={'phase ' + S.phase}>{S.phase === 'running' ? 'Running' : S.phase === 'init' ? 'Ready' : 'Stopped'}</span>
       <span className="sp" />
-      <button className="btn ghosty" onClick={() => addGraph([])}><LineChart size={15} /><span>Graph</span></button><button className="btn ghosty" onClick={addField}><MapIcon size={15} /><span>Field</span></button>
+      <button className="btn ghosty" aria-haspopup="menu" aria-expanded={!!adding} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setAdding({ x: r.left, y: r.bottom + 4 }); }}><Plus size={15} /><span>Add</span></button>
+      {adding && <Menu x={adding.x} y={adding.y} name="Add to the grid" close={() => setAdding(null)} items={[{ label: 'Graph', icon: <LineChart size={15} />, run: () => addGraph([]) }, ...Object.entries(TILES).map(([id, { name, icon: I }]) => ({ label: name, icon: <I size={15} />, run: () => addTile(id) }))]} />}
     </header>
     <div className="mid">{stripe('left')}{tool('left')}
       <main><div className="dock"><DockviewReact className="dockview-theme-k" components={views} onReady={e => {
