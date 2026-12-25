@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = fileURLToPath(new URL('../ui/', import.meta.url));
-const { createServer } = await import(createRequire(root + 'package.json').resolve('vite'));
+const { createServer } = await import(pathToFileURL(createRequire(root + 'package.json').resolve('vite')).href);
 const server = await createServer({ root, logLevel: 'error', server: { host: '127.0.0.1', hmr: false } });
 let browser;
 try {

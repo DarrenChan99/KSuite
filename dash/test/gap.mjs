@@ -1,9 +1,9 @@
 // The stopped time between two runs is a break, on the live lines and on a compared run. Needs ui/node_modules.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 const ui = fileURLToPath(new URL('../ui/', import.meta.url));
-const { createServer } = await import(createRequire(ui + 'package.json').resolve('vite'));
+const { createServer } = await import(pathToFileURL(createRequire(ui + 'package.json').resolve('vite')).href);
 const none = () => {}, store = { getItem: () => null, setItem: none, removeItem: none };
 Object.assign(globalThis, { location: { search: '', protocol: 'http:', pathname: '/' }, window: { parent: null }, localStorage: store, sessionStorage: store, addEventListener: none, requestAnimationFrame: none });
 window.parent = window;
