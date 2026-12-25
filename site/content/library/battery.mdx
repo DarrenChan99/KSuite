@@ -42,13 +42,8 @@ $$
 1. Read the voltage once per loop.
 2. Multiply by 12 and divide by that voltage, last thing before `setPower`.
 3. Clip to the range from -1 to 1.
-4. Log power and voltage together, so you can see when it clips.
-
-```java
-double volts = hardwareMap.voltageSensor.iterator().next().getVoltage();
-if (volts <= 0) volts = 12; // a failed read gives 0
-motor.setPower(Range.clip(power * 12.0 / volts, -1, 1));
-```
+4. A failed read can come back as 0. Decide what your code does then, before it divides.
+5. Log power and voltage together, so you can see when it clips.
 
 ## What still fails
 

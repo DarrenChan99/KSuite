@@ -28,7 +28,17 @@ $$
 a = b
 $$
 
-## Do it
+## Predict it
+
+{/* What should the number be, before you run anything? */}
+
+## Measure it
+
+{/* What to log, how many times, and what stays the same. */}
+
+## How you know it worked
+
+{/* The number that would prove you wrong. */}
 
 ## What still fails
 `);

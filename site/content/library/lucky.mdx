@@ -28,7 +28,7 @@ $$
 
 Fourteen runs is a lot of battery. Two ways to need fewer:
 
-1. **Make it fail more often first.** Find what brings the bug on, then test the fix there. A bug that fails every time needs one clean run.
+1. **Make it fail more often first.** Find what brings the bug on, then test the fix there. If it really fails every time, one clean run is enough. But three failures out of three only show that it fails more than about 1 time in 3 (95% sure), so do 7 clean runs then.
 2. **Replay the bad run's log** through the new code. That tests the exact case that broke. See [Five checks for a fix](/library/five-checks).
 
 <Write about="how many runs you do before a competition, and why" />
