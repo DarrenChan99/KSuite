@@ -51,11 +51,11 @@ double power(double vWanted, double v) {
 double kS, kV, kPv;
 ```
 
-The first two parts guess the power. `kPv` fixes what the guess missed, using the measured speed `v`.
+The first two parts guess the power. `kPv` fixes what the guess missed, using the measured speed `v`. All three are in power, so if your fit gave volts, divide by 12. For a battery that changes, correct it as on [feedforward](/library/feedforward).
 
 ## How to measure and tune it
 
-Get $k_S$ and $k_V$ from [measuring your mechanism](/library/system-identification). Then:
+Put the robot on blocks, stand clear of anything that spins or lifts and have someone on stop. Get $k_S$ and $k_V$ from [measuring your mechanism](/library/system-identification). Then:
 
 1. **Inner loop first.** Ask for steady speeds and tune the inner kP, as on [the flywheel page](/library/flywheel).
 2. **Then the outer loop.** Raise $k_{P,x}$ until it starts to go past the target, then back off.

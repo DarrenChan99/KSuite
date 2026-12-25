@@ -17,7 +17,7 @@ The repeating part is learned away. But each run also copies the last run's shak
 
 <IlcRuns />
 
-Try it: set the look ahead to 0 and watch the runs get better, then worse.
+Try it: turn the filter off, set the gain to 1 and the look ahead to 0. The runs get better, then worse.
 
 ## The math
 
@@ -35,7 +35,7 @@ $e_k$ is the miss on run $k$, $\gamma$ the gain (how much of it to believe), $\l
 
 - $t$ is time into the run. $k$ counts runs.
 - $\gamma$ is the learning gain: how much of the miss to believe.
-- $\lambda$ is the look ahead, in seconds. A command acts late, so you correct it with the miss that came a moment **later**. You can, because the run is over and you have all of it.
+- $\lambda$ is the look ahead: a time in the rule, and a number of samples in the frequency test below. A command acts late, so you correct it with the miss that came a moment **later**. You can, because the run is over and you have all of it.
 - $Q$ is a smoothing filter run over the finished command. It looks both ways in time, so it adds no lag.
 
 The gain stops the robot from chasing one noisy run. The filter stops it from learning fast wiggles, which are mostly noise or places where your idea of the mechanism is wrong.
@@ -56,7 +56,7 @@ $$
 \left| Q(e^{j\omega})\left(1 - \gamma\, e^{j\omega\lambda} P(e^{j\omega})\right) \right| < 1
 $$
 
-$P$ is how the mechanism answers a wiggle at that frequency (its size and delay), $j$ is $\sqrt{-1}$ and $\omega$ is in radians per sample. If this holds everywhere, each run's repeating miss is no bigger than the one before. If it fails, the miss can grow for many runs, even when the math says it would shrink again later.
+$P$ is how the mechanism answers a wiggle at that frequency (its size and delay), $j$ is $\sqrt{-1}$ $\omega$ is in radians per sample and $\lambda$ is counted in samples. If this holds everywhere, the repeating miss moves closer every run to where it will end up. With $Q = 1$ it ends at zero. A filter that removes anything leaves a little behind. If it fails, the miss can grow for many runs, even when the math says it would shrink again later.
 
 With noise of size $\sigma$ on each reading, and the simplest mechanism, the typical miss settles at
 
@@ -135,9 +135,9 @@ Use both. Keep your [loop](/library/tune-pid) on, and let learning improve the c
 1. Pick one fixed move in an empty space. Same start mark, charged battery.
 2. Store the correction as a table: one number for each 20 ms.
 3. After a run, stop. Work out the new table on a laptop or a spreadsheet, not during the run.
-4. Start with a gain near 0.3. That is a cautious guess, not a sourced number.
+4. Learn from the miss in **speed**, divided by your top speed, so it is a share of full power. A position miss fed in this way can swing wildly. Start with a gain near 0.3. That is a cautious guess, not a sourced number.
 5. Cap how much the table may add, for example 0.1 of full power. Don't raise any speed limit.
-6. A person checks the plot, then presses start.
+6. A person checks the plot, sees that everyone stands clear, keeps a hand on stop and presses start.
 7. Keep the best table. If a run is worse than the one before it, go back.
 
 **How you know it worked:** the typical miss falls, stays down on runs you didn't learn from, and still falls after you move the robot away and set it down again.
