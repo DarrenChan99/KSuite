@@ -8,12 +8,6 @@ notTested: The graph is math, not a robot run.
 
 Telling a slide to jump 1 m asks for something no motor can do. The error starts huge, the power hits its limit and the end is rough. A motion profile is a plan of where the mechanism should be at every moment, at speeds it can really reach.
 
-<Guess ask="A slide moves 1.2 m. Its top speed is 1 m/s, and it speeds up and slows down at 2 m/s². How long does the move take?" options={["1.2 s", "1.7 s", "2.2 s"]} answer={1} hints={["That is top speed from the first instant to the last. Speeding up and slowing down cost time.", "", "That adds two whole ramps on top of 1.2 s. The slide covers ground while ramping, so the two ramps add only half a second in total."]}>
-
-Each ramp takes 1 / 2 = 0.5 s and covers 0.25 m. The other 0.7 m at 1 m/s takes 0.7 s. In total 0.5 + 0.7 + 0.5 = 1.7 s.
-
-</Guess>
-
 <Auto moves={{ "Distance": [0.2, 2] }}>
 
   <MotionProfile />

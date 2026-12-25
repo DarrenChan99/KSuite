@@ -9,12 +9,6 @@ notTested: Nothing here was run on a robot. The drawing uses an invented mechani
 
 How hard must a motor push to move, to hold a speed and to speed up? You can measure all three with two tests and a fit, instead of guessing gains until something works.
 
-<Guess ask="You hold several steady powers, one after another, and log each speed after it stops changing. Which number can these tests never tell you?" options={["kS, the push that beats friction", "kV, the push for each turn per second", "kA, the push for speeding up"]} answer={2}>
-
-Once the speed is steady, nothing is speeding up, so kA is multiplied by zero. You need a test where the speed changes.
-
-</Guess>
-
 Your goal: get the miss under 0.5 turns/s. A good fit leaves only fuzz in the bottom graph.
 
 <SysIdFit />

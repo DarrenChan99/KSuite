@@ -9,12 +9,6 @@ notTested: Nothing here was run on a robot. The drawing is a simulation with inv
 
 Your auto drives the same move and misses the same way every time. Can the last run's miss correct the next one? Yes, for the part that repeats. The part that is new each time can't be learned.
 
-<Guess ask="A mechanism misses by the same amount every run, plus some random shake. It learns the whole of each miss, many times over. What is left?" options={["Nothing", "The random part, made bigger", "The repeating part"]} answer={1}>
-
-The repeating part is learned away. But each run also copies the last run's shake into the command, so you get two helpings of randomness. At a gain of 1 the random miss grows by the square root of 2, about 1.4 times.
-
-</Guess>
-
 <IlcRuns />
 
 Try it: turn the filter off, set the gain to 1 and the look ahead to 0. The runs get better, then worse.

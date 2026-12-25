@@ -8,15 +8,15 @@ notTested: This is probability, not a measurement.
 
 <Write about="a bug that came back after you called it fixed" />
 
+<Auto moves={{ "Clean runs since": [1, 30] }}>
+  <LuckyRuns />
+</Auto>
+
 <Guess ask="A bug used to show in 1 run out of 5. You change something and get 5 clean runs. If your change did nothing, how often would you still see that?" options={["Under 1 time in 20", "About 1 time in 5", "About 1 time in 3"]} answer={2} hints={["Getting luck that low takes 14 clean runs, not 5.", "That is how often one run fails. The question is about five runs all passing.", ""]}>
 
 Each run passes with chance 0.8, and 0.8 × 0.8 × 0.8 × 0.8 × 0.8 = 0.33. Five clean runs prove very little here.
 
 </Guess>
-
-<Auto moves={{ "Clean runs since": [1, 30] }}>
-  <LuckyRuns />
-</Auto>
 
 ## The math
 

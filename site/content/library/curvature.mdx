@@ -10,17 +10,17 @@ notTested: Not tried on a robot. The sums are checked by a script.
 
 Two things limit speed in a bend. The wheels can only push sideways so hard before they slide. And the outside wheel has further to go, so it runs out of speed first.
 
-<Guess ask="Grip holds 4 m/s² sideways. The wheels top out at 2 m/s, and l + w is 0.3 m. The robot faces along a bend with a 1 m radius. How fast can it go?" options={["1.5 m/s", "2.0 m/s", "2.6 m/s"]} answer={0} hints={["", "That is the grip limit. The outside wheel also has further to go, and it runs out first.", "The turning makes the outside wheel faster than the robot, so divide by 1.3, don't multiply."]}>
-
-Grip allows $\sqrt{4 \times 1} = 2$ m/s. The wheels allow $2 / (1 + 0.3 \times 1) = 1.54$ m/s. The lower one wins.
-
-</Guess>
-
 <Auto>
 
 <CornerSpeed />
 
 </Auto>
+
+<Guess ask="Grip holds 4 m/s² sideways. The wheels top out at 2 m/s, and l + w is 0.3 m. The robot faces along a bend with a 1 m radius. How fast can it go?" options={["1.5 m/s", "2.0 m/s", "2.6 m/s"]} answer={0} hints={["", "That is the grip limit. The outside wheel also has further to go, and it runs out first.", "The turning makes the outside wheel faster than the robot, so divide by 1.3, don't multiply."]}>
+
+Grip allows $\sqrt{4 \times 1} = 2$ m/s. The wheels allow $2 / (1 + 0.3 \times 1) = 1.54$ m/s. The lower one wins.
+
+</Guess>
 
 ## The math
 

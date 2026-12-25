@@ -9,12 +9,6 @@ notTested: The speed step is worked out, not measured on a hub.
 
 How far has a shaft turned? An encoder turns rotation into a count. It sends two on and off signals, A and B, a quarter of a cycle apart. Which changes first tells you the direction. This is **quadrature**.
 
-<Guess ask="A bare motor gives 28 counts per turn. You count for 50 ms. What is the smallest change in speed you can see?" options={["About 1 rpm", "About 43 rpm", "About 430 rpm"]} answer={1}>
-
-One count in 50 ms is 20 counts a second. Divide by 28 and multiply by 60.
-
-</Guess>
-
 <QuadratureWaves />
 
 ## The math

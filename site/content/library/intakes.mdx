@@ -9,12 +9,6 @@ notTested: "The rolling sum assumes no slip. We have not measured an intake for 
 
 Why does the intake push pieces away? Start with two things you can set: how fast the roller's surface moves compared to the robot, and how much it squeezes.
 
-<Guess ask="You drive at a ball at 1.5 m/s. The roller's surface moves at 1.5 m/s. Nothing slips. What does the ball do on the floor?" options={["Stays where it is", "Flies into the robot", "Rolls away"]} answer={0}>
-
-Its middle moves at half the difference of the two speeds, which is zero. You drive over it.
-
-</Guess>
-
 <Auto moves={{ "Roller surface speed": [0.3, 3.8] }}>
   <IntakeRoller />
 </Auto>

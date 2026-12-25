@@ -8,12 +8,6 @@ notTested: The drawing shows the method. No turret was tested for this page.
 
 A turret turns the shooter while the robot faces anywhere. Aiming it takes three steps: find the direction to the goal, take away the way the robot faces, and choose an angle the wires can reach.
 
-<Guess ask="The turret is at 150° and its wires stop it at 170° each way. The goal is at 195°. How far does the turret have to turn?" options={["45°", "315°", "165°"]} answer={1} hints={["That way goes past 170°, into the stop.", "", "That is the distance from the front to the new angle. The turret starts at 150°."]}>
-
-195° is past the stop, but -165° points the same way and is allowed. From 150° to -165° is $150 + 165 = 315$°.
-
-</Guess>
-
 <Auto>
 
 <TurretWrap />

@@ -11,12 +11,6 @@ A motor pulls more current the harder it has to push. Moving freely, it pulls a 
 
 There is one catch. A motor also pulls a lot for a moment when it **starts**.
 
-<Guess ask="You set a 5 A limit and home at 30% power. The motor stalls at 11 A at full power. Will the limit trip?" options={["Yes", "No, a stall at 30% power pulls only about 3 A", "Only on a full battery"]} answer={1}>
-
-Stall current falls roughly with power, so each power needs its own limit.
-
-</Guess>
-
 <Auto moves={{ "Limit": [1.6, 8] }}>
   <StallFinder />
 </Auto>

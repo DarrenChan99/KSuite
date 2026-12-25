@@ -8,12 +8,6 @@ notTested: Not tried on a robot. The sums are checked by a script.
 
 Heading is the most valuable number your robot has, because every step is rotated by it. Two things go wrong. The angle **wraps**: just past 180° it becomes −180°. And it **drifts**: a gyro adds up turning speed, so its small errors add up too.
 
-<Guess ask="The robot’s heading is -150° and the target is 150°. Turning left counts up. Which turn should it make?" options={["300° to the left", "60° to the right", "60° to the left"]} answer={1} hints={["That is what plain subtraction says. It gets there the long way round.", "", "60° to the left of -150° is -90°, which is not the target."]}>
-
-150 − (−150) = 300. Take away one full circle and you get −60°, which is 60° to the right.
-
-</Guess>
-
 <Auto moves={{ "Target": [-180, 180] }}>
 
 <ShortWay />

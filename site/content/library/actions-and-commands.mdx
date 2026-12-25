@@ -14,12 +14,6 @@ A `sleep()` breaks this. Nobody else gets a turn until it ends.
   <SideBySide />
 </Auto>
 
-<Guess ask="An auto runs two things side by side: a 3 s drive, and an arm chain that goes raise (1 s), then dump (0.5 s), then lower (1 s). How long until both are done?" options={["5.5 s", "3 s", "2.5 s"]} answer={1} hints={["That adds everything, as if the drive and the arm took turns.", "", "That is the arm chain alone. The drive is still going."]}>
-
-Steps in a chain add up: 1 + 0.5 + 1 = 2.5 s. Things side by side finish with the slowest one, the 3 s drive.
-
-</Guess>
-
 ## The smallest version
 
 A job is anything that can answer "are you done yet?" after taking one step.

@@ -16,12 +16,6 @@ notTested: The fix. The cause is still open
 
 </Write>
 
-<Guess ask="Odometry’s heading is wrong by 2°. The robot drives 3 m in a straight line. How far to the side is the position wrong at the end?" options={["About 6 mm", "About 35 mm", "About 105 mm"]} answer={2} hints={["A degree of heading is worth far more than a millimeter a meter. Use the sine of the angle times the distance.", "That is about the miss after 1 m. It keeps growing with distance.", ""]}>
-
-3,000 mm × sin 2° is about 105 mm.
-
-</Guess>
-
 ## One degree costs 17 mm a meter
 
 $$
@@ -33,6 +27,12 @@ $$
   <HeadingMiss />
 
 </Auto>
+
+<Guess ask="Odometry’s heading is wrong by 2°. The robot drives 3 m in a straight line. How far to the side is the position wrong at the end?" options={["About 6 mm", "About 35 mm", "About 105 mm"]} answer={2} hints={["A degree of heading is worth far more than a millimeter a meter. Use the sine of the angle times the distance.", "That is about the miss after 1 m. It keeps growing with distance.", ""]}>
+
+3,000 mm × sin 2° is about 105 mm.
+
+</Guess>
 
 ## Why each step is an arc
 

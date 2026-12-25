@@ -26,12 +26,6 @@ A lift part, with made-up numbers:
 
 `motor` is private, so no OpMode can set its power directly. The limit in `goTo` can't be skipped.
 
-<Guess ask="That lift resets its encoder when it is created. TeleOp starts with the lift already up 900 ticks. The driver asks for the top, 1,800. Where does the lift try to go?" options={["To the real top", "900 ticks past the real top", "Halfway, to where it already is"]} answer={1} hints={["The code now calls the starting height 0, so it counts 1,800 more from there.", "", "The reset changes what the numbers mean, not where the lift is."]}>
-
-900 ticks up is now called 0. The limit checks the number, not the real height, so 1,800 more lands at a true 2,700.
-
-</Guess>
-
 ## Four rules that pay off
 
 1. **Hardware names appear once.** Rename a motor in the configuration and you change one line.

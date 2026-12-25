@@ -9,12 +9,6 @@ notTested: No switch was tested. Bounce times come from the cited measurements o
 
 How does code know a mechanism has arrived? Something pushes a button, and two pieces of metal touch. The REV Touch Sensor pulls its signal from 3.3 V to 0 V when pressed.
 
-<Guess ask="A button is pressed once. The code counts 4 presses. Why?" options={["The hub is broken", "The metal contacts bounced before settling", "The loop is too slow"]} answer={1}>
-
-Contacts hit, spring apart and hit again. A fast loop sees each touch.
-
-</Guess>
-
 <SwitchBounce />
 
 ## The math

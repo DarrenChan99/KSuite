@@ -14,12 +14,6 @@ The Control Hub has a small chip called an IMU. It holds two main sensors.
 
 The chip mixes the two. For tilt, gravity keeps correcting the gyro. For **heading**, the way the robot faces, gravity can't help. So heading slowly drifts and tilt does not.
 
-<Guess ask="A parked robot's heading creeps one degree a minute. What can gravity do about it?" options={["Correct it", "Nothing, gravity says nothing about which way you face", "Correct half of it"]} answer={1}>
-
-Turning on the spot does not change which way is down.
-
-</Guess>
-
 <GyroAndGravity />
 
 ## The math

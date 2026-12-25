@@ -24,12 +24,6 @@ $$
 
 $e$ is any angle in degrees and $w$ is the same direction, from −180 up to 180. Here mod means the remainder, counted from 0 up to 360.
 
-<Guess ask="Java writes mod as %, and its % keeps the sign of the number on the left. With e = −340, what does (e + 180) % 360 − 180 give?" options={["20", "−340", "−20"]} answer={1} hints={["That is the right answer for the robot, and what a mod that stays positive gives. Java's does not.", "", "−340° and 20° are the same direction, but the line does not reach it. Work the brackets first."]}>
-
-−340 + 180 = −160. Java gives −160 % 360 = −160, and taking 180 leaves −340. So when the remainder is below 0, add 360 before you take away 180.
-
-</Guess>
-
 ## Test it
 
 Write one test for each case, with the answer worked out by hand:

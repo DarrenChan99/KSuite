@@ -8,12 +8,6 @@ notTested: The two curves are a simulation with invented numbers.
 
 A motor can't do more than full power. This limit is called saturation. It's normal at the start of a big move. The trouble starts when kI keeps adding up error that the motor can't work on yet. That is windup, and the mechanism flies past the target while the sum drains.
 
-<Guess ask="A slide reaches its target. Its summed error has grown to 0.4 and kI is 4. What power does the code send right now?" options={["0, because the error is zero", "0.4", "1, still full power forward"]} answer={2} hints={["That is only the kP part. The sum does not reset because you arrived.", "0.4 is the sum itself. It still gets multiplied by kI.", ""]}>
-
-kI × sum = 4 × 0.4 = 1.6, and power stops at 1. The motor keeps pushing at the target.
-
-</Guess>
-
 <Auto>
 
   <Windup />

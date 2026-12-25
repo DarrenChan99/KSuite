@@ -9,12 +9,6 @@ notTested: "The formulas were checked with sums, not on a robot."
 
 A motor often spins too fast and pushes too weakly. Should you fix that with gears, a belt or chain?
 
-<Guess ask="A 16 tooth gear drives a 48 tooth gear. What comes out?" options={["Three times the speed", "A third of the speed, about three times the torque", "Three times the torque and the same speed"]} answer={1}>
-
-You never get both. Power out is at most power in, so what you gain in torque you pay for in speed.
-
-</Guess>
-
 <Auto moves={{ "Driven gear teeth": [16, 48] }}>
   <TeethTrade />
 </Auto>

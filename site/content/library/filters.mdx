@@ -9,12 +9,6 @@ notTested: The readings on this page are made up to show the difference.
 
 A noisy reading makes a loop twitch. A filter calms it by using older readings too, so its answer is always a little late. A late answer can make a fast loop swing. Use the least filter that works.
 
-<Guess ask="A low pass with α = 0.2 reads a steady 1.0 m. Then one wild reading says 5.0 m. What does the filter show?" options={["1.0 m, it throws the wild one away", "1.8 m", "4.2 m"]} answer={1} hints={["A low pass has no way to reject a reading. It moves part of the way to every one. A median would ignore it.", "", "That moves 0.8 of the way. α is the part it moves toward the new reading, so here 0.2."]}>
-
-It moves 0.2 of the 4 m gap, which is 0.8 m. A median of the last five would still show 1.0 m.
-
-</Guess>
-
 <Auto moves={{ "α": [0.05, 0.8] }}>
 
   <FilterLab />

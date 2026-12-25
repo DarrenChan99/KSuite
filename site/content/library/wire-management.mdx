@@ -16,12 +16,6 @@ notTested: "A geometry sum. No cable was flexed or tested."
 | Loose slack that catches | Look for wire near gears, strings and other robots. |
 | Broken inside, at a sharp bend | Wiggle the bend while watching the reading, mechanism not powered to move. |
 
-<Guess ask="A slide moves 600 mm and the cable's fixed end is at the middle of the travel. About how long is the drag chain?" options={["600 mm", "1,200 mm", "300 mm plus the bend"]} answer={2}>
-
-The moving end drags the loop along, so the loop itself moves half as far. Add the length of the bend.
-
-</Guess>
-
 <Auto moves={{ "Slide position": [0, 600] }}>
   <CableChain />
 </Auto>

@@ -8,17 +8,17 @@ notTested: No delay was measured for this page. Measure your own camera.
 
 A camera result is about the past. The sensor collects light, the picture travels to the hub, the software looks for a tag, and then your loop gets around to reading it. The robot keeps moving the whole time.
 
-<Guess ask="A tag is 2 m ahead and the picture is 80 ms old. Which old picture misses by more: driving sideways at 1.5 m/s, or turning at 180° per second?" options={["Driving", "Turning", "About the same"]} answer={1} hints={["Driving gives 1.5 × 0.08 = 120 mm. Work out the turn as an angle, then as a distance at 2 m.", "", "One is 120 mm and the other is about half a meter."]}>
-
-Driving: $1.5 \times 0.08 = 0.12$ m. Turning: $180 \times 0.08 = 14.4$°, and at 2 m that is $2\tan 14.4° = 0.51$ m, about four times as much.
-
-</Guess>
-
 <Auto moves={{ "Total delay": [10, 150] }}>
 
 <LatePicture />
 
 </Auto>
+
+<Guess ask="A tag is 2 m ahead and the picture is 80 ms old. Which old picture misses by more: driving sideways at 1.5 m/s, or turning at 180° per second?" options={["Driving", "Turning", "About the same"]} answer={1} hints={["Driving gives 1.5 × 0.08 = 120 mm. Work out the turn as an angle, then as a distance at 2 m.", "", "One is 120 mm and the other is about half a meter."]}>
+
+Driving: $1.5 \times 0.08 = 0.12$ m. Turning: $180 \times 0.08 = 14.4$°, and at 2 m that is $2\tan 14.4° = 0.51$ m, about four times as much.
+
+</Guess>
 
 ## The math
 

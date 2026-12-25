@@ -9,15 +9,15 @@ notTested: No beam break was tested. Sizes and speeds in the figure are examples
 
 How do you count game pieces, or know one has arrived? Put an infrared lamp on one side of the path and a light sensor on the other. While nothing is between them the receiver is lit. A piece casts a shadow on it.
 
+<Auto moves={{ "Ball position": [-150, 150] }}>
+  <BeamGap />
+</Auto>
+
 <Guess ask="A 127 mm ball rolls through the beam at 2 m/s. Your loop looks every 100 ms. Will the code see it?" options={["Yes, always", "Only sometimes", "Never"]} answer={1}>
 
 The beam is blocked for about 64 ms. A look every 100 ms lands inside that about 64 times in 100.
 
 </Guess>
-
-<Try ask="This ball is missed some of the time. Leave the other sliders. Set the loop time so the code always sees it." slider="Loop time" goal={[5, 60]} free={["Ball position"]} why="The loop is now shorter than the time the beam stays blocked, so one look has to land inside it." high="The beam is blocked for about 64 ms. A longer loop can step right over it.">
-  <BeamGap />
-</Try>
 
 ## The math
 

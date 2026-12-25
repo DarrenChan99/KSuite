@@ -15,12 +15,6 @@ notTested: "The order of causes is our judgment. The torque factor and friction 
 | Too few screws, part can pivot | Twist the part by hand. |
 | Plastic crushed under the head | Look for a dent. Add a washer. |
 
-<Guess ask="Which stops a screw backing out?" options={["A split lock washer", "A nylon insert locknut", "Neither does anything"]} answer={1}>
-
-NASA's fastener manual says a split lock washer is flat once the screw is tight, so its locking ability is gone. A nylon insert locknut grips the thread itself.
-
-</Guess>
-
 <Auto moves={{ "Sideways pull": [0, 2000] }}>
   <BoltJoint />
 </Auto>

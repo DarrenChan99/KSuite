@@ -11,8 +11,7 @@ async function leaf(url: string): Promise<Leaf> {
   const auto = /<Auto(?: moves=\{\{([\s\S]*?)\}\})?>\s*<(\w+)/.exec(raw);
   const fig = auto?.[2] ?? [...raw.matchAll(/^\s*<([A-Z]\w+) \/>/gm)][0]?.[1];
   const moves = Object.fromEntries([...(auto?.[1] ?? '').matchAll(/(["']?)([^"',:{}[\]]+)\1\s*:\s*\[\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\]/g)].map(m => [m[2].trim(), [+m[3], +m[4]] as [number, number]]));
-  const ask = /<Guess [^\n]*?ask=(?:"([^"]*)"|\{'((?:[^'\\]|\\.)*)'\})/.exec(raw);
-  return { url, title: p.data.title, desc: p.data.description, draft: p.data.status === 'draft', fig, moves, ask: ask?.[1] ?? ask?.[2] };
+  return { url, title: p.data.title, desc: p.data.description, draft: p.data.status === 'draft', fig, moves };
 }
 const leaves = (nodes: Node[]) => Promise.all(nodes.flatMap(n => n.type === 'page' && n.url !== '/library' && n.url !== '/library/' ? [leaf(n.url)] : []));
 

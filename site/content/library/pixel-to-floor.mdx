@@ -8,12 +8,6 @@ notTested: The formula was checked by projecting floor points back to pixels. It
 
 A pixel is only a direction. But if you know the object is **on the floor**, there is just one place where that direction meets the floor. Camera height, camera tilt and a bit of trigonometry give you the spot.
 
-<Guess ask="The camera is 300 mm up. The tilt in your code is 1° too small. An object 0.5 m away reads about 20 mm too far. How far off is one at 2 m?" options={["About 20 mm", "About 80 mm", "About 270 mm"]} answer={2} hints={["The angle error is the same, but far away the line of sight is nearly level, where 1° covers much more floor.", "The error grows much faster than the distance. Work out the angle to each spot.", ""]}>
-
-At 2 m the angle down is $\arctan(0.3/2) = 8.5$°. The code thinks it is 7.5°, and $0.3 / \tan 7.5° = 2.27$ m.
-
-</Guess>
-
 <Auto moves={{ "Row in the picture": [120, 470] }}>
 
 <PixelGround />

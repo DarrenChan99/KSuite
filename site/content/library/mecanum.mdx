@@ -8,12 +8,6 @@ notTested: The drawing assumes no slip. Real robots slip, most of all sideways.
 
 A mecanum wheel has rollers set at 45° around its rim. The wheel can only push along the roller's axle, so each wheel pushes the robot diagonally. Spin the four wheels in the right mix and the parts you don't want cancel out.
 
-<Guess ask="Push full forward and full right together, with no turn. What do the four wheels do?" options={["All four run at full power", "Two run at full power and two stop", "Two run at full power and two run backwards"]} answer={1} hints={["Two wheels get forward plus right. The other two get forward minus right, which is zero.", "", "Wheels running against each other is how it strafes or turns. Here forward cancels the backward part."]}>
-
-Front left and back right add to 2, and are scaled back to 1. Front right and back left get 1 − 1 = 0. The robot drives diagonally.
-
-</Guess>
-
 <Auto moves={{ "Forward": [-1, 1] }}>
 
   <MecanumWheels />

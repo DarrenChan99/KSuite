@@ -9,12 +9,6 @@ notTested: This compares documents, not cameras side by side.
 
 Which camera should your robot carry? A **webcam** only sends pictures and the Control Hub does the work. A **smart camera** does the work and sends the answer. Which is right depends on the job: the target, how far, and whether you are moving.
 
-<Guess ask="You must read a tag while spinning. Which helps most against a smeared picture?" options={["More pixels", "A shorter exposure", "A wider lens"]} answer={1} hints={["More pixels make the same smear cover more of them.", "", "A wide lens shrinks the tag too."]}>
-
-Smear grows with the time the shutter is open. A short exposure needs more light or more **gain** (brightening, which adds noise).
-
-</Guess>
-
 <Auto moves={{ "Distance": [0.6, 3.8] }}>
   <TagPixels />
 </Auto>

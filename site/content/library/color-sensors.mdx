@@ -9,12 +9,6 @@ notTested: No sensor was tested. The figures use invented surfaces, light and no
 
 How do you know which color is in your intake, when the piece never sits in exactly the same place? The sensor shines its own light, then counts how much comes back through a red, a green and a blue filter.
 
-<Guess ask="The same red piece sits twice as far from the sensor. What happens to the red count?" options={["It stays the same, because the color did not change", "It drops to about half", "It drops a lot, often well below half"]} answer={2}>
-
-Less light reaches the piece and less of it returns. The count falls steeply, but red, green and blue fall together.
-
-</Guess>
-
 <Auto moves={{ "Distance": [4, 60] }}>
   <ColorBounce />
 </Auto>
@@ -51,9 +45,9 @@ When green is largest it is $60^\circ \left(2 + \frac{B - R}{M - m}\right)$, and
 
 ## Choose a threshold from your own readings
 
-<Try ask="Leave the other sliders. Set the limit so no reading of either piece is wrong." slider="Limit" goal={[0.6, 0.73]} why="The limit sits in the gap between the two piles." low="Some yellow readings are above the limit, so they get called red." high="Some red readings are below the limit, so they get missed.">
+<Auto moves={{ "Limit": [0.4, 0.85] }}>
   <ColorThreshold />
-</Try>
+</Auto>
 
 1. Mount the sensor where it will really be.
 2. For **every** piece, and for nothing, record 40 readings at the nearest, middle and farthest place it can sit. Turn the piece between readings.

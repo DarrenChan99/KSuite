@@ -10,12 +10,6 @@ A robot has two sets of directions. The **field frame** stays still. The **robot
 
 A **pose** is where the robot is and which way it faces: x, y and heading. Positive turns are counterclockwise, seen from above.
 
-<Guess ask="The robot faces 90°, so its front points along field y. It slides 200 mm to its own left. How did its field position change?" options={["x went up 200 mm", "x went down 200 mm", "y went up 200 mm"]} answer={1} hints={["Field x is to the robot’s right when it faces along y. Its left points the other way.", "", "Along y would be forward for this robot. It moved sideways."]}>
-
-Turned 90° counterclockwise, the robot’s left points along negative x.
-
-</Guess>
-
 <Auto moves={{ "Heading": [-180, 180] }}>
 
 <FrameTurn />

@@ -9,12 +9,6 @@ notTested: No pack was measured. The trace is invented.
 
 Why does the same power drive farther on a fresh battery? The hub measures the voltage it is getting, and your code can ask for it. Why it sags is on [the battery page](/library/battery-sag).
 
-<Guess ask="Voltage reads 12.9 V sitting still and 11 V while driving. Which number should you use to correct motor power?" options={["The resting one, because it is steady", "A recent one taken under load", "Always 12"]} answer={1}>
-
-The motors get what is there now.
-
-</Guess>
-
 <Auto moves={{ "Share of each new reading": [0.04, 0.6] }}>
   <VoltageTrace />
 </Auto>

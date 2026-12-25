@@ -31,12 +31,6 @@ $$
 
 $p$ is the chance that a step works, from 0 to 1. $s$ is its points. Each step only counts if everything before it worked.
 
-<Guess ask="Made-up points: a third score is worth 12. When it fails, the robot runs late and loses 8 for parking. How often must it work to be worth trying?" options={["More than 40% of the time", "More than 67% of the time", "More than 50% of the time"]} answer={0} hints={["", "That is 8 out of 12. The loss has to be compared with everything at stake, 12 plus 8.", "Half would be right only if the gain and the loss were the same size."]}>
-
-On average you win $12p$ and lose $8(1-p)$. They are equal at $p = 8/20 = 0.4$.
-
-</Guess>
-
 If a step wins $G$ points when it works and loses $C$ points when it doesn't, it pays off when:
 
 $$

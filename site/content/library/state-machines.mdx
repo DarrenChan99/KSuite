@@ -16,12 +16,6 @@ It has three parts: a list of states, what to do in each one, and what ends each
 
 Press the events in a strange order. A state ignores anything it isn't waiting for, and that is what makes this safe when a driver mashes buttons.
 
-<Guess ask="The lift code asks gamepad2.xWasPressed() only while the lift is WAITING. The driver taps X while the lift is raising. What happens?" options={["Nothing, the tap is ignored", "The lift starts raising again from the bottom right away", "After it comes down, the lift goes up again by itself"]} answer={2} hints={["The drawing ignores it, but the SDK keeps a press until you ask about it.", "The code is not asking during RAISING, so nothing can act on it yet.", ""]}>
-
-The press waits until WAITING asks, and then it counts. So ask in every loop, whatever the state, and use the answer only where it matters.
-
-</Guess>
-
 ## The steps
 
 Keep two things between loops: which state you are in (WAITING, RAISING, DUMPING or LOWERING) and a timer, `inState`. Reset the timer only when the state changes. Then, once every loop:

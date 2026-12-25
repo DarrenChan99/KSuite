@@ -9,12 +9,6 @@ notTested: Not tried on a robot. Heights and error rates are SparkFun's.
 
 Can you track position without any wheels on the floor? The SparkFun OTOS points a small camera down, lights the tile with a laser, and compares one picture with the next. A gyro on the same board measures turning, and the board adds it all up.
 
-<Guess ask="On the soft foam field tile, how much may its height vary before tracking gets worse?" options={["About 1 mm", "About 10 mm", "It does not matter"]} answer={0}>
-
-SparkFun says exactly 10 mm for foam tile, within 1 mm. Past 3 mm off it cannot track the foam at all.
-
-</Guess>
-
 <Auto moves={{ "Height above tile": [7, 16] }}>
   <TrackerHeight />
 </Auto>

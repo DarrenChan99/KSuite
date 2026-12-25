@@ -9,15 +9,9 @@ notTested: No robot. Every trace here is simulated. The motor numbers come from 
 
 Is there a game piece in your roller? A piece makes the motor work harder, and the hub can tell you the current, so you may not need a sensor at all.
 
-<Guess ask="You set a rule: more than 2 A means a piece. The intake starts, empty. What happens?" options={["Nothing, it's empty", "The rule fires at once", "It depends on the piece"]} answer={1}>
-
-A motor that isn't turning yet draws close to its stall current. Every start looks like the biggest piece you ever met, for a tenth of a second or so.
-
-</Guess>
-
-<Try ask="Compare with an empty log, hold for 40 ms, and set the threshold as low as it can go with no false alarm." slider="Threshold" goal={[1.1, 1.1]} why="No empty run crosses 1.1 A, and only 3 of 30 pieces stay under it." low="An empty run with a hard knock crosses it: a false alarm." high="Still no false alarm, but more pieces slip under the line.">
+<Auto moves={{ "Threshold": [0.3, 3.5] }}>
   <RollerCurrent />
-</Try>
+</Auto>
 
 ## The math
 

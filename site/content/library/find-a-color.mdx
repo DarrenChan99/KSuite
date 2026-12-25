@@ -8,12 +8,6 @@ notTested: We have not run it on a robot for this page.
 
 A camera gives every pixel as red, green and blue. In the shade all three numbers drop, so a rule like "red above 200" fails. It is easier to split the color into **hue** (which color), **saturation** (how strong) and **value** (how bright). That is HSV. Hue barely moves when the light gets dimmer.
 
-<Guess ask="An orange piece reads R 200, G 100, B 40. In shade all three drop to half. Saturation is the strongest minus the weakest, divided by the strongest. What is it now?" options={["0.4", "0.8", "0.2"]} answer={1} hints={["It was 0.8 in good light. The top and the bottom of the fraction both halve.", "", "That is the weakest divided by the strongest. Take it away from the strongest first."]}>
-
-Before: $(200 - 40)/200 = 0.8$. In shade: $(100 - 20)/100 = 0.8$. Only the value, the strongest one, changed.
-
-</Guess>
-
 <Auto moves={{ "Light": [15, 100] }}>
 
 <LightAndHue />

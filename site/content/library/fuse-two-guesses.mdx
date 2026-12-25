@@ -11,12 +11,6 @@ Odometry is smooth but drifts. A camera that sees an AprilTag doesn't drift but 
 
 How far? Towards the one you trust more. Trust here is a number: the **spread**, or standard deviation, which is the usual size of its error.
 
-<Guess ask="Odometry is usually off by 40 mm and the camera by 20 mm. The camera says you are 60 mm from where odometry says. How far do you move?" options={["40 mm", "48 mm", "12 mm"]} answer={1} hints={["That weighs by 40 and 20 as they are. The weights are the spreads squared.", "", "That has the trust backwards. The camera is the sharper one here, so go most of the way to it."]}>
-
-40² / (40² + 20²) = 0.8, and 0.8 × 60 = 48 mm.
-
-</Guess>
-
 <Auto moves={{ "Camera spread": [5, 60] }}>
 
 <TwoGuesses />

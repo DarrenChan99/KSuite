@@ -9,12 +9,6 @@ notTested: No potentiometer or encoder was measured. The hub curve is REV's publ
 
 How can an arm know its angle right after power on? A potentiometer is a resistor with a sliding contact on the shaft. The contact picks off part of 3.3 V.
 
-<Guess ask="A 270° potentiometer on a hub is at its middle, 135°. What voltage do you expect?" options={["1.65 V, half of 3.3", "About 1.1 V", "0 V"]} answer={1}>
-
-On paper it is half. REV says the hub's own circuit bends the line, and its formula gives 1.1 V.
-
-</Guess>
-
 <Auto moves={{ "Shaft angle": [0, 270] }}>
   <PotDial />
 </Auto>

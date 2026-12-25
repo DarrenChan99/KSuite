@@ -16,9 +16,9 @@ notTested: "The order of causes is our judgment. Geometry only. The load at whic
 | Plate or shaft mount flexing | Watch the shaft spacing while someone runs it, from well away. |
 | Pulleys out of line | Sight along the belt. It rides one edge. |
 
-<Try ask="A 16 tooth pulley drives a 72 tooth one. Keep 16 teeth and move the shafts until at least 6 are in mesh." slider="Shafts apart" goal={[118, 200]} why="From about 117 mm the belt wraps 135 degrees, which is 6 of 16 teeth." low="Fewer than 6 teeth touch. Move the shafts apart.">
+<Auto moves={{ "Shafts apart": [80, 190] }}>
   <BeltWrap />
-</Try>
+</Auto>
 
 ## The math
 

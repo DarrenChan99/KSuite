@@ -9,12 +9,6 @@ notTested: "The numbers are sums for an example arm."
 
 How much motor does this arm need? An arm is a lever that works against you.
 
-<Guess ask="An arm needs 6 N m to hold level. What does it need pointing 60° up?" options={["Still 6 N m", "About 5 N m", "3 N m"]} answer={2}>
-
-Only the sideways distance counts, and cos 60° is a half.
-
-</Guess>
-
 <Auto moves={{ "Arm angle": [-80, 80] }}>
   <ArmBalance />
 </Auto>

@@ -10,12 +10,6 @@ Pick a point on the path a little way ahead. Steer towards it. By the time you g
 
 The one number to choose is the **look-ahead distance**: how far away the point is.
 
-<Guess ask="Your robot drives beside a straight path, 100 mm to its right, nose parallel. You halve the look-ahead from 600 mm to 300 mm. How much harder does it turn at first?" options={["Twice as hard", "Four times as hard", "The same, it is still 100 mm off"]} answer={1} hints={["The distance to the point is squared in the sum.", "", "The error is the same, but a nearer point needs a sharper circle to reach it."]}>
-
-The turn is $\kappa = 2l/L^2$, with $l = 100$ mm both times. Half of $L$ gives a quarter of $L^2$, so four times the turn. That is why a short look-ahead wiggles.
-
-</Guess>
-
 <Auto moves={{ "Along the drive": [0, 100] }}>
 
 <LookAhead />

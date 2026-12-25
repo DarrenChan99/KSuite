@@ -16,12 +16,6 @@ notTested: "The order of causes is our judgment. The sink speed is a model with 
 | Too little gear ratio, no spring | Holding draws a large share of stall current. |
 | String or hub slipping | The height falls but the encoder does not change. See [hubs](/library/slipping-hubs). |
 
-<Guess ask="The motor is set to BRAKE and the power to 0. A loaded lift on a 19.2:1 gearbox:" options={["Stays exactly where it is", "Sinks slowly", "Drops as if nothing held it"]} answer={1}>
-
-A shorted motor resists only while it turns, so it can't hold still. It sinks, more slowly with a higher ratio.
-
-</Guess>
-
 <Auto moves={{ "Spring pull": [0, 45] }}>
   <LiftHold />
 </Auto>

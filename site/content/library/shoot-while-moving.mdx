@@ -8,17 +8,17 @@ notTested: A simulation with a simple example ball. Moving shots were not tested
 
 Drop a ball from a moving car and it keeps going forward. A shot does the same. If the robot drives right, the ball drifts right.
 
-<Guess ask="The robot drives right at 1.2 m/s and the ball is in the air for 0.6 s. With no drag, where do you aim?" options={["1.2 m left of the goal", "0.72 m left of the goal", "0.72 m right of the goal"]} answer={1} hints={["That is the drift in one whole second. The ball is only flying for 0.6 s.", "", "The ball keeps moving right, so aim the other way."]}>
-
-The ball drifts $1.2 \times 0.6 = 0.72$ m to the right, so aim that far to the left.
-
-</Guess>
-
 <Auto moves={{ "Speed to the right": [-2, 2] }}>
 
 <MovingShot />
 
 </Auto>
+
+<Guess ask="The robot drives right at 1.2 m/s and the ball is in the air for 0.6 s. With no drag, where do you aim?" options={["1.2 m left of the goal", "0.72 m left of the goal", "0.72 m right of the goal"]} answer={1} hints={["That is the drift in one whole second. The ball is only flying for 0.6 s.", "", "The ball keeps moving right, so aim the other way."]}>
+
+The ball drifts $1.2 \times 0.6 = 0.72$ m to the right, so aim that far to the left.
+
+</Guess>
 
 The trick is to pretend the robot is parked and the goal has moved. Then every tool for standing shots still works.
 

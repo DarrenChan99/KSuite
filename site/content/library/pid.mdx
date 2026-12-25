@@ -25,17 +25,17 @@ $$
 
 Start with everything wrong. Fix kS first and watch how little is left for kP.
 
-<Guess ask="The guess leaves out kS, so it is 0.17 short in power. kP is 0.1 power for each RPS of error. Where does the wheel settle?" options={["On the target: kP keeps pushing until the gap is gone", "About 1.5 RPS below the target", "About 17 RPS below the target"]} answer={1} hints={["With no error, kP × 0 is no power at all. Something still has to supply the missing 0.17, so an error stays.", "", "That is ten times too big. 0.1 power for each RPS needs under 2 RPS to make up 0.17."]}>
-
-A bit under 0.17 / 0.1 = 1.7 RPS. It is a little less because a slower wheel also needs less kV power: 0.17 / (0.1 + 0.0125) is about 1.5. Check it below: kS 0, kV 0.0125, kP 0.1.
-
-</Guess>
-
 <Auto moves={{ "kP": [0.01, 0.4] }}>
 
   <StepResponse />
 
 </Auto>
+
+<Guess ask="The guess leaves out kS, so it is 0.17 short in power. kP is 0.1 power for each RPS of error. Where does the wheel settle?" options={["On the target: kP keeps pushing until the gap is gone", "About 1.5 RPS below the target", "About 17 RPS below the target"]} answer={1} hints={["With no error, kP × 0 is no power at all. Something still has to supply the missing 0.17, so an error stays.", "", "That is ten times too big. 0.1 power for each RPS needs under 2 RPS to make up 0.17."]}>
+
+A bit under 0.17 / 0.1 = 1.7 RPS. It is a little less because a slower wheel also needs less kV power: 0.17 / (0.1 + 0.0125) is about 1.5. Check it above: kS 0, kV 0.0125, kP 0.1.
+
+</Guess>
 
 <Write about="how you can tell on the robot that kP is too high. A question for you">
 

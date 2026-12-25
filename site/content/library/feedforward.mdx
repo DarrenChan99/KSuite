@@ -8,12 +8,6 @@ notTested: Nothing here was run on a robot. The example is a sum from a motor ta
 
 Feedforward is a guess at the power, made from the speed you want. It doesn't wait for an error, so the motor starts pushing at the right moment. [PID](/library/pid) then fixes the small part the guess missed.
 
-<Guess ask="You tune kV at one speed and leave kS at zero. Where is the guess of the power right?" options={["At every speed", "Only near that speed", "Only when standing still"]} answer={1}>
-
-Friction needs a fixed push on top of the part that grows with speed. A line forced through zero can cross the true one at only one speed.
-
-</Guess>
-
 <FeedforwardParts />
 
 ## The math

@@ -9,12 +9,6 @@ notTested: No sensor was tested. The curve and readings are an invented model.
 
 How can a robot find a tape line on the floor? An infrared lamp lights a small spot, and a phototransistor beside it measures what bounces back.
 
-<Guess ask="The sensor's spot is exactly half on tape and half on tile. What does it read?" options={["The same as tape", "The same as tile", "About halfway between"]} answer={2}>
-
-It adds up all the light from its spot, so the reading slides smoothly across the edge. A line follower steers to that halfway value.
-
-</Guess>
-
 <Auto moves={{ "Sensor position": [-18, 18] }}>
   <LineScan />
 </Auto>

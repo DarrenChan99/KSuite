@@ -9,9 +9,9 @@ notTested: "A model with no gearbox losses and a guessed grip. Nothing was measu
 
 When your robot pushes a wall, what gives first: the wheels or the motors?
 
-<Try ask="At full power against a wall the wheels spin. Set the gear ratio so the motors stall first instead, to see what you want to avoid. Leave grip at 1." slider="Gear ratio" goal={[3, 7.45]} why="Below 7.4:1 the motors cannot reach the 118 N the floor allows, so they stop and draw stall current." high="The wheels still slip first. Gear it faster.">
+<Auto moves={{ "Gear ratio": [3, 25] }}>
   <SlipOrStall />
-</Try>
+</Auto>
 
 ## The math
 

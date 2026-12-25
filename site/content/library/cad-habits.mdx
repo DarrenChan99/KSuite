@@ -9,12 +9,6 @@ notTested: "Hole sizes depend on your printer. None were measured for this page.
 
 Why does one small change break half the model? Because each part holds its own copy of the same distance. Draw one **layout sketch** with shaft centers and sizes, and let every part take its holes from it.
 
-<Guess ask="You draw a 4 mm hole and it prints at 3.6 mm. What should you draw next time?" options={["4.4 mm", "4.0 mm, the printer will settle", "3.6 mm"]} answer={0}>
-
-It shrank by 0.4 mm, so draw 0.4 mm bigger. That number holds for that printer and plastic only.
-
-</Guess>
-
 <Auto moves={{ "Shaft gap": [62, 118] }}>
   <LayoutFirst />
 </Auto>

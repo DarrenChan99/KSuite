@@ -8,12 +8,6 @@ notTested: The curves are math for example balls. We have not measured the drag 
 
 Once a ball leaves the shooter, only its speed, its angle and the air matter. The sum without air is easy and tells you roughly what to build. The real ball falls shorter, so final numbers come from testing.
 
-<Guess ask="The goal is 2.5 m away and 0.7 m above the shooter. You launch at 15°. About what speed scores, with no air?" options={["6 m/s", "12 m/s", "No speed is enough"]} answer={2} hints={["At 15° the ball passes under the goal at this speed.", "More speed makes the path straighter, but never higher than the straight line it was launched along.", ""]}>
-
-A straight line at 15° is only $2.5 \tan 15° = 0.67$ m up at the goal. Gravity pulls the ball below that line at any speed, so it can't reach 0.7 m.
-
-</Guess>
-
 <Auto moves={{ "Angle": [30, 70] }}>
 
 <BallFlight />

@@ -16,9 +16,9 @@ notTested: "The order of causes is our judgment. A two-bearing model. The fricti
 | Uneven string tension | Pluck both strings. They should feel alike. |
 | Stages overlap too little | Does it only bind near the top? |
 
-<Try ask="The push is 30 mm off the rail. Leave it there and set the bearing spacing so friction eats under 10% of it." slider="Bearings apart" goal={[125, 160]} why="2 times 0.2 times 30 divided by 125 is under 0.1." low="Friction still takes 10% or more. Spread the bearings.">
+<Auto moves={{ "Bearings apart": [40, 150] }}>
   <SlideBind />
-</Try>
+</Auto>
 
 ## The math
 

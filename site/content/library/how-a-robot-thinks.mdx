@@ -14,12 +14,6 @@ It never sees the world in between. If a loop takes a long time, the robot is ac
   <RobotLoop />
 </Auto>
 
-<Guess ask="A robot drives at 1,500 mm/s with a 20 ms loop. Someone adds sleep(500) inside the loop, and the motors keep their power. How far does it now go between looks?" options={["About 30 mm", "About 105 mm", "About 780 mm"]} answer={2} hints={["That is the loop without the sleep. The sleep is part of every trip round.", "That reads 500 ms as 50 ms. 500 ms is half a second.", ""]}>
-
-One trip round now takes 20 ms plus 500 ms. 1,500 mm/s for 0.52 s is 780 mm.
-
-</Guess>
-
 ## The math
 
 How far the robot moves before it looks again:

@@ -8,12 +8,6 @@ notTested: Not run on a robot for this page.
 
 Normally "forward" means the way the robot faces. When the robot turns to face you, everything feels backwards. Field centric driving fixes that: push the stick away and the robot moves away, whichever way it faces.
 
-<Guess ask="The robot has turned to face right, so its heading is -90°. In field centric, you push up. What does the robot have to do?" options={["Drive forward", "Strafe to its left", "Strafe to its right"]} answer={1} hints={["That is robot centric. It faces right, so forward would take it across the field.", "", "Facing right, its right side points back at you. The sign of the heading got flipped."]}>
-
-Facing right, the robot’s left side points up the field. The math agrees: f = cos(−90°) = 0 and r = sin(−90°) = −1, which is left.
-
-</Guess>
-
 <Auto>
 
   <FieldCentric />

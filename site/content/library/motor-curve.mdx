@@ -9,12 +9,6 @@ notTested: "The model is a straight line through published numbers. We have not 
 
 How strong is this motor? There is no single answer. It spins fast with almost no force, or pushes hardest without moving, or sits somewhere between.
 
-<Guess ask="At what load does a motor give the most useful power?" options={["At stall", "At half of stall torque", "With no load"]} answer={1}>
-
-At stall it doesn't move, and with no load it doesn't push. Power is torque times speed, so it peaks in between.
-
-</Guess>
-
 <Auto moves={{ "Load": [5, 95] }}>
   <MotorLoad />
 </Auto>

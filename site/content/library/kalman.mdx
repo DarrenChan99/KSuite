@@ -9,12 +9,6 @@ notTested: Nobody here has run this on a robot.
 
 You have two answers to one question. Odometry says you are 1.1 m from the corner. A distance sensor says 1.8 m. Neither is perfect. The best answer is between them, closer to the one you trust more. A Kalman filter does that every loop, and it keeps track of how sure it is.
 
-<Guess ask="Odometry says 1.1 m and is unsure by 0.3 m. A sensor says 1.8 m and is unsure by 0.2 m. Trust goes by the spread squared. Where is the best answer?" options={["1.45 m", "1.52 m", "1.58 m", "1.32 m"]} answer={2} hints={["Halfway ignores that the sensor is surer.", "That weighs by 0.3 and 0.2 as they are. Square them first: 0.09 and 0.04.", "", "That gives the bigger share to odometry, which is the less sure one."]}>
-
-Move 0.09 / (0.09 + 0.04) = 0.69 of the 0.7 m gap: 1.1 + 0.48 = 1.58 m.
-
-</Guess>
-
 <Auto moves={{ "Sensor is unsure by": [0.1, 0.6] }}>
 
   <KalmanBlend />

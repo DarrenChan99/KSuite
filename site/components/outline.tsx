@@ -9,7 +9,7 @@ import { Auto } from './learn';
 import { Mark } from './mark';
 import { openOn } from './search';
 
-export type Leaf = { url: string; title?: string; desc?: string; draft: boolean; fig?: string; moves: Record<string, [number, number]>; ask?: string };
+export type Leaf = { url: string; title?: string; desc?: string; draft: boolean; fig?: string; moves: Record<string, [number, number]> };
 export type Topic = { name: string; icon: IconName; groups: { name: string; pages: Leaf[] }[] };
 
 const KEEP = 'k-library-open';
@@ -39,7 +39,7 @@ export function Outline({ topics, children }: { topics: Topic[]; children?: Reac
       </details>; })}</div>
       {at && Fig && <aside className="peek"><div key={at.url} className="peek-in">
         <div className="peek-fig" aria-hidden="true" inert><Auto moves={Object.keys(at.moves).length ? at.moves : undefined}><Fig /></Auto></div>
-        <h2>{at.title}</h2><p>{at.desc}</p>{at.ask && <p className="peek-ask"><b>Can you answer this?</b> {at.ask}</p>}<Link href={at.url}>Read the page</Link></div></aside>}
+        <h2>{at.title}</h2><p>{at.desc}</p><Link href={at.url}>Read the page</Link></div></aside>}
     </div>{children}
   </div>;
 }

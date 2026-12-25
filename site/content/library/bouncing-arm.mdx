@@ -16,12 +16,6 @@ notTested: "The order of causes is our judgment. One weight on a flat bar with n
 | Arm too flexible | Hang a weight on the tip and measure the sag. |
 | Gain too high | Lower kP. If the shake stops, it was the controller. |
 
-<Guess ask="You make the arm twice as long, same bar and same weight. It bounces:" options={["About a third as fast", "Half as fast", "Just as fast"]} answer={0}>
-
-The stiffness falls with the cube of length, to one eighth. The bounce rate follows its square root, about 0.35.
-
-</Guess>
-
 <Auto moves={{ "Time to speed up": [0.05, 0.55] }}>
   <ArmBounce />
 </Auto>

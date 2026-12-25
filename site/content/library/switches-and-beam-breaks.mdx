@@ -14,12 +14,6 @@ A normal encoder does not know where it is when it gets power. **Homing** means 
 - [Beam break](/library/beam-break): something blocks light.
 - No switch: [motor current](/library/current-as-a-sensor).
 
-<Guess ask="The switch cable is unplugged and you start homing. What does the simple loop 'move until pressed' do?" options={["Stops at once", "Pushes into the frame until something gives", "Throws an error"]} answer={1}>
-
-An unplugged switch reads "not pressed" forever. So every homing move needs a second way out.
-
-</Guess>
-
 ## The steps
 
 1. Already pressed? Move off, then come back.

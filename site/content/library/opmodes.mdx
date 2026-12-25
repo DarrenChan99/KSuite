@@ -33,12 +33,6 @@ With `OpMode`, you fill in the methods above and the SDK calls them. With `Linea
 
 Teams disagree on which is better. `LinearOpMode` reads like a story, and Game Manual 0 uses it everywhere. `OpMode` makes it harder to block the loop by accident. Pick one for the team.
 
-<Guess ask="A loop in your code waits for a sensor that never triggers, and never checks opModeIsActive(). You press STOP. What happens?" options={["The loop ends at once, because STOP ends all code", "The loop keeps going until the SDK forces it, which can restart the app", "The SDK waits for the sensor, however long that takes"]} answer={1} hints={["STOP asks your code to finish. A loop that never checks does not hear it.", "", "The SDK does not wait that long. It gives your code under a second."]}>
-
-The next part has the numbers: 900 ms, then force, then a restart if force fails.
-
-</Guess>
-
 ## What STOP does
 
 The SDK first asks the hubs to go to a safe state, then asks your code to finish. If your code is still going after 900 ms, the SDK tries to force it to stop. If that fails too, it restarts the app.

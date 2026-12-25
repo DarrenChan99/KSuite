@@ -9,12 +9,6 @@ notTested: This page explains the idea. No robot was tuned for it.
 
 One loop that turns position straight into power has to deal with friction, battery and distance all at once. Split the job. The outer loop looks at the distance left and asks for a speed. The inner loop only has to hit that speed.
 
-<Guess ask="The outer loop asks for 4 m/s for each meter left, with a top speed of 1 m/s. The slide is 0.5 m away. What speed does it ask for?" options={["2 m/s", "1 m/s", "0.5 m/s"]} answer={1}>
-
-4 times 0.5 is 2 m/s, which is over the limit, so it is cut to 1 m/s.
-
-</Guess>
-
 <CascadeLoops />
 
 ## The math

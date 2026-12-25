@@ -9,15 +9,15 @@ notTested: "The pictures are sums for an example robot, not a test."
 
 Where is your robot's balance point? Gravity pulls straight down from there. While that line lands between the wheels, the robot stays up.
 
+<Auto moves={{ "Front scale": [2, 10] }}>
+  <TwoScales />
+</Auto>
+
 <Guess ask="A robot on two bathroom scales reads 7 kg under the front wheels and 5 kg under the back. Where is the balance point?" options={["In the middle", "Toward the back", "Toward the front"]} answer={2}>
 
 It sits nearer the scale that carries more, here 7 twelfths of the way from the back axle to the front one.
 
 </Guess>
-
-<Auto moves={{ "Front scale": [2, 10] }}>
-  <TwoScales />
-</Auto>
 
 ## The math
 
