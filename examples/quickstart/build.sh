@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Makes a robot project with both tools and builds its app. Nothing is installed on a robot.
+# Makes a robot project with K Dash (K Load is there, switched off) and builds its app. Nothing is installed on a robot.
 #   bash examples/quickstart/build.sh [new-project-folder]
 # The first run makes the project: FIRST's FtcRobotController, the TeamCode here, and K Suite inside it.
 # Later runs keep your files and only refresh ksuite/ before building.

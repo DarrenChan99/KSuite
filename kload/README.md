@@ -8,6 +8,8 @@ Sends new team code to an FTC robot without a full install. If the upload dies, 
 
 ## Install
 
+**Don't install this on a robot until T0 items 1 to 4 in [`HANDOFF.md`](../HANDOFF.md) are fixed and reviewed by someone who didn't fix them.** K Load has never run on a hub.
+
 Get K Suite first. In your robot project's folder (the one with `gradlew`):
 
 ```bash
@@ -135,6 +137,8 @@ Everything that needs a hub:
 - Debug builds only. A release build shows "K Load is off".
 
 ## First time on a hub
+
+**Don't install K Load until T0 items 1 to 4 in [`HANDOFF.md`](../HANDOFF.md) are fixed and reviewed by someone who didn't fix them.**
 
 A person does this, robot on blocks. After each step, note what you saw. Stop at the first surprise. **Then send the newest file from `kload-logs/`.** If a step didn't use `kload`, run `./gradlew kloadLog` first.
 

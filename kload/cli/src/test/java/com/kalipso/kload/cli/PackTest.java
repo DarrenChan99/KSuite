@@ -63,6 +63,25 @@ public class PackTest {
         assertEquals("only the edited class is done again", 1, Pack.lastDexed);
     }
 
+    /** A class dexed against the old version of a library must not be reused with the new one. */
+    @Test
+    public void aChangedLibraryEmptiesTheCache() throws Exception {
+        Assume.assumeTrue("no D8 given", System.getProperty("d8.jar") != null);
+        Path cache = tmp.newFolder().toPath(), classes = compile(drive(1), OLD), lib = tmp.newFolder().toPath().resolve("lib.jar");
+        Path d8 = Path.of(System.getProperty("d8.jar")), android = Path.of(System.getProperty("android.jar"));
+        int all = 0;
+        for (String version : new String[] {"one", "one", "two"}) {
+            try (ZipOutputStream z = new ZipOutputStream(Files.newOutputStream(lib))) {
+                z.putNextEntry(new ZipEntry("version.txt"));
+                z.write(version.getBytes("UTF-8"));
+            }
+            Pack.dex(d8, Collections.singleton(android), Collections.singleton(lib), Collections.singleton(classes), TEAM, cache);
+            if (all == 0) all = Pack.lastDexed;
+            else if (version.equals("one")) assertEquals("the same library, so nothing is done again", 0, Pack.lastDexed);
+        }
+        assertEquals("every class is done again", all, Pack.lastDexed);
+    }
+
     private static String drive(int speed) {
         return "package " + TEAM + "; public class Drive { public static int speed = " + speed
                 + "; Runnable r = () -> System.out.println(speed); static class In { int x; } }";

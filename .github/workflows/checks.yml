@@ -34,14 +34,6 @@ jobs:
         with:
           python-version: '3.13'
 
-      - name: K Dash
-        run: |
-          (cd dash/ui && npm ci --no-fund --no-audit)
-          (cd dash/agent && npm ci --no-fund --no-audit)
-          # Without Playwright the page tests are skipped.
-          (cd dash && npm install --no-save --no-package-lock --no-fund --no-audit playwright@1.66.1 && npx playwright install --with-deps chromium)
-          dash/check.sh
-
       - name: Quickstart script
         if: ${{ !cancelled() }}
         run: bash examples/quickstart/test.sh
@@ -49,6 +41,16 @@ jobs:
       - name: K Load
         if: ${{ !cancelled() }}
         run: kload/check.sh
+
+      # After K Load, which downloads the FTC SDK jars that the robot adapter compiles against.
+      - name: K Dash
+        if: ${{ !cancelled() }}
+        run: |
+          (cd dash/ui && npm ci --no-fund --no-audit)
+          (cd dash/agent && npm ci --no-fund --no-audit)
+          # Without Playwright the page tests are skipped.
+          (cd dash && npm install --no-save --no-package-lock --no-fund --no-audit playwright@1.66.1 && npx playwright install --with-deps chromium)
+          FTC_JARS="$PWD/kload/build/lib" dash/check.sh
 
       - name: Site
         if: ${{ !cancelled() }}

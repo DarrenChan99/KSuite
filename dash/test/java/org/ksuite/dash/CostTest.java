@@ -32,6 +32,17 @@ public final class CostTest {
         check(sane, "turned on, each loop says what update() cost in ms: " + v.size() + " values");
         KDash.showCost(false); loops(2); int n = cost(p).size(); loops(20);
         check(cost(p).size() == n, "turned off again, it stops");
+        // Make update() wait 200 ms on purpose, so the number has to be real and in milliseconds.
+        KDash.showCost(true); loops(2);
+        java.lang.reflect.Field one = KDash.class.getDeclaredField("I"), held = KDash.class.getDeclaredField("lock");
+        one.setAccessible(true); held.setAccessible(true);
+        final Object lock = held.get(one.get(null));
+        final java.util.concurrent.CountDownLatch holding = new java.util.concurrent.CountDownLatch(1);
+        KDash.put("sig/x", 1);
+        Thread other = new Thread(() -> { synchronized (lock) { holding.countDown(); try { Thread.sleep(200); } catch (InterruptedException e) { throw new IllegalStateException(e); } } });
+        other.start(); holding.await(); KDash.update(); other.join(); loops(2);
+        double most = Collections.max(cost(p));
+        check(most >= 150 && most < 5000, "a 200 ms update() is reported as " + Math.round(most) + " ms");
         System.exit(0);
     }
 }
