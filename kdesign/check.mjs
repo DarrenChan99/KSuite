@@ -7,8 +7,8 @@ import assert from 'node:assert/strict';
 
 const here = dirname(fileURLToPath(import.meta.url)), read = f => readFileSync(join(here, f), 'utf8');
 const ctx = vm.createContext({ console });
-for (const f of ['core/rough.js', 'core/data.js', 'team/team.js', 'core/tex.js', 'core/geom.js', 'core/ink.js', 'core/scenes.js', 'core/calc.js']) vm.runInContext(read(f), ctx, { filename: f });
-const { KD_DATA: D, KD_TEAM: TEAM, KD_TEX: TEX, KD_GEOM: G, KD_SCENES: S, KD_CALC: C, KD_PHYS: P } = vm.runInContext('globalThis', ctx);
+for (const f of ['core/rough.js', 'core/data.js', 'team/team.js', 'core/tex.js', 'core/geom.js', 'core/ink.js', 'core/scenes.js', 'core/art.js', 'core/calc.js']) vm.runInContext(read(f), ctx, { filename: f });
+const { KD_DATA: D, KD_TEAM: TEAM, KD_TEX: TEX, KD_GEOM: G, KD_SCENES: S, KD_CALC: C, KD_PHYS: P, KD_ART: ART } = vm.runInContext('globalThis', ctx);
 const near = (a, b, what, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol * Math.max(1, Math.abs(b)), `${what}: ${a} is not ${b}`);
 const plain = x => JSON.parse(JSON.stringify(x));   // drop the other realm's prototypes
 let n = 0; const ok = name => { n++; console.log('ok  ' + name); };
@@ -54,6 +54,22 @@ for (const x of leaves) for (let u = 0; u <= 1.0001; u += .05) for (const sameDr
   assert.ok(!/NaN|undefined|Infinity/.test(out.s + JSON.stringify(out.r)), `${x.scene} at ${u.toFixed(2)} draws nonsense`);
 }
 ok('every drawing renders over its whole slider');
+
+/* ---------- small pictures and their labels ---------- */
+for (const x of nodes) {
+  const label = x.short || x.name;
+  assert.ok(label.trim().split(/\s+/).length <= 3, `${x.id}: label "${label}" is over three words`);
+  const branch = x.kids && x.up && x.up.id !== 'robot';
+  if (branch) continue;
+  const key = x.kids ? x.id : x.scene;
+  assert.ok(ART[key], `${x.id}: no picture`);
+  for (let u = 0; u <= 1.0001; u += .1) {
+    const s = ART[key][1](Math.min(u, 1));
+    assert.ok(/<(path|polyline|polygon|circle)\b/.test(s), `${x.id}: empty picture`);
+    assert.ok(!/NaN|undefined|Infinity|<text/.test(s), `${x.id}: picture draws nonsense or words at ${u.toFixed(1)}`);
+  }
+}
+ok('every subsystem and component has a picture, every label is three words or fewer');
 
 /* ---------- geometry ---------- */
 const { S: T, N } = G;

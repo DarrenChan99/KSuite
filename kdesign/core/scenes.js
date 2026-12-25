@@ -467,7 +467,7 @@ const TAGS = {
   diff: [], counter: [[108, 108, 'counterweight', 'watch'], [344, 70, 'arm load']], armSpring: [[104, 70, 'spring', 'watch'], [330, 90, 'load']],
   roller: [[200, 160, 'hard wheel', 'watch'], [330, 110, 'into the robot']], compliant: [[200, 150, 'soft wheel', 'watch']], tubing: [[200, 160, 'flaps', 'watch']], vector: [[64, 215, 'angled rollers', 'watch']], claw: [[292, 130, 'fingers', 'watch']],
   direct: [[150, 140, 'intake'], [342, 120, 'scorer slide']], flip: [[200, 275, 'pivot'], [330, 170, 'scorer']], conveyor: [[320, 84, 'belt', 'watch'], [110, 100, 'back plate']], grate: [[84, 275, 'intake fork', 'watch'], [258, 275, 'scorer fork']],
-  one: [[170, 276, 'wheel', 'watch'], [64, 150, 'hood']], two: [[70, 50, 'top wheel'], [70, 250, 'bottom wheel', 'watch']], hood: [[56, 140, 'hood', 'watch'], [112, 270, 'wheel']], feeder: [[136, 92, 'gate', 'watch'], [260, 176, 'wheel']],
+  one: [[170, 276, 'wheel', 'watch'], [64, 150, 'hood']], two: [[70, 50, 'top wheel'], [84, 274, 'bottom wheel', 'watch']], hood: [[56, 140, 'hood', 'watch'], [112, 270, 'wheel']], feeder: [[136, 92, 'gate', 'watch'], [260, 176, 'wheel']],
   ringGear: [[92, 40, 'ring gear'], ], tbelt: [[240, 92, 'belt', 'watch'], [150, 252, 'turret pulley']], wires: [[316, 222, 'wire', 'watch']], support: [],
   mecanum: [[80, 30, 'rollers make an X']], tank: [[60, 40, 'left side'], [340, 40, 'right side', 'watch']], swerve: [[60, 40, 'module', 'watch']], xdrive: [[64, 40, 'omni wheel', 'watch']],
   wheelBearings: [], directDrive: [[236, 72, 'wheel on the motor shaft', 'watch']], beltDrive: [[160, 112, 'belt', 'watch']],

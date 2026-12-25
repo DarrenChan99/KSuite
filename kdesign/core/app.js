@@ -1,4 +1,4 @@
-/* The page: a tree around "Robot", one component at a time, or two or three side by side. The address bar holds where you are. */
+/* The page: a tree of small pictures around "Robot", one component at a time, or two or three side by side. The address bar holds where you are. */
 (() => {
 const D = KD_DATA, TEAM = globalThis.KD_TEAM || {};
 const $ = s => document.querySelector(s);
@@ -20,12 +20,49 @@ const sources = { ...D.sources, ...TEAM.sources };
 const isLeaf = n => !n.kids, path = n => n ? [...path(n.parent), n] : [];
 const all = Object.values(byId), leaves = all.filter(isLeaf);
 const home = n => path(n)[1] || n;              // the subsystem it belongs to
+const label = n => n.short || n.name;
+const places_ = n => path(n).filter(p => !p.parent || !p.parent.parent || isLeaf(p));   // branches are not places
+const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
+/* ---------- small pictures ---------- */
+const svgEl = cls => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', cls); s.setAttribute('aria-hidden', 'true'); return s; };
+const artKey = n => KD_ART[n.id] && !isLeaf(n) || n === D.tree ? n.id : KD_ART[n.scene] ? n.scene : null;
+const crops = {};
+function cropOf(key) {
+  const [box, draw] = KD_ART[key];
+  if (box) return box;
+  if (crops[key]) return crops[key];
+  const probe = svgEl('probe art'); document.body.append(probe); probe.innerHTML = draw(KD_ART[key].rest);
+  const b = probe.getBBox(); probe.remove();
+  const w = Math.max(b.width, b.height * 4 / 3) * 1.08;
+  return crops[key] = [b.x + b.width / 2 - w / 2, b.y + b.height / 2 - w * .375, w, w * .75].map(Math.round);
+}
+/* A team part with no drawing gets a plain block. */
+function pic(n) {
+  const key = artKey(n), s = svgEl('art');
+  s.setAttribute('viewBox', key ? cropOf(key).join(' ') : '0 0 200 150');
+  s.draw = u => { s.innerHTML = key ? KD_ART[key][1](u) : KD_INK.rect(50, 40, 100, 70, 'm'); };
+  s.rest = key ? KD_ART[key].rest : 0;
+  s.draw(s.rest);
+  return s;
+}
+/* A picture moves while it is pointed at or focused. */
+let playing = null;
+function play(svg) {
+  if (playing === svg) return;
+  playing?.draw(playing.rest); playing = svg;
+  if (!svg || reduced.matches) return;
+  let phase = Math.acos(1 - 2 * svg.rest) / Math.PI, t = 0;
+  svg.tick = dt => { phase = (phase + dt / 2.6) % 2; t += dt; svg.draw((1 - Math.cos(Math.PI * phase)) / 2); };
+}
 
 /* ---------- where we are ---------- */
 function route() {
   const h = decodeURIComponent(location.hash.slice(1));
   if (h.startsWith('compare=')) return { cmp: [...new Set(h.slice(8).split(','))].filter(i => byId[i] && isLeaf(byId[i])).slice(0, 3) };
-  return { node: byId[h] || D.tree };
+  /* An id, or the start of a name: #casc and #cascade are the same part. A branch is a place inside its subsystem. */
+  const n = byId[h] || (h && all.find(x => slug(x.name) === h || slug(label(x)) === h || slug(x.name).startsWith(h + '-'))) || D.tree;
+  return isLeaf(n) || n === home(n) ? { node: n } : { node: home(n), at: n };
 }
 const go = id => { const h = id === 'robot' ? '' : '#' + id; if (location.hash === h) render(); else if (h) location.hash = h; else { history.pushState(null, '', location.pathname + location.search); render(); } };
 
@@ -34,115 +71,92 @@ let players = [], last = 0;
 function tick(now) {
   const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
   for (const p of players) p(dt, now / 1000);
+  if (playing) playing.tick?.(dt);
   requestAnimationFrame(tick);
 }
 
-/* ---------- the tree, wide screens ---------- */
-const stage = $('#stage'), links = $('#links'), nodesBox = $('#nodes');
-const shown = new Map();   // id -> { b, x, y, o, from, to, leaving }
-let anim = 0, current = D.tree;
+/* ---------- the tree: a picture for every place, hand-drawn lines from the one it grows from ---------- */
+const stage = $('#stage'), gen = rough.generator();
+let current = D.tree, cameFrom = null;
 const seedOf = id => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7) + 1;
-const gen = rough.generator();
-function places(focus) {
-  const w = stage.clientWidth, h = stage.clientHeight, cx = w / 2, cy = h / 2, out = new Map(), kids = focus.kids || [], n = kids.length;
-  const rx = Math.min(w / 2 - 130, 470), ry = Math.min(h / 2 - 50, 300);
-  out.set(focus.id, { x: cx, y: cy, o: 1, role: 'centre' });
-  const P = (deg, o, role) => ({ x: cx + rx * Math.cos(deg * Math.PI / 180), y: cy + ry * Math.sin(deg * Math.PI / 180), o, role });
-  if (!focus.parent) kids.forEach((k, i) => out.set(k.id, P(-90 + i * 360 / n, 1, 'child')));
-  else {
-    out.set(focus.parent.id, { ...P(180, 1, 'back'), x: Math.max(100, cx - rx) });
-    const span = Math.min(290, Math.max(90, (n - 1) * 46));
-    kids.forEach((k, i) => out.set(k.id, P(n < 2 ? 0 : -span / 2 + i * span / (n - 1), 1, 'child')));
-  }
-  return out;
+function tile(n, cls, to = n.id) {
+  const art = pic(n), b = btn('tile ' + cls + (n.team ? ' team' : ''), null, () => go(to));
+  b.append(art, el('span', null, label(n))); b.dataset.id = n.id; b.art = art;
+  return b;
 }
-function drawTree(focus, instant) {
-  const to = places(focus), came = shown.get(focus.id), origin = came ? { x: came.x, y: came.y } : { x: stage.clientWidth / 2, y: stage.clientHeight / 2 };
-  for (const [id, t] of to) {
-    const n = byId[id]; let s = shown.get(id);
-    if (!s) {
-      const b = btn('node', null, () => { const f = current; go(id === f.id && f.parent ? f.parent.id : id); });
-      b.dataset.id = id; nodesBox.append(b);
-      s = { b, x: origin.x, y: origin.y, o: 0 }; shown.set(id, s);
-    }
-    s.from = { x: s.x, y: s.y, o: s.o }; s.to = t; s.leaving = false;
-    s.b.className = `node ${t.role}${isLeaf(n) ? ' leaf' : ''}${n.team ? ' team' : ''}`;
-    s.b.replaceChildren(t.role === 'back' ? el('span', 'arrow', '‹ ') : '', n.name);
-    if (t.role === 'centre' && n.parent) s.b.title = 'Back to ' + n.parent.name; else s.b.title = t.role === 'child' ? n.blurb : '';
-    s.b.setAttribute('aria-label', n.name + (t.role === 'centre' ? ', open' : t.role === 'back' ? ', go back' : isLeaf(n) ? ', component' : `, ${n.kids.length} branches`));
-    s.b.tabIndex = t.role === 'centre' ? 0 : -1;
-  }
-  /* Siblings and their branches fold back toward the node they hang from. */
-  for (const [id, s] of shown) if (!to.has(id)) {
-    let a = byId[id].parent; while (a && !to.has(a.id)) a = a.parent;
-    s.from = { x: s.x, y: s.y, o: s.o }; s.to = { ...(to.get((a || focus).id)), o: 0, role: 'gone' }; s.leaving = true; s.b.tabIndex = -1; s.b.setAttribute('aria-hidden', 'true');
-  }
-  for (const [id] of to) shown.get(id).b.removeAttribute('aria-hidden');
-  $('#blurb').textContent = focus.blurb; $('#blurb').style.opacity = 0;
-  const id = ++anim, start = performance.now(), dur = instant || reduced.matches ? 0 : 520;
-  const step = now => {
-    if (id !== anim) return;
-    const q = dur ? Math.min(1, (now - start) / dur) : 1, e = 1 - (1 - q) ** 3; let lines = '';
-    for (const [nid, s] of shown) {
-      s.x = s.from.x + (s.to.x - s.from.x) * e; s.y = s.from.y + (s.to.y - s.from.y) * e; s.o = s.from.o + (s.to.o - s.from.o) * e;
-      s.b.style.transform = `translate(${s.x}px,${s.y}px) translate(-50%,-50%)`; s.b.style.opacity = s.o;
-      if (q === 1 && s.leaving) { s.b.remove(); shown.delete(nid); }
-    }
-    const c = shown.get(focus.id);
-    for (const [nid, s] of shown) {
-      if (nid === focus.id) continue;
-      const mx = (c.x + s.x) / 2, my = (c.y + s.y) / 2, d = `M${c.x} ${c.y}Q${mx} ${my + (s.x > c.x ? -14 : 14)} ${s.x} ${s.y}`;
-      lines += gen.toPaths(gen.path(d, { seed: seedOf(nid), roughness: .5, bowing: .6, stroke: '#000' })).map(p => `<path class="link ${s.to.role === 'back' ? 'back' : ''}" style="opacity:${s.o}" d="${p.d}"/>`).join('');
-    }
-    links.innerHTML = lines;
-    const bl = $('#blurb'); bl.style.left = c.x + 'px'; bl.style.top = c.y + c.b.offsetHeight / 2 + 8 + 'px'; bl.style.opacity = focus.parent ? e : 0;
-    if (q < 1) requestAnimationFrame(step);
+function drawTree(focus, at) {
+  const links = svgEl('links'), cap = el('p', 'cap', focus.parent ? focus.blurb : ''), atRest = cap.textContent;
+  const map = el('div', 'map ' + (focus.parent ? 'sub' : 'start'));
+  const live = (b, n) => {
+    const on = () => { play(b.art); cap.textContent = n.see || n.blurb; }, off = () => { if (playing === b.art) play(null); cap.textContent = atRest; };
+    b.onpointerenter = on; b.onfocus = on; b.onpointerleave = off; b.onblur = off;
+    b.setAttribute('aria-label', label(n) + (isLeaf(n) ? ': ' + n.see : ', ' + n.blurb));
+    return b;
   };
-  step(start);
+  if (!focus.parent) {
+    const me = el('div', 'tile centre', pic(focus), el('span', null, 'Robot'));
+    map.append(links, me, ...focus.kids.map(k => live(tile(k, 'node'), k)), cap);
+  } else {
+    const me = tile(focus, 'centre', 'robot'); me.title = 'Back to Robot'; me.setAttribute('aria-label', label(focus) + ', open. Back to Robot');
+    const branches = focus.kids.map(k => {
+      const parts = isLeaf(k) ? [k] : k.kids;
+      const box = el('div', 'branch', el('h2', 'tag', isLeaf(k) ? '' : label(k)), el('div', 'parts', ...parts.map(p => live(tile(p, 'leaf'), p))));
+      box.dataset.id = k.id; box.size = parts.length;
+      return box;
+    });
+    /* Two sides of the middle, filled so neither gets much taller. One branch goes underneath. */
+    const sides = [[], []], rows = [0, 0];
+    for (const x of branches) { const i = rows[0] <= rows[1] ? 0 : 1; sides[i].push(x); rows[i] += Math.ceil(x.size / 3); }
+    map.classList.toggle('one', branches.length < 2);
+    map.append(links, el('div', 'middle', me, cap), ...(branches.length < 2 ? branches : [el('div', 'side left', ...sides[0]), el('div', 'side right', ...sides[1])]));
+  }
+  stage.replaceChildren(map);
+  layout();
+  const bloom = !reduced.matches && focus !== cameFrom; cameFrom = focus;
+  if (bloom) map.classList.add('bloom');
 }
-/* Arrow keys go round in order. On the ring: right and down are clockwise. In a branch: up and down walk
-   its parts, left goes to the branch and then back, right goes in. */
-nodesBox.addEventListener('keydown', e => {
-  if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
-  const id = e.target.dataset.id, kids = (current.kids || []).map(k => k.id), i = kids.indexOf(id), n = kids.length;
-  const next = e.key === 'ArrowRight' || e.key === 'ArrowDown';
-  e.preventDefault();
-  let to;
-  if (!current.parent) to = i < 0 ? kids[Math.round({ ArrowUp: 0, ArrowRight: .25, ArrowDown: .5, ArrowLeft: .75 }[e.key] * n) % n] : kids[(i + (next ? 1 : n - 1)) % n];
-  else if (i >= 0 && e.key === 'ArrowRight') return e.target.click();
-  else if (i >= 0) to = e.key === 'ArrowLeft' ? current.id : kids[(i + (next ? 1 : n - 1)) % n];
-  else if (id === current.id) to = e.key === 'ArrowLeft' ? current.parent.id : e.key === 'ArrowUp' ? kids[0] : e.key === 'ArrowDown' ? kids[n - 1] : kids[n >> 1];
-  else to = current.id;   // on the way-back node
-  const best = shown.get(to);
-  if (best && to !== id) { shown.get(id).b.tabIndex = -1; best.b.tabIndex = 0; best.b.focus(); }
-});
-
-/* ---------- the tree, phones: indented, only the open path is unfolded ---------- */
-const list = $('#list');
-function drawList(focus) {
-  const open = new Set(path(focus).map(n => n.id));
-  const item = (n, depth) => {
-    const expanded = !isLeaf(n) && open.has(n.id);
-    const b = btn('row' + (n.id === focus.id ? ' on' : '') + (isLeaf(n) ? ' leaf' : ''), null, () => go(expanded && n.parent ? n.parent.id : n.id));
-    b.append(el('span', 'mark', isLeaf(n) ? '·' : expanded ? '−' : '+'), el('span', null, n.name));
-    b.dataset.id = n.id; b.setAttribute('role', 'treeitem'); b.setAttribute('aria-level', depth); b.tabIndex = n.id === focus.id ? 0 : -1;
-    if (!isLeaf(n)) b.setAttribute('aria-expanded', expanded);
-    const li = el('li', null, b); li.setAttribute('role', 'none');
-    if (expanded) { const ul = el('ul', null, n.id === focus.id && n.parent ? el('li', 'note', n.blurb) : null, ...n.kids.map(k => item(k, depth + 1))); ul.setAttribute('role', 'group'); li.append(ul); }
-    return li;
-  };
-  const ul = el('ul', null, item(D.tree, 1)); ul.setAttribute('role', 'tree'); ul.setAttribute('aria-label', 'Parts of a robot');
-  list.replaceChildren(ul);
+/* Places the ring on the start screen, then draws every line from where things ended up. */
+function layout() {
+  const map = stage.firstChild; if (!map || stage.hidden) return;
+  const links = map.querySelector('.links'), me = map.querySelector('.centre'), ring = map.classList.contains('start') && !narrow.matches;
+  if (ring) {
+    const w = map.clientWidth, h = map.clientHeight, nodes = [...map.querySelectorAll('.node')], rx = Math.min(w / 2 - 95, 560), ry = h / 2 - 72;
+    const put = (b, x, y) => { b.style.left = x + 'px'; b.style.top = y + 'px'; };
+    put(me, w / 2, h / 2 - 14);
+    nodes.forEach((b, i) => { const a = (-90 + i * 360 / nodes.length) * Math.PI / 180; put(b, w / 2 + rx * Math.cos(a), h / 2 + ry * Math.sin(a)); });
+  }
+  if (narrow.matches) { links.innerHTML = ''; return; }
+  const o = map.getBoundingClientRect(), box = e => { const r = e.getBoundingClientRect(); return { x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height, cx: r.left - o.left + r.width / 2, cy: r.top - o.top + r.height / 2 }; };
+  const draw = (d, id) => gen.toPaths(gen.path(d, { seed: seedOf(id), roughness: .5, bowing: .8, stroke: '#000' })).map(p => `<path class="link" d="${p.d}"/>`).join('');
+  const curve = (x1, y1, x2, y2) => `M${x1} ${y1}C${(x1 + x2) / 2} ${y1} ${(x1 + x2) / 2} ${y2} ${x2} ${y2}`;
+  const c = box(me); let out = '';
+  if (map.classList.contains('start')) {
+    for (const b of map.querySelectorAll('.node')) {
+      const t = box(b), dx = t.cx - c.cx, dy = t.cy - c.cy, len = Math.hypot(dx, dy), q0 = 82 / len, q1 = 1 - 74 / len;
+      if (q1 > q0) out += draw(`M${c.cx + dx * q0} ${c.cy + dy * q0}Q${c.cx + dx * .55} ${c.cy + dy * .5 - 14} ${c.cx + dx * q1} ${c.cy + dy * q1}`, b.dataset.id);
+    }
+  } else for (const br of map.querySelectorAll('.branch')) {
+    /* A limb runs from the middle to the branch's name, then under its parts, so they sit on it. */
+    const t = box(br.querySelector('.tag')), parts = [...br.querySelectorAll('.tile')].map(box), one = map.classList.contains('one'), left = br.closest('.left');
+    const rows = Object.values(Object.groupBy(parts, p => Math.round(p.y)));
+    const from = one ? [c.cx, c.y + c.h + 44] : [left ? c.x : c.x + c.w, c.cy - 10], into = one ? [t.cx, t.y - 2] : [left ? t.x + t.w : t.x, t.cy];
+    out += draw(one ? `M${from[0]} ${from[1]}L${into[0]} ${into[1]}` : curve(...from, ...into), br.dataset.id);
+    if (one) { parts.forEach((p, i) => { out += draw(`M${t.cx} ${t.y + t.h}C${t.cx} ${p.y - 10} ${p.cx} ${t.y + t.h} ${p.cx} ${p.y - 2}`, br.dataset.id + i); }); continue; }
+    const sx = left ? t.x : t.x + t.w;
+    rows.forEach((row, i) => {
+      const y = row[0].y + row[0].h + 4, x0 = Math.min(...row.map(p => p.cx)), x1 = Math.max(...row.map(p => p.cx));
+      out += draw(curve(sx, t.cy, left ? Math.max(...row.map(p => p.cx)) + 30 : x0 - 30, y) + `L${left ? x0 - 10 : x1 + 10} ${y}`, br.dataset.id + i);
+    });
+  }
+  links.innerHTML = out;
 }
-list.addEventListener('keydown', e => {
-  const rows = [...list.querySelectorAll('.row')], i = rows.indexOf(e.target), n = byId[e.target.dataset?.id];
-  if (i < 0) return;
-  const to = k => { if (rows[k]) { e.target.tabIndex = -1; rows[k].tabIndex = 0; rows[k].focus(); } };
-  if (e.key === 'ArrowDown') to(i + 1); else if (e.key === 'ArrowUp') to(i - 1);
-  else if (e.key === 'ArrowRight') { if (e.target.getAttribute('aria-expanded') === 'false') go(n.id); else to(i + 1); }
-  else if (e.key === 'ArrowLeft') { if (e.target.getAttribute('aria-expanded') === 'true' && n.parent) go(n.parent.id); else to(rows.findIndex(r => r.dataset.id === n.parent?.id)); }
-  else return;
+/* Arrow keys step through the pictures in order. */
+stage.addEventListener('keydown', e => {
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+  if (!step) return;
+  const all_ = [...stage.querySelectorAll('button.tile:not(.centre)')], i = all_.indexOf(e.target);
   e.preventDefault();
+  all_[i < 0 ? (step > 0 ? 0 : all_.length - 1) : (i + step + all_.length) % all_.length]?.focus();
 });
 
 /* ---------- moving drawings ---------- */
@@ -208,7 +222,7 @@ function chart(c) {
   return box;
 }
 /* "z_r" in a symbol list reads as a subscript. */
-const symbols = text => { const p = el('p', 'sym'); text.split(/(?<=[A-Za-zτ])_([A-Za-z0-9]+)/).forEach((part, i) => p.append(i % 2 ? el('sub', null, part) : part)); return p; };
+const symbols = text => { const p = el('p', 'sym'); text.split(/(?<=[A-Za-zτθ])_([A-Za-z0-9]+)/).forEach((part, i) => p.append(i % 2 ? el('sub', null, part) : part)); return p; };
 const math = src => { const d = el('div', 'eq'); d.innerHTML = KD_TEX(src); return d; };
 const rowsList = rows => el('dl', 'results', ...rows.map(([k, v, state]) => el('div', state || '', el('dt', null, k), el('dd', null, v))));
 function tryIt(n) {
@@ -219,7 +233,7 @@ function tryIt(n) {
   const keepOpen = () => { const open = out.querySelector('details')?.open; update(); if (open) out.querySelector('details').open = true; };
   const build = () => wrap.replaceChildren(...[calc.presets && el('div', 'presets', ...calc.presets.map(([name, set]) => btn('btn small', name, () => { Object.assign(values, set); build(); keepOpen(); }))), controls(calc.inputs, values, keepOpen)].filter(Boolean));
   build(); update();
-  return el('section', 'try', el('h2', null, 'Try your numbers'), el('p', 'sym', 'Starting values are examples. Put in yours.'), wrap, out);
+  return el('section', 'try', el('h2', null, 'Your numbers'), el('p', 'sym', 'Examples. Put in yours.'), wrap, out);
 }
 
 /* ---------- one component ---------- */
@@ -232,27 +246,30 @@ const fold = (title, ...kids) => el('details', 'more', el('summary', null, title
 const link = (href, text) => { const a = el('a', null, text); a.href = href; if (href.startsWith('http')) { a.target = '_blank'; a.rel = 'noopener'; } return a; };
 const libLinks = slugs => el('ul', 'lib', ...slugs.map(s => { const name = s.replace(/-/g, ' '); return el('li', null, location.protocol === 'file:' ? `${name} (on the K Suite site, /library/${s})` : link('/library/' + s, name)); }));
 function component(n) {
-  const sibs = n.parent.kids.filter(isLeaf), at = sibs.indexOf(n), fig = figFor(n);
-  const other = () => sibs[(at + 1) % sibs.length] !== n ? sibs[(at + 1) % sibs.length] : home(n).kids.flatMap(q => q.kids || [q]).find(k => k !== n && isLeaf(k));
+  const fig = figFor(n), near = n.parent.kids.filter(isLeaf).length > 1 ? n.parent.kids.filter(isLeaf) : leaves.filter(l => home(l) === home(n));
+  const other = near[(near.indexOf(n) + 1) % near.length] !== n ? near[(near.indexOf(n) + 1) % near.length] : null;
   const d = fig.scene ? driver([fig], fig.scene[0], fig.scene[1]) : null;
-  const left = el('div', 'stick',
-    fig.scene ? el('figure', 'mech', fig.svg, el('figcaption', null, n.see), d.box, fig.read) : null,
-    el('div', 'actions', other() ? btn('btn main', 'Compare side by side', () => go(`compare=${n.id},${other().id}`)) : null,
-      sibs.length > 2 ? btn('btn', '‹ ' + sibs[(at + sibs.length - 1) % sibs.length].name, () => go(sibs[(at + sibs.length - 1) % sibs.length].id)) : null,
-      sibs.length > 1 ? btn('btn', sibs[(at + 1) % sibs.length].name + ' ›', () => go(sibs[(at + 1) % sibs.length].id)) : null));
+  const sibs = near.length > 1 ? el('nav', 'sibs', ...near.map(k => { const b = tile(k, 'sib'); b.onpointerenter = b.onfocus = () => play(b.art); b.onpointerleave = b.onblur = () => play(null); if (k === n) b.setAttribute('aria-current', 'page'); return b; })) : null;
+  sibs?.setAttribute('aria-label', 'Other parts like this');
+  const left = el('div', 'stick', fig.scene ? el('figure', 'mech', fig.svg, el('figcaption', null, n.see), d.box, fig.read) : null);
   const h1 = el('h1', null, n.name); h1.tabIndex = -1;
+  const short = (key, title, cls) => n[key]?.length ? el('div', null, head(n, key, title, cls), el('ul', null, ...n[key].map(x => el('li', null, x)))) : null;
   const body = el('article', null,
-    h1, el('p', 'lead', n.what, guessed(n, 'what')), n.team ? el('p', 'sym', 'Added by your team in team/team.js.') : null,
-    n.eq ? el('section', null, head(n, 'eq', 'The one equation'), math(n.eq), symbols(n.sym)) : null,
     tryIt(n),
-    bullets(n, 'breaks', 'How it breaks, and what to check', 'bad'),
-    el('section', null, el('h2', null, 'Sources'), n.src?.length ? el('ul', 'src', ...n.src.map(k => el('li', null, sources[k] ? link(sources[k][1], sources[k][0]) : k))) : el('p', 'sym', 'None. All of this is our guess.')),
-    fold('More: how it works, trade-offs, parts, examples',
-      n.how ? el('section', null, head(n, 'how', 'How it works'), el('p', null, n.how)) : null,
-      bullets(n, 'gain', 'What you gain', 'good'), bullets(n, 'pay', 'What you pay', 'watch'), bullets(n, 'parts', 'Parts it needs', ''),
+    el('section', 'trade', short('gain', 'Gives you', 'good'), short('pay', 'Costs you', 'watch')),
+    other ? el('div', 'actions', btn('btn main', 'Compare with ' + label(other), () => go(`compare=${n.id},${other.id}`))) : null,
+    n.eq ? el('section', null, head(n, 'eq', 'Equation'), math(n.eq), symbols(n.sym)) : null,
+    bullets(n, 'breaks', 'How it breaks', 'bad'),
+    fold('How it works',
+      el('p', null, n.what, guessed(n, 'what')), n.team ? el('p', 'sym', 'Added by your team in team/team.js.') : null,
+      n.how ? el('section', null, head(n, 'how', 'In detail'), el('p', null, n.how)) : null),
+    fold('Parts, examples, physics',
+      bullets(n, 'parts', 'Parts it needs', ''),
       el('section', null, el('h2', null, 'Seen on'), n.ex?.length ? el('ul', null, ...n.ex.map(([who, what]) => el('li', null, `${who}: ${what}`))) : el('p', 'sym', 'No example robot we can point to yet.')),
-      n.lib?.length ? el('section', null, el('h2', null, 'The physics, in K Library'), libLinks(n.lib)) : null));
-  view.replaceChildren(el('div', 'part', left, body));
+      n.lib?.length ? el('section', null, el('h2', null, 'In K Library'), libLinks(n.lib)) : null),
+    fold(n.src?.length ? `Sources (${n.src.length})` : 'Sources: none, all our guess',
+      n.src?.length ? el('ul', 'src', ...n.src.map(k => el('li', null, sources[k] ? link(sources[k][1], sources[k][0]) : k))) : el('p', 'sym', 'None. All of this is our guess.')));
+  view.replaceChildren(el('div', 'part', el('div', 'top', h1, sibs), left, body));
 }
 
 /* ---------- side by side ---------- */
@@ -265,7 +282,7 @@ function compare(ids) {
   picker.append(new Option('Add another…', ''));
   for (const s of [...near, ...D.tree.kids.filter(k => !near.has(k))]) { const g = el('optgroup'); g.label = s.name; g.append(...leaves.filter(l => home(l) === s && !ids.includes(l.id)).map(l => new Option(l.name, l.id))); picker.append(g); }
   picker.onchange = () => picker.value && setIds([...ids, picker.value]);
-  const chips = el('div', 'chips', ...ns.map(n => el('span', 'chip', link('#' + n.id, n.name), btn('x', '×', () => setIds(ids.filter(i => i !== n.id))))), ids.length < 3 ? picker : null);
+  const chips = el('div', 'chips', ...ns.map(n => el('span', 'chip', pic(n), link('#' + n.id, n.name), btn('x', '×', () => setIds(ids.filter(i => i !== n.id))))), ids.length < 3 ? picker : null);
   chips.querySelectorAll('.x').forEach((b, i) => b.setAttribute('aria-label', 'Remove ' + ns[i].name));
   if (ns.length < 2) return view.replaceChildren(el('div', 'cmp', h1, el('p', 'lead', 'Pick two or three.'), chips));
 
@@ -307,7 +324,7 @@ function table(ns, rows) {
 /* ---------- search ---------- */
 const q = $('#q'), hits = $('#hits');
 let found = [], sel = 0;
-const words = n => `${n.name} ${n.aka || ''} ${path(n).slice(1).map(p => p.name).join(' ')} ${n.what || n.blurb || ''} ${(n.parts || []).join(' ')}`.toLowerCase();
+const words = n => `${n.name} ${label(n)} ${n.aka || ''} ${path(n).slice(1).map(p => p.name + ' ' + label(p)).join(' ')} ${n.what || n.blurb || ''} ${(n.parts || []).join(' ')}`.toLowerCase();
 function search() {
   const terms = q.value.toLowerCase().split(/\s+/).filter(Boolean);
   const score = n => (terms.every(t => `${n.name} ${n.aka || ''}`.toLowerCase().includes(t)) ? 0 : 1);
@@ -315,7 +332,7 @@ function search() {
   sel = 0; paintHits();
 }
 function paintHits() {
-  hits.replaceChildren(...found.map((n, i) => { const li = el('li', i === sel ? 'on' : '', el('span', null, n.name), el('small', null, path(n).slice(1, -1).map(p => p.name).join(' / '))); li.id = 'hit' + i; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', i === sel); li.onmousedown = e => { e.preventDefault(); pick(n); }; return li; }));
+  hits.replaceChildren(...found.map((n, i) => { const li = el('li', i === sel ? 'on' : '', pic(n), el('div', null, el('span', null, n.name), el('small', null, path(n).slice(1, -1).map(label).join(' / ')))); li.id = 'hit' + i; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', i === sel); li.onmousedown = e => { e.preventDefault(); pick(n); }; return li; }));
   if (q.value && !found.length) hits.replaceChildren(el('li', 'none', 'Nothing matches.'));
   hits.hidden = !q.value; q.setAttribute('aria-expanded', !hits.hidden);
   if (found.length) q.setAttribute('aria-activedescendant', 'hit' + sel); else q.removeAttribute('aria-activedescendant');
@@ -329,24 +346,34 @@ q.onkeydown = e => {
 };
 
 /* ---------- putting a page up ---------- */
-let first = true;
+let first = true, lastPart = null;
 function render() {
   const r = route(), inTree = !!r.node && !isLeaf(r.node), was = document.activeElement;
-  const hadFocus = was === document.body || view.contains(was) || stage.contains(was) || list.contains(was) || $('#crumbs').contains(was);
-  players = [];
-  const trail = r.cmp ? [D.tree, ...(r.cmp[0] ? path(byId[r.cmp[0]]).slice(1, -1) : [])] : path(r.node);
-  $('#crumbs').replaceChildren(el('ol', null, ...trail.map((n, i) => { const here = !r.cmp && i === trail.length - 1; const li = el('li', null, here ? el('span', null, n.name) : link('#' + (n.id === 'robot' ? '' : n.id), n.name)); if (here) li.setAttribute('aria-current', 'page'); return li; }), r.cmp ? el('li', null, el('span', null, 'Compare')) : null));
-  $('#back').hidden = !r.cmp && !r.node.parent;
-  $('#back').onclick = () => go(r.cmp ? r.cmp[0] || 'robot' : r.node.parent.id);
+  const hadFocus = was === document.body || view.contains(was) || stage.contains(was) || $('#crumbs').contains(was);
+  players = []; play(null);
+  const trail = r.cmp ? [D.tree, ...(r.cmp[0] ? places_(byId[r.cmp[0]]).slice(1, -1) : [])] : places_(r.node);
+  $('#crumbs').replaceChildren(el('ol', null, ...trail.map((n, i) => {
+    const here = !r.cmp && i === trail.length - 1, inside = here ? el('span', null) : link('#' + (n.id === 'robot' ? '' : n.id), '');
+    inside.append(pic(n), label(n));
+    const li = el('li', null, inside); if (here) li.setAttribute('aria-current', 'page'); return li;
+  }), r.cmp ? el('li', null, el('span', null, 'Compare')) : null));
+  const up = r.cmp ? r.cmp[0] || 'robot' : r.node.parent && (isLeaf(r.node) ? home(r.node).id : 'robot');
+  $('#back').hidden = !up;
+  $('#back').onclick = () => go(up);
   document.title = `${r.cmp ? 'Compare' : r.node.parent ? r.node.name : 'Parts of a robot'} · K Design`;
-  stage.hidden = !inTree || narrow.matches; list.hidden = !inTree || !narrow.matches; view.hidden = !!inTree;
+  stage.hidden = !inTree; view.hidden = inTree;
   document.body.classList.toggle('intree', inTree);
   if (inTree) {
-    view.replaceChildren(); current = r.node;
-    if (narrow.matches) drawList(r.node); else drawTree(r.node, first);
-    if (!first && hadFocus) (narrow.matches ? list.querySelector('.row.on') : shown.get(r.node.id).b).focus({ preventScroll: true });
+    view.replaceChildren(); const from = current; current = r.node;
+    drawTree(r.node, r.at);
+    /* Focus goes back to where you came from: the part, the subsystem, or the branch asked for. */
+    const back = r.at ? stage.querySelector(`.branch[data-id="${r.at.id}"] .tile`) : stage.querySelector(`[data-id="${(lastPart && home(lastPart) === r.node ? lastPart : from).id}"].tile`);
+    if (hadFocus && (!first || r.at)) (back || stage.querySelector('button.tile')).focus({ preventScroll: !!back && !narrow.matches });
+    if (r.at && narrow.matches) stage.querySelector(`.branch[data-id="${r.at.id}"]`)?.scrollIntoView();
   } else {
+    stage.replaceChildren();
     if (r.cmp) compare(r.cmp); else component(r.node);
+    if (!r.cmp) lastPart = r.node;
     scrollTo(0, 0);
     if (!first && hadFocus) view.querySelector('h1').focus({ preventScroll: true });
   }
@@ -362,7 +389,8 @@ addEventListener('keydown', e => {
   else if (e.key === 'Home' && !isLeaf(r.node || D.tree)) { e.preventDefault(); go('robot'); }
 });
 let resizing;
-addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(() => { const r = route(); if (r.node && !isLeaf(r.node)) { stage.hidden = narrow.matches; list.hidden = !narrow.matches; narrow.matches ? drawList(r.node) : drawTree(r.node, true); } }, 120); });
+addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(layout, 120); });
+document.fonts?.addEventListener('loadingdone', layout);   // the hand font changes the width of the group names
 render();
 requestAnimationFrame(tick);
 if (location.protocol !== 'file:') fetch('robot.json').then(r => r.json()).then(j => { facts = j; const r = route(); if (r.cmp || isLeaf(r.node)) render(); }).catch(() => {});
