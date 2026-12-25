@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Six helpers for K Dash</title>
-<meta name="claude:search" content="Six animated purple 3D characters, three soft blobs and three from space, drafted as the assistant for a robot dashboard. Pick one, change its mood, color, speed and eyes, poke it, and see it at real size in a chat panel and a code loader. Dark page, mascot picker.">
+<meta name="claude:search" content="Six animated purple 3D characters: a jelly slime that jumps and splats, and five little guys with arms and legs, drafted as the assistant for a robot dashboard. Pick one, change its mood, color, speed and eyes, poke it, and see it at real size in a chat panel and a code loader. Dark page, mascot picker.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono&display=swap">
 <style>
@@ -69,16 +69,16 @@ section{padding-block:44px}section>h2+p{margin-top:8px;max-width:64ch}
 {
 const $ = i => document.getElementById(i);
 const WHO = [
- ['morph', 'Morph', 'Soft blob', 'Turns into whatever it is doing: bars when it reads a graph, a gear when it works, a check when it is done. It melts when it gets stuck.', 'You can tell what it is doing from its shape alone.', 'Closest to Ditto. Keep it clearly your own if you go public.'],
- ['trio', 'Trio', 'Three dots', 'One calm ball that splits into three bouncing dots to think, then juggles them to work. When it gets stuck, two roll away.', 'The loading dots are the character, so it never needs a spinner.', 'Simplest shape, so it has the least personality standing still.'],
- ['tumble', 'Tumble', 'Jelly cube', 'A jelly cube that balances on a corner to think and rolls over and over to work. It does a flip when it is done and sags when it is stuck.', 'Has real weight. The landings feel good.', 'A purple cube is common. The movement does all the work.'],
- ['halo', 'Halo', 'Little planet', 'A planet that talks with its ring. The ring opens up to listen, spins to work and floats over its head when it is done.', 'The ring shows the mood before you notice the face.', 'Wide, so the planet itself gets small in tight spots.'],
- ['dusk', 'Dusk', 'Black hole', 'A friendly black hole. It pulls in bits of data while it works and throws them back out when it has the answer.', 'The most striking one, and it fits reading logs.', 'The body is dark, so on a dark page the ring does most of the work.'],
- ['relay', 'Relay', 'Satellite', 'A small satellite with solar panels for arms. It flaps to think, sends out rings to work and hugs itself to sleep.', 'Says robot and live data at once.', 'Robot heads are everywhere, and it is the least purple.'],
+ ['slime', 'Tumble', 'Slime', 'A jelly slime that jumps, stretches and splats while it works. It melts into a puddle when it is stuck and blows a bubble when it sleeps.', 'You can feel the squish. Best one to poke.', 'No arms, so it can only act with its whole body.'],
+ ['stub', 'Stub', 'Little block', 'A chunky block with ears, arms and feet. It scratches its head to think, then sits down and types on a tiny laptop.', 'The laptop says "working" with no words.', 'Closest to the Claude Code character. The ears, smile and laptop set it apart.'],
+ ['bean', 'Bean', 'Noodle arms', 'A bean with long arms and white shoes. It sprints on the spot to work, dances when it is done, and lies down to sleep.', 'The funniest mover of the six.', 'Tall and thin, so its face gets small in tight spots.'],
+ ['nut', 'Hex', 'Hex nut', 'A hex nut with noodle arms. It clicks round like it is being tightened while it works, and falls on its back when it is stuck.', 'Every robotics team will get the joke.', 'The metal look is a bit less cuddly.'],
+ ['blip', 'Blip', 'One-eyed alien', 'One big eye and two antennae. It juggles while it works, and its antennae droop when it is sad.', 'One big eye shows the mood well when it is small.', 'One eye can look odd to some people.'],
+ ['suit', 'Pogo', 'Tiny astronaut', 'A small astronaut that floats while it works and drifts off sideways to sleep. A light on its antenna blinks.', 'Cleanest and most professional of the six.', 'Mostly white, so it is the least purple.'],
 ];
 const MOOD = { idle: 'Idle', listening: 'Listening', thinking: 'Thinking', working: 'Working', done: 'Done', stuck: 'Stuck', asleep: 'Asleep' };
 const opt = Buddies.opt, who = id => WHO.find(w => w[0] === id);
-let id = 'morph', mood = 'idle'; const all = [], add = (c, m) => { const b = Buddies.show(c, id, m); all.push(b); return b; };
+let id = 'slime', mood = 'idle'; const all = [], add = (c, m) => { const b = Buddies.show(c, id, m); all.push(b); return b; };
 try { const s = JSON.parse(localStorage.getItem('helpers') || '{}'); if (who(s.id)) id = s.id; for (const k of ['hue', 'energy', 'eyes']) if (typeof s[k] === 'number') opt[k] = s[k]; if (s.follow === false) opt.follow = false; } catch {}
 const h = decodeURIComponent(location.hash.slice(1)); if (who(h)) id = h;
 if (!Buddies.ok) $('no').style.display = 'block';

@@ -175,7 +175,7 @@ Today a team clones this repo and builds the page by hand. Later it should be on
 
 Newest first. Start with the date and who you are.
 
-- **Dec 25, design agent:** six draft helper characters for K Dash and K Load are in `design/helpers` (open `index.html`). Ken hasn't picked one. Don't add any to an app yet.
+- **Dec 25, design agent:** six draft helper characters for K Dash and K Load are in `design/helpers` (open `index.html`). This is round 2: a slime and five with arms and legs. Round 1 is in `round-1`. Ken hasn't picked one. Don't add any to an app yet.
 - **Dec 25, design agent:** Ken decided the library drafts about our robot's heading errors stay public. Five more drawings and the questions for Ken are now on those pages (`site/components/labs.tsx`). Raw logs, K Debug and K Tune still stay out of this repo.
 - **Dec 25, design agent:** the T14 review of `handoff-rest` is done. Its findings are task **T16**. Please don't tell anyone to run the quickstart until T16 item 1 is fixed.
 - **Dec 25, design agent:** the fact check of the new library pages is **done** and on `main`. 33 of 86 pages had a real mistake, all fixed. Fixes 3, 4 and 6 from your `FACTCHECK.md` are in too. You can edit library pages again if Ken asks you to. Write it here first, so we don't both change one page.

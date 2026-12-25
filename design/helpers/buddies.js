@@ -1,4 +1,4 @@
-/* Six 3D helpers, drawn by one small shader each. No library.
+/* Six 3D helpers, drawn by one small shader each. No library. Round 2: a slime, and five with arms and legs.
    One hidden WebGL canvas draws every helper, then copies it to the 2D canvas that shows it. */
 const MOODS = ['idle', 'listening', 'thinking', 'working', 'done', 'stuck', 'asleep'];
 
@@ -9,7 +9,8 @@ uniform vec4 B;      // body: x, y, squash, sag
 uniform vec4 Q;      // turn: pitch, yaw, roll, roll of the face alone
 uniform vec4 F;      // face: x, y, scale, how visible
 uniform vec4 M;      // eyes: happy, closed, worried, wide
-uniform vec4 A[8];   // each helper's own pose
+uniform vec4 A[16];   // each helper's own pose
+uniform vec4 O;      // mouth: smile, open, width, tongue
 uniform vec3 C1, C2; // main and second color
 out vec4 o;
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
@@ -18,6 +19,8 @@ float ell(vec3 p,vec3 r){float a=length(p/r),b=length(p/(r*r));return a*(a-1.)/m
 float box(vec3 p,vec3 b,float r){vec3 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-r;}
 float cap(vec3 p,vec3 a,vec3 b,float r){vec3 u=p-a,v=b-a;return length(u-v*clamp(dot(u,v)/dot(v,v),0.,1.))-r;}
 float eye(vec2 q,float side);
+vec2 map(vec3 p);
+float arc(vec2 q,float r,float w);
 vec3 turn(vec3 p){p.xz*=rot(Q.y);p.yz*=rot(Q.x);p.xy*=rot(Q.z);return p;}
 `;
 const TAIL = `
@@ -31,7 +34,7 @@ float eye(vec2 q,float side){
   float d=open;
   d=mix(d,arc(q+vec2(0,.035),.1,.036),M.x);
   d=mix(d,arc(-q+vec2(0,.02),.095,.028),M.y);
-  float sad=max((length(q/vec2(.085,.115))-1.)*.085,dot(q,normalize(vec2(side*.55,1.)))-.035);
+  float sad=max((length(q/vec2(.085,.115))-1.)*.085,dot(q,normalize(vec2(.6,1.)))-.05);
   return mix(d,sad,M.z);}
 void main(){
   vec2 uv=(gl_FragCoord.xy*2.-R)/R.y;
@@ -54,13 +57,20 @@ void main(){
     float ao=0.;for(int i=1;i<4;i++){float h=float(i)*.12;ao+=(h-world(p+n*h).x)/h;}ao=clamp(1.-ao*.24,0.,1.);
     float sh=1.,s=.07;for(int i=0;i<12;i++){float h=world(p+L*s).x;sh=min(sh,9.*h/s);s+=clamp(h,.05,.2);if(sh<.01)break;}sh=clamp(sh,0.,1.);
     vec3 lp=local(p);vec4 m=paint(lp,mat);                 // color, and how glossy
+#ifdef JELLY
+    vec3 rr=refract(rd,n,.72);float th=0.;for(int i=1;i<11;i++)th+=.17*smoothstep(.02,-.05,world(p+rr*(float(i)*.17)).x);
+    vec3 deep=C1*vec3(.42,.3,.78);m.rgb=mix(mix(C2,vec3(1.),.12),mix(C1,deep,smoothstep(.7,1.7,th)*.8),1.-exp(-th*1.25));
+    m.rgb+=C2*.55*smoothstep(-.1,-1.,lp.y)*smoothstep(.1,.8,th);
+    float core=length(vec2(lp.x+.02,lp.y+.52)-rd.xy*.2);m.rgb=mix(m.rgb,C1*vec3(.5,.36,.82),smoothstep(.46,.1,core)*.5*(1.-A[1].x));
+    for(int i=6;i<8;i++){vec3 c=A[i].xyz-lp;vec3 rl=normalize(local(p+rr)-lp);float bd=length(c-rl*dot(c,rl));m.rgb=mix(m.rgb,C2*1.1,smoothstep(A[i].w,A[i].w*.8,bd)*(.25+.5*smoothstep(A[i].w*.55,A[i].w,bd)));}
+#endif
     float nl=dot(n,L),dif=clamp((nl+.3)/1.3,0.,1.),sky=.5+.5*n.y,fr=pow(1.-max(dot(n,-rd),0.),3.);
     vec3 alb=m.rgb;
     col=alb*(.2+.12*sky)*ao+alb*dif*mix(.42,1.,sh)*.98;
     col+=alb*vec3(1.1,.55,1.)*pow(1.-dif,2.)*.16*ao;        // light that soaks through
     col+=mix(alb,vec3(.8,.74,1.),.6*min(1.,dot(alb,vec3(6.))))*fr*(.15+.5*sky)*ao*.62;
     float sp=max(dot(n,H),0.);
-    col+=vec3(.95,.92,1.)*(smoothstep(.972,.99,sp)*.3+pow(sp,18.)*.13)*m.a*mix(.3,1.,sh);
+    col+=vec3(.95,.92,1.)*(smoothstep(.972,.99,sp)*.26+pow(sp,18.)*.1)*m.a*mix(.3,1.,sh);
     col=face(lp,mat,n,col);
     col=col/(1.+max(max(col.r,col.g),col.b)*.13);
     col=pow(max(col,0.),vec3(1./2.2));
@@ -84,188 +94,199 @@ vec3 face(vec3 p,float mat,vec3 n,vec3 col){
   return mix(col,vec3(GLINT),smoothstep(aa,-aa,(length(s)-.031)*eyeK)*open*F.w);
 }`;
 
+/* ---- Characters with arms and legs share one skeleton. A[0] body, 1-3 left arm, 4-6 right arm, 7-9 left leg, 10-12 right leg, 13-15 props. ---- */
+const RIG = `
+float limb(vec3 p,int i,float r){return smin(cap(p,A[i].xyz,A[i+1].xyz,r),cap(p,A[i+1].xyz,A[i+2].xyz,r),r*1.7);}
+float shoe(vec3 p,int i,vec3 r){p-=A[i].xyz;p.yz*=rot(A[i].w);return ell(p-vec3(0,r.y*.8,r.z*.28),r);}
+void put(inout vec2 h,float d,float m){if(d<h.x)h=vec2(d,m);}
+`;
 const SHAPES = {
-morph: `
-#define HUB 0,0,0
+slime: `
+#define JELLY
+#define HUB 0,-.38,0
 #define GLINT 1.
-float cog(vec3 p){float r=length(p.xy),a=atan(p.y,p.x)+A[1].x;float R0=.74+.15*smoothstep(-.35,.35,cos(a*8.));
-  vec2 d=vec2((r-R0)*.72,abs(p.z)-.3)+.11;return length(max(d,0.))+min(max(d.x,d.y),0.)-.11;}
+#define SP .2
 vec2 map(vec3 p){
-  vec3 f=p;f.xz*=rot(Q.y*.6);f.xy*=rot(Q.z);
-  float s=0.,k=0.;
-  if(A[0].x>.002){float wob=.03*sin(3.1*p.x+T*1.7)*sin(2.7*p.y-T*1.3)*sin(3.*p.z+T);
-    float d=smin(ell(f-vec3(0,-.27,0),vec3(.84,.74,.7)),ell(p-vec3(0,-.86,0),vec3(1.1,.19,.84)),.42);
-    vec3 e=vec3(abs(f.x),f.yz);
-    d=smin(d,ell(e-vec3(.36,.33+A[2].x*.34,0),vec3(.17,.19+A[2].x*.12,.16)),.42);
-    d=smin(d,length(f-vec3(-.86,-.42+A[2].y,.22))-.16,.26);d=smin(d,length(f-vec3(.86,-.42+A[2].z,.22))-.16,.26);
-    s+=(d+wob)*A[0].x;k+=A[0].x;}
-  if(A[0].y>.002){float d=1e3;for(int i=0;i<3;i++){float h=A[3][i];d=smin(d,box(p-vec3(float(i-1)*.7,-1.+h*.5,0),vec3(.29,h*.5,.28),.2),.1);}s+=d*A[0].y;k+=A[0].y;}
-  if(A[0].z>.002){s+=cog(p-vec3(0,A[1].y,0))*A[0].z;k+=A[0].z;}
-  if(A[0].w>.002){vec3 q=p;q.xz*=rot(A[1].z);float d=smin(cap(q,vec3(-.66,-.22,0),vec3(-.2,-.68,0),.24),cap(q,vec3(-.2,-.68,0),vec3(.72,.5,0),.24),.08);s+=d*A[0].w;k+=A[0].w;}
-  if(A[1].w>.002){float d=smin(ell(p-vec3(0,-.86,0),vec3(1.32,.2,1.)),ell(p-vec3(-.1,-.66,.05),vec3(.66,.44,.6)),.4);d=smin(d,ell(p-vec3(1.25,-.93,.3),vec3(.2,.1,.18)),.12);s+=d*A[1].w;k+=A[1].w;}
-  if(A[2].w>.002){float d=ell(p-vec3(0,-.62,0),vec3(1.04,.44,.78));s+=d*A[2].w;k+=A[2].w;}
-  return vec2(s/max(k,.001),1);}
-vec4 paint(vec3 p,float m){return vec4(mix(C1*.82,C1*1.08,smoothstep(-1.,.6,p.y)),1.);}` + FACE('.012,.006,.03'),
-
-trio: `
+  vec3 q=p;float up=q.y+1.;q.x+=A[0].x*up*up;q.xz*=rot(A[0].y*up);
+  q+=.022*A[0].z*sin(q.yzx*5.+T*vec3(9.,8.,10.));
+  float cube=smin(box(q-vec3(0,-.42,0),vec3(.7,.58,.64),.42),length(q-vec3(0,-.17,0))-.53,.3);
+  float skirt=ell(q-vec3(0,-.93,0),vec3(.9,.16,.84));
+  float d=smin(cube,skirt,.3);
+  if(A[1].x>.002){float m=smin(ell(p-vec3(0,-.9,0),vec3(1.3,.17,1.)),ell(p-vec3(0,-.74,0),vec3(.74,.36,.62)),.35);d=mix(d,m,A[1].x);}
+  for(int i=2;i<6;i++)if(A[i].w>.01)d=smin(d,length(p-A[i].xyz)-A[i].w,.16);
+  return vec2(d*.8,1);}
+vec4 paint(vec3 p,float m){return vec4(C1,2.);}`,
+nut: RIG + `
 #define HUB A[0].xyz
 #define GLINT 1.
-vec2 map(vec3 p){float d=length(p-A[0].xyz)-A[0].w,k=A[3].x;d=smin(d,length(p-A[1].xyz)-A[1].w,k);d=smin(d,length(p-A[2].xyz)-A[2].w,k);return vec2(d,1);}
-vec4 paint(vec3 p,float m){float a=exp(-3.*max(0.,length(p-A[1].xyz)-A[1].w)),b=exp(-3.*max(0.,length(p-A[2].xyz)-A[2].w));
-  return vec4(mix(mix(C1,C2,a*A[3].y),C1*vec3(.62,.5,.86),b*A[3].y),1.);}
-` + FACE('.012,.006,.03'),
-
-tumble: `
-#define HUB 0,A[0].x,0
+#define SP .2
+float bod(vec3 p){vec3 q=turn(p-A[0].xyz);q.xy*=rot(A[0].w);vec2 a=abs(q.xy);a.x=abs(a.x);float h=max(a.x*.866+a.y*.5,a.y)-.5;
+  vec2 d=vec2(h,abs(q.z)-.27)+.1;return length(max(d,0.))+min(max(d.x,d.y),0.)-.1;}
+vec2 map(vec3 p){vec2 h=vec2(bod(p),1);put(h,min(limb(p,1,.062),limb(p,4,.062)),2.);put(h,min(limb(p,7,.07),limb(p,10,.07)),2.);
+  put(h,min(length(p-A[3].xyz),length(p-A[6].xyz))-.125,3.);put(h,min(shoe(p,9,vec3(.17,.12,.23)),shoe(p,12,vec3(.17,.12,.23))),4.);return h;}
+vec4 paint(vec3 p,float m){if(m>2.5)return vec4(C2,1.);if(m>1.5)return vec4(C1*.55,.8);
+  vec3 q=turn(p-A[0].xyz);float r=length(q.xy);return vec4(mix(C1,C1*.62,smoothstep(.02,.0,abs(r-.455)-.012)*step(.1,q.z)),1.2);}`,
+stub: RIG + `
+#define HUB A[0].xyz
 #define GLINT 1.
-vec2 map(vec3 p){
-  float lo=smoothstep(.1,-1.,p.y);p.xz*=1.-B.w*.3*lo;p.y+=B.w*.12*smoothstep(-.6,.5,p.y);
-  p.xz*=rot(A[0].y*(p.y+1.));p.x+=A[0].z*(p.y+1.);
-  vec3 q=turn(p-vec3(0,A[0].x,0));
-  float d=box(q,vec3(.68),.27);
-  return vec2(d*.86,1);}
-vec4 paint(vec3 p,float m){vec3 q=turn(p-vec3(0,A[0].x,0));float e=smoothstep(.34,.66,max(min(abs(q.x),abs(q.y)),max(min(abs(q.y),abs(q.z)),min(abs(q.x),abs(q.z)))));
-  return vec4(mix(C1,C2,e*.55),1.5);}` + FACE('.012,.006,.03'),
-
-halo: `
-#define HUB 0,A[0].x,0
+#define SP .22
+vec2 map(vec3 p){vec3 q=turn(p-A[0].xyz);float b=box(q,vec3(.68,.46,.4),.1);
+  vec3 e=vec3(abs(q.x)-.46,q.y-.5,q.z);b=smin(b,box(e,vec3(.13,.17,.13),.05),.04);vec2 h=vec2(b,1);
+  put(h,min(cap(p,A[1].xyz,A[3].xyz,.09),cap(p,A[4].xyz,A[6].xyz,.09)),1.);
+  put(h,min(box(p-A[3].xyz,vec3(.14),.05),box(p-A[6].xyz,vec3(.14),.05)),1.);
+  put(h,min(cap(p,A[7].xyz,A[9].xyz+vec3(0,.12,0),.12),cap(p,A[10].xyz,A[12].xyz+vec3(0,.12,0),.12)),1.);
+  put(h,min(box(p-A[9].xyz-vec3(0,.11,.05),vec3(.17,.11,.21),.05),box(p-A[12].xyz-vec3(0,.11,.05),vec3(.17,.11,.21),.05)),4.);
+  if(A[13].w>.02){vec3 l=(p-A[13].xyz)/A[13].w;float k=box(l-vec3(0,0,.0),vec3(.42,.03,.24),.03);vec3 s=l-vec3(0,.02,.25);s.yz*=rot(-.28);k=min(k,box(s-vec3(0,.25,0),vec3(.42,.26,.025),.025));put(h,k*A[13].w,5.);}
+  return h;}
+vec4 paint(vec3 p,float m){if(m>4.5){vec3 l=(p-A[13].xyz)/max(A[13].w,.01);float dot_=smoothstep(.075,.06,length(l.xy-vec2(0,.27)))*step(.2,l.z);return vec4(mix(vec3(.11,.09,.17),C2,dot_),1.);}
+  return vec4(m>3.5?C1*vec3(.5,.42,.72):C1,.8);}`,
+bean: RIG + `
+#define HUB A[0].xyz
 #define GLINT 1.
-vec3 rq(vec3 p){p-=vec3(0,A[0].x+A[1].z,0);p.xy*=rot(A[1].y);p.yz*=rot(-A[1].x);return p;}
-vec2 map(vec3 p){
-  vec2 h=vec2(length(p-vec3(0,A[0].x,0))-.68,1);
-  vec3 q=rq(p);vec2 d=abs(vec2(length(q.xz)-A[2].x,q.y))-vec2(.17,.018);
-  float g=length(max(d,0.))+min(max(d.x,d.y),0.)-.026;if(g<h.x)h=vec2(g,2);
-  float a=A[1].w;float mo=length(q-vec3(cos(a)*A[2].x,0,sin(a)*A[2].x))-A[2].y;if(mo<h.x)h=vec2(mo,3);
-  return h;}
-vec4 paint(vec3 p,float m){
-  if(m>2.5)return vec4(C2,1.);
-  if(m>1.5){vec3 q=rq(p);float r=length(q.xz)-A[2].x;float gap=smoothstep(.014,.0,abs(r+.045)-.012);return vec4(mix(C2,C1*.35,gap),.6);}
-  vec3 q=turn(p-vec3(0,A[0].x,0));q.xy*=rot(-.22);float y=q.y+.03*sin(q.x*5.+A[0].y);
-  float band=smoothstep(.02,-.02,abs(y-.36)-.07)+smoothstep(.02,-.02,abs(y+.32)-.1)*.8+smoothstep(.02,-.02,abs(y+.55)-.03);
-  return vec4(mix(C1,C1*vec3(.66,.58,.84),band*.75),1.);}` + FACE('.012,.006,.03'),
-
-dusk: `
-#define HUB 0,A[0].x,0
+#define SP .17
+float bod(vec3 p){vec3 q=turn(p-A[0].xyz);q.x+=.16*q.y*q.y-.05;return smin(length(q-vec3(0,.34,0))-.43,length(q-vec3(0,-.28,0))-.4,.5);}
+vec2 map(vec3 p){float b=bod(p);b=smin(b,min(limb(p,1,.07),limb(p,4,.07)),.1);b=smin(b,min(limb(p,7,.08),limb(p,10,.08)),.12);vec2 h=vec2(b,1);
+  put(h,min(length(p-A[3].xyz),length(p-A[6].xyz))-.115,1.);put(h,min(shoe(p,9,vec3(.16,.11,.24)),shoe(p,12,vec3(.16,.11,.24))),4.);return h;}
+vec4 paint(vec3 p,float m){if(m>3.5)return vec4(vec3(.9,.86,1.)*.9,1.);vec3 q=turn(p-A[0].xyz);
+  float belly=smoothstep(.36,.3,length((q.xy-vec2(.02,-.3))*vec2(1.,.95)))*smoothstep(0.,.15,q.z);return vec4(mix(C1,C2,belly*.75),1.);}`,
+suit: RIG + `
+#define HUB A[0].xyz
 #define GLINT .02,.01,.05
-vec3 dq(vec3 p){p-=vec3(0,A[0].x,0);p.xy*=rot(A[0].z);p.yz*=rot(-A[0].y);return p;}
-vec2 map(vec3 p){
-  vec3 c=p-vec3(0,A[0].x,0);vec2 h=vec2(length(c)-.62,1);
-  vec3 q=dq(p);float r=length(q.xz),mid=(.8+A[0].w)*.5,hw=max(A[0].w-.8,.02)*.5;
-  vec2 d=abs(vec2(r-mid,q.y))-vec2(hw,.012);float g=length(max(d,0.))+min(max(d.x,d.y),0.)-.024;if(g<h.x)h=vec2(g,2);
-  vec3 l=c;l.y-=.03;vec2 e=abs(vec2(length(l.xy)-.79,l.z+.12))-vec2(A[1].y,.015);float a=length(max(e,0.))+min(max(e.x,e.y),0.)-.02;if(a<h.x)h=vec2(a,3);
-  for(int i=2;i<8;i++){float m=length(p-A[i].xyz)-A[i].w;if(A[i].w>.004&&m<h.x)h=vec2(m,4);}
-  h.x*=.9;return h;}
-vec4 paint(vec3 p,float m){
-  if(m<1.5)return vec4(vec3(.009,.006,.02),.35);
-  if(m>3.5)return vec4(C2,1.);
-  vec3 q=dq(p);float r=m>2.5?length((p-vec3(0,A[0].x,0)).xy)+.25:length(q.xz),a=m>2.5?0.:atan(q.z,q.x);
-  float s=.5+.5*sin(a*3.+r*11.-A[1].x),s2=.5+.5*sin(a*5.-r*17.-A[1].x*1.6);
-  float x=clamp((r-.8)/.6,0.,1.);
-  vec3 c=mix(mix(vec3(.95,.9,1.),C2,smoothstep(0.,.3,x)),C1*.8,smoothstep(.2,1.,x));
-  return vec4(c*(m>2.5?1.:.55+.33*s+.22*s2),.25);}` + FACE('C2*1.15'),
-
-relay: `
-#define HUB 0,A[0].x,0
-#define GLINT .02,.01,.05
-vec3 wing(vec3 p,float s,vec4 a){p-=vec3(0,A[0].x,0);p.x*=s;p.x-=.52;p.xy*=rot(a.x);p.xz*=rot(a.y);p.yz*=rot(a.z);return p;}
-vec2 map(vec3 p){
-  vec3 q=turn(p-vec3(0,A[0].x,0)),z=q+vec3(0,A[0].x,0);
-  vec2 h=vec2(box(q,vec3(.6,.55,.5),.4),1);
-  for(int i=0;i<2;i++){float s=i==0?-1.:1.;vec3 g=wing(z,s,A[1+i]);
-    float arm=cap(g,vec3(-.05,0,0),vec3(.3,0,0),.05);if(arm<h.x)h=vec2(arm,2);
-    float pa=box(g-vec3(.66,0,0),vec3(.36,.33,.045),.045);if(pa<h.x)h=vec2(pa,3);}
-  float st=cap(q,vec3(0,.5,0),vec3(A[3].x,.84,0),.032);if(st<h.x)h=vec2(st,2);
-  float ti=length(q-vec3(A[3].x,.89,0))-.095;if(ti<h.x)h=vec2(ti,4);
-  for(int i=0;i<2;i++){float r=A[4+i].x;if(A[4+i].y>.003){vec3 g=q-vec3(A[3].x,.89,0);float w=length(vec2(length(g.xz)-r,g.y))-A[4+i].y;if(w<h.x)h=vec2(w,4);}}
-  return h;}
-vec4 paint(vec3 p,float m){
-  vec3 q=turn(p-vec3(0,A[0].x,0)),z=q+vec3(0,A[0].x,0);
-  if(m>3.5)return vec4(mix(C1,vec3(.95,.9,1.),A[3].y),1.);
-  if(m>2.5){float s=q.x<0.?-1.:1.;vec3 g=wing(z,s,s<0.?A[1]:A[2])-vec3(.66,0,0);
-    vec2 c=abs(fract(g.xy/vec2(.225,.2)+.5)-.5)*vec2(.225,.2);float ln=smoothstep(.014,.006,min(c.x,c.y));float rim=smoothstep(.285,.3,max(abs(g.x)-.03,abs(g.y)));
-    return vec4(mix(C1*vec3(.36,.26,.62),C2,max(ln*.5,rim)),.55);}
-  if(m>1.5)return vec4(C1*.55,1.);
-  return vec4(C2,1.);}
-` + FACE('.72,.62,1.', `
-  vec2 b=abs(q.xy*F.z*(.7+.3*eyeK)+F.xy)-vec2(.43,.32)+.2;float vis=length(max(b,0.))+min(max(b.x,b.y),0.)-.2;
-  col=mix(col,vec3(.013,.009,.03)+col*.02,smoothstep(aa,-aa,vis));`),
+#define SP .19
+vec2 map(vec3 p){vec3 q=turn(p-A[0].xyz);float hd=ell(q-vec3(0,.1,0),vec3(.62,.54,.55));float t=box(q-vec3(0,-.55,-.02),vec3(.31,.27,.24),.17);vec2 h=vec2(smin(hd,t,.08),1);
+  put(h,box(q-vec3(0,-.5,-.32),vec3(.27,.27,.13),.08),2.);
+  float l=min(min(limb(p,1,.115),limb(p,4,.115)),min(limb(p,7,.125),limb(p,10,.125)));h.x=smin(h.x,l,.05);
+  put(h,min(length(p-A[3].xyz),length(p-A[6].xyz))-.15,2.);put(h,min(shoe(p,9,vec3(.18,.14,.23)),shoe(p,12,vec3(.18,.14,.23))),2.);
+  put(h,cap(q,vec3(.5,.42,0),vec3(.56,.72,0),.025),2.);put(h,length(q-vec3(.57,.76,0))-.07,3.);return h;}
+vec4 paint(vec3 p,float m){vec3 q=turn(p-A[0].xyz);if(m>2.5)return vec4(mix(C1,vec3(1.,.9,1.),A[13].x),1.);if(m>1.5)return vec4(C1,1.);
+  float chest=smoothstep(.01,-.01,max(abs(q.x)-.13,abs(q.y+.55)-.08))*step(0.,q.z);return vec4(mix(C2,C1*.7,chest),1.);}`,
+blip: RIG + `
+#define HUB A[0].xyz
+#define GLINT 1.
+#define SP .2
+vec2 map(vec3 p){vec3 q=turn(p-A[0].xyz);float b=ell(q+vec3(0,.04,0),vec3(.56,.62,.52));
+  vec3 e=vec3(abs(q.x),q.yz);float s=A[13].w;b=smin(b,cap(e,vec3(.2,.5,0),vec3(.32+s*.06,.8-abs(s)*.1,0),.045),.08);
+  b=smin(b,min(limb(p,1,.065),limb(p,4,.065)),.09);b=smin(b,min(limb(p,7,.085),limb(p,10,.085)),.1);vec2 h=vec2(b,1);
+  put(h,length(e-vec3(.32+s*.06,.83-abs(s)*.1,0))-.095,2.);
+  put(h,min(length(p-A[3].xyz),length(p-A[6].xyz))-.12,1.);put(h,min(shoe(p,9,vec3(.2,.1,.24)),shoe(p,12,vec3(.2,.1,.24))),1.);
+  for(int i=13;i<16;i++)if(A[14].w>.02)put(h,length(p-A[i].xyz)-.115*A[14].w,3.);return h;}
+vec4 paint(vec3 p,float m){if(m>2.5)return vec4(vec3(.93,.88,1.),1.);if(m>1.5)return vec4(C2,1.);vec3 q=turn(p-A[0].xyz);
+  float s=0.;s+=smoothstep(.1,.085,length(q.xy-vec2(-.36,.3)));s+=smoothstep(.07,.055,length(q.xy-vec2(-.25,.44)));s+=smoothstep(.08,.065,length(q.xy-vec2(.38,-.28)));return vec4(mix(C1,C2,min(s,1.)*.7),1.);}`,
 };
+const INK = '.012,.006,.03', VISOR = `
+  vec2 b=abs(q.xy*F.z*(.7+.3*eyeK)+F.xy-vec2(0,.12))-vec2(.45,.33)+.26;float vis=length(max(b,0.))+min(max(b.x,b.y),0.)-.26;if(mat<1.5)col=mix(col,vec3(.013,.009,.03)+col*.03,smoothstep(aa,-aa,vis));`;
+/* One big eye, with real lids. */
+const CYCLOPS = `
+  {vec2 e=q.xy/eyeK;float shut=smoothstep(.45,.55,max(M.x,M.y)),w=length(e)-.27,lid=mix(mix(.3,-.3,blink),.07,M.z*(1.-blink));
+   float open=max(w,e.y-lid-.12*(1.-e.x*e.x*9.));vec3 skin=col*.8;col=mix(col,skin,smoothstep(aa,-aa,w-.035)*(1.-shut));
+   vec3 ball=vec3(.93,.9,1.)*(.6+.4*smoothstep(-.3,.2,e.y));vec2 i=e-look*vec2(.13,.11);float ri=.135+.02*M.w;
+   ball=mix(ball,C1*.55,smoothstep(aa,-aa,length(i)-ri));ball=mix(ball,vec3(.012,.006,.03),smoothstep(aa,-aa,length(i)-ri*.62));ball=mix(ball,vec3(1),smoothstep(aa,-aa,length(i-vec2(-.045,.05))-.034));
+   col=mix(col,ball,smoothstep(aa,-aa,open)*(1.-shut));
+   float up=arc(e+vec2(0,.06),.19,.036),dn=arc(-e+vec2(0,.02),.19,.034);col=mix(col,vec3(.012,.006,.03),smoothstep(aa,-aa,M.x>M.y?up:dn)*shut);
+   float my=q.y+.4,mx=q.x;col=mouth(col,vec2(mx,my),aa);return col;}`;
+for (const [k, ink, extra] of [['slime', INK], ['nut', INK], ['stub', INK], ['bean', INK], ['suit', '.72,.62,1.', VISOR], ['blip', INK, CYCLOPS]])
+  SHAPES[k] += `
+vec3 mouth(vec3 col,vec2 q,float aa){
+  float w=.075*(1.+O.z);float x=clamp(q.x,-w,w);float line=length(vec2(q.x-x,q.y-O.x*(x*x*9.-.03)))-.019;
+  float d=line;if(O.y>.01){vec2 e=q+vec2(0,.02);float o=max(length(e/vec2(1.,1.15))-.1*O.y,(e.y-.035*O.x)*step(0.,O.x));d=mix(line,min(line,o),1.);}
+  col=mix(col,vec3(${ink}),smoothstep(aa,-aa,d)*F.w);
+  if(O.y>.3)col=mix(col,vec3(.75,.16,.3),smoothstep(aa,-aa,max(d+.012,length(q+vec2(0,.115))-.062))*O.w);
+  return col;}` + FACE(ink, extra || '')
+    .replaceAll('.215', 'SP').replace('return mix(col,vec3(GLINT)', `col=mouth(col,q.xy-look*vec2(.13,.09)-vec2(0,-.2),aa);
+  ${k === 'suit' ? '' : 'col=mix(col,col*vec3(1.25,.72,.95),smoothstep(.085,.03,length(vec2(abs(q.x)-SP-.15,q.y+.13)*vec2(.8,1.2)))*.75);'}
+  return mix(col,vec3(GLINT)`);
+
+const S = Math.sin, K = Math.cos, mix = (a, b, x) => a + (b - a) * x, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); }, fract = x => x - Math.floor(x);
+const bump = (t, at, len) => { const x = (t - at) / len; return x <= 0 || x >= 1 ? 0 : smooth(Math.min(x, 1 - x) * 4); };
+/** One jump, x from 0 to 1: crouch, stretch, float, splat, settle. Gives height 0..1 and how tall the body is. */
+function jump(x) {
+  if (x < .24) return [0, 1 - .34 * smooth(x / .2)];
+  if (x < .64) { const a = (x - .24) / .4; return [4 * a * (1 - a), 1 + .3 * Math.pow(Math.abs(1 - 2 * a), 1.5) - .06]; }
+  const a = (x - .64) / .36; return [0, 1 - .44 * Math.exp(-a * 5) * K(a * 15) * (1 - a * a)];
+}
+const spin2 = (x, y, a) => [x * K(a) - y * S(a), x * S(a) + y * K(a)];
+/** From the body's own directions to the room, undoing turn() in the shader. */
+function out(v, q) { let [x, y, z] = v;[x, y] = spin2(x, y, -q[2]);[y, z] = spin2(y, z, -q[0]);[x, z] = spin2(x, z, -q[1]); return [x, y, z]; }
+/** Elbow or knee between two points, bending toward `dir`. Pulls the end in if the limb can't reach. */
+function bend(a, c, len, dir) {
+  const d = c.map((v, i) => v - a[i]), l = Math.hypot(...d) || 1e-4; if (l > len * .995) c = a.map((v, i) => v + d[i] / l * len * .995);
+  const m = Math.sqrt(Math.max(0, len * len - Math.min(l, len * .995) ** 2)) / 2; return [a.map((v, i) => (v + c[i]) / 2 + dir[i] * m), c];
+}
+/* Size of each skeleton: shoulder x,y  hip x,y  standing height  arm length  leg length. */
+const BONES = {
+  nut: { s: [.47, -.06], h: [.2, -.42], y: -.06, arm: .62, leg: .58, face: [0, .05, 1.0] },
+  stub: { s: [.66, -.04], h: [.36, -.4], y: -.24, arm: .42, leg: .5, face: [0, .02, 1.1] },
+  bean: { s: [.36, .02], h: [.17, -.6], y: .22, arm: .86, leg: .66, face: [-.02, .36, .95] },
+  suit: { s: [.3, -.42], h: [.16, -.76], y: .22, arm: .56, leg: .46, face: [0, .12, .98] },
+  blip: { s: [.48, -.22], h: [.2, -.56], y: .02, arm: .58, leg: .5, face: [0, .1, 1] },
+};
+/* What each one does. Hands are measured from the body, feet from the floor. f: [x, height, depth, tilt]. */
+const REST = b => ({ b: [0, b.y, 0], q: [0, 0, 0], l: [-b.s[0] - .17, b.s[1] - b.arm * .78, .1], r: [b.s[0] + .17, b.s[1] - b.arm * .78, .1], L: [-b.h[0] - .04, 0, .02, 0], R: [b.h[0] + .04, 0, .02, 0], spin: 0, prop: 0 });
+const with_ = (b, o) => Object.assign(REST(b), o);
+const SIT = (b, o = {}) => with_(b, { b: [0, -1 - b.h[1] + .13, 0], L: [-b.h[0] - .16, .04, .5, -1.1], R: [b.h[0] + .16, .04, .5, -1.1], ...o });
+const COMMON = {
+  idle(b, t, s) { const w = bump(t % 7.5, 1.2, 1.7), sh = .025 * S(t * 1.1), br = .014 * S(t * 2.3); const o = with_(b, { b: [sh, b.y + br, 0], q: [0, 0, sh * -1.2] }); o.r = [mix(o.r[0], b.s[0] + .3 + .13 * S(t * 13), w), mix(o.r[1], b.s[1] + b.arm * .62, w), .16]; o.l[1] += .02 * S(t * 2.3); return o; },
+  listening(b, t) { return with_(b, { b: [.07, b.y + .01 * S(t * 3), .06], q: [0, .12, .16 + .02 * S(t * 2.5)], r: [b.s[0] + .16, b.s[1] + b.arm * .5, .22], l: [-b.s[0] - .14, b.s[1] - b.arm * .42, .16] }); },
+  thinking(b, t, s, p) { const tap = Math.max(0, S(p.think * 7)); return with_(b, { b: [-.03, b.y + .012 * S(t * 2), 0], q: [0, .15 * S(p.think * .8), -.07 + .03 * S(p.think * 1.3)], r: [.13, b.face[1] - .33 + .015 * S(p.think * 6), .56], l: [-.02, b.s[1] - .26, .5], R: [b.h[0] + .1, .02, .06, -.4 * tap] }); },
+  done(b, t, s) { const n = s / .62, x = fract(n), up = n < 3 ? [.52, .34, .16][Math.floor(n)] * 4 * x * (1 - x) : 0, w = .1 * S(t * 12); return with_(b, { b: [0, b.y + up - (n < 3 ? .1 * Math.pow(Math.abs(1 - 2 * x), 6) : 0), 0], q: [0, 0, .06 * S(t * 6)], l: [-b.s[0] - .22 + w, b.s[1] + b.arm * .72, .12], r: [b.s[0] + .22 + w, b.s[1] + b.arm * .72, .12], L: [-b.h[0] - .1 - up * .3, up * .9, .02, -up], R: [b.h[0] + .1 + up * .3, up * .9, .02, -up] }); },
+  stuck(b, t) { return SIT(b, { q: [.12, 0, .05 * S(t * .9)], l: [-b.s[0] - .2, b.h[1] - .02, .2], r: [b.s[0] + .2, b.h[1] - .02, .2] }); },
+  asleep(b, t) { return SIT(b, { b: [0, -1 - b.h[1] + .12 + .012 * S(t * 1.3), 0], q: [.16 + .05 * S(t * 1.3), 0, .15], l: [-.16, b.h[1] + .12, .45], r: [.16, b.h[1] + .12, .45] }); },
+};
+const ACT = {
+  /* The body clicks round like a nut on a ratchet, while it holds on. */
+  nut: { working(b, t, s, p) { const x = p.work * 2.2, n = Math.floor(x), e = smooth((x - n) * 1.7), k = bump(x - n, 0, .6); return with_(b, { spin: (n + e) * Math.PI / 3, b: [0, b.y - .05 * k, 0], q: [0, 0, -.1 * k], l: [-b.s[0] - .22, b.s[1] + .24 - .5 * e, .3], r: [b.s[0] + .22, b.s[1] - .26 + .5 * e, .3], L: [-b.h[0] - .16, 0, .02, 0], R: [b.h[0] + .16, 0, .02, 0] }); },
+    stuck(b, t) { return with_(b, { b: [0, -1 + .36, 0], q: [1.05, 0, .12 * S(t * 1.1)], spin: .1 * S(t * 1.1), l: [-b.s[0] - .4, .12 + .06 * S(t * 5), .1], r: [b.s[0] + .4, .12 + .06 * K(t * 5), .1], L: [-.34, .62 + .1 * S(t * 5), .62, -1.2], R: [.34, .62 + .1 * K(t * 5), .62, -1.2] }); } },
+  /* Types on a tiny laptop. */
+  stub: { working(b, t, s, p) { const a = S(p.work * 26) > 0 ? 1 : 0; return SIT(b, { b: [0, -1 + .52 + .012 * S(p.work * 13), -.12], q: [.1, 0, .02 * S(p.work * 3)], l: [-.26, -.2 + .1 * a, .56], r: [.26, -.2 + .1 * (1 - a), .56], prop: 1 }); },
+    asleep(b, t) { return with_(b, { b: [0, -1 + .46 + .015 * S(t * 1.3), 0], q: [.04, 0, 0], l: [-b.s[0] - .12, -.34, .16], r: [b.s[0] + .12, -.34, .16], L: [-.36, 0, .16, 0], R: [.36, 0, .16, 0] }); },
+    thinking(b, t, s, p) { const o = COMMON.thinking(b, t, s, p); o.r = [b.s[0] + .1, .42 + .07 * S(p.think * 7), .16]; o.l = [-b.s[0] - .16, -.2, .16]; return o; } },
+  /* Runs on the spot, flat out. */
+  bean: { working(b, t, s, p) { const a = p.work * 13, st = k => [Math.max(0, S(a + k)) * .42, K(a + k) * .5, S(a + k)]; const [y1, z1, u1] = st(0), [y2, z2, u2] = st(Math.PI); return with_(b, { b: [0, b.y - .03 + .07 * Math.abs(K(a)), 0], q: [.16, .5, .05 * S(a)], l: [-b.s[0] - .12, -.16 + .24 * S(a), .3 + .25 * S(a)], r: [b.s[0] + .12, -.16 - .24 * S(a), .3 - .25 * S(a)], L: [-b.h[0], y1, z1, u1 * .7], R: [b.h[0], y2, z2, u2 * .7] }); },
+    done(b, t, s) { const a = S(t * 6.5), u = Math.abs(K(t * 6.5)); return with_(b, { b: [.1 * a, b.y - .07 + .08 * u, 0], q: [0, 0, .2 * a], l: [-.62 - .1 * a, a > 0 ? .75 : -.1, .16].map((v, i) => i === 1 ? .3 + .52 * a : v), r: [.62 - .1 * a, .3 - .52 * a, .16], L: [-.26, Math.max(0, a) * .16, .02, 0], R: [.26, Math.max(0, -a) * .16, .02, 0] }); },
+    asleep(b, t) { return with_(b, { b: [-.1, -1 + .43 + .012 * S(t * 1.3), 0], q: [0, 0, -Math.PI / 2 + .08], l: [-.02, .46, .42], r: [.32, -.3, .3], L: [.86, .03, .06, 0], R: [.98, .22, -.02, 0] }); } },
+  /* Never quite touches the ground. */
+  suit: { working(b, t, s, p) { const a = p.work * 3.4; return with_(b, { b: [.05 * S(a * .5), b.y + .22 + .07 * S(a), 0], q: [.12 * S(a * .5), .35 * S(a * .5), .16 * S(a * .5)], l: [-.62 - .16 * S(a), -.32 + .34 * K(a), .2], r: [.62 + .16 * S(a), -.32 + .34 * K(a), .2], L: [-.24, .34 + .12 * S(a * 2), .06 + .16 * S(a * 2), .4], R: [.24, .34 - .12 * S(a * 2), .06 - .16 * S(a * 2), .4], prop: .5 + .5 * S(p.work * 8) }); },
+    asleep(b, t) { const y = .06 * S(t * .9); return with_(b, { b: [-.12, -.12 + y, 0], q: [.1, 0, -1.2 + .05 * S(t * .7)], l: [-.42, -.7, .3], r: [.5, -.5, .3], L: [.52, .56 + y, .1, .3], R: [.6, .9 + y, .1, .3] }); },
+    idle(b, t, s) { const o = COMMON.idle(b, t, s); o.prop = S(t * 3) > .9 ? 1 : 0; return o; } },
+  /* Juggles. */
+  blip: { working(b, t, s, p) { const a = p.work * 6; return with_(b, { b: [.03 * S(a), b.y + .02 * S(a * 2), 0], q: [0, 0, .04 * S(a)], l: [-b.s[0] - .16, -.1 + .12 * S(a), .32], r: [b.s[0] + .16, -.1 - .12 * S(a), .32], prop: 1 }); },
+    stuck(b, t) { return SIT(b, { q: [.1, 0, -.1], l: [-.18, -.08, .56], r: [.44, b.h[1] + .02, .36] }); } },
+};
+const MOUTH = { idle: [.9, 0, 0], listening: [.3, .45, -.6], thinking: [-.1, 0, -.35], working: [.7, 0, -.1], done: [1, 1, .1], stuck: [-1.4, 0, -.1], asleep: [.1, .32, -.6] };
+function rig(id, w, t, s, p) {
+  const b = BONES[id], P = REST(b), keys = ['b', 'q', 'l', 'r', 'L', 'R']; keys.forEach(k => P[k] = P[k].map(() => 0)); P.spin = P.prop = 0; let o = [0, 0, 0];
+  MOODS.forEach((m, i) => { if (!w[i]) return; const v = (ACT[id][m] || COMMON[m])(b, t, s, p); keys.forEach(k => v[k].forEach((x, n) => P[k][n] += x * w[i])); P.spin += v.spin * w[i]; P.prop += v.prop * w[i]; MOUTH[m].forEach((x, n) => o[n] += x * w[i]); });
+  if (p.mood !== 3) { p.work = 0; }
+  const q = [P.q[0] - p.look[1] * -.12, P.q[1] + p.look[0] * -.32, P.q[2]], at = v => out(v, q).map((x, n) => x + P.b[n]), A = [[...P.b, P.spin]];
+  for (const [side, h] of [[-1, P.l], [1, P.r]]) { const a = at([side * b.s[0], b.s[1], 0]), up = h[1] > b.s[1] ? .5 : -.4, [e, c] = bend(a, at(h), b.arm, [side * .8, up, -.25]); A.push([...a, 0], [...e, 0], [...c, 0]); }
+  for (const [side, f] of [[-1, P.L], [1, P.R]]) { const a = at([side * b.h[0], b.h[1], 0]), [e, c] = bend(a, [f[0], f[1] - .92, f[2]], b.leg, [side * .35, .1, .85]); A.push([...a, 0], [...e, 0], [c[0], c[1] - .08, c[2], f[3]]); }
+  if (id === 'stub') A.push([P.b[0], P.b[1] - .32, .62, P.prop]);
+  if (id === 'suit') A.push([P.prop, 0, 0, 0]);
+  if (id === 'blip') for (let k = 0; k < 3; k++) { const x = fract(p.work * .95 + k / 3), left = Math.floor(p.work * .95 + k / 3) % 2 ? 1 : -1, n = w[4] > w[3] ? 0 : 1; A.push([mix(-.62, .62, x) * left * n, P.b[1] - .02 + 4 * x * (1 - x) * 1.12 * n + (1 - n) * .3, .36 + .16 * left, k === 0 ? .5 * S(t * 3) * (w[0] + w[1]) + S(t * 14) * w[4] - w[5] : k === 1 ? P.prop : 0]); }
+  return { A, q, F: [...b.face, 1], O: [...o, w[4]], lift: P.b[1] };
+}
+const POSE = { nut: 1, stub: 1, bean: 1, suit: 1, blip: 1,
+  slime(w, t, s, p, m) {
+    const [i, li, th, wo, dn, st, sl] = w, A = [], hopI = t % 4.2 < 1 ? jump(t % 4.2) : [0, 1 + .03 * S(t * 2.4)];
+    if (m !== 3) p.work = 0; const x = p.work * 1.25, n = Math.floor(x), jw = jump(x - n), side = n % 2 ? 1 : -1, air = smooth((x - n - .24) / .4);
+    const d = s / .95, jd = d < 1 ? jump(d) : d < 1.75 ? jump((d - 1) / .75).map((v, k) => k ? mix(1, v, .55) : v * .45) : [0, 1 + .05 * S(t * 5)];
+    const y = hopI[0] * .34 * i + jw[0] * .72 * wo + jd[0] * .95 * dn * (m === 4 ? 1 : 0), tall = hopI[1] * i + (1.2 + .04 * S(t * 5)) * li + (1 + .13 * S(p.think * 3.4)) * th + jw[1] * wo + jd[1] * dn + 1 * st + (.86 + .05 * S(t * 1.2)) * sl;
+    const X = wo * mix(-side, side, air) * .3, tilt = wo * (jw[0] > 0 ? -side * .16 * K((x - n - .24) / .4 * Math.PI) : 0) + th * .2 * S(p.think * 1.7) + li * -.12 + .03 * S(t * 1.9) * i;
+    A.push([tilt * .6 + p.jx * .5, (d < 1 ? smooth((d - .24) / .4) : 0) * 0 + .1 * S(t * 2) * th, .35 + wo + dn * .8 + Math.min(1.5, Math.abs(p.sq) * 5), 0], [st, 0, 0, 0]);
+    const splat = wo * bump(x - n, .62, .36) + (m === 4 ? dn * bump(s, .58, .5) : 0), g = clamp((x - n - .64) / .3), nose = sl * (.5 + .5 * S(t * 1.2));
+    for (let k = 0; k < 4; k++) { const u = k < 2 ? -1 : 1, v = k % 2; A.push(k === 2 && sl > .3 ? [.24, -.62, .72, .02 + .13 * nose] : [u * (.86 + v * .22 + .22 * g), -.84 + (v ? .34 : .2) * 4 * g * (1 - g), v * .3, .13 * splat * (v ? .75 : 1)]); }
+    const o = [0, 0, 0]; MOODS.forEach((mm, k) => MOUTH[mm].forEach((v, e) => o[e] += v * w[k])); if (wo > .5) o[1] = jw[0] * .8;
+    A.push([-.4 + .04 * S(t), -.8 + .75 * fract(t * .11), .1, .075 * Math.min(1, 6 * (1 - fract(t * .11)))], [.42 + .03 * K(t), -.85 + .7 * fract(t * .08 + .5), .1, .055 * Math.min(1, 6 * (1 - fract(t * .08 + .5)))]);
+    return { A, q: [p.look[1] * .1, p.look[0] * -.3, -tilt * .3], F: [0, .16 + p.look[1] * .02 - .34 * st - .1 * sl, 1.12 - .1 * st, 1], O: [...o, w[4]], X, hop: y, squash: tall, fat: 1 };
+  } };
+/* Main color, second color, [hue, saturation, lightness]. */
+const LOOKS = { slime: [[262, .9, .7], [285, .9, .82]], nut: [[250, .72, .74], [262, .9, .86]], stub: [[258, .75, .68], [265, .9, .85]], bean: [[266, .72, .7], [268, .9, .87]], suit: [[258, .7, .6], [256, .55, .9]], blip: [[250, .78, .68], [278, .8, .8]] };
+/* Tiny sizes: how far to zoom in, and the height to look at. */
+const CROP = { slime: [1.3, -.3], nut: [1.12, -.16], stub: [1.2, -.26], bean: [1.02, -.02], suit: [1.08, -.02], blip: [1.06, 0] };
+const SOFT = { slime: 1.7, nut: .4, stub: .6, bean: .9, suit: .4, blip: .8 };
 
 const hsl = (h, s, l) => { const a = s * Math.min(l, 1 - l), f = n => { const k = (n + h / 30) % 12; return Math.pow(l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)), 2.2); }; return [f(0), f(8), f(4)]; };
-const S = Math.sin, K = Math.cos, mix = (a, b, x) => a + (b - a) * x, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-const smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
-/** Goes 0 to 1 and back over `len` seconds, starting `at` seconds after the mood began. */
-const bump = (t, at, len) => { const x = (t - at) / len; return x <= 0 || x >= 1 ? 0 : smooth(Math.min(x, 1 - x) * 4); };
-
-/* Each helper turns its mood weights into a pose. w: weights in MOODS order. s: time in this mood. p: how far the work has got. */
-const POSE = {
-  morph(w, t, s, p, m) {
-    const [i, li, th, wo, dn, st, sl] = w, tick = dn * bump(s, .1, 1.9) * (m === 4 ? 1 : 0), body = i + li + dn * 1 - tick;
-    const bar = k => .72 + (k === 1 ? .27 : .42) * S(p.think * 2.6 - k * 1.1) + .16 * S(p.think * 4.1 + k * 2);
-    const wave = dn * .5 + .06 * S(t * 2);
-    return { A: [[Math.max(body, 0), th, wo, tick], [p.work * 1.5, -.05, .5 * S(t * 1.4), st], [li, wave * (1 + S(t * 9) * dn * .4), wave, sl], [bar(0), bar(1) + .16, bar(2), 0]],
-      F: [0, (i + li + dn) * -.1 + th * (-1 + bar(1) + .16 - .34) + wo * -.05 + st * -.5 + sl * -.46, 1.08 - th * .5 - st * .2 - sl * .08, 1 - smooth(tick * 1.6)],
-      roll: li * .1 + .03 * S(t * 1.1) * i, squash: 1 + .025 * S(t * 2.2) * (i + li) + .05 * S(t * 1.2) * sl };
-  },
-  trio(w, t, s, p, m) {
-    const [i, li, th, wo, dn, st, sl] = w, burst = m === 4 ? bump(s, .15, 1.3) : 0, out = [];
-    for (let k = 0; k < 3; k++) {
-      const g = k - 1, u = k === 0 ? 0 : g === 0 ? -1 : 1, a = p.work * 2.5 + k * 2.0944, q = [0, 0, 0, 0], add = (x, W) => x.forEach((v, n) => q[n] += v * W);
-      const home = k ? [u * .34 + .05 * S(t + k), -.5 + .05 * S(t * 1.3 + k * 2), -.05, .46] : [0, -.27 + .02 * S(t * 2), 0, .71];
-      add(home, i);
-      add(k ? [u * .74, -.45 + .2 * Math.abs(S(t * 5.2 + k * 1.7)), 0, .4] : [0, -.36 + .1 * Math.abs(S(t * 4.3)), .05, .56], li);
-      const slot = k === 0 ? 0 : u, n = slot + 1;
-      add([slot * .92, -.6 + .62 * Math.pow(Math.max(0, S(p.think * 3.6 - n * .85)), 1.4), 0, .385], th);
-      add([K(a) * .68, -.16 + S(a) * .6, .12 * S(a * 2), .41], wo);
-      add(k ? [mix(home[0], u * 1.12, burst), mix(home[1], .42 + .1 * u, burst), 0, mix(.46, .24, burst)] : home, dn);
-      add(k === 0 ? [-.36, -.46, 0, .55] : k === 1 ? [.62 + .03 * S(t * 1.4), -.8, .15, .21] : [1.12, -.87, .3, .14], st);
-      add(k === 0 ? [0, .02 + .03 * S(t * 1.2), 0, .47] : [u * .47, -.55, 0, .46], sl);
-      out.push(q);
-    }
-    const sep = th + st + wo * .9 + sl * .6 + dn * burst;
-    return { A: [...out, [mix(.5, .13, clamp(sep)), clamp(.42 + sep), 0, 0]], F: [0, i * .06 + st * .1, 1 - .36 * th - .3 * wo - .12 * st - .18 * sl - .1 * li, 1], squash: 1 + .02 * S(t * 2.2) * i, roll: -st * .16 };
-  },
-  tumble(w, t, s, p, m) {
-    const [i, li, th, wo, dn, st, sl] = w, step = p.work * 1.05, n = Math.floor(step), ease = smooth((step - n - .12) / .7);
-    const flip = m === 4 ? smooth((s - .12) / .62) * Math.PI * 2 * dn : 0;
-    let roll = wo > .5 ? (n + ease) * Math.PI / 2 * -1 : 0; if (wo <= .5) p.work = 0;
-    const lean = li * .12 - st * .07 + sl * .0 + .02 * S(t * 1.3) * i, a = roll + th * (Math.PI / 4 + .07 * S(t * 2.3)) + lean;
-    const y = -1 + .41 * (Math.abs(K(a)) + Math.abs(S(a))) + .27;
-    const land = wo * bump(step - n, .8, .32);
-    return { A: [[y + li * .02, .1 * S(t * 1.7) * (i + li) + .05 * wo * S(t * 8), li * -.05 + .05 * S(t * 2.6) * i, 0]], sag: st * 1.15 + sl * .85 + land * .5 + .06 * (1 + S(t * 2.1)), roll: a + flip,
-      yaw: th * S(p.think * .9) * .7, faceRoll: -th * Math.PI / 4, F: [0, .02 - .14 * st - .2 * sl, 1, 1], hop: m === 4 ? bump(s, .05, .75) * .75 : 0, squash: 1 - .1 * sl + .03 * S(t * 1.2) * sl - .06 * land };
-  },
-  halo(w, t, s, p, m) {
-    const [i, li, th, wo, dn, st, sl] = w, bob = .07 * S(t * 1.5) * (1 - st * .8 - sl * .6), up = m === 4 ? bump(s, .15, 1.5) : 0;
-    return { A: [[.02 + bob - st * .08 - sl * .16, t * .4, 0, 0],
-      [.36 * i + 1.2 * li + (.35 + .22 * S(p.think * 1.7)) * th + (p.work * 3.1 % 6.2832) * wo + mix(.3, .12, up) * dn + .34 * st + .1 * sl, .2 * i + .12 * S(t * 6) * li + .5 * K(p.think * 1.7) * th + (.45 + .3 * S(p.work)) * wo + .3 * (1 - up) * dn - .42 * st + .0 * sl, up * .92 * dn - st * .16 - sl * .06, t * .6 + p.think * 2.6 + p.work * 4],
-      [1.12 - .16 * up * dn - .1 * sl + .08 * S(t * 6) * li, .12 + .04 * th, 0, 0]], F: [0, .17 - .13 * li - .05 * dn * up - .02 * sl, 1.02, 1], roll: -st * .2 + li * .1, squash: 1, faceY: 0 };
-  },
-  dusk(w, t, s, p, m) {
-    const [i, li, th, wo, dn, st, sl] = w, bob = .06 * S(t * 1.3) * (1 - st * .8 - sl * .7), A = [];
-    A.push([.02 + bob - st * .28 - sl * .15, .27 * i + .2 * li + (.3 + .16 * S(p.think * 1.9)) * th + .3 * wo + .27 * dn + .5 * st + .08 * sl, -.2 + .28 * S(p.think * 1.9 + 1.4) * th - .32 * st + .2 * sl + .12 * wo * S(t * 3), 1.32 * i + (1.4 + .07 * S(t * 6)) * li + 1.32 * th + (1.42 + .03 * S(t * 7)) * wo + (1.34 + .1 * (m === 4 ? bump(s, .1, .9) : 0)) * dn + 1.12 * st + .98 * sl]);
-    A.push([t * .9 + p.think * 2 + p.work * 6, .062 - .03 * sl - .02 * st, 0, 0]);
-    for (let k = 0; k < 6; k++) {
-      const x = (p.work * .42 + k / 6) % 1, a = k * 2.4 + x * 7.5, r = 1.72 * (1 - x) + .5 * x, go = m === 4 ? clamp((s - .1) / 1.1) : 1, b = k * 1.047 + .5, q = .65 + go * 1.05, orb = p.think * 1.8 + k * 2.0944;
-      const eat = [K(a) * r, S(a) * r * .42 + .02 + bob, S(a) * r * .8, .075 * smooth((1 - x) * 5) * smooth(x * 6)], fly = [K(b) * q, .02 + S(b) * q * .85, .25, .085 * S(go * Math.PI)], ring = [K(orb) * 1.36, .12 + S(orb) * .4, S(orb) * 1.2, k < 3 ? .085 : 0];
-      A.push(eat.map((v, n) => wo > .02 || dn > .02 || th > .02 ? (v * wo + fly[n] * dn + ring[n] * th) / (wo + dn + th) * (n === 3 ? wo + dn + th : 1) : 0));
-    }
-    return { A, F: [0, .17, .98, 1], roll: -st * .16 + li * .1, squash: 1 };
-  },
-  relay(w, t, s, p, m) {
-    const [i, li, th, wo, dn, st, sl] = w, bob = .08 * S(t * 1.6) * (1 - st * .8 - sl * .7), f = S(t * 1.6 - .6) * .1;
-    const wing = r => [-(.02 + f) * i - (.62 + .05 * S(t * 7)) * li - S(p.think * 3 + r * Math.PI) * .34 * th - S(p.work * 9) * .3 * wo - (.75 + .28 * S(t * 11)) * dn + (r ? .12 : 1.12 + .04 * S(t * 3)) * st + .22 * sl, .25 * i + .2 * li + .2 * th + .15 * wo + .2 * dn + .2 * st + 1.15 * sl, .25 * i + .1 * li + .3 * th + (.3 + .5 * K(p.work * 9)) * wo + .1 * st, 0];
-    const ping = k => { const x = (p.work * .8 + k * .5) % 1; return [.14 + x * .75, .03 * wo * (1 - x) * smooth(x * 8), 0, 0]; };
-    return { A: [[-.08 + bob - st * .22 - sl * .3, 0, 0, 0], wing(0), wing(1), [.05 * S(t * 2) + .1 * S(t * 9) * wo + st * .2, th * (.5 + .5 * S(p.think * 7)) + wo * .8 + dn * .6, 0, 0], ping(0), ping(1)],
-      F: [0, .0, .82, 1], roll: li * .12 - st * .24 + .05 * S(p.work * 4.5) * wo, spin: m === 4 ? smooth((s - .1) / .8) * Math.PI * 2 * dn : 0, hop: m === 4 ? bump(s, 0, 1) * .22 : 0, squash: 1 };
-  },
-};
-
-/* Main color, second color, [hue, saturation, lightness]. */
-const LOOKS = { morph: [[264, .72, .71], [270, .8, .86]], trio: [[252, .86, .7], [280, .8, .76]], tumble: [[257, .74, .6], [262, .95, .83]], halo: [[255, .78, .69], [262, .8, .83]], dusk: [[262, .85, .62], [257, .9, .84]], relay: [[256, .8, .62], [254, .62, .87]] };
-/* Tiny sizes: how far to zoom in, and the height to look at. */
-const CROP = { morph: [1.2, -.14], trio: [1.1, -.14], tumble: [1.42, -.3], halo: [1.1, 0], dusk: [1.02, 0], relay: [.98, 0] };
-const SOFT = { morph: 1.3, trio: 1.15, tumble: 1.1, halo: .35, dusk: .25, relay: .4 };
 
 const Buddies = (() => {
   let gl, cv, ok = true; const progs = {}, live = new Set(), calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -286,21 +307,21 @@ const Buddies = (() => {
     const p = gl.createProgram(), f = make(gl.FRAGMENT_SHADER, HEAD + SHAPES[id] + TAIL);
     gl.attachShader(p, make(gl.VERTEX_SHADER, '#version 300 es\nlayout(location=0) in vec2 a;void main(){gl_Position=vec4(a,0,1);}')); gl.attachShader(p, f); gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(id + ': ' + (gl.getShaderInfoLog(f) || gl.getProgramInfoLog(p)));
-    const u = {}; for (const n of ['R', 'T', 'blink', 'eyeK', 'px', 'look', 'Z', 'B', 'Q', 'F', 'M', 'A', 'C1', 'C2']) u[n] = gl.getUniformLocation(p, n);
+    const u = {}; for (const n of ['R', 'T', 'blink', 'eyeK', 'px', 'look', 'Z', 'B', 'Q', 'F', 'M', 'O', 'A', 'C1', 'C2']) u[n] = gl.getUniformLocation(p, n);
     return progs[id] = { p, u };
   }
   /** Shows a helper on a canvas. size: how it is used, so eyes stay readable when it is tiny. */
   function show(canvas, id, mood = 'idle') {
-    const b = { canvas, id, mood: MOODS.indexOf(mood), w: MOODS.map(m => +(m === mood)), since: 9, t: Math.random() * 20, think: 0, work: 0, look: [0, 0], blink: 0, next: 2 + Math.random() * 3, sq: 0, sv: 0, seen: true, ctx: canvas.getContext('2d'),
+    const b = { canvas, id, mood: MOODS.indexOf(mood), w: MOODS.map(m => +(m === mood)), since: 9, t: Math.random() * 20, think: 0, work: 0, look: [0, 0], blink: 0, next: 2 + Math.random() * 3, sq: 0, sv: 0, jx: 0, jv: 0, seen: true, ctx: canvas.getContext('2d'),
       set(m) { const k = MOODS.indexOf(m); if (k === b.mood && m !== 'done') return; b.mood = k; b.since = 0; b.sv += SOFT[b.id] * -2.6; b.dirty = true; },
-      be(i) { b.id = i; b.sv += SOFT[i] * -3; b.dirty = true; }, poke() { b.sv -= SOFT[b.id] * 7 + 1; b.next = 0; b.dirty = true; }, remove() { live.delete(b); see.unobserve(canvas); } };
+      be(i) { b.id = i; b.sv += SOFT[i] * -3; b.dirty = true; }, poke() { b.sv -= SOFT[b.id] * 6 + 1; b.jv += (Math.random() < .5 ? -1 : 1) * 5; b.next = 0; b.dirty = true; }, remove() { live.delete(b); see.unobserve(canvas); } };
     canvas._b = b; live.add(b); see.observe(canvas); return b;
   }
   const see = new IntersectionObserver(es => es.forEach(e => { if (e.target._b) e.target._b.seen = e.isIntersecting; }));
   function step(b, dt) {
     const e = opt.energy, d = dt * e; b.t += d; b.since += dt; b.think += d * b.w[2]; b.work += d * b.w[3];
     const k = calm.matches ? 1 : 1 - Math.exp(-dt * 9); let sum = 0; b.w.forEach((v, i) => { b.w[i] = v + (+(i === b.mood) - v) * k; if (b.w[i] < .001) b.w[i] = 0; sum += b.w[i]; }); b.w = b.w.map(v => v / sum);
-    for (let i = 0; i < 4; i++) { b.sv += (-150 * b.sq - 9 * b.sv) * dt / 4; b.sq += b.sv * dt / 4; }
+    for (let i = 0; i < 4; i++) { b.sv += (-150 * b.sq - 9 * b.sv) * dt / 4; b.sq += b.sv * dt / 4; b.jv += (-130 * b.jx - 6 * b.jv) * dt / 4; b.jx += b.jv * dt / 4; }
     b.next -= dt; if (b.next < 0) { b.blink = 1; b.next = Math.random() < .2 ? .22 : 2 + Math.random() * 4; } b.blink = Math.max(0, b.blink - dt * 7);
     let to = [.35 * S(b.t * .5) * (S(b.t * .23) > .2 ? 1 : 0), .1 * S(b.t * .37)];
     if (opt.follow && mouse) { const r = b.canvas.getBoundingClientRect(), dx = mouse[0] - r.left - r.width / 2, dy = mouse[1] - r.top - r.height / 2, l = Math.hypot(dx, dy) || 1, n = Math.min(1, l / (r.width * .6 + 60)); to = [dx / l * n, -dy / l * n]; }
@@ -311,15 +332,14 @@ const Buddies = (() => {
     const dpr = Math.min(devicePixelRatio || 1, 2), css = b.canvas.clientWidth; if (!css) return;
     const out = Math.round(css * dpr), over = css <= 48 ? 3 : css <= 130 ? 1.5 : 1, n = Math.min(MAX, Math.round(out * over * (css > 200 ? scale : 1)));
     if (b.canvas.width !== out) b.canvas.width = b.canvas.height = out;
-    const { p, u } = prog(b.id), w = b.w, P = POSE[b.id](w, b.t, b.since, b, b.mood), g = b.id, tiny = css <= 30 ? 1.5 : css <= 48 ? 1.28 : css <= 80 ? 1.1 : 1;
-    const a = new Float32Array(32); P.A.forEach((v, i) => a.set(v, i * 4));
+    const { p, u } = prog(b.id), w = b.w, P = b.id === 'slime' ? POSE.slime(w, b.t, b.since, b, b.mood) : rig(b.id, w, b.t, b.since, b), g = b.id, tiny = css <= 30 ? 1.5 : css <= 48 ? 1.28 : css <= 80 ? 1.1 : 1;
+    const a = new Float32Array(64); P.A.forEach((v, i) => a.set(v, i * 4));
     gl.viewport(0, 0, n, n); gl.scissor(0, 0, n, n); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(p);
-    const hop = (P.hop || 0) + (b.mood === 4 && !P.hop && g !== 'tumble' && g !== 'relay' ? Math.max(bump(b.since, .02, .5) * .3, bump(b.since, .5, .4) * .16) : 0);
-    gl.uniform2f(u.R, n, n); gl.uniform1f(u.T, b.t); gl.uniform1f(u.px, 3.12 / n / (css <= 48 ? CROP[g][0] : .96)); gl.uniform1f(u.eyeK, opt.eyes * tiny); gl.uniform1f(u.blink, b.blink > .5 ? (1 - b.blink) * 2 : b.blink * 2); gl.uniform2fv(u.look, b.look);
-    gl.uniform4f(u.B, 0, hop, clamp((P.squash || 1) + b.sq, .55, 1.45), P.sag || 0);
-    gl.uniform4f(u.Q, b.look[1] * .22, b.look[0] * -.42 + (P.yaw || 0) + (P.spin || 0), P.roll || 0, P.faceRoll || 0);
+    gl.uniform2f(u.R, n, n); gl.uniform1f(u.T, b.t); gl.uniform1f(u.px, 3.12 / n / (css <= 48 ? CROP[g][0] : .98)); gl.uniform1f(u.eyeK, opt.eyes * tiny); gl.uniform1f(u.blink, b.blink > .5 ? (1 - b.blink) * 2 : b.blink * 2); gl.uniform2fv(u.look, b.look);
+    gl.uniform4f(u.B, P.X || 0, P.hop || 0, clamp((P.squash || 1) + b.sq, .5, 1.5), 0); gl.uniform4fv(u.O, P.O);
+    gl.uniform4f(u.Q, P.q[0], P.q[1], P.q[2], 0);
     gl.uniform4fv(u.F, P.F); gl.uniform4f(u.M, w[4], w[6], w[5], w[1]); gl.uniform4fv(u.A, a);
-    const small = css <= 48, z = small ? CROP[g] : [g === 'relay' || g === 'dusk' ? .93 : 1, -.08]; gl.uniform3f(u.Z, z[0], z[1], small ? 0 : 1);
+    const small = css <= 48, z = small ? CROP[g] : [g === 'slime' ? 1.02 : .98, -.06]; gl.uniform3f(u.Z, z[0], z[1], small ? 0 : 1);
     const [c1, c2] = LOOKS[g]; gl.uniform3fv(u.C1, hsl(c1[0] + opt.hue, c1[1], c1[2])); gl.uniform3fv(u.C2, hsl(c2[0] + opt.hue, c2[1], c2[2]));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     const c = b.ctx; c.clearRect(0, 0, out, out); c.imageSmoothingQuality = 'high'; c.drawImage(cv, 0, MAX - n, n, n, 0, 0, out, out);
