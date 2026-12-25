@@ -7,6 +7,8 @@ const MOTOR = { free: 312 * 2 * Math.PI / 60, stall: 24.3 * g / 100, iStall: 9.2
 const SERVO_STALL = 13.5 * g / 100;
 /* Straight line DC motor model: current rises with torque, speed falls with it. */
 const amps = tau => MOTOR.iFree + (MOTOR.iStall - MOTOR.iFree) * Math.min(1, Math.abs(tau) / MOTOR.stall);
+/* Standing still there is no free running current: current is torque over stall torque, times stall current. */
+const holdAmps = tau => MOTOR.iStall * Math.min(1, Math.abs(tau) / MOTOR.stall);
 const omega = tau => MOTOR.free * Math.max(0, 1 - Math.abs(tau) / MOTOR.stall);
 
 const IN = (key, label, unit, min, max, step, value) => ({ key, label, unit, min, max, step, value });
@@ -33,7 +35,7 @@ function lift(rig) {
       const at = h => { const T = tension(casc ? 'cascade' : 'cont', h, v), tauL = T * r, up = tauL / (v.ratio * v.n_m * v.eff), hold = tauL * v.eff / (v.ratio * v.n_m); return { T, up, hold, speed: omega(up) / v.ratio * r * (casc ? n : 1) }; };
       const steps = range(100, H), worst = at(H), time = steps.slice(1).reduce((t, h) => t + (H / 100) / at(h - H / 200).speed, 0);
       return {
-        rows: [['String tension, worst', `${f(worst.T)} N`], stallRow('Motor torque going up', worst.up), ['Top speed going up', `${f(worst.speed, 2)} m/s`], ['Time to full height', isFinite(time) ? `${f(time, 2)} s for ${f(H, 2)} m` : 'it stalls', isFinite(time) ? '' : 'bad'], ['Current going up, each motor', `${f(amps(worst.up))} A`], ['Current holding, each motor', `${f(amps(worst.hold))} A`]],
+        rows: [['String tension, worst', `${f(worst.T)} N`], stallRow('Motor torque going up', worst.up), ['Top speed going up', `${f(worst.speed, 2)} m/s`], ['Time to full height', isFinite(time) ? `${f(time, 2)} s for ${f(H, 2)} m` : 'it stalls', isFinite(time) ? '' : 'bad'], ['Current going up, each motor', `${f(amps(worst.up))} A`], ['Current holding, each motor', `${f(holdAmps(worst.hold))} A`]],
         chart: { x: 'height (m)', y: 'string tension (N)', series: [{ name: 'this rigging', cls: 'blue', pts: steps.map(h => [h, at(Math.max(h, 1e-6)).T]) }, { name: casc ? 'continuous, same parts' : 'cascade, same parts', cls: 'dash', pts: belt ? [] : steps.map(h => [h, tension(casc ? 'cont' : 'cascade', Math.max(h, 1e-6), v)]) }] },
         eq: casc ? ['T = g \\left(m_s \\frac{n (n+1)}{2} + n m_l\\right)', '\\tau = \\frac{T r}{G N \\eta}'] : ['T = g (m_l + k m_s)', '\\tau = \\frac{T r}{G N \\eta}'],
         sym: `m_l: load. m_s: one stage. ${casc ? 'n: moving stages.' : 'k: stages moving now.'} r: spool radius. G: extra reduction. N: motors. η: share kept after friction. Current uses the goBILDA 312 rpm motor figures as a straight line.`,
@@ -46,23 +48,23 @@ function lift(rig) {
 /* Spring pull upward at height share q: a straight line from bottom to top. Negative pulls down. */
 const springAt = (v, q) => v.fb + (v.ft - v.fb) * q;
 function spring(kind) {
-  const counter = kind === 'counter', base = [load, IN('mass', 'Mass of the moving stages', 'kg', .1, 3, .1, .8), IN('fric', 'Friction (guess)', 'N', 0, 15, .5, 3)];
-  const own = counter ? [IN('fb', 'Spring pull at the bottom', 'N', 0, 40, .5, 12), IN('ft', 'Spring pull at the top', 'N', 0, 40, .5, 12)] : [IN('k', 'Tubing stiffness', 'N/m', 0, 60, 1, 15)];
+  const counter = kind === 'counter', string = kind === 'string', base = [load, IN('mass', 'Mass of the moving stages', 'kg', .1, 3, .1, .8), IN('fric', 'Friction (guess)', 'N', 0, 15, .5, 3)];
+  const own = string ? [] : counter ? [IN('fb', 'Spring pull at the bottom', 'N', 0, 40, .5, 12), IN('ft', 'Spring pull at the top', 'N', 0, 40, .5, 12)] : [IN('k', 'Tubing stiffness', 'N/m', 0, 60, 1, 15)];
   return {
     inputs: [...base, ...own, IN('H', 'Travel', 'm', .1, 1, .05, .5), IN('spool', 'Spool diameter', 'mm', 15, 80, 1, 35), ratio],
     presets: counter ? [['Constant force spring', { fb: 12, ft: 12 }], ['Surgical tubing', { fb: 18, ft: 6 }], ['Gas spring (guessed slope)', { fb: 14, ft: 11 }], ['No spring', { fb: 0, ft: 0 }]] : null,
     run(v) {
-      if (!counter) v = { ...v, fb: 0, ft: -v.k * v.H };
+      if (string) v = { ...v, fb: 0, ft: 0 }; else if (!counter) v = { ...v, fb: 0, ft: -v.k * v.H };
       const W = (v.load + v.mass) * g, r = v.spool / 2000;
       const T = (q, dir, s = v) => W + dir * v.fric - springAt(s, q);             // +1 up, -1 down, 0 held
-      const A = t => amps(t * r / v.ratio), none = { fb: 0, ft: 0 }, qs = range(50, 1);
-      const hold = q => `${f(T(q, 0))} N, ${f(A(T(q, 0)))} A (${f(A(T(q, 0, none)))} A without)`;
+      const A = t => amps(t * r / v.ratio), AH = t => holdAmps(t * r / v.ratio), none = { fb: 0, ft: 0 }, qs = range(50, 1);
+      const hold = q => `${f(T(q, 0))} N, ${f(AH(T(q, 0)))} A` + (string ? '' : ` (${f(AH(T(q, 0, none)))} A without)`);
       const needsDown = qs.some(q => T(q, -1) < 0);
       return {
-        rows: [['Holding at the bottom', hold(0), A(T(0, 0)) <= A(T(0, 0, none)) ? 'good' : 'bad'], ['Holding at the top', hold(1), A(T(1, 0)) <= A(T(1, 0, none)) ? 'good' : 'bad'], ['Going up at the top', `${f(T(1, 1))} N, ${f(A(T(1, 1)))} A`], ['Going down at the bottom', `${f(T(0, -1))} N, ${f(A(T(0, -1)))} A`], ['Coming down', needsDown ? 'the motor must pull it down: you need a return string' : 'gravity still brings it down', needsDown ? 'bad' : 'good']],
-        chart: { x: 'height (m)', y: 'string tension (N), below 0 means pulling down', series: [{ name: 'up', cls: 'blue', pts: qs.map(q => [q * v.H, T(q, 1)]) }, { name: 'held', cls: 'amber', pts: qs.map(q => [q * v.H, T(q, 0)]) }, { name: 'down', cls: 'blue faint', pts: qs.map(q => [q * v.H, T(q, -1)]) }, { name: 'held, no spring', cls: 'dash', pts: qs.map(q => [q * v.H, T(q, 0, none)]) }] },
-        eq: ['T_{up} = M g + f - F_s(h)', 'T_{hold} = M g - F_s(h)', 'T_{down} = M g - f - F_s(h)'],
-        sym: counter ? 'M: moving mass. f: friction. F_s: spring pull upward, drawn as a straight line from bottom to top. A negative T needs a string that pulls down.' : 'M: moving mass. f: friction. F_s = -k h: the tubing pulls down, harder as it stretches.',
+        rows: [['Holding at the bottom', hold(0), AH(T(0, 0)) <= AH(T(0, 0, none)) ? 'good' : 'bad'], ['Holding at the top', hold(1), AH(T(1, 0)) <= AH(T(1, 0, none)) ? 'good' : 'bad'], ['Going up at the top', `${f(T(1, 1))} N, ${f(A(T(1, 1)))} A`], ['Going down at the bottom', `${f(T(0, -1))} N, ${f(A(T(0, -1)))} A`], ['Coming down', string ? 'powered down by the return string' : needsDown ? 'the motor must pull it down: you need a return string' : counter ? 'gravity still brings it down' : 'gravity and the tubing bring it down', needsDown && !string ? 'bad' : 'good']],
+        chart: { x: 'height (m)', y: 'string tension (N), below 0 means pulling down', series: [{ name: 'up', cls: 'blue', pts: qs.map(q => [q * v.H, T(q, 1)]) }, { name: 'held', cls: 'amber', pts: qs.map(q => [q * v.H, T(q, 0)]) }, { name: 'down', cls: 'blue faint', pts: qs.map(q => [q * v.H, T(q, -1)]) }, { name: 'held, no spring', cls: 'dash', pts: string ? [] : qs.map(q => [q * v.H, T(q, 0, none)]) }] },
+        eq: string ? ['T_{up} = M g + f', 'T_{hold} = M g', 'T_{down} = M g - f'] : ['T_{up} = M g + f - F_s(h)', 'T_{hold} = M g - F_s(h)', 'T_{down} = M g - f - F_s(h)'],
+        sym: string ? 'M: moving mass. f: friction. T: what the motor\'s spool must pull, both spools on one axle and the same size, continuous lift. A negative T_down means the return string does the pulling. String pretension cancels on the axle and is left out.' : counter ? 'M: moving mass. f: friction. F_s: spring pull upward, drawn as a straight line from bottom to top. A negative T needs a string that pulls down.' : 'M: moving mass. f: friction. F_s = -k h: the tubing pulls down, harder as it stretches.',
       };
     },
   };
@@ -89,8 +91,8 @@ const screw = {
 const overlap = {
   inputs: [load, IN('x', 'Load past the overlap', 'm', .05, .8, .01, .3), IN('b', 'Overlap (or bearing spacing)', 'm', .02, .3, .005, .08)],
   run(v) {
-    const R = v.load * g * v.x / v.b, bs = range(60, .28).map(b => b + .02);
-    return { rows: [['Force at each end of the overlap', `${f(R)} N`, R > v.load * g * 3 ? 'watch' : 'good'], ['Compared with the load itself', `${f(v.x / v.b)} times`]], chart: { x: 'overlap (m)', y: 'force inside (N)', series: [{ name: 'your load and reach', cls: 'blue', pts: bs.map(b => [b, v.load * g * v.x / b]) }] }, eq: ['R = \\frac{W x}{b}'], sym: 'W: load weight. x: distance from the overlap to the load. b: overlap length. Stage weight and rail bending left out.' };
+    const W = v.load * g, far = W * v.x / v.b, near = W * (v.x + v.b) / v.b, bs = range(60, .28).map(b => b + .02);
+    return { rows: [['Sticking out flat: end nearer the load', `${f(near)} N`, near > 3 * W ? 'watch' : 'good'], ['Sticking out flat: end farther from it', `${f(far)} N, the other way`], ['Upright lift, load held off to one side: each end', `${f(far)} N`], ['Nearer end compared with the load', `${f((v.x + v.b) / v.b)} times`]], chart: { x: 'overlap (m)', y: 'force inside (N)', series: [{ name: 'nearer end', cls: 'blue', pts: bs.map(b => [b, W * (v.x + b) / b]) }, { name: 'farther end', cls: 'amber', pts: bs.map(b => [b, W * v.x / b]) }] }, eq: ['R_{far} = \\frac{W x}{b}', 'R_{near} = \\frac{W (x + b)}{b}'], sym: 'W: load weight. x: distance from the nearer end of the overlap to the load. b: overlap length. Upright, the two ends push sideways in opposite directions, W x / b each. Stage weight and rail bending left out.' };
   },
 };
 
@@ -103,7 +105,7 @@ function armFactory(mode) {
     inputs: [load, armLen, armMass, armRatio, motors, eff, IN('deg', 'Arm angle', '°', -30, 120, 5, 0)],
     run(v) {
       const tau = a => g * Math.cos(a * D2R) * factor * (v.load * v.L + v.am * v.L / 2), m = t => Math.abs(t) / (v.ratio * v.n_m * v.eff), top = m(tau(0)), now = m(tau(v.deg)), hold = Math.abs(tau(v.deg)) * v.eff / (v.ratio * v.n_m);
-      return { rows: [['Torque at the joint here', `${f(tau(v.deg), 2)} N·m`], stallRow('Motor torque here, moving up', now), stallRow('Worst case, arm level', top), ['Swing speed when level', `${f(omega(top) / v.ratio / D2R, 0)}°/s`], ['Current holding here, each', `${f(amps(hold))} A`]], chart: { x: 'arm angle (°)', y: 'torque at the joint (N·m)', mark: v.deg, series: [{ name: 'gravity', cls: 'blue', pts: degs.map(a => [a, tau(a)]) }, { name: 'motor can give', cls: 'good', pts: degs.map(a => [a, MOTOR.stall * v.ratio * v.n_m * v.eff]) }] }, eq: [mode === 'dr4b' ? '\\tau = 2 g L \\cos \\theta \\left(m_l + \\frac{m_a}{2}\\right)' : '\\tau = g L \\cos \\theta \\left(m_l + \\frac{m_a}{2}\\right)'], sym: 'm_l: load at the end. m_a: arm mass, taken at half length. L: arm length. θ: angle above level. Stall torque is a limit, not a working point: aim well under it.' };
+      return { rows: [['Torque at the joint here', `${f(tau(v.deg), 2)} N·m`], stallRow('Motor torque here, moving up', now), stallRow('Worst case, arm level', top), ['Swing speed when level', `${f(omega(top) / v.ratio / D2R, 0)}°/s`], ['Current holding here, each', `${f(holdAmps(hold))} A`]], chart: { x: 'arm angle (°)', y: 'torque at the joint (N·m)', mark: v.deg, series: [{ name: 'gravity', cls: 'blue', pts: degs.map(a => [a, tau(a)]) }, { name: 'motor can give', cls: 'good', pts: degs.map(a => [a, MOTOR.stall * v.ratio * v.n_m * v.eff]) }] }, eq: [mode === 'dr4b' ? '\\tau = 2 g L \\cos \\theta \\left(m_l + \\frac{m_a}{2}\\right)' : '\\tau = g L \\cos \\theta \\left(m_l + \\frac{m_a}{2}\\right)'], sym: 'm_l: load at the end. m_a: arm mass, taken at half length (half height on a double reverse). L: arm length. θ: angle above level. Stall torque is a limit, not a working point: aim well under it.' };
     },
   };
 }
@@ -111,7 +113,7 @@ const armWeight = {
   inputs: [load, armLen, armMass, IN('M', 'Counterweight', 'kg', 0, 3, .05, .5), IN('D', 'Its distance behind the joint', 'm', .02, .3, .01, .1), armRatio],
   run(v) {
     const heavy = v.load * v.L + v.am * v.L / 2, net = (a, M = v.M) => g * Math.cos(a * D2R) * (heavy - M * v.D), m = t => Math.abs(t) / v.ratio;
-    return { rows: [['Left for the motor when level', `${f(net(0), 2)} N·m`, Math.abs(net(0)) < .3 * g * heavy ? 'good' : 'watch'], ['Without the counterweight', `${f(net(0, 0), 2)} N·m`], ['Holding current, level', `${f(amps(m(net(0))))} A (${f(amps(m(net(0, 0))))} A without)`], ['Exact balance needs', `${f(heavy / v.D, 2)} kg at this distance`], ['Added to the robot', `${f(v.M, 2)} kg`]], chart: { x: 'arm angle (°)', y: 'torque left (N·m)', series: [{ name: 'with weight', cls: 'blue', pts: degs.map(a => [a, net(a)]) }, { name: 'without', cls: 'dash', pts: degs.map(a => [a, net(a, 0)]) }] }, eq: ['\\tau = g \\cos \\theta (m_l L + m_a \\frac{L}{2} - M D)'], sym: 'M: counterweight. D: its distance behind the joint. Others as for a plain arm. Friction left out.' };
+    return { rows: [['Left for the motor when level', `${f(net(0), 2)} N·m`, Math.abs(net(0)) < .3 * g * heavy ? 'good' : 'watch'], ['Without the counterweight', `${f(net(0, 0), 2)} N·m`], ['Holding current, level', `${f(holdAmps(m(net(0))))} A (${f(holdAmps(m(net(0, 0))))} A without)`], ['Exact balance needs', `${f(heavy / v.D, 2)} kg at this distance`], ['Added to the robot', `${f(v.M, 2)} kg`]], chart: { x: 'arm angle (°)', y: 'torque left (N·m)', series: [{ name: 'with weight', cls: 'blue', pts: degs.map(a => [a, net(a)]) }, { name: 'without', cls: 'dash', pts: degs.map(a => [a, net(a, 0)]) }] }, eq: ['\\tau = g \\cos \\theta (m_l L + m_a \\frac{L}{2} - M D)'], sym: 'M: counterweight. D: its distance behind the joint. Others as for a plain arm. Friction left out.' };
   },
 };
 function springTorque(a, v) {
@@ -123,7 +125,7 @@ const armSpring = {
   run(v) {
     const grav = a => g * Math.cos(a * D2R) * (v.load * v.L + v.am * v.L / 2), net = a => grav(a) - springTorque(a, v), as = range(48, 120).map(a => a - 30);
     const worst = as.reduce((w, a) => Math.abs(net(a)) > Math.abs(net(w)) ? a : w, as[0]), was = grav(0);
-    return { rows: [['Left for the motor, worst angle', `${f(net(worst), 2)} N·m at ${f(worst, 0)}°`, Math.abs(net(worst)) < was / 3 ? 'good' : 'watch'], ['Without the spring, level', `${f(was, 2)} N·m`], ['Holding current, level', `${f(amps(net(0) / v.ratio))} A (${f(amps(was / v.ratio))} A without)`], ['With the motor off', net(0) > 0 ? 'the arm sags down from level' : 'the arm lifts from level']], chart: { x: 'arm angle (°)', y: 'torque (N·m)', series: [{ name: 'gravity', cls: 'blue', pts: as.map(a => [a, grav(a)]) }, { name: 'spring', cls: 'amber', pts: as.map(a => [a, springTorque(a, v)]) }, { name: 'left over', cls: 'dash', pts: as.map(a => [a, net(a)]) }] }, eq: ['\\tau_s = k a b \\cos \\theta \\, \\frac{l - l_0}{l}', 'l = \\sqrt{a^2 + b^2 - 2 a b \\sin \\theta}'], sym: 'k: stiffness. a: anchor height. b: hook distance. l: spring length now. l_0: slack length. Set l_0 to 0 to see the ideal balance.' };
+    return { rows: [['Left for the motor, worst angle', `${f(net(worst), 2)} N·m at ${f(worst, 0)}°`, Math.abs(net(worst)) < was / 3 ? 'good' : 'watch'], ['Without the spring, level', `${f(was, 2)} N·m`], ['Holding current, level', `${f(holdAmps(net(0) / v.ratio))} A (${f(holdAmps(was / v.ratio))} A without)`], ['With the motor off', net(0) > 0 ? 'the arm sags down from level' : 'the arm lifts from level']], chart: { x: 'arm angle (°)', y: 'torque (N·m)', series: [{ name: 'gravity', cls: 'blue', pts: as.map(a => [a, grav(a)]) }, { name: 'spring', cls: 'amber', pts: as.map(a => [a, springTorque(a, v)]) }, { name: 'left over', cls: 'dash', pts: as.map(a => [a, net(a)]) }] }, eq: ['\\tau_s = k a b \\cos \\theta \\, \\frac{l - l_0}{l}', 'l = \\sqrt{a^2 + b^2 - 2 a b \\sin \\theta}'], sym: 'k: stiffness. a: anchor height. b: hook distance. l: spring length now. l_0: slack length. Set l_0 to 0 to see the ideal balance.' };
   },
 };
 const diff = {
@@ -170,6 +172,6 @@ const circle = {
   run(v) { const s = v.r * v.deg * D2R; return { rows: [['Arc the moving end travels', `${f(s, 0)} mm`], ['Chain length, about', `${f(s / 2 + Math.PI * v.R, 0)} mm`], ['Tray width, at least', `${f(2 * v.R, 0)} mm plus walls`]], eq: ['s = r \\theta', 'L \\approx \\frac{s}{2} + \\pi R'], sym: 's: arc length. r: tray radius. θ: turn in radians. R: fold radius. A first estimate from the straight chain rule, not an igus rotary design.' }; },
 };
 
-globalThis.KD_CALC = { liftCont: lift('cont'), liftCasc: lift('cascade'), belt, counter: spring('counter'), elastic: spring('return'), rack, screw, overlap, arm: armFactory(), armDr4b: armFactory('dr4b'), armWeight, armSpring, diff, mecanum: drive('mecanum'), tank: drive('tank'), swerve: drive('swerve'), xdrive: drive('xdrive'), bearing, echain, fill, circle };
-globalThis.KD_PHYS = { g, MOTOR, amps, omega, tension, springTorque, screwTorque, chainLength };
+globalThis.KD_CALC = { liftCont: lift('cont'), liftCasc: lift('cascade'), belt, retString: spring('string'), counter: spring('counter'), elastic: spring('return'), rack, screw, overlap, arm: armFactory(), armDr4b: armFactory('dr4b'), armWeight, armSpring, diff, mecanum: drive('mecanum'), tank: drive('tank'), swerve: drive('swerve'), xdrive: drive('xdrive'), bearing, echain, fill, circle };
+globalThis.KD_PHYS = { g, MOTOR, amps, holdAmps, SERVO_STALL, omega, tension, springTorque, screwTorque, chainLength };
 })();

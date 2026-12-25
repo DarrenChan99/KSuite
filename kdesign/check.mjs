@@ -115,6 +115,47 @@ assert.ok(P.chainLength(500, 30, 15, 80) > P.chainLength(500, 30, 15, 0));
 near(P.omega(0), 312 * 2 * Math.PI / 60, 'free speed'); near(P.amps(P.MOTOR.stall), 9.2, 'stall current');
 ok('spring balance, screw, e-chain and motor model');
 
+/* Each calculator against a number worked out by hand. */
+let shownTo = 1e-9;
+const run = (id, over = {}) => C[id].run({ ...Object.fromEntries(C[id].inputs.map(i => [i.key, i.value])), ...over });
+const val = (id, row, over) => { const r = run(id, over).rows.find(x => x[0] === row); assert.ok(r, `${id}: no row "${row}"`); const txt = r[1].replace(/^[^-\d]*/, '').match(/^-?\d+(\.\d+)?/); shownTo = .501 * 10 ** -(txt[1] ? txt[1].length - 1 : 0); return +txt[0]; };
+const g = 9.81, stall = 24.3 * g / 100, free = 312 * 2 * Math.PI / 60;
+const two = (a, b, what) => { assert.ok(Math.abs(a - b) <= shownTo, `${what}: shows ${a}, worked out ${b}`); shownTo = 1e-9; };
+two(val('liftCont', 'String tension, worst'), g * (.5 + 2 * .3), 'continuous tension: load and both stages');
+two(val('liftCasc', 'String tension, worst'), g * (.3 * 3 + 2 * .5), 'cascade tension: g (ms n(n+1)/2 + n ml)');
+{ const r = .0175, T = g * 1.9, w = free * (1 - T * r / .8 / stall); two(val('liftCasc', 'Top speed going up'), w * r * 2, 'cascade speed is twice the string speed'); two(val('liftCasc', 'Current holding, each motor'), 9.2 * T * r * .8 / stall, 'holding current has no free running part'); two(val('liftCasc', 'Current going up, each motor'), .25 + 8.95 * T * r / .8 / stall, 'running current'); }
+near(P.holdAmps(0), 0, 'no torque, no holding current'); near(P.holdAmps(stall), 9.2, 'stall');
+{ const W = 1.3 * g;   // load .5 + stages .8
+  two(val('counter', 'Holding at the top', { fb: 20, ft: 6 }), W - 6, 'counter spring takes weight off');
+  two(val('counter', 'Going up at the top', { fb: 20, ft: 6 }), W + 3 - 6, 'friction adds going up');
+  two(val('counter', 'Going down at the bottom', { fb: 20, ft: 6 }), W - 3 - 20, 'negative: must pull down');
+  two(val('elastic', 'Holding at the top'), W + 15 * .5, 'return tubing adds to the weight');
+  two(val('retString', 'Going up at the top'), W + 3, 'return string adds no force');
+  two(val('retString', 'Going down at the bottom'), W - 3, 'return string, going down'); }
+two(val('belt', 'String tension, worst'), g * .8, 'belt');
+two(val('rack', 'Motor torque going up'), .5 * g * .015 / .8, 'rack: F r / efficiency');
+two(val('screw', 'Motor torque going up'), P.screwTorque(.5 * g, .008, .007, .2), 'screw');
+two(val('overlap', 'Sticking out flat: end nearer the load'), .5 * g * (.3 + .08) / .08, 'overlap near end');
+two(val('overlap', 'Sticking out flat: end farther from it'), .5 * g * .3 / .08, 'overlap far end');
+two(val('arm', 'Torque at the joint here'), g * .3 * (.5 + .15), 'arm level');
+two(val('armDr4b', 'Torque at the joint here'), 2 * g * .3 * (.5 + .15), 'double reverse rises twice as far');
+two(val('armWeight', 'Left for the motor when level'), g * (.5 * .3 + .3 * .15 - .5 * .1), 'counterweight');
+two(val('armWeight', 'Exact balance needs'), (.5 * .3 + .3 * .15) / .1, 'balance mass');
+{ const a = val('diff', 'Left servo gives', { gr: 2 }), b = val('diff', 'Right servo gives', { gr: 2 });
+  /* work in = work out for any pair of side angles */
+  for (const [x, y] of [[1, 1], [1, -1], [.3, .9]]) { const w = G.diffWrist(x, y, 2, 1); near(a * x + b * y, .8 * w.pitch + .2 * w.roll, 'differential: work in is work out'); } }
+for (const id of ['mecanum', 'xdrive']) { const k = id === 'xdrive' ? Math.SQRT2 : 1, r = .048;
+  two(val(id, 'Free speed forward'), free * r * k, id + ' speed');
+  two(val(id, 'Push the motors could make', { mu: 1.5 }), Math.round(4 * stall * .8 / r / k), id + ' push from motors');
+  two(val(id, 'Push the floor allows'), Math.round(.7 * 12 * g / k), id + ' push from grip');
+  /* power: push x speed at any point of the motor line equals four wheels' torque x turning speed */
+  near((4 * stall * .8 / r / k) * (free * r * k), 4 * stall * .8 * free, id + ' power'); }
+two(val('bearing', 'Near bearing carries'), 60 * 65 / 40, 'bearing near'); two(val('bearing', 'Far bearing carries'), 60 * 25 / 40, 'bearing far');
+two(val('fill', 'Height needed'), 6.6, 'fill height'); two(val('fill', 'Width needed, one layer'), 26.4, 'fill width');
+two(val('circle', 'Arc the moving end travels'), Math.round(100 * 2 * Math.PI), 'arc'); two(val('circle', 'Chain length, about'), Math.round(100 * Math.PI + 20 * Math.PI), 'circular chain');
+two(val('echain', 'Chain length needed'), Math.round(250 + Math.PI * 28 + 30), 'e-chain');
+ok('calculators match numbers worked out by hand');
+
 /* ---------- files ---------- */
 const html = read('index.html');
 for (const [, ref] of html.matchAll(/(?:src|href)="((?:core|team)\/[^"]+)"/g)) assert.ok(existsSync(join(here, ref)), 'index.html points at a missing file: ' + ref);

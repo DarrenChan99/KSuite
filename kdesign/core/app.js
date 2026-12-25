@@ -278,18 +278,20 @@ function compare(ids) {
       say.className = 'say ' + (o === p.answer ? 'good' : 'bad'); say.textContent = `${o === p.answer ? 'Yes.' : 'Not that one.'} ${p.why}`; d.start();
     }))), say);
   }
-  /* One set of sliders for every part that can be calculated, so only the design differs. */
-  const calcs = ns.map(n => KD_CALC[n.calc]), shared = calcs.filter(Boolean);
+  /* One set of sliders for every part that can be calculated, so only the design differs. A way with no calculator is left out of the table. */
+  const can = ns.filter(n => KD_CALC[n.calc]), without = ns.filter(n => !KD_CALC[n.calc]);
   let numbers = null;
-  if (shared.length > 1) {
-    const inputs = [...new Map(shared.flatMap(c => c.inputs).map(i => [i.key, i])).values()], values = defaults(inputs), out = el('div');
+  if (can.length > 1) {
+    const calcs = can.map(n => KD_CALC[n.calc]), shared = new Map(), id = i => i.key + '|' + i.label;
+    for (const i of calcs.flatMap(c => c.inputs)) { const s = shared.get(id(i)); shared.set(id(i), s ? { ...s, min: Math.min(s.min, i.min), max: Math.max(s.max, i.max) } : { ...i }); }
+    const inputs = [...shared.values()].map(i => ({ ...i, key: id(i), value: defaults([i])[i.key] })), values = Object.fromEntries(inputs.map(i => [i.key, i.value])), out = el('div');
     const update = () => {
-      const res = calcs.map(c => c && c.run(Object.fromEntries(c.inputs.map(i => [i.key, values[i.key]]))));
-      const labels = [...new Set(res.flatMap(r => r ? r.rows.map(x => x[0]) : []))];
-      out.replaceChildren(table(ns, labels.map(l => [l, res.map(r => { const row = r?.rows.find(x => x[0] === l); return row ? el('span', row[2] || '', row[1]) : 'not worked out'; })])));
+      const res = calcs.map(c => c.run(Object.fromEntries(c.inputs.map(i => [i.key, Math.min(i.max, Math.max(i.min, values[id(i)]))]))));
+      const labels = [...new Set(res.flatMap(r => r.rows.map(x => x[0])))];
+      out.replaceChildren(table(can, labels.map(l => [l, res.map(r => { const row = r.rows.find(x => x[0] === l); return row ? el('span', row[2] || '', row[1]) : 'does not apply'; })])));
     };
     update();
-    numbers = el('section', 'try', el('h2', null, 'Same numbers, side by side'), controls(inputs, values, update), out);
+    numbers = el('section', 'try', el('h2', null, 'Same numbers, side by side'), without.length ? el('p', 'sym', 'No calculator for ' + without.map(n => n.name).join(' or ') + ', so it is left out here.') : null, controls(inputs, values, update), out);
   }
   const factRows = [['The equation', n => math(n.eq)], ['What you gain', n => ul(n, 'gain')], ['What you pay', n => ul(n, 'pay')], ['How it breaks', n => ul(n, 'breaks')], ['Parts it needs', n => ul(n, 'parts')]];
   const ul = (n, k) => el('div', null, el('ul', null, ...(n[k] || []).map(x => el('li', null, x))), guessed(n, k));
