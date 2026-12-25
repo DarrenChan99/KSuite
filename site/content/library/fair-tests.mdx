@@ -1,13 +1,16 @@
 ---
-title: Test a change fairly
+title: "A/B testing: test a change fairly"
 description: One good run proves nothing. Take turns between old and new, and compare the gap with the spread.
+aliases: [ab test, a b test, compare changes, standard deviation, experiment, controlled test]
 status: draft
 notTested: This is a method. The runs in the picture are invented.
 ---
 
 You change something, run it once, and it looks better. Was it the change, or luck? Every run comes out a little different. That difference between runs is called **spread**. A change is only real if it is bigger than the spread can explain.
 
-<RunsSpread />
+<Auto moves={{ "Runs each": [2, 12] }}>
+  <RunsSpread />
+</Auto>
 
 ## The math
 
@@ -23,6 +26,12 @@ $$
 - If the gap between the averages is bigger than the doubt, the change is probably real.
 
 The 2 is a rule for many runs. With only three runs a side, 2.8 is closer to honest, and with two it is 4.3. The picture uses these bigger numbers when there are few runs. Four times as many runs cut the doubt in half.
+
+<Guess ask="You run old then new, three times over. New wins all three. If the change did nothing, how often would luck alone do that?" options={["About 1 time in 100", "About 1 time in 8", "About 1 time in 2"]} answer={1} hints={["Three coin flips are not that rare. Halve once for each pair.", "", "That is the chance for one pair."]}>
+
+Each pair is a coin flip: 1/2 × 1/2 × 1/2 = 1/8. Good news, but not proof.
+
+</Guess>
 
 ## A quick way: pairs
 

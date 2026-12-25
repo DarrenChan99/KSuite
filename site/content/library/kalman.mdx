@@ -1,14 +1,25 @@
 ---
-title: Blend a guess with a sensor
+title: "Kalman filter: blend a guess with a sensor"
 description: A Kalman filter in one dimension, with bell curves before the algebra.
+aliases: [kalman, ekf, kf, state estimation, covariance, kalmann]
 icon: merge
 status: draft
-notTested: The code compiles, but nobody here has run it on a robot.
+notTested: Nobody here has run this on a robot.
 ---
 
 You have two answers to one question. Odometry says you are 1.1 m from the corner. A distance sensor says 1.8 m. Neither is perfect. The best answer is between them, closer to the one you trust more. A Kalman filter does that every loop, and it keeps track of how sure it is.
 
-<KalmanBlend />
+<Guess ask="Odometry says 1.1 m and is unsure by 0.3 m. A sensor says 1.8 m and is unsure by 0.2 m. Trust goes by the spread squared. Where is the best answer?" options={["1.45 m", "1.52 m", "1.58 m", "1.32 m"]} answer={2} hints={["Halfway ignores that the sensor is surer.", "That weighs by 0.3 and 0.2 as they are. Square them first: 0.09 and 0.04.", "", "That gives the bigger share to odometry, which is the less sure one."]}>
+
+Move 0.09 / (0.09 + 0.04) = 0.69 of the 0.7 m gap: 1.1 + 0.48 = 1.58 m.
+
+</Guess>
+
+<Auto moves={{ "Sensor is unsure by": [0.1, 0.6] }}>
+
+  <KalmanBlend />
+
+</Auto>
 
 Make the sensor less sure and the blend slides back to the guess. The blend is always narrower than both, because two clues beat one.
 
@@ -34,22 +45,10 @@ $$
 
 $\Delta x$ is the movement since the last loop, $z$ the sensor reading, $Q$ the variance added by each guess and $R$ the sensor's variance. $K$ is how far to move toward the sensor, from 0 to 1.
 
-```java
-double x, P = 1;
+In your code, that is two steps and two kept numbers, $x$ and $P$. Start $P$ at 1, which says you know almost nothing yet.
 
-void guess(double moved) {
-    x += moved;
-    P += Q;
-}
-
-void correct(double z) {
-    double K = P / (P + R);
-    x += K * (z - x);
-    P *= 1 - K;
-}
-```
-
-Call `guess` every loop. Call `correct` only when the sensor has a new reading.
+1. **Every loop:** guess. Add the movement to $x$ and add $Q$ to $P$.
+2. **Only when the sensor has a new reading:** correct. Work out $K$, move $x$, then shrink $P$.
 
 ## Where Q and R come from
 

@@ -1,7 +1,7 @@
 ---
-title: "Flywheel speed control (shooter kS, kV, kP)"
-description: "Hold a shooter wheel at speed. Measure kS and kV first, and kP has little left to fix."
-aliases: [ "shooter", "velocity control", "RPM", "RPS", "launcher", "shots fall short", "wheel too slow", "spin up", "recovery" ]
+title: Flywheel speed control (shooter)
+description: Measure kS and kV first. After that, kP has little left to fix.
+aliases: [flywheel, shooter, shooter rpm, rps, bang bang, velocity control, fly wheel, launcher]
 status: draft
 result: Steady error at 15 RPS fell from 0.97 to 0.10
 testedOn: Kalipso 23346, one wheel, one run
@@ -9,8 +9,6 @@ date: December 23, 2026
 notTested: With balls going through
 stillFails: Moving targets. The error is 0.89 RPS and our goal is 0.5
 ---
-
-import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
 
 How do you make a shooter wheel reach a speed and stay there? Measure what the motor needs, give it that, and let a small correction do the rest.
 

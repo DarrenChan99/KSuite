@@ -1,13 +1,24 @@
 ---
-title: Build a shot table
+title: "Shot table: distance to speed and angle"
 description: Test a few distances, then let the robot fill in the gaps.
+aliases: [interpolation, lookup table, lut, interplut, regression, shooter map]
 status: draft
 notTested: The table on this page is invented. Make your own.
 ---
 
 You could work out every shot with physics, but drag, spin and grip are hard to know. A shot table skips all that. Find the wheel speed and angle that score from a few distances, write them down, and draw straight lines between them.
 
+<Auto>
+
 <ShotTable />
+
+</Auto>
+
+<Guess ask="Your rows are 1 m apart, and halfway between two of them the straight line misses the true curve by 2 RPS. You add rows so they are 0.5 m apart. About how big is the worst miss now?" options={["1 RPS", "0.5 RPS", "2 RPS, the curve hasn't changed"]} answer={1} hints={["The miss goes with the spacing squared, not the spacing.", "", "The curve is the same, but each straight line now follows a shorter piece of it."]}>
+
+The miss grows with the spacing squared. Half the spacing gives a quarter of the miss: $2 / 4 = 0.5$ RPS. This assumes the curve bends about the same all along that metre.
+
+</Guess>
 
 ## The math
 
@@ -27,26 +38,13 @@ where $y''$ is how sharply the true curve bends. Half the spacing means a quarte
 
 ## On your robot
 
-```java
-final TreeMap<Double, Double> speeds = new TreeMap<>();
+Keep the rows sorted by distance: meters and wheel turns per second. For a distance $d$:
 
-void fillTable() {
-    speeds.put(1.0, 32.0);   // meters, wheel turns per second
-    speeds.put(2.0, 39.5);
-    speeds.put(3.0, 53.0);
-}
+1. Find the nearest row at or below $d$ and the nearest at or above it.
+2. If both are the same row, use it.
+3. Otherwise use the formula above.
 
-double lookUp(TreeMap<Double, Double> t, double d) {
-    Map.Entry<Double, Double> a = t.floorEntry(d), b = t.ceilingEntry(d);
-    if (a == null) return t.firstEntry().getValue();
-    if (b == null) return t.lastEntry().getValue();
-    if (a.getKey().equals(b.getKey())) return a.getValue();
-    double s = (d - a.getKey()) / (b.getKey() - a.getKey());
-    return a.getValue() + s * (b.getValue() - a.getValue());
-}
-```
-
-Past the ends it holds the last value. Better still, show the driver "too far" and don't shoot. Do the same when the distance is NaN, because this code then gives the last row, the fastest one. If you use FTCLib's `InterpLUT`, note that it throws an error outside its range.
+Past the ends, hold the last value. Better still, show the driver "too far" and don't shoot. Do the same when the distance is NaN (not a number), because a sorted map in Java then hands back the last row, the fastest one. If you use FTCLib's `InterpLUT`, note that it throws an error outside its range.
 
 ## How to collect it
 

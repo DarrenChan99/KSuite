@@ -1,13 +1,24 @@
 ---
-title: Drive and turn with two sides
+title: "Tank drive: turning with two sides"
 description: The simplest drivetrain, and the arc it drives.
+aliases: [tank, differential drive, arcade drive, skid steer, 6 wheel drive, track width]
 status: draft
 notTested: The drawing is geometry. Real tires scrub, so real turns come out smaller.
 ---
 
 A tank drive has wheels on the left that turn together and wheels on the right that turn together. Same speed goes straight. Different speeds make an arc. Opposite speeds spin in place. It can't move sideways.
 
-<TankArc />
+<Guess ask="The left side does 0.5 m/s, the right side 1.0 m/s, and the sides are 0.4 m apart. What is the radius of the circle the middle of the robot drives?" options={["0.6 m", "0.8 m", "0.4 m"]} answer={0} hints={["", "That is the circle of the right side, which is half the width farther out.", "That is the circle of the left side, which is half the width farther in."]}>
+
+The middle moves at 0.75 m/s and turns at (1.0 − 0.5) / 0.4 = 1.25 radians a second. 0.75 / 1.25 = 0.6 m.
+
+</Guess>
+
+<Auto>
+
+  <TankArc />
+
+</Auto>
 
 ## The math
 

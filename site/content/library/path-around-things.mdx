@@ -1,6 +1,7 @@
 ---
-title: Find a way round obstacles
+title: "Obstacle avoidance: a way round (A*)"
 description: Grow the obstacles by your robot, then treat the robot as a dot.
+aliases: [a star, astar, pathfinding, obstacles, avoidance, occupancy grid]
 status: draft
 notTested: Not tried on a robot. The sums are checked by a script.
 ---
@@ -9,7 +10,17 @@ Checking whether a square robot hits a square block is messy. Checking a dot is 
 
 Then lay a grid over the field and let **A\*** (say "A star") find the shortest way through the free squares.
 
+<Guess ask="A 400 by 400 mm robot may face any way. The planner grows each block by enough to be safe at every angle. Does it find a way through a 500 mm gap?" options={["Yes, with 50 mm to spare on each side", "No, the grown blocks close the gap", "Yes, if the grid squares are small enough"]} answer={1} hints={["That is true only nose first and without turning. Turned 45°, the robot is 566 mm from corner to corner.", "", "The margin is a distance. Smaller squares draw it more exactly but don't shrink it."]}>
+
+Safe at every angle means half the diagonal: $\tfrac12\sqrt{400^2 + 400^2} = 283$ mm from each side, 566 mm in all. That is more than the gap, even with no extra for position error.
+
+</Guess>
+
+<Auto moves={{ "Margin": [0, 350] }}>
+
 <GridPath />
+
+</Auto>
 
 ## The math
 

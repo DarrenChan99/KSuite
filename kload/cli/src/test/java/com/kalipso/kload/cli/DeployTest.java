@@ -273,6 +273,16 @@ public class DeployTest {
         robot.start();
     }
 
+    /** The real "rm" fails on a file the robot already took. With "rm -f" the laptop would say it took it back. */
+    @Test
+    public void anUploadTheRobotAlreadyTookIsNotCalledTakenBack() throws Exception {
+        robot.close();
+        String said = stops(Deploy.NO_ANSWER, deploy("taken")).getMessage();
+        assertFalse(said, said.contains("took the upload back"));
+        assertTrue(said, said.contains("can't tell which code will run"));
+        robot.start();
+    }
+
     @Test
     public void otherLibrariesNeedAFullInstall() throws Exception {
         try {

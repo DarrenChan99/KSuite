@@ -1,12 +1,10 @@
 ---
-title: "Feedforward (kS, kV, kA)"
-description: "Work out the power before you need it. Three numbers predict most of it."
-aliases: [ "FF", "kS", "kV", "kA", "kF", "F gain", "static friction", "power from speed", "slow speeds are wrong" ]
+title: Feedforward (kS, kV, kA)
+description: Three numbers predict most of the power. Two of them come from the motor.
+aliases: [ff, feedforward, feed forward, ks, kv, ka]
 status: draft
 notTested: Nothing here was run on a robot. The example is a sum from a motor table.
 ---
-
-import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
 
 Feedforward is a guess at the power, made from the speed you want. It doesn't wait for an error, so the motor starts pushing at the right moment. [PID](/library/pid) then fixes the small part the guess missed.
 

@@ -1,12 +1,10 @@
 ---
-title: "PID tuning, step by step (kP, kI, kD)"
-description: "Tune a position loop one number at a time, with a graph and a way to know when to stop."
-aliases: [ "PIDF", "how to tune", "kP", "kD", "kI", "oscillation", "overshoot", "shaking", "buzzing", "stops short", "steady state error" ]
+title: PID tuning, step by step
+description: One number at a time, with a graph, and a way to know when to stop.
+aliases: [tune pid, tuning, ziegler nichols, overshoot, oscillation, how to tune]
 status: draft
 notTested: The steps are the usual method. The graph is a simulation with invented numbers.
 ---
-
-import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
 
 Tuning is an experiment. Change one number, run the same move, and look at the graph. If you change two numbers you won't know which one helped.
 

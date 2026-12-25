@@ -1,13 +1,11 @@
 ---
 title: "Iterative learning control (ILC)"
 description: "Learn from the last run: if a move misses the same way every time, the next run can fix it."
-aliases: [ "ILC", "iterative learning", "learning from the last run", "repetitive error", "auto misses the same way", "run to run", "Q filter", "learning gain" ]
+aliases: ["ILC", "iterative learning", "learning from the last run", "repetitive error", "auto misses the same way", "run to run", "Q filter", "learning gain"]
 icon: repeat
 status: draft
 notTested: Nothing here was run on a robot. The drawing is a simulation with invented numbers.
 ---
-
-import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
 
 Your auto drives the same move and misses the same way every time. Can the last run's miss correct the next one? Yes, for the part that repeats. The part that is new each time can't be learned.
 

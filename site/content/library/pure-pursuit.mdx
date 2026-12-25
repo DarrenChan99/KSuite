@@ -1,15 +1,26 @@
 ---
 title: Chase a point ahead of you
 description: Pure pursuit is the simplest path follower that works.
+aliases: [pure pursuit, lookahead, look ahead point, purepursuit, carrot]
 status: draft
-notTested: Not tried on a robot. The sums are checked by a script and the code compiles against the FTC SDK.
+notTested: Not tried on a robot. The sums are checked by a script.
 ---
 
 Pick a point on the path a little way ahead. Steer towards it. By the time you get close, the point has moved on. That's **pure pursuit**, and it's how you follow a friend through a crowd.
 
 The one number to choose is the **look-ahead distance**: how far away the point is.
 
+<Guess ask="Your robot drives beside a straight path, 100 mm to its right, nose parallel. You halve the look-ahead from 600 mm to 300 mm. How much harder does it turn at first?" options={["Twice as hard", "Four times as hard", "The same, it is still 100 mm off"]} answer={1} hints={["The distance to the point is squared in the sum.", "", "The error is the same, but a nearer point needs a sharper circle to reach it."]}>
+
+The turn is $\kappa = 2l/L^2$, with $l = 100$ mm both times. Half of $L$ gives a quarter of $L^2$, so four times the turn. That is why a short look-ahead wiggles.
+
+</Guess>
+
+<Auto moves={{ "Along the drive": [0, 100] }}>
+
 <LookAhead />
+
+</Auto>
 
 ## The math
 
@@ -31,17 +42,17 @@ A mecanum robot doesn't have to steer. It can drive straight at the point and co
 
 Look for where a circle of radius $L$ round the robot crosses the path. Take the crossing furthest along.
 
-```java
-/** Where the circle crosses the piece from (ax, ay) to (bx, by), or null. */
-static double[] crossing(double ax, double ay, double bx, double by, double x, double y, double look) {
-    double dx = bx - ax, dy = by - ay, fx = ax - x, fy = ay - y;
-    double a = dx * dx + dy * dy, b = 2 * (fx * dx + fy * dy), c = fx * fx + fy * fy - look * look;
-    double inside = b * b - 4 * a * c;
-    if (a == 0 || inside < 0) return null;
-    double u = (-b + Math.sqrt(inside)) / (2 * a); // the later crossing
-    return u < 0 || u > 1 ? null : new double[]{ax + u * dx, ay + u * dy};
-}
-```
+For each straight piece of the path, from $A$ to $B$:
+
+1. Write a point on the piece as $A + u\,(B - A)$. $u$ goes from 0 at $A$ to 1 at $B$.
+2. Set its distance from the robot $R$ equal to $L$. With $\vec d = B - A$ and $\vec f = A - R$, in mm, that is:
+
+$$
+(\vec d \cdot \vec d)\,u^2 + 2\,(\vec f \cdot \vec d)\,u + (\vec f \cdot \vec f - L^2) = 0
+$$
+
+3. Solve for $u$ and take the larger answer. That is the later crossing.
+4. There is no crossing if the square root would be of a negative number, if $u$ is below 0 or above 1, or if the piece has no length.
 
 Two cases need their own rule. If the end of the path is closer than $L$, aim at the end. If the robot is too far off for the circle to reach the path, aim at the nearest point.
 

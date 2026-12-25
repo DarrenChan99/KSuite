@@ -1,6 +1,7 @@
 ---
-title: Hold a lift or an arm against gravity
+title: "Gravity feedforward (kG): hold a lift or arm"
 description: A lift needs the same push everywhere. An arm needs a cosine.
+aliases: [kg, kcos, gravity compensation, cosine feedforward, lift falls, arm sags, holding power]
 status: draft
 notTested: The numbers are sums from a motor table, not measurements.
 ---
@@ -9,7 +10,17 @@ Gravity never stops pulling, so a hanging load needs power even when it's standi
 
 A lift feels the same pull at every height. An arm doesn't: only the sideways distance to the weight counts.
 
-<ArmGravity />
+<Guess ask="An arm needs 0.30 power to hold level. About what does it need at 60° above level?" options={["0.30", "0.26", "0.15", "0.10"]} answer={2} hints={["That is how a lift behaves. An arm’s weight moves closer to the pivot, sideways, as it rises.", "That is the sine of 60°, as if the angle were measured from straight up. Here 0° is level.", "", "That lets the power fall in equal steps with the angle. The sideways distance falls slowly at first and faster near the top."]}>
+
+The sideways distance to the weight shrinks with the cosine of the angle, and cos 60° is 0.5.
+
+</Guess>
+
+<Auto>
+
+  <ArmGravity />
+
+</Auto>
 
 ## The math
 
@@ -39,18 +50,17 @@ $$
 4. The middle of the two is kG. Half the gap between them is kS, since friction helps you hold.
 5. Check an arm again at 45°. It should hold with 0.71 of kG.
 
-```java
-// Degrees above level. levelTicks is the reading when the center of mass is level with the pivot.
-double armDegrees() {
-    return (arm.getCurrentPosition() - levelTicks) / ticksPerDegree;
-}
+Turn the arm's encoder reading into an angle above level, then take the cosine:
 
-double armGravity() {
-    return kG * Math.cos(Math.toRadians(armDegrees()));
-}
-```
+$$
+\theta = \frac{\text{ticks} - \text{ticks}_\text{level}}{\text{ticks per degree}}
+\qquad
+\text{power} = \text{PID} + k_G \cos\theta
+$$
 
-Add `armGravity()` to what your PID gives. Keep adding it when the arm is at its target.
+$\theta$ is in degrees above level. $\text{ticks}_\text{level}$ is the reading when the center of mass is level with the pivot.
+
+Keep adding the $k_G \cos\theta$ part when the arm is at its target.
 
 ## Common mistakes
 

@@ -57,5 +57,8 @@ mkdir -p "$top/g.part"; touch "$top/g.part/.made-by-quickstart" "$top/g.part/hal
 run "$top" "$other" "$top/g"   # stops at the stand-in git
 [ ! -e "$top/g.part/half" ] && ok "its own half-made .part is started again" || no "its own half-made .part stayed"
 
+run "$top" "$other" "$top/h//"   # stops at the stand-in git
+[ -d "$top/h.part" ] && [ ! -e "$top/h" ] && ok "a trailing slash does not put the .part folder inside the project" || no "with a trailing slash the .part folder went inside the project"
+
 [ "$bad" = 0 ] && echo "ALL PASSED" || echo "SOMETHING FAILED"
 exit "$bad"

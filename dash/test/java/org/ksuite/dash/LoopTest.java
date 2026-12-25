@@ -19,7 +19,7 @@ public final class LoopTest {
     public static void main(String[] a) throws Exception {
         KDash.constants(LoopConstants.class);
         KDash.start(ROBOT, "t", 0, null);
-        midLoop(); worst(); order(); secrets(); names(); agents(); restart();
+        midLoop(); worst(); order(); secrets(); names(); agents(); silent(); restart();
         System.out.println(failed == 0 ? "All loop tests passed." : failed + " FAILED");
         System.exit(failed == 0 ? 0 : 1);
     }
@@ -131,6 +131,20 @@ public final class LoopTest {
         p.say("k", "chat", "code", "333333", "text", "guess"); sleep(200);
         check(x.all("chat").size() == 1 && y.all("chat").size() == 2 && !String.valueOf(x.got).contains("guess"), "a wrong code is counted by both, and neither sees the question");
         p.close(); x.close(); y.close();
+    }
+
+    /** A laptop that went to sleep: it connected, and never says another thing. */
+    private static void silent() throws Exception {
+        try (java.net.Socket s = new java.net.Socket("localhost", KDash.port())) {
+            s.getOutputStream().write("GET / HTTP/1.1\r\nHost: localhost\r\nSec-WebSocket-Key: x\r\n\r\n".getBytes("US-ASCII"));
+            s.setSoTimeout(30000);
+            long began = System.nanoTime();
+            boolean dropped = true;
+            try { byte[] some = new byte[8192]; while (s.getInputStream().read(some) >= 0 && System.nanoTime() - began < 30_000_000_000L) { } dropped = System.nanoTime() - began < 30_000_000_000L; }
+            catch (java.net.SocketTimeoutException e) { dropped = false; }
+            catch (java.io.IOException reset) { /* Closed by the robot. */ }
+            check(dropped, "a page that stops answering is dropped, here after " + (System.nanoTime() - began) / 1_000_000_000L + " s");
+        }
     }
 
     private static void restart() throws Exception {

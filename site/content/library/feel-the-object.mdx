@@ -1,13 +1,11 @@
 ---
 title: "Detect a game piece with motor current"
 description: "Feel the piece in an active roller intake, and tell it from a start, a bump or a jam."
-aliases: [ "current sensing", "game piece detection", "intake detection", "roller intake", "stall detection", "jam detection", "CUSUM", "getCurrent", "isOverCurrent", "setCurrentAlert", "over current", "did we pick it up", "object detection", "current draw" ]
+aliases: ["game piece detection", "intake detection", "roller intake", "jam detection", "CUSUM", "isOverCurrent", "setCurrentAlert", "over current", "did we pick it up", "current draw"]
 icon: bolt
 status: draft
 notTested: No robot. Every trace here is simulated. The motor numbers come from a maker's table and the pieces and noise are invented.
 ---
-
-import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
 
 Is there a game piece in your roller? A piece makes the motor work harder, and the hub can tell you the current, so you may not need a sensor at all.
 
@@ -17,9 +15,9 @@ A motor that isn't turning yet draws close to its stall current. Every start loo
 
 </Guess>
 
-Your goal: no false alarms, and as few missed pieces as you can.
-
-<RollerCurrent />
+<Try ask="Set the threshold as low as it can go with no false alarm." slider="Threshold" goal={[1, 1]} why="No empty run crosses 1.0 A, and only 3 of 30 pieces stay under it." low="An empty run with a hard knock crosses it: a false alarm." high="Still no false alarm, but more pieces slip under the line.">
+  <RollerCurrent />
+</Try>
 
 ## The math
 

@@ -1,13 +1,11 @@
 ---
-title: "Cascade control (speed loop inside a position loop)"
-description: "The outer loop picks a speed. The inner loop makes it happen."
-aliases: [ "cascaded PID", "nested loops", "inner loop", "outer loop", "velocity loop", "position loop", "speed limit", "setVelocity" ]
+title: "Cascade control: a speed loop inside a position loop"
+description: The outer loop picks a speed. The inner loop makes it happen.
+aliases: [cascaded loops, inner loop, outer loop, velocity inside position, double loop]
 icon: loop
 status: draft
 notTested: This page explains the idea. No robot was tuned for it.
 ---
-
-import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
 
 One loop that turns position straight into power has to deal with friction, battery and distance all at once. Split the job. The outer loop looks at the distance left and asks for a speed. The inner loop only has to hit that speed.
 

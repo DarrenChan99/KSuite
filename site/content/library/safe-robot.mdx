@@ -1,13 +1,22 @@
 ---
-title: Keep people and robot safe
+title: "Safety: keep people and robot safe"
 description: Assume every sensor will fail once. Then make sure the robot still stops.
+aliases: [safety, e stop, emergency stop, software limits, soft limits, runaway]
 status: draft
-notTested: The code compiles against SDK 12. We have not run it for this page.
+notTested: We have not run it for this page.
 ---
 
 A robot can pinch a finger or tear itself apart in less time than it takes to react. Don't count on one thing to stop it. Use layers, so that each one catches what got past the one before.
 
-<SafetyLayers />
+<Auto>
+  <SafetyLayers />
+</Auto>
+
+<Guess ask="A robot moves at 1.5 m/s. A person needs 0.7 s to press stop, and the robot needs 0.3 s more to come to rest. At most, how far does it go?" options={["0.45 m", "1.05 m", "1.5 m"]} answer={2} hints={["That counts only the stopping. The robot keeps going while the person reacts.", "That counts only the reaction. It still has to stop after the press.", ""]}>
+
+0.7 s + 0.3 s is 1 s, and 1.5 m/s for 1 s is 1.5 m. It slows while stopping, so the real distance is a bit less. These two times are examples.
+
+</Guess>
 
 ## Why a person is not enough
 
@@ -15,7 +24,7 @@ $$
 d = v\,(t_\text{react} + t_\text{stop})
 $$
 
-$d$ is how far something moves before it stops, $v$ is its speed, $t_\text{react}$ is the time a person needs to press stop and $t_\text{stop}$ is the time the robot needs to come to rest. If those two add up to 1 second, a robot at 1.5 m/s travels 1.5 m.
+$d$ is the most something moves before it stops, $v$ is its speed, $t_\text{react}$ is the time a person needs to press stop and $t_\text{stop}$ is the time the robot needs to come to rest. If those two add up to 1 second, a robot at 1.5 m/s travels up to 1.5 m.
 
 When stop is pressed, SDK 12 first asks the hubs to cut power to the motors, then gives your code 900 ms to finish. Code stuck in a loop gets forced to stop, and if that fails the whole app restarts. You can lose the robot for a while, so every loop should check `opModeIsActive()`. Cutting power doesn't hold anything up or stop something heavy at once.
 
@@ -23,26 +32,16 @@ When stop is pressed, SDK 12 first asks the hubs to cut power to the motors, the
 
 Put the limits in one place that every command passes through.
 
-```java
-static final int LOW = 0, HIGH = 2000; // ticks, from your own mechanism
+Every command to the arm goes through one function:
 
-void moveArm(double power) {
-    int now = arm.getCurrentPosition();
-    if (now >= HIGH && power > 0) power = 0;
-    if (now <= LOW && power < 0) power = 0;
-    arm.setPower(Range.clip(power, -0.5, 0.5));
-}
-```
+1. Read the arm's position.
+2. At or above the high limit, turn any upward power into 0. At or below the low limit, do the same for downward power. In this example the limits are 0 and 2,000 ticks. Take yours from your own mechanism.
+3. Clip what is left to between −0.5 and 0.5.
+4. Send it to the motor.
 
 Then give every wait a time limit:
 
-```java
-ElapsedTime clock = new ElapsedTime();
-while (opModeIsActive() && !atTarget() && clock.seconds() < 1.5) {
-    moveArm(0.3);
-}
-moveArm(0);
-```
+A move then has three ways to end: the arm is at the target, 1.5 s have passed, or `opModeIsActive()` turns false. While none of those is true, ask for 0.3 power. Afterwards ask for 0.
 
 A soft limit is only as good as the encoder. If the encoder starts at the wrong place, the limit is in the wrong place too. That is why you still need a hard stop on the frame. See [homing](/library/switches-and-beam-breaks).
 
