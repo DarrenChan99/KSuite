@@ -15,7 +15,8 @@ export type Msg = { from: 'you' | 'agent' | 'read' | 'error'; text: string } | {
 
 /** undefined: not measured at this moment. null: a real gap, so the line breaks. */
 export type Num = number | null | undefined;
-const KEEP = 12000;
+/** Ten minutes at 100 loops a second. Fewer when a robot sends hundreds of signals, so the tab stays small. */
+const keepRows = () => Math.max(12000, Math.min(60000, Math.floor(6e6 / (S.cols.size + 1))));
 const q = new URLSearchParams(location.search);
 export const isDemo = q.has('demo');
 
@@ -172,7 +173,7 @@ function frame(f: (number | null)[]) {
     c.push(f[k + 1]);
   }
   for (const c of S.cols.values()) while (c.length <= i) c.push(undefined);
-  if (S.t.length > KEEP + 1000) { S.t.splice(0, 1000); for (const c of S.cols.values()) c.splice(0, 1000); }
+  const extra = S.t.length - keepRows(); if (extra > 1000) { S.t.splice(0, extra); for (const c of S.cols.values()) c.splice(0, extra); }
 }
 
 /** Breaks every line, so two runs are never joined. */
@@ -191,6 +192,9 @@ function endRun(cut = false) {
   S.runStart = resumed = null; late = false;
 }
 if (!isDemo) addEventListener('pagehide', () => { if (S.link !== 'live') return; note(); const r = snapshot(true); if (r) keep.rush(S.robot, r); });
+
+/** Lines can arrive late. They go where their time says, after any line with the same time. */
+function addLog(x: Log) { let i = S.logs.length; while (i > 0 && S.logs[i - 1].t > x.t) i--; if (i === S.logs.length) S.logs.push(x); else S.logs.splice(i, 0, x); }
 
 const clock = () => Math.max(S.t.at(-1) ?? 0, S.logs.at(-1)?.t ?? 0);
 
@@ -234,7 +238,7 @@ export function receive(m: any) {
     sent = sent.filter((p, k) => k !== i && Date.now() - p.at < 30000); settle();
     if (c && c.value !== m.value) { S.marks.push({ t: m.t, text: `${c.name} ${show(m.value)}` }); c.value = m.value; }
     if (c && mine) landed(mine, c, from!, m.value);
-  } else if (m.k === 'logs') { S.logs.push(...m.l); if (S.logs.length > 9000) S.logs.splice(0, 1000); }
+  } else if (m.k === 'logs') { for (const x of m.l as Log[]) addLog(x); if (S.logs.length > 9000) S.logs.splice(0, 1000); }
   else if (m.k === 'reply') {
     if (S.chat.at(-1)?.from === 'you' && /^(Wrong code|Too many wrong codes)\b/.test(m.text)) { S.code = ''; sessionStorage.removeItem('k-code'); }
     S.chat.push({ from: 'agent', text: m.text });

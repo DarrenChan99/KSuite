@@ -2,6 +2,7 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { calc, plus, step } from '../ui/src/calc.ts';
 let chromium;
@@ -63,6 +64,22 @@ try {
     // Every answer from the robot reaches this page 300 ms late.
     const q = await open(1440, 900, () => { const d = Object.getOwnPropertyDescriptor(WebSocket.prototype, 'onmessage'); Object.defineProperty(WebSocket.prototype, 'onmessage', { ...d, set(f) { d.set.call(this, f && (e => setTimeout(() => f.call(this, e), 300))); } }); });
     await put(q, '7'); await exactly('7.0'); await sleep(500); await put(q, '8'); await q.keyboard.press('Control+z'); await sleep(900); await exactly('7.0'); await q.keyboard.press('Control+Shift+Z'); await exactly('8.0'); await put(q, '3'); await exactly('3.0');
+  });
+  await test('ten minutes at 100 loops a second stay on the page and it still moves, and a late log line lands by its time', async () => {
+    const q = await open(1440, 900, () => { const d = Object.getOwnPropertyDescriptor(WebSocket.prototype, 'onmessage'); Object.defineProperty(WebSocket.prototype, 'onmessage', { ...d, set(f) { window.give = m => f?.call(this, { data: JSON.stringify(m) }); d.set.call(this, f && (e => { if (!window.mute) f.call(this, e); })); } }); });
+    const ms = await q.evaluate(async () => { mute = true; const T = 1e7; for (let k = 0; k < 40; k++) give({ k: 'name', id: 900 + k, name: 'far/' + k });
+      give({ k: 's', f: [[T - 10, 900, 0]] }); give({ k: 'state', t: T, op: 'Long', phase: 'running', battery: 13, uses: [] });
+      for (let a = 0; a < 60000; a += 500) give({ k: 's', f: Array.from({ length: 500 }, (_, i) => [T + (a + i) * 10, ...Array.from({ length: 40 }, (_, k) => [900 + k, Math.sin((a + i) / 90 + k)]).flat()]) });
+      const beats = []; let was = performance.now(); for (let i = 0; i < 40; i++) { give({ k: 's', f: [[T + 600000 + i * 10, 900, 1]] }); await new Promise(requestAnimationFrame); const now = performance.now(); beats.push(now - was); was = now; }
+      const line = (t, text) => ({ t, level: 'I', tag: 'Late', text, n: 1 }); give({ k: 'logs', l: [line(T + 1000, 'first'), line(T + 3000, 'third'), line(T + 2000, 'second')] });
+      return beats.sort((a, b) => a - b)[20]; });
+    assert.ok(ms < 60, `half the frames took over ${ms.toFixed(0)} ms`);
+    await panel(q, 'Logs'); await q.getByLabel('Search the log').fill('late'); await sleep(200);
+    assert.deepEqual(await q.locator('.logs li p').allTextContents(), ['first', 'second', 'third']);
+    const mb = await q.evaluate(() => performance.memory.usedJSHeapSize / 1e6); assert.ok(mb < 260, `${mb.toFixed(0)} MB`);
+    await q.evaluate(() => give({ k: 'state', t: 1e7 + 600400, op: 'Long', phase: 'stopped', battery: 13, uses: [] })); await panel(q, 'Runs');
+    const [file] = await Promise.all([q.waitForEvent('download'), q.getByRole('button', { name: /as CSV$/ }).first().click()]);
+    const rows = (await readFile(await file.path(), 'utf8')).split('\n').length; assert.ok(rows > 59000, `only ${rows} samples were kept`);
   });
   await test('one drag is one undo', async () => {
     const q = await open(); await put(q, '5'); await exactly('5.0'); const l = await q.locator('.nm.drag').first().boundingBox(); await q.mouse.move(l.x + 5, l.y + 8); await q.mouse.down(); await q.mouse.move(l.x + 90, l.y + 8, { steps: 12 }); await q.mouse.up(); await sleep(150); assert.notEqual((await values())[0], '5.0'); await q.keyboard.press('Control+z'); await exactly('5.0');
