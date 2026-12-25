@@ -11,6 +11,7 @@ java -cp build/classes org.ksuite.dash.ConstantsTest 2>/dev/null
 java -cp build/classes org.ksuite.dash.LogTest 2>/dev/null
 java -cp build/classes org.ksuite.dash.HistoryTest 2>/dev/null
 java -cp build/classes org.ksuite.dash.CostTest 2>/dev/null
+java -cp build/classes org.ksuite.dash.TelemetryTest 2>/dev/null
 java -Xmx256m -cp build/classes org.ksuite.dash.LoopTest 2>/dev/null
 rm -rf build/rec; java -Xmx256m -cp build/classes org.ksuite.dash.RecordTest build/rec 2>/dev/null
 node test/runs.mjs build/rec; rm -rf build/rec
@@ -23,4 +24,8 @@ wait $bridge
 if [ -n "$FTC_JARS" ]; then
   mkdir -p build/android; javac --release 8 -Xlint:-options -nowarn -cp "build/classes:$(find "$FTC_JARS" -name '*.jar' | tr '\n' ':')" -d build/android $(find android/src -name '*.java')
   echo "ok  the robot adapter compiles against the FTC SDK"
+  # FIRST's own samples with the SDK's real telemetry code, run here. They need Java 8 features only.
+  rm -rf build/sdk; mkdir -p build/sdk; cp="build/classes:$(find "$FTC_JARS" -name '*.jar' | tr '\n' ':')"
+  javac --release 8 -Xlint:-options -nowarn -d build/sdk -cp "$cp" test/sdk/*.java android/src/org/ksuite/dash/ftc/TelemetryTap.java
+  java -cp "build/sdk:$cp" org.ksuite.dash.SdkRobot 2>/dev/null
 else echo "SKIPPED: robot adapter compile. Set FTC_JARS to a folder with the SDK jars."; fi

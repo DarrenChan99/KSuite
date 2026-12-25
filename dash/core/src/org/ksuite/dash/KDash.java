@@ -68,6 +68,8 @@ public final class KDash {
     private final long zero = System.nanoTime();
     private volatile boolean enabled = true, showCost;
     private int proposal;
+    private final Telemetry telemetry = new Telemetry();
+    private volatile boolean showTelemetry = true;
     /** Null unless a team turned recording on and the adapter said where. Written under {@link #lock}. */
     private volatile Recorder recorder;
     private boolean wantRecord;
@@ -121,6 +123,29 @@ public final class KDash {
         }
     }
 
+    /** Numbers in the team's ordinary FTC telemetry show as signals. On by default. */
+    public static void showTelemetry(boolean on) { I.showTelemetry = on; }
+
+    /** The lines on their way to the Driver Station, from the adapter. They don't count as the loop's update(). */
+    public static void telemetry(Iterable<String> lines, String captionSeparator, String itemSeparator) {
+        if (!I.showTelemetry || !I.enabled && I.recorder == null) return;
+        Map<String, Double> values = new LinkedHashMap<>();
+        List<String> text = new ArrayList<>();
+        I.telemetry.read(lines, captionSeparator, itemSeparator, values, text);
+        for (String l : text) I.addLog("I", "Telemetry", l);
+        if (values.isEmpty()) return;
+        synchronized (I.lock) {
+            int[] ids = new int[values.size()];
+            double[] v = new double[ids.length];
+            int n = 0;
+            for (Map.Entry<String, Double> e : values.entrySet()) {
+                int id = I.id(e.getKey());
+                if (id >= 0) { ids[n] = id; v[n++] = e.getValue(); }
+            }
+            if (n > 0) I.emit(new Frame(I.clock(), Arrays.copyOf(ids, n), Arrays.copyOf(v, n)));
+        }
+    }
+
     public static void log(String level, String tag, String text) { I.addLog(level, tag, text); }
 
     // ---- what the adapter calls ----
@@ -154,6 +179,7 @@ public final class KDash {
     public static void uses(Map<String, List<String>> map) { synchronized (I.lock) { I.uses = new LinkedHashMap<>(map); } I.helloAll = true; I.postState(); }
 
     public static void state(String opMode, String phase) {
+        if (phase.equals("init")) I.telemetry.reset();
         synchronized (I.applying) {
             synchronized (I.lock) {
                 I.opMode = opMode; I.phase = phase;
@@ -183,20 +209,26 @@ public final class KDash {
 
     private void record(String signal, double v) {
         synchronized (lock) {
-            Integer known = ids.get(signal);
-            int i = known != null ? known : names.size();
-            if (known == null) {
-                if (i > MAX_SIGNALS) return;
-                // One more than the limit, so the page shows why the rest is missing.
-                if (i == MAX_SIGNALS) signal = "K Dash: too many signals. Is there a number in the name?";
-                ids.put(signal, i);
-                names.add(signal);
-                if (i >= value.length) { value = Arrays.copyOf(value, i * 2); has = Arrays.copyOf(has, i * 2); order = Arrays.copyOf(order, i * 2); }
-                post(Json.obj("k", "name", "id", i, "name", signal));
-            }
+            int i = id(signal);
+            if (i < 0) return;
             if (!has[i]) { has[i] = true; order[count++] = i; }
             value[i] = v;
         }
+    }
+
+    /** A signal's number, new if the name is, or -1 when there are too many. Only with {@link #lock} held. */
+    private int id(String signal) {
+        Integer known = ids.get(signal);
+        if (known != null) return known;
+        int i = names.size();
+        if (i > MAX_SIGNALS) return -1;
+        // One more than the limit, so the page shows why the rest is missing.
+        if (i == MAX_SIGNALS) signal = "K Dash: too many signals. Is there a number in the name?";
+        ids.put(signal, i);
+        names.add(signal);
+        if (i >= value.length) { value = Arrays.copyOf(value, i * 2); has = Arrays.copyOf(has, i * 2); order = Arrays.copyOf(order, i * 2); }
+        post(Json.obj("k", "name", "id", i, "name", signal));
+        return i;
     }
 
     private void frame() {

@@ -69,7 +69,7 @@ public class DashFirstRun extends LinearOpMode {
 
 **1. The page opens over robot Wi-Fi.** Unplug USB. Join the laptop to the robot's Wi-Fi and open `http://192.168.43.1:8003`. You should see K Dash, with the robot's name `Control Hub` and the battery voltage at the bottom. Then try `http://192.168.43.1:8080/k`. It should send you to the same page.
 
-**2. Logs appear.** On the Driver Station, pick `Dash first run`, press Init, then Start. On the page, open **Logs** (bottom left). About every 2 seconds you should see `hello from Log.d` and `hello from RobotLog`. Open **Signals** and click `wave` to graph it. You should see a smooth wave.
+**2. Logs appear.** On the Driver Station, pick `Dash first run`, press Init, then Start. On the page, open **Logs** (bottom left). About every 2 seconds you should see `hello from Log.d` and `hello from RobotLog`. Open **Signals** and click `wave` to graph it. You should see a smooth wave. Under **Signals**, `telemetry` should also have `number` and `loop ms, mean of 5 s`, with the same values the Driver Station shows.
 
 **3. No password in the log.** Still in Logs, tick **System lines** and search for `password`, then `passphrase`, then type the start of your robot's Wi-Fi password. The real password must never show. It should be `[hidden]` or not there. If you see it, stop, don't take a screenshot you will share, and report it.
 

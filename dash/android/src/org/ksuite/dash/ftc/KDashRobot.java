@@ -107,7 +107,7 @@ public final class KDashRobot implements OpModeManagerNotifier.Notifications, KD
     @Override public void onOpModePreInit(OpMode op) {
         try {
             name = manager.getActiveOpModeName();
-            if (!isIdle()) { if (op.getClass().getClassLoader() != from) load(op.getClass().getClassLoader()); volts(op); }
+            if (!isIdle()) { if (op.getClass().getClassLoader() != from) load(op.getClass().getClassLoader()); volts(op); TelemetryTap.attach(op); }
             KDash.state(isIdle() ? "" : name, isIdle() ? "stopped" : "init");
         } catch (Throwable e) { Log.w(TAG, "before init", e); }
     }

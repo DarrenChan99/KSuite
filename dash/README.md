@@ -60,6 +60,22 @@ public class Flywheel {
 
 5. Build and install the app as usual. If `./gradlew` stops with `Unsupported class file major version`, your Java is too new for your project's Gradle. Point `JAVA_HOME` at JDK 17 and run it again.
 
+## Your telemetry, with one line
+
+The line is the one in step 2:
+
+```groovy
+apply from: '../ksuite/dash/kdash.gradle'
+```
+
+With it, numbers in your `telemetry.addData` lines show up as signals named `telemetry/...`. No code changes. Text goes to the log when its words change. The Driver Station gets the same lines as before, and your `telemetry` object is left alone, so FTC Dashboard's `MultipleTelemetry` still works. Panels has its own telemetry and was not tried.
+
+- K Dash reads what goes to the Driver Station, so it graphs at that pace: about 4 samples a second unless your OpMode changes `setMsTransmissionInterval`. For every loop, use `KDash.put`.
+- A value with several numbers becomes several signals: `left (0.50), right (0.25)` is `telemetry/Motors 1` and `2`. `true` and `false` are 1 and 0.
+- A line with no `caption : value` is only logged. So are numbers written inside words, like `motor2`. A comma as the decimal point splits a number in two.
+- At most 200 telemetry signals. Keep changing numbers out of captions.
+- To turn it off: `KDash.showTelemetry(false);`
+
 ## Open it
 
 | How | Address | Laptop internet |
