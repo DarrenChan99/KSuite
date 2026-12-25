@@ -7,15 +7,15 @@ status: draft
 notTested: Not tried on a robot. The sums are checked by a script.
 ---
 
-Odometry is smooth but drifts. A camera that sees an AprilTag doesn't drift but jumps about. You can keep the best of both: let odometry run all the time, and when a good camera reading arrives, move part of the way towards it.
-
-How far? Towards the one you trust more. Trust here is a number: the **spread**, or standard deviation, which is the usual size of its error.
+Let odometry run all the time. When a good camera reading arrives, move part of the way towards it, further the more you trust the camera.
 
 <Auto moves={{ "Camera spread": [5, 60] }}>
 
 <TwoGuesses />
 
 </Auto>
+
+Odometry is smooth but drifts. A camera on an AprilTag doesn't drift but jumps. Trust is a number: the **spread** (standard deviation), the usual size of the error.
 
 ## The math
 
@@ -29,36 +29,46 @@ $$
 
 - $x_o$, $x_c$: what odometry and the camera say, in mm.
 - $\sigma_o$, $\sigma_c$: their spreads, in mm.
-- $K$: how far to move, from 0 (ignore the camera) to 1 (believe only the camera).
-- $\sigma$: the spread afterwards. It's always smaller than both.
+- $K$: how far to move, 0 (ignore the camera) to 1 (only the camera).
+- $\sigma$: the spread afterwards, always smaller than both.
 
 **Example.** Spreads of 20 and 40 mm give $K = 0.2$. With the camera 60 mm away, you move 12 mm.
 
-After that, $\sigma_o$ grows again as you drive. Doing this on every loop, for x, y and heading together, is the idea behind a **Kalman filter**.
+```java title="How far to move"
+double blend(double odometry, double camera, double odometrySpread, double cameraSpread) {
+    double so = odometrySpread * odometrySpread, sc = cameraSpread * cameraSpread;
+    double k = so / (so + sc);
+    return odometry + k * (camera - odometry);
+}
+```
+
+- Use it for x and for y. Spreads are in the same unit as the values and must not both be zero.
+- For heading, [wrap](/library/heading) `camera - odometry` first.
+
+$\sigma_o$ grows again as you drive. Doing this every loop for x, y and heading together is the idea behind a **Kalman filter**.
 
 ## The camera is late
 
-A picture takes time to take and process. At 1 m/s, a picture that is 100 ms old is 100 mm behind. So compare it with where odometry was **when the picture was taken**, and add the correction to where you are now:
+At 1 m/s, a picture 100 ms old is 100 mm behind. So compare it with where odometry was **when the picture was taken**:
 
-1. Every loop, save the pose with its time. Keep about half a second of them.
-2. When a camera reading arrives, look up the saved pose from **when the picture was taken**.
-3. Work out $K$ from the two spreads. The correction is $K$ times the camera position minus that saved position.
-4. Add the correction to where you are now.
+1. Every loop, save the pose with its time. Keep about half a second.
+2. When a reading arrives, look up the pose from **when the picture was taken**.
+3. The correction is $K$ times (camera position minus that saved one).
+4. Add it to where you are now.
 5. Multiply the odometry spread by $\sqrt{1-K}$, and let it grow again as you drive.
 6. Add the same correction to every saved pose.
 
-Step 6 matters. Without it, a picture that was already on its way gets the same correction a second time. The shortcut is right when the heading was right. Pedro Pathing's FusionLocalizer goes further: it goes back to that moment, corrects, and replays the steps since.
+Without step 6, a picture already on its way gets the same correction twice. This shortcut is right when the heading was right. Pedro Pathing's FusionLocalizer goes back to that moment, corrects, and replays the steps since.
 
 ## Finding the spreads
 
-- **Camera:** park at several distances, log 100 readings, and take the standard deviation. It grows with distance.
+- **Camera:** park at several distances, log 100 readings, take the standard deviation. It grows with distance.
 - **Odometry:** drive a known loop many times and see how far off it ends.
 
 ## Common mistakes
 
-- **Blending bad readings.** This math expects honest noise. Throw out wild readings first, as in [When to trust the camera](/library/camera).
-- **Treating 10 frames as 10 separate checks.** If the camera is mounted 2° off, every frame has the same error, and averaging doesn't help.
-- **Blending headings without [wrapping](/library/heading)** the difference.
+- **Blending bad readings.** Throw out wild ones first: [When to trust the camera](/library/camera).
+- **Counting 10 frames as 10 checks.** A camera mounted 2° off gives every frame the same error.
 
 ## Sources
 

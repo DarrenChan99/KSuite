@@ -9,6 +9,16 @@ date: December 24, 2026
 notTested: The new rules in a match
 ---
 
+Trust a camera fix only when it passes checks: close tag, robot still, several fixes that agree. A bad one wrecks a good position.
+
+<Auto moves={{ "Distance to the tag": [0.5, 3.6] }}>
+
+  <TagDistance />
+
+</Auto>
+
+## What we saw
+
 <Write about="the first time a camera fix made things worse">
 
 - Parked, single fixes jumped 100 to 400 mm and 15 to 20 degrees.
@@ -18,7 +28,7 @@ notTested: The new rules in a match
 
 ## Far tags are worse than they look
 
-A camera sees size, not distance. Similar triangles turn one into the other:
+A camera sees size, not distance:
 
 $$
 z = \frac{f\,s}{p}
@@ -26,19 +36,15 @@ z = \frac{f\,s}{p}
 \Delta z \approx \frac{z^2}{f\,s}\,\Delta p
 $$
 
-Twice as far away means one pixel costs four times as much.
-
-<Auto moves={{ "Distance to the tag": [0.5, 3.6] }}>
-
-  <TagDistance />
-
-</Auto>
+$z$ is the distance, $s$ the tag's real size, $p$ its size in the picture in pixels and $f$ the camera's focal length in pixels. Twice as far away, one pixel costs four times as much.
 
 ## Heading error around a tag
 
 $$
 \text{miss} = 2z\,\sin\!\left(\frac{\Delta\theta}{2}\right)
 $$
+
+A heading error $\Delta\theta$ swings your position around the tag.
 
 <TagSwing />
 

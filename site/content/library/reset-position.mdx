@@ -6,7 +6,7 @@ status: draft
 notTested: Not tried on a robot. The sums are checked by a script.
 ---
 
-Drift tends to grow until something outside the robot corrects it. A wall never moves. If the robot is pressed flat on it, you know one coordinate and the heading, whatever odometry thinks.
+Press the robot flat against a wall. Now you know one coordinate and the heading, whatever odometry thinks.
 
 <Auto>
 
@@ -20,9 +20,9 @@ $$
 y = y_\text{wall} - \frac{L}{2}
 $$
 
-$y_\text{wall}$ is where the wall's face is and $L$ is the robot's length, both in mm, with the tracking point in the middle. If it isn't in the middle, use its real distance to the bumper.
+$y_\text{wall}$ is where the wall's face is and $L$ the robot's length, in mm, with the tracking point in the middle. If it isn't, use its real distance to the bumper.
 
-The FTC docs measured 3,580 mm between opposite walls on one field, so a wall is 1,790 mm from the centre. They warn that it isn't guaranteed. Measure the field you're on.
+The FTC docs measured 3,580 mm between opposite walls on one field, so a wall is 1,790 mm from the centre. They warn that it isn't guaranteed. Measure yours.
 
 ## What each spot gives you
 
@@ -33,18 +33,25 @@ The FTC docs measured 3,580 mm between opposite walls on one field, so a wall is
 | Start position with a jig | x, y and heading | |
 | One wall with one corner of the robot | Almost nothing | |
 
-## In code
+## Is it a good reset?
 
-An example for a wall you face at heading 90°. Drive gently into it, then each loop:
+```java title="Only reset when all are true"
+// for a wall you face at heading 90 degrees
+boolean goodReset(double pushSeconds, double speedMmPerS, double headingDeg) {
+    return pushSeconds > 0.4
+        && Math.abs(speedMmPerS) < 10
+        && Math.abs(AngleUnit.normalizeDegrees(headingDeg - 90)) < 5;
+}
+```
 
-1. **Good reset.** You have pushed for more than 0.4 s, the speed is under 10 mm/s and the heading is within 5° of 90°. Stop. Set $y$ to $y_\text{wall} - L/2$ and the heading to 90°. Done.
-2. **Give up.** Otherwise, after 1.0 s of pushing, stop and keep the old position. Done.
-3. Once done, stop running these steps.
+- True means: stop, set $y$ to $y_\text{wall} - L/2$ and the heading to 90°. The numbers are examples.
+- A missing reading (`NaN`) makes a test false, so it can't reset on garbage.
+- If 1.0 s of pushing never gives true, stop and keep the old position.
 
-The times, speed and angle are examples. Three rules make this safe:
+Three rules make this safe:
 
 1. **Push softly.** Low power squares the robot up. High power climbs or spins the wheels.
-2. **Check that it stopped,** and that the heading is already within a few degrees. If it's 20° out, you're touching something else.
+2. **Check the heading is already close.** If it's 20° out, you're touching something else.
 3. **Only change what the wall tells you.** Leave the other coordinate alone.
 
 <Write about="which spots on this season's field you reset on">
@@ -56,9 +63,9 @@ The times, speed and angle are examples. Three rules make this safe:
 
 ## Common mistakes
 
-- **A game piece between the robot and the wall.** You reset to a place you aren't. The size of the correction gives it away, so log it.
+- **A game piece between robot and wall.** You reset to a place you aren't. The size of the correction gives it away, so log it.
 - **Resetting while still bouncing.** Wait until the speed is near zero.
-- **Drive encoders keep counting** if the wheels slip while you push. Set the position after the push, not before.
+- **Drive encoders keep counting** if the wheels slip while you push. Set the position after the push.
 
 ## Sources
 

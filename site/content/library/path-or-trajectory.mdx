@@ -6,7 +6,7 @@ status: draft
 notTested: Not tried on a robot. The sums are checked by a script.
 ---
 
-A **path** is a shape on the floor. A **trajectory** is the same shape with a timetable: at 1.2 seconds, be here, going this fast. Robots that follow them behave differently as soon as something goes wrong.
+A **path** is a shape on the floor. A **trajectory** adds a timetable: at 1.2 s be here, going this fast.
 
 <Auto moves={{ "Held up for": [0, 1.2] }}>
 
@@ -20,35 +20,33 @@ $$
 \text{path: } p(s) \qquad\qquad \text{trajectory: } p(s(t))
 $$
 
-$p$ is a point on the field, $s$ is distance along the path in mm and $t$ is time in seconds. The timetable $s(t)$ usually speeds up, cruises and slows down.
-
-- **Following the clock:** the target is where the plan says you should be now.
-- **Following the path:** the target is the point on the path nearest to you, and you drive along from there.
+$p$ is a point on the field, $s$ distance along the path in mm and $t$ time in seconds.
 
 | | Clock (trajectory) | Path |
 | --- | --- | --- |
+| Target | Where the plan says you should be now | The point on the path nearest you |
 | Finishes when | The time is up | You're close to the end |
 | Same time every run | Yes, unless it falls behind | Depends on the battery and pushes |
 | If it's held up | Has to catch up | Carries on from there |
 | Top speed | Must keep some in reserve | Can use all of it |
-| Easy to line up with other parts | By time | By distance along the path |
+| Lines up with other parts | By time | By distance along the path |
 
 ## What people disagree about
 
-Road Runner follows the clock by default. Its own docs list the cost: the controller needs spare speed to catch up, and a robot that gets ahead is pushed backwards. They also describe how to follow the path instead. Pedro Pathing follows the path and calls itself "time-independent".
+Road Runner follows the clock by default. Its own docs list the cost: the controller needs spare speed to catch up, and a robot that gets ahead is pushed backwards. They also describe following the path instead. Pedro Pathing follows the path and calls itself "time-independent".
 
-Neither is always right. If two robots must cross the same spot in turn, a timetable helps. If defence or game pieces push you around, following the path is calmer.
+Neither is always right. If two robots must cross one spot in turn, a timetable helps. If defence or game pieces push you around, following the path is calmer.
 
 ## On your robot
 
-1. Put a time limit on both kinds. A path follower that is blocked will wait for ever.
+1. Put a time limit on both kinds. A blocked path follower waits for ever.
 2. With a trajectory, plan slower than your robot can go. Test on a tired battery.
-3. Log the error **along** the path separately from the error **across** it. [Following a path](/library/follow-a-path) shows how.
+3. Log the error **along** the path separately from the error **across** it. See [Following a path](/library/follow-a-path).
 
 ## Common mistakes
 
-- **Finishing on time but not in place.** The clock ran out while the robot was still behind. Check position at the end too.
-- **A plan the robot can't do.** If it always falls behind at the same spot, lower the speed or acceleration there.
+- **On time but not in place.** The clock ran out while the robot was behind. Check position at the end too.
+- **A plan the robot can't do.** If it always falls behind at one spot, lower the speed or acceleration there.
 
 To pick software, see [Pick a path library](/library/pick-a-library).
 
