@@ -7,7 +7,7 @@ export const STOP = 'Shift+Space';
 const mod = isMac ? '⌘' : 'Ctrl';
 /** Boxes where the browser's own undo should act. A number box counts only while something is typed in it. */
 const typing = (e: EventTarget | null) => e instanceof HTMLElement && (e.isContentEditable || e.tagName === 'TEXTAREA' || (e.tagName === 'INPUT' && !/checkbox|radio|button/.test((e as HTMLInputElement).type)));
-const covered = () => !!document.querySelector('dialog[open], .kmenu, .gmenu, .sheet');
+const covered = () => !!document.querySelector('dialog[open], .kmenu, .gmenu');
 
 export function useKeys(now: { close: () => boolean; first: string | null; help: () => void }) {
   const at = useRef(now); at.current = now;

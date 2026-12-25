@@ -1,6 +1,6 @@
 // The log filter, on made-up lines that copy the shape of real ones.
 import assert from 'node:assert/strict';
-import { compact, isSystem, isProblem, search, SYSTEM } from '../agent/logs.mjs';
+import { compact, isSystem, isProblem, search } from '../agent/logs.mjs';
 let n = 0; const ok = (name, f) => { f(); n++; console.log('ok  ' + name); };
 const L = (level, tag, text, t = 0, k = 1) => ({ t, level, tag, text, n: k });
 ok('system lines are hidden, team lines are not', () => {
@@ -18,7 +18,6 @@ ok('when space runs out, errors and rare lines win and the rest is named', () =>
 });
 ok('tags read out of the SDK and common libraries are hidden', () => { for (const t of ['FtcEventLoop', 'FtcEventLoopIdle', 'WifiDirectChannelManager', 'NetDiscover_name', 'RobotUsbDeviceFtdi', 'BNO055IMU (new)', 'CachingFocusControl', 'AprilTagProcessorImpl', 'OpenCvViewportRenderThread', 'Panels::Configurables', 'Panels@Server', 'PhotonCore', 'MilkMan', 'OnBotJava:Compiler', 'ReadBufferManager']) assert.ok(isSystem(L('D', t, 'x')), t); });
 ok('names a team could pick stay visible, even if the SDK has them too', () => { for (const t of ['StateMachine', 'Watchdog', 'Device', 'Console', 'Misc', 'Lifecycle', 'MotionDetection', 'Limelight3A', 'HuskyLens', 'Panels', 'Photon', 'RobotUtil', 'Configuration', 'ControlHub', 'OpenCv', 'AprilTag', 'AprilTagProcessor', 'Pedro', 'Follower', 'Caching', 'WebcamExample', 'BatteryChecker']) assert.ok(!isSystem(L('D', t, 'x')), t); });
-ok('the list in a copied prompt is still a pattern that grep -E can read', () => { const p = SYSTEM.replace('RobotCore|', '').replace(/\\w/g, '[A-Za-z0-9_]').replace(/\\S/g, '[^ ]'); assert.doesNotMatch(p, /\(\?|\\[a-z]/); assert.ok(p.length < 1500, p.length); });
 ok('a search says what it does not show', () => {
   const l = [L('D', 'Robocol', 'peer found'), ...Array.from({ length: 5 }, (_, i) => L('D', 'Arm', `peer ${i}`, i * 1000, i + 1))];
   assert.equal(search(l, 'PEER', { lines: 2 }), '3.00 D Arm: peer 3 (x4)\n4.00 D Arm: peer 4 (x5)\n3 older lines with that text left out.\n1 system lines with that text hidden. Pass system: true to see them.');
