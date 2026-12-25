@@ -9,10 +9,10 @@ You don't have to write a path follower. These four are free and open. They chan
 
 | | Road Runner | Pedro Pathing | FTCLib | SolversLib |
 | --- | --- | --- | --- | --- |
-| Version | core 1.0.1 (January 5, 2025) | 3.0.2 (October 15, 2026) | 2.1.1 (February 22, 2023) | Unknown, its releases page wasn't read |
-| Last change to the code | November 1, 2025 | December 24, 2026 | February 22, 2023 | December 14, 2026 |
-| Follows | A timetable. Its docs explain how to follow the path instead | The nearest point on the path | Look-ahead (pure pursuit) and timetables | The same, as a fork of FTCLib |
-| Drives | Mecanum and tank | Mecanum and swerve. Not tank | Mecanum, tank and H-drive | The same, plus swerve |
+| Version | core 1.0.1 (January 5, 2025), FTC part 0.1.25 (August 22, 2025) | 3.0.2 (October 15, 2026) | 2.1.1 (February 22, 2023) | 0.3.6 (September 15, 2026) |
+| Last change to the code | September 15, 2025, in the FTC part | December 24, 2026 | February 22, 2023 | December 10, 2026 |
+| Follows | A timetable. Its docs explain how to follow the path instead | The nearest point on the path | Look-ahead (pure pursuit) and timetables | The same, as a fork of FTCLib. An extra package runs Pedro Pathing paths as commands |
+| Drives | Mecanum and tank | Mecanum and swerve. You can add another drive that slides sideways. Not tank | Mecanum, tank and H-drive | The same, plus swerve |
 | Position from | Drive encoders, 2 or 3 pods, Pinpoint, OTOS | 2 or 3 pods, 3 pods and IMU, Pinpoint, OctoQuad, OTOS | Its own odometry classes | Its own odometry classes |
 | Runs steps with | Actions, built in | Ivy commands, a separate package | Commands, built in | Commands, built in |
 | Licence | MIT | BSD 3-clause | BSD 3-clause style | BSD 3-clause style |
@@ -21,7 +21,7 @@ You don't have to write a path follower. These four are free and open. They chan
 
 ## Check before you install
 
-- **Season match.** On that date the Road Runner quickstart contained FTC SDK 11.0. The Pedro Pathing quickstart contained 12.0, the same as the official SDK. You can still add Road Runner to a newer project: its docs show the lines.
+- **Season match.** On that date the Road Runner quickstart contained FTC SDK 11.0. The Pedro Pathing quickstart contained 12.0, the same as the official SDK. You can still add Road Runner to a newer project: its docs show the lines. We haven't tried it with 12.0.
 - **Android Studio.** Both quickstarts are Android Studio projects. Pedro Pathing says it doesn't work with OnBot Java or Blocks.
 - **Old tutorials.** Road Runner 1.0 isn't compatible with 0.5. Pedro Pathing 3 is a full rewrite. Look at the version before you copy code.
 
@@ -50,6 +50,7 @@ You'll read that one is faster than another. We found no fair race that shows it
 ## Sources
 
 - [Road Runner docs, Installation](https://github.com/acmerobotics/road-runner/blob/master/road-runner-docs/site/content/raw-docs/v1-0/installation.md)
+- [Road Runner, FTC part](https://github.com/acmerobotics/road-runner-ftc)
 - [Road Runner docs, Tuning](https://github.com/acmerobotics/road-runner/blob/master/road-runner-docs/site/content/raw-docs/v1-0/tuning/index.md)
 - [Road Runner docs, Path following](https://github.com/acmerobotics/road-runner/blob/master/road-runner-docs/site/content/raw-docs/v1-0/guides/path-following/_index.md)
 - [Pedro Pathing docs, Prerequisites](https://github.com/Pedro-Pathing/Docs/blob/master/content/docs/pathing/prerequisites.mdx)

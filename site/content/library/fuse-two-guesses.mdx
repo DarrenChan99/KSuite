@@ -38,11 +38,14 @@ A picture takes time to take and process. At 1 m/s, a picture that is 100 ms old
 ```java
 // then = the pose you saved at the moment the picture was taken.
 double k = odoSpread * odoSpread / (odoSpread * odoSpread + camSpread * camSpread);
-x += k * (cameraX - thenX);
-y += k * (cameraY - thenY);
+double moveX = k * (cameraX - thenX), moveY = k * (cameraY - thenY);
+x += moveX;
+y += moveY;
+odoSpread *= Math.sqrt(1 - k); // make it grow again as you drive
+for (double[] old : savedPoses) { old[0] += moveX; old[1] += moveY; }
 ```
 
-Keep about half a second of old poses to look this up. The shortcut is right when the heading was right. Pedro Pathing's FusionLocalizer goes further: it goes back to that moment, corrects, and replays the steps since.
+Keep about half a second of old poses to look this up. The last line moves them too. Without it, a picture that was already on its way gets the same correction a second time. The shortcut is right when the heading was right. Pedro Pathing's FusionLocalizer goes further: it goes back to that moment, corrects, and replays the steps since.
 
 ## Finding the spreads
 

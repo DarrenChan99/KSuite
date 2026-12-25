@@ -37,7 +37,7 @@ Give `targetSpeed` to your drive controller on every loop. The same sum works fo
 
 ## Measure your robot
 
-1. Get up to a steady speed. Log speed and position.
+1. Clear a long lane, with someone ready to press Stop. Get up to a steady speed. Log speed and position.
 2. Set the brake behaviour you use in a match, and cut the power. Watch the distance.
 3. $a = v^2 / (2d)$. Do it at two or three speeds, forwards and sideways.
 
@@ -54,8 +54,8 @@ If $a$ changes a lot with speed, one number isn't enough. Pedro Pathing fits the
 
 ## Common mistakes
 
-- **Always overshoots by the same bit.** There's a delay you didn't count.
-- **Overshoots more when fast.** $a$ is set too high.
+- **Twice the speed, twice the overshoot.** There's a delay you didn't count.
+- **Twice the speed, four times the overshoot.** $a$ is set too high.
 - **Creeps the last few centimetres.** The square root asks for very low speeds near the end, below what friction allows. Add a friction term (kS), or stop within a tolerance.
 - **Hard braking spoils position** if you use [drive encoders](/library/motor-encoder-position), because the wheels slide.
 

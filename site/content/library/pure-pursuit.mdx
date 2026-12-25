@@ -21,7 +21,7 @@ $$
 
 - $\kappa$: how sharply to turn, in 1/mm. Turning rate is speed times $\kappa$.
 - $l$: how far to the **left** of the robot the point is, in mm.
-- $L$: the look-ahead distance, in mm.
+- $L$: the distance to the point, in mm. That's the look-ahead distance, except when you aim at the end or the nearest point.
 
 Where it comes from: a circle of radius $r$ that starts along x has its centre at $(0, r)$. The point $(f, l)$ is on it when $f^2 + (l - r)^2 = r^2$. That gives $f^2 + l^2 = 2rl$, and $f^2 + l^2$ is just $L^2$.
 
@@ -43,7 +43,7 @@ static double[] crossing(double ax, double ay, double bx, double by, double x, d
 }
 ```
 
-If nothing crosses, aim at the nearest point of the path.
+Two cases need their own rule. If the end of the path is closer than $L$, aim at the end. If the robot is too far off for the circle to reach the path, aim at the nearest point.
 
 ## Choosing the look-ahead
 
@@ -57,7 +57,7 @@ Start with about one robot length. Many versions make it grow with speed.
 ## Common mistakes
 
 - **It jumps to a later part of the path** where the path crosses itself. Only search a little ahead of the last point.
-- **It circles the end point.** Near the end, aim at the end, slow down and stop within a tolerance.
+- **It circles the end point.** Slow down near the end and stop within a tolerance.
 - **It never arrives exactly on the line.** Pure pursuit isn't built for that. [Following a path by its error](/library/follow-a-path) is more accurate.
 
 ## Sources

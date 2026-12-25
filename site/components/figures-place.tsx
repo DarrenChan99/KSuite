@@ -34,7 +34,7 @@ export function PodLayout() {
 
 /** A quarter turn added up in n loops, with straight steps. */
 export function LoopsCorner() {
-  const { ref, w, phone } = useWidth(), [n, set] = useState(4), [how, pick] = useState(0), R = 500, k = (phone ? w - 96 : 300) / R, x0 = phone ? 40 : 150, y0 = R * k + 34, to = (p: number[]): [number, number] => [x0 + p[0] * k, y0 - p[1] * k];
+  const { ref, w, phone } = useWidth(), [n, set] = useState(4), [how, pick] = useState(0), R = 500, k = phone ? (w - 54) / 680 : 300 / R, x0 = phone ? 40 : 150, y0 = R * k + 34, to = (p: number[]): [number, number] => [x0 + p[0] * k, y0 - p[1] * k];
   const steps = corner(n, R, Math.PI / 2, how ? 'middle' : 'start'), end = steps.at(-1)!, miss = Math.hypot(end[0] - R, end[1] - R), T = to([R, R]), E = to(end);
   return <Figure svg={ref} w={w} h={y0 + 40} label="A quarter circle added up from straight steps, next to the real arc" controls={<><Slide name="Loops in the turn" value={n} set={set} min={2} max={30} step={1} /><Pick label="Which way each step points" of={['Heading at the start', 'Heading halfway']} at={how} set={pick} /></>}
     note={<>After a quarter turn with a 500 mm radius it is <b>{miss < 10 ? miss.toFixed(1) : miss.toFixed(0)} mm</b> away from the truth. Arc steps would land on it with any number of loops.</>}>

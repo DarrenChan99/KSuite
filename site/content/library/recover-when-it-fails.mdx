@@ -41,9 +41,10 @@ void autoLoop() { // call this every loop
             else if (inStep.seconds() > 4.0) go(Step.PARK);
             break;
         case PARK:
-            if (parked()) go(Step.DONE);
+            if (parked() || inStep.seconds() > PARK_TIME) go(Step.DONE);
             break;
         case DONE:
+            stopMotors();
             break;
     }
 }

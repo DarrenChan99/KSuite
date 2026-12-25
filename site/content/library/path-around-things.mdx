@@ -24,7 +24,7 @@ $$
 - $f$: the total. A\* always looks at the square with the smallest $f$ next.
 - $m$: the margin, in mm, for a robot of length $L$ and width $W$ that may face any way. $s$ is extra for position error.
 
-**Example.** A 400 by 400 mm robot needs $\tfrac{1}{2}\sqrt{400^2 + 400^2} = 283$ mm before you add $s$. If it always drives nose first down the gap, half the width (200 mm) is enough.
+**Example.** A 400 by 400 mm robot needs $\tfrac{1}{2}\sqrt{400^2 + 400^2} = 283$ mm before you add $s$. If it always drives nose first down the gap, half the width (200 mm) is enough, as long as it doesn't turn there.
 
 ## How A\* works
 
@@ -34,7 +34,7 @@ $$
 4. If that's shorter than what the neighbour had, store it, remember where you came from, and put it in the list.
 5. Repeat. If the list runs out, there's no way through.
 
-At the end, follow the "came from" notes back to the start. Don't allow a slanted step between two blocked squares, or the path cuts through a corner.
+At the end, follow the "came from" notes back to the start. Don't allow a slanted step if either of the two squares beside it is blocked, or the path cuts across a corner.
 
 ## From squares to a path
 
