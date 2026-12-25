@@ -1,0 +1,59 @@
+---
+title: Repeatable or accurate?
+description: Missing by the same amount every time is easy to fix. Missing by a different amount is not.
+status: draft
+notTested: The shots in the picture are invented.
+---
+
+Two words sound alike and mean different things.
+
+- **Repeatable** means you get the same result every time.
+- **Accurate** means the average result is where you wanted it.
+
+A robot can be one without the other. Look at which one you are missing, because the fix is different.
+
+<FourTargets />
+
+## The math
+
+$$
+\begin{gathered}
+\text{bias} = \bar x - x_\text{goal} \\[6pt]
+s = \sqrt{\frac{\sum (x_i - \bar x)^2}{n - 1}}
+\end{gathered}
+$$
+
+$x_i$ is one result, $\bar x$ is the average of $n$ results and $x_\text{goal}$ is what you wanted. The **bias** is how far off you are on average. The **spread** $s$ is how much the results differ from each other.
+
+For example, a robot should stop at 600 mm. Five runs stop at 612, 609, 611, 613 and 610. The average is 611, so the bias is 11 mm. The spread is only 1.6 mm. That robot is one number away from being right.
+
+## What to do
+
+| You see | Likely cause | Fix |
+| --- | --- | --- |
+| Small spread, big bias | A wrong constant: wheel size, sensor offset, target | Change that one number |
+| Big spread, small bias | Something loose or changing: slip, play, battery, starting place | Find it and remove it |
+| Both big | Both | Fix the spread first |
+
+Fix the spread first because you can't measure a bias you can't see. With a big spread, the average of a few runs moves around on its own.
+
+## Do it
+
+1. Run the same thing at least five times from the same start. Use a jig or tape marks to place the robot.
+2. Measure from the field, not from the robot's own numbers. The robot can be sure and wrong.
+3. Work out the bias and the spread.
+4. Repeat on another day. A bias that changes between days has a cause you haven't found, such as the battery or the tiles.
+
+## Common mistakes
+
+- **Tuning a constant against one run.** You are chasing the spread. The next run will be off the other way.
+- **Checking a sensor with itself.** Ten equal readings show it is repeatable. Only a tape measure shows it is accurate.
+- **Reporting only the best run.** Give the average and the spread.
+
+## Read next
+
+[Test a change fairly](/library/fair-tests) and [Why your position drifts](/library/odometry).
+
+## Sources
+
+- The sums are worked out on this page.

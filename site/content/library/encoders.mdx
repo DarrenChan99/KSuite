@@ -1,0 +1,67 @@
+---
+title: "Encoders: counting turns"
+description: An encoder counts steps as a shaft turns. Steps give position, and steps over time give speed.
+status: draft
+notTested: The speed step is worked out, not measured on a hub.
+---
+
+An encoder turns rotation into a count. Most FTC motors have one built in. It sends two on and off signals, called A and B, a quarter of a step apart. Which one changes first tells you the direction. This is called **quadrature**.
+
+<QuadratureWaves />
+
+## Ticks to distance
+
+One count is often called a **tick**.
+
+$$
+\begin{gathered}
+\text{turns} = \frac{\text{ticks}}{\text{ticks per turn}} \\[6pt]
+d = \pi D \cdot \text{turns}
+\end{gathered}
+$$
+
+$D$ is the wheel diameter and $d$ is the distance, in the same unit. Count at the shaft that turns the wheel. If there are gears after the encoder, multiply by their [ratio](/library/belts-chains-gears).
+
+Look up the number for your exact motor. As an example, the SDK lists 560 ticks per turn for the REV HD Hex with a 20:1 gearbox. That is 28 ticks per turn of the motor itself.
+
+## Speed is noisier than position
+
+Speed is ticks counted over a short time. You can't count half a tick, so speed moves in steps:
+
+$$
+\text{step} = \frac{60}{N\,T}
+$$
+
+The step is in turns per minute, $N$ is ticks per turn, and $T$ is the counting time in seconds. With 28 ticks and 50 ms, one tick is worth 43 turns per minute of the motor. A longer time is smoother but later. That is the trade.
+
+## On an FTC robot
+
+```java
+DcMotorEx lift = hardwareMap.get(DcMotorEx.class, "lift");
+lift.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+lift.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+
+double ticksPerTurn = 560;                              // look up your motor
+double turns = lift.getCurrentPosition() / ticksPerTurn;
+double rpm = lift.getVelocity() * 60 / ticksPerTurn;    // getVelocity is ticks per second
+```
+
+`RUN_WITHOUT_ENCODER` does not turn the encoder off. It only means the hub won't use it to control speed for you.
+
+## Relative or absolute
+
+- **Relative** encoders start from zero each time. They need [homing](/library/switches-and-beam-breaks) to know where zero is.
+- **Absolute** encoders know the angle as soon as they get power. Many send it as a voltage, so they use an analog port and `AnalogInput`.
+
+## Common mistakes
+
+- **Counting backwards.** Turn the shaft by hand and watch the number. Fix the sign once, in one place.
+- **Encoder before the slip.** An encoder on the motor can't see a wheel that slides or a belt that skips.
+- **Resetting in the middle of a match.** A reset while the arm is up makes "up" the new zero.
+- **A loose plug.** The count freezes and looks like a mechanism that stopped. See [When a sensor lies](/library/sensors).
+
+## Sources
+
+- [gm0: encoders](https://gm0.org/en/latest/docs/software/tutorials/encoders.html)
+- [FTC Docs: encoders](https://ftc-docs.firstinspires.org/en/latest/control_hard_compon/rc_components/encoders/encoders.html)
+- [SDK 12 hardware source](https://repo1.maven.org/maven2/org/firstinspires/ftc/Hardware/12.0.0/Hardware-12.0.0-sources.jar), ticks per turn in `RevRobotics20HdHexMotor.java`

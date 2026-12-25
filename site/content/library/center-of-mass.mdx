@@ -1,0 +1,65 @@
+---
+title: "Balance: will it tip?"
+description: A robot tips when its weight points past its wheels. Low and centered wins.
+status: draft
+notTested: The picture is a sum for a robot standing still or braking evenly, not a test.
+---
+
+Every robot has a **center of mass**, the point where it would balance on a fingertip. Gravity pulls straight down from there. While that line lands between the wheels, the robot stays up. When it lands outside, the robot falls.
+
+<TipOver />
+
+## The math
+
+$$
+\begin{gathered}
+x_c = \frac{\sum m_i x_i}{\sum m_i} \\[6pt]
+\tan\theta_\text{tip} = \frac{b}{h} \\[6pt]
+a_\text{tip} = g\,\frac{b}{h}
+\end{gathered}
+$$
+
+- $m_i$ is the mass of each part and $x_i$ is where it is. This gives the balance point $x_c$. Do the same for height.
+- $b$ is the distance along the floor from the balance point to the wheels it would tip over.
+- $h$ is the height of the balance point.
+- $\theta_\text{tip}$ is the slope where a parked robot starts to tip.
+- $a_\text{tip}$ is the hardest you can brake or speed up on flat floor before wheels lift. $g$ is 9.8 m/s².
+
+With $b = 170$ mm and $h = 200$ mm, it tips at 40° when parked, or at 0.85 g when braking. Raise a lift so that $h$ becomes 400 mm, and that drops to 23° and 0.43 g.
+
+On a ramp the two add up. A robot that is safe parked can still tip when it brakes on the way down.
+
+## Find yours
+
+**By weighing.** Put the front wheels on one scale and the back wheels on another, with the robot level. The balance point sits closer to the side that reads more:
+
+$$
+x = L\,\frac{W_\text{front}}{W_\text{front} + W_\text{back}}
+$$
+
+$x$ is measured forward from the back wheels, $L$ is the distance between front and back wheels, and $W$ is each scale reading.
+
+**By tilting.** With someone holding the robot, lift one end until it feels weightless. Measure that angle $\theta$. Then $h = b / \tan\theta$.
+
+**In CAD.** Give every part a real mass, then ask the program. Check it against the scales.
+
+## Make it better
+
+1. Put the battery low. It is one of the heaviest things you can move.
+2. Keep motors down on the frame and use belts to carry the power up.
+3. Spread the wheels.
+4. Drive slower while the lift is up. Limit how fast the power can change in code.
+
+## Common mistakes
+
+- **Checking only with the arm down.** Check the worst pose: lift up, arm out, holding a game piece.
+- **Adding weight at the bottom at the end.** It works, but check the weight limit in the current manual first.
+- **Uneven left and right.** The lighter wheels slip more, so the robot pulls to one side.
+
+## Read next
+
+[Keep people and robot safe](/library/safe-robot) and [Pick a material](/library/materials).
+
+## Sources
+
+- The formulas are worked out from balancing the turning forces around the wheels, and checked with sums.

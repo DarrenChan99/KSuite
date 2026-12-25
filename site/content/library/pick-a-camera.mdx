@@ -1,0 +1,65 @@
+---
+title: Pick a camera
+description: "Start from the job: tags, colors, or both. Then ask who does the thinking, the hub or the camera."
+status: draft
+notTested: This compares documents, not cameras side by side.
+---
+
+There are two kinds of camera for an FTC robot. A **webcam** only sends pictures, and the Control Hub does the work. A **smart camera** does the work itself and sends the answer.
+
+A webcam is simple and well documented, but it shares the hub's processor with your robot code. A smart camera leaves the hub alone, but it is one more computer to set up and update.
+
+| | Webcam with VisionPortal | Limelight 3A | HuskyLens |
+| --- | --- | --- | --- |
+| Plugs into | USB | USB, shows up as a network device | I2C port, with an adapter cable |
+| Who does the work | Control Hub | The camera | The camera |
+| Finds tags | Yes, with position | Yes, with position | Yes, the 36h11 family |
+| Finds colors | Yes, Color Locator | Yes | Yes |
+| Set up in | Your code | A web page | Buttons on the device, or code |
+| SDK sample | `ConceptAprilTag` | `SensorLimelight3A` | `SensorHuskyLens` |
+
+Prices, frame rates and angles are left out on purpose. They change, so read the maker's page.
+
+## Webcams the SDK already knows
+
+| Webcam | Listed view | Listed frame rate | Resolutions with built-in calibration |
+| --- | --- | --- | --- |
+| Logitech C270 | 60° | 30 at 720p | 640 by 480 |
+| Logitech C310 | 60° | 30 at 720p | 640 by 480, 640 by 360 |
+| Logitech C920 | 78° | 30 at 1080p | Six, from 640 by 360 to 1920 by 1080 |
+| Microsoft LifeCam HD-3000 | 68.5° | 30 at 720p | 640 by 480 |
+
+These come from FTC Docs. A listed view is usually wider than [what you get across the picture](/library/camera-model).
+
+## How to choose
+
+1. **Write down the job.** Which target, how far away, and is the robot moving?
+2. **Count the pixels.** Use $p = f\,s/Z$ to see how big the target will look. $f$ is the focal length in pixels, $s$ the target size and $Z$ the distance.
+3. **Moving fast?** Look for a **global shutter**. It takes the whole picture at once. Most webcams read it row by row, which bends fast motion. Some global shutter cameras are black and white, so they can't find colors.
+4. **Check the rules.** Look in the current manual for which cameras are allowed.
+5. **Try it with your real loop running.** Watch your loop time with vision on and off.
+
+<Write about="which camera you chose and why">
+
+- A new team can start with a webcam that has built-in calibration. It needs no extra computer.
+- A smart camera helps most when vision slows your control loop.
+
+</Write>
+
+## Common mistakes
+
+- **Full resolution by default.** More pixels see farther but take longer. FTC Docs warns that too much can slow or crash the app.
+- **The wrong USB port.** FTC Docs says to use the USB 3.0 port on the Control Hub. A static shock on the 2.0 port can drop the Wi-Fi.
+
+## Read next
+
+[Calibrate your camera](/library/camera-calibration) and [The picture is already old](/library/camera-delay).
+
+## Sources
+
+- [FTC Docs: webcams for VisionPortal](https://ftc-docs.firstinspires.org/en/latest/apriltag/vision_portal/visionportal_webcams/visionportal-webcams.html)
+- [FTC Docs: processor and bandwidth](https://ftc-docs.firstinspires.org/en/latest/apriltag/vision_portal/visionportal_cpu_and_bandwidth/visionportal-cpu-and-bandwidth.html)
+- [FTC Docs: Control Hub ports](https://ftc-docs.firstinspires.org/en/latest/control_hard_compon/rc_components/hub/ports/ch-ports.html)
+- [FTC Docs: HuskyLens](https://ftc-docs.firstinspires.org/en/latest/devices/huskylens/huskylens.html)
+- [SDK sample: Limelight 3A](https://github.com/FIRST-Tech-Challenge/FtcRobotController/blob/master/FtcRobotController/src/main/java/org/firstinspires/ftc/robotcontroller/external/samples/SensorLimelight3A.java)
+- [SDK sample: HuskyLens](https://github.com/FIRST-Tech-Challenge/FtcRobotController/blob/master/FtcRobotController/src/main/java/org/firstinspires/ftc/robotcontroller/external/samples/SensorHuskyLens.java)

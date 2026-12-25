@@ -1,0 +1,62 @@
+---
+title: Test a change fairly
+description: One good run proves nothing. Take turns between old and new, and compare the gap with the spread.
+status: draft
+notTested: This is a method. The runs in the picture are invented.
+---
+
+You change something, run it once, and it looks better. Was it the change, or luck? Every run comes out a little different. That difference between runs is called **spread**. A change is only real if it is bigger than the spread can explain.
+
+<RunsSpread />
+
+## The math
+
+$$
+\begin{gathered}
+s = \sqrt{\frac{\sum (x_i - \bar x)^2}{n - 1}} \\[6pt]
+\text{doubt} \approx 2\sqrt{\frac{s_1^2}{n} + \frac{s_2^2}{n}}
+\end{gathered}
+$$
+
+- $x_i$ is one result, $\bar x$ is the average and $n$ is the number of runs on each side.
+- $s$ is the spread, in the same unit as the results. $s_1$ is before and $s_2$ is after.
+- If the gap between the averages is bigger than the doubt, the change is probably real.
+
+The 2 is a rule for many runs. With only three runs a side, 2.8 is closer to honest. Four times as many runs cut the doubt in half.
+
+## A quick way: pairs
+
+Run old, then new, on the same battery and the same setup. That is one pair. Do five pairs. If the change did nothing, each pair is a coin flip, and the chance that new wins all five is
+
+$$
+\left(\tfrac{1}{2}\right)^5 = \tfrac{1}{32} \approx 3\%
+$$
+
+So five wins out of five is good evidence. Three out of three happens by luck one time in eight.
+
+## Do it
+
+1. Write down **one number** you want to improve, and which way is better.
+2. Decide how many runs you will do before you start.
+3. Change **one thing**. Two changes at once can hide each other.
+4. Take turns: old, new, new, old. If the battery fades or the tiles wear, both sides feel it.
+5. Write down every run, also the bad ones. Only drop a run for a reason you wrote down before.
+6. Compare the gap with the doubt.
+
+## Common mistakes
+
+- **Stopping when you like the answer.** If you keep running until it looks good, luck will give you a "win".
+- **All the old runs first, then all the new.** Now you are also testing the battery.
+- **Only looking at the average.** A change that keeps the average but halves the spread can be worth more in a match.
+- **"No difference" from two runs.** That means you don't know yet, not that it's the same.
+
+<Write about="a change that looked good once and then didn't" />
+
+## Read next
+
+[Repeatable or accurate?](/library/repeatable-or-accurate) and [Five checks for a fix](/library/five-checks).
+
+## Sources
+
+- The sums are worked out on this page.
+- [gm0: engineering design process](https://gm0.org/en/latest/docs/design-skills/engineering-design-process.html), on changing one thing at a time

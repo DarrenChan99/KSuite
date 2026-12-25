@@ -1,0 +1,78 @@
+---
+title: The picture is already old
+description: By the time your code reads a camera result, the robot has moved. Use the time of the picture.
+status: draft
+notTested: No delay was measured for this page. Measure your own camera.
+---
+
+A camera result is about the past. The sensor collects light, the picture travels to the hub, the software looks for a tag, and then your loop gets around to reading it. The robot keeps moving the whole time.
+
+<LatePicture />
+
+## The math
+
+$$
+\begin{gathered}
+\text{miss} = v\,t \\[6pt]
+\text{aim miss} = \omega\,t \\[6pt]
+\text{blur} = f\,\omega\,t_e
+\end{gathered}
+$$
+
+$v$ is speed, $\omega$ is how fast the robot turns in radians per second, and $t$ is the total delay in seconds. At 1.5 m/s, a delay of 80 ms is 120 mm. Turning at 180° per second, it is 14°.
+
+Blur is separate. $t_e$ is the **exposure**, the time the camera collects light, and $f$ is the focal length in pixels. Turning at 180° per second with $f = 622$, an exposure of 6 ms smears the picture by 12 pixels.
+
+## Use the time of the picture
+
+Keep a short history of where the robot was. When a tag result comes in, look up the position at the time of the picture, not now.
+
+```java
+for (AprilTagDetection d : tags.getDetections()) {
+    double ageMs = (System.nanoTime() - d.frameAcquisitionNanoTime) / 1e6;
+    telemetry.addData("picture age", "%.0f ms", ageMs);
+}
+```
+
+Look at the age on screen before you use it. It should be small and never negative. The SDK calls this the time the frame was captured. We don't know if it counts the exposure and the trip over USB, so measure the total too.
+
+On a Limelight, add these three. All are in milliseconds.
+
+```java
+LLResult r = limelight.getLatestResult();
+if (r != null && r.isValid()) {
+    double ageMs = r.getCaptureLatency() + r.getTargetingLatency() + r.getStaleness();
+    telemetry.addData("picture age", "%.0f ms", ageMs);
+}
+```
+
+## Set a short exposure
+
+Left alone, a webcam usually picks its own exposure, and that can be long in a dim room. Set it by hand and raise the **gain** (how much the picture is brightened) to make up for it.
+
+```java
+// Only works once portal.getCameraState() is STREAMING.
+ExposureControl exposure = portal.getCameraControl(ExposureControl.class);
+exposure.setMode(ExposureControl.Mode.Manual);
+exposure.setExposure(6, TimeUnit.MILLISECONDS);
+GainControl gain = portal.getCameraControl(GainControl.class);
+gain.setGain(gain.getMaxGain());
+```
+
+6 ms is what the SDK's drive-to-tag sample uses. Run `ConceptAprilTagOptimizeExposure` to find the shortest one that still sees the tag.
+
+## Measure the delay
+
+Turn the robot slowly back and forth in front of a tag. Log the heading from the IMU and the bearing to the tag. Slide one line along the other until they match. How far you slid it is the delay.
+
+## Common mistakes
+
+- **Reading the same result twice.** `getDetections()` can return an old list. `getFreshDetections()` returns null when there is nothing new.
+- **Correcting while spinning.** Wait until the robot is slow. See [When to trust the camera](/library/camera).
+
+## Sources
+
+- [SDK sample: find the best exposure](https://github.com/FIRST-Tech-Challenge/FtcRobotController/blob/master/FtcRobotController/src/main/java/org/firstinspires/ftc/robotcontroller/external/samples/ConceptAprilTagOptimizeExposure.java)
+- [SDK sample: drive to a tag](https://github.com/FIRST-Tech-Challenge/FtcRobotController/blob/master/FtcRobotController/src/main/java/org/firstinspires/ftc/robotcontroller/external/samples/RobotAutoDriveToAprilTagOmni.java)
+- [SDK sample: Limelight 3A](https://github.com/FIRST-Tech-Challenge/FtcRobotController/blob/master/FtcRobotController/src/main/java/org/firstinspires/ftc/robotcontroller/external/samples/SensorLimelight3A.java)
+- [FTC Docs: exposure control](https://ftc-docs.firstinspires.org/en/latest/apriltag/vision_portal/visionportal_camera_controls/exposure/control/control.html)

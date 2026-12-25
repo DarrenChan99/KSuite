@@ -1,0 +1,62 @@
+---
+title: Calibrate your camera
+description: Without calibration a camera can point at a tag, but its distances are wrong.
+status: draft
+notTested: We have not compared a camera before and after calibration for this page.
+---
+
+Every lens is a little different. Calibration finds the numbers for yours: the focal length, the true center of the picture, and how much the lens bends straight lines. Tag distances use those numbers directly.
+
+You show the camera a flat board with a known pattern from many angles. A program then finds the numbers that explain all the pictures best.
+
+<CalibrationShots />
+
+## Check if you need it
+
+The SDK already has numbers for some cameras. FTC Docs lists the Logitech C270, C310 and C920, the Microsoft LifeCam HD-3000 and a goBILDA camera, each at certain resolutions. If yours is on the list **at the resolution you use**, you can start with those.
+
+If only the resolution is missing but the shape of the picture matches, the SDK scales the numbers and warns you.
+
+## The math
+
+$$
+Z = \frac{f\,s}{p}
+\qquad\Rightarrow\qquad
+\frac{\Delta Z}{Z} = \frac{\Delta f}{f}
+$$
+
+$Z$ is the distance, $s$ the real tag size, $p$ its size in pixels and $f$ the focal length in pixels. A focal length that is 5% too big makes every distance 5% too big. At 2 m that is 100 mm.
+
+## Do it
+
+1. Choose the resolution you will use in matches. Calibrate at that one.
+2. Print the board at 100% size. Measure a square, because printers are not exact. Tape it to something flat.
+3. Take the pictures with the SDK sample `UtilityCameraFrameCapture`. OpenCV asks for at least 10 and PhotonVision for at least 12.
+4. Tilt the board, move it near and far, and reach every corner of the picture.
+5. Run the pictures through a calibration program. FTC Docs walks through 3DF Zephyr.
+6. Give the four numbers to the tag processor.
+
+```java
+// Replace these with your own numbers. All four are in pixels.
+double fx = 622.0, fy = 622.0, cx = 319.8, cy = 241.3;
+
+AprilTagProcessor tags = new AprilTagProcessor.Builder()
+        .setLensIntrinsics(fx, fy, cx, cy)
+        .build();
+```
+
+## Check the result
+
+Put a tag at a distance you measured with a tape, such as 1 m and then 2 m. If both are off by the same percent, the focal length or the tag size is wrong. If both are off by the same amount, you probably measured from a different point than the lens.
+
+## Common mistakes
+
+- **All the pictures are flat and centered.** The program can't tell a long lens from a far board.
+- **Blurry pictures.** Hold still for each one.
+- **Focus changed afterwards.** On some cameras you can turn the lens. Do that first, then calibrate.
+
+## Sources
+
+- [FTC Docs: camera calibration](https://ftc-docs.firstinspires.org/en/latest/programming_resources/vision/camera_calibration/camera-calibration.html)
+- [PhotonVision: calibration tips](https://github.com/PhotonVision/photonvision/blob/main/docs/source/docs/calibration/calibration.md)
+- [OpenCV: camera calibration](https://github.com/opencv/opencv/blob/4.x/doc/py_tutorials/py_calib3d/py_calibration/py_calibration.markdown)
