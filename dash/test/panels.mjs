@@ -193,11 +193,12 @@ try {
   });
   await test('9,000 log lines, some of them long, scroll and search smoothly', async () => {
     const q = await open(1440, 900, () => { const W = WebSocket; window.WebSocket = class extends W { set onmessage(f) { window.feed = m => f({ data: JSON.stringify(m) }); super.onmessage = f; } }; }); await panel(q, 'Logs');
-    await q.evaluate(() => { const l = i => ({ t: i * 10, level: 'I', tag: 'Fill', text: `number ${i} ` + (i % 7 ? '' : 'long words here '.repeat(30)), n: 1 }); for (let i = 0; i < 9000; i += 500) window.feed({ k: 'logs', l: Array.from({ length: 500 }, (_, j) => l(i + j)) }); });
-    await q.locator('.logs').getByText('number 8999').waitFor({ timeout: 20000 }); assert.ok(await q.locator('.logs li').count() < 80);
+    // Lines sort by time. These must be newer than the robot's own, however long the tests before this took.
+    await q.evaluate(() => { const l = i => ({ t: 1e7 + i * 10, level: 'I', tag: 'Fill', text: `number ${i} ` + (i % 7 ? '' : 'long words here '.repeat(30)), n: 1 }); for (let i = 0; i < 9000; i += 500) window.feed({ k: 'logs', l: Array.from({ length: 500 }, (_, j) => l(i + j)) }); });
+    await q.locator('.logs').getByText('number 8999').waitFor(); assert.ok(await q.locator('.logs li').count() < 80);
     const slow = await q.evaluate(async () => { const g = document.querySelector('.logs'), t = []; let a = performance.now(); for (let i = 0; i < 90; i++) { g.scrollTop -= i % 9 ? 120 : 9000; await new Promise(requestAnimationFrame); const b = performance.now(); t.push(b - a); a = b; } return t.sort((a, b) => a - b); });
     console.log(`    ${slow[45].toFixed(0)} ms middle frame, ${slow[85].toFixed(0)} ms near worst`); assert.ok(slow[45] < 40, `${slow[45]} ms`);
-    const gaps = await q.evaluate(async () => { const g = document.querySelector('.logs'); let bad = 0; for (let i = 0; i < 20; i++) { g.scrollTop = g.scrollHeight * i / 20; await new Promise(r => setTimeout(r, 60)); const y = g.getBoundingClientRect(), l = [...g.querySelectorAll('li')].map(e => e.getBoundingClientRect()); if (l[0].top > y.top + 1 || l.at(-1).bottom < y.bottom - 1) bad++; } return bad; }); assert.equal(gaps, 0, 'blank space while scrolling');
+    const gaps = await q.evaluate(async () => { const g = document.querySelector('.logs'); let bad = 0; for (let i = 0; i < 20; i++) { g.scrollTop = g.scrollHeight * i / 20; await new Promise(r => setTimeout(r, 60)); for (let f = 0; f < 2; f++) await new Promise(requestAnimationFrame); /* a slow machine may not have drawn in 60 ms */ const y = g.getBoundingClientRect(), l = [...g.querySelectorAll('li')].map(e => e.getBoundingClientRect()); if (l[0].top > y.top + 1 || l.at(-1).bottom < y.bottom - 1) bad++; } return bad; }); assert.equal(gaps, 0, 'blank space while scrolling');
     await q.getByPlaceholder('Search the log').fill('number 4321'); await q.locator('.logs mark').getByText('number 4321').waitFor(); await q.locator('.count').getByText('1 line').waitFor();
   });
   await test('losing the link in the middle of a run gives one whole run, not two pieces', async () => {

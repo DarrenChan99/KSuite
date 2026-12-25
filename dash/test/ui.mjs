@@ -10,6 +10,9 @@ const root = fileURLToPath(new URL('..', import.meta.url)), WebSocket = createRe
 const PORT = 18004, sleep = ms => new Promise(r => setTimeout(r, ms));
 let bot, said = '';
 async function robot() { bot = spawn('java', ['-Xmx256m', '-cp', root + 'build/classes', 'org.ksuite.dash.Bot', root + 'ui/dist', PORT], { stdio: ['pipe', 'pipe', 'ignore'] }); bot.stdout.on('data', d => said += d); await new Promise(r => bot.stdout.once('data', r)); }
+// The page keeps a run only if it has over 20 samples. A slow machine's 20 ms sleep can take over 100 ms, so count loops.
+const loops = async () => { said = ''; bot.stdin.write('loops\n'); while (!said.includes('\n')) await sleep(10); return +said.split(' ')[1]; };
+const samples = async () => { const from = await loops(); await sleep(1200); while (await loops() - from < 30) await sleep(50); };
 const values = async () => { said = ''; bot.stdin.write('values\n'); while (!said.includes('\n')) await sleep(10); return said.trim().split(' ').slice(1); };
 await robot();
 const browser = await chromium.launch({ args: ['--js-flags=--max-old-space-size=512'] });
@@ -68,7 +71,7 @@ try {
     await c.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] }); await q.mouse.move(b.x + 30, b.y + 8); await q.mouse.move(b.x + 90, b.y + 8); await sleep(200); assert.equal(await v(), held); await q.context().close();
   });
   await test('a paused graph still draws when you compare a different run', async () => {
-    const q = await open(); for (let i = 0; i < 2; i++) { for (const b of ['Init', 'Start']) await q.getByRole('button', { name: b }).click(); await sleep(1200); await q.getByRole('button', { name: 'Stop' }).click(); await sleep(150); }
+    const q = await open(); for (let i = 0; i < 2; i++) { for (const b of ['Init', 'Start']) await q.getByRole('button', { name: b }).click(); await samples(); await q.getByRole('button', { name: 'Stop' }).click(); await sleep(150); }
     await q.locator('.stripe').getByRole('button', { name: 'Signals' }).click(); await q.locator('.sig', { hasText: 'speed' }).click(); await q.locator('.stripe').getByRole('button', { name: 'Runs' }).click(); await q.getByRole('button', { name: 'Compare' }).first().click(); await sleep(200);
     const g = q.locator('.graph:visible').filter({ hasText: 'speed' }).last(); await g.getByRole('button', { name: 'Pause' }).click(); await q.getByRole('button', { name: 'Compare' }).first().click(); await sleep(300);
     const drawn = await g.locator('canvas').evaluate(c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let k = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) > 60) k++; return k; });
