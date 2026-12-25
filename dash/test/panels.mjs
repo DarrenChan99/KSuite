@@ -115,7 +115,7 @@ try {
     await put(q, '6'); await exactly('6.0'); await q.keyboard.press('ControlOrMeta+z'); await exactly('4.0'); await eventually(() => box(q, 'exact').inputValue(), '4');
   });
   await test('undo does not wipe out a newer change from another browser unless you say so', async () => {
-    const a = await open(), b = await open(); await put(a, '10'); await exactly('10.0'); await put(b, '20'); await exactly('20.0'); await a.locator('.logo').click();
+    const a = await open(), b = await open(); await put(a, '10'); await exactly('10.0'); await put(b, '20'); await exactly('20.0'); await a.locator('.logo').click(); await eventually(() => box(a, 'exact').inputValue(), '20', 'this page has heard of the change');
     await a.keyboard.press('ControlOrMeta+z'); await a.getByText('exact has changed since, to 20').waitFor(); await sleep(150); assert.equal((await values())[0], '20.0');
     await a.getByRole('button', { name: /^Set .* anyway$/ }).click(); await exactly('4.0');
   });

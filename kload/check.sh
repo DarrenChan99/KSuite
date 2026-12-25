@@ -4,7 +4,7 @@
 #   ./check.sh --mutants  only the broken variants of the Java
 #   ./check.sh --full  adds the big model, the broken variants and the Sloth bugs. Allow two hours.
 # The kload.gradle part needs ANDROID_HOME and GRADLE_HOME. It is skipped without them, unless --full.
-# Needs JDK 11 to 21 (17 to 21 for kload.gradle), curl, unzip and python3.
+# Needs JDK 11 to 21 (17 to 21 for kload.gradle), curl and python3.
 set -u
 cd "$(dirname "$0")"
 unset JAVA_TOOL_OPTIONS _JAVA_OPTIONS

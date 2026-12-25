@@ -14,6 +14,11 @@ mkdir -p "$T/src/main/java/$PKG" "$T/src/main/assets" "$P/Lib/src/main" "$W/tool
 ROBOT=""
 stop() { [ -n "$ROBOT" ] && kill "$ROBOT" 2>/dev/null; (cd "$P" && "$GRADLE_HOME/bin/gradle" --stop >/dev/null 2>&1); }
 trap stop EXIT
+# Prints the files in a zip whose names match. Git Bash on GitHub's Windows has no unzip.
+entry() { python3 -c 'import fnmatch, sys, zipfile
+z = zipfile.ZipFile(sys.argv[1]); n = fnmatch.filter(z.namelist(), sys.argv[2])
+for x in n: sys.stdout.buffer.write(z.read(x))
+sys.exit(not n)' "$1" "$2"; }
 die() { echo "FAILED  $1"; [ -f "$W/out" ] && tail -30 "$W/out"; exit 1; }
 
 cat > "$P/settings.gradle" <<'G'
@@ -77,10 +82,10 @@ libs() { gradle :TeamCode:kloadLibs || die "kloadLibs"; head -1 "$T/build/genera
 
 gradle assembleDebug || die "a normal build"
 APK="$(find "$T/build/outputs/apk/debug" -name '*.apk' | head -1)"
-unzip -p "$APK" assets/kload.libs > "$W/libs" || die "the APK has no kload.libs"
+entry "$APK" assets/kload.libs > "$W/libs" || die "the APK has no kload.libs"
 [ "$(sed -n 2p "$W/libs")" = org.firstinspires.ftc.teamcode ] || die "kload.libs does not name the hot package"
-unzip -p "$APK" assets/kload.keys | grep -q . || die "the APK has no kload.keys"
-unzip -p "$APK" 'classes*.dex' | grep -aq 'Lcom/kalipso/kload/android/KLoad;' || die "the APK has no KLoad class"
+entry "$APK" assets/kload.keys | grep . >/dev/null || die "the APK has no kload.keys"
+entry "$APK" 'classes*.dex' | grep -a 'Lcom/kalipso/kload/android/KLoad;' >/dev/null || die "the APK has no KLoad class"
 echo "ok  a normal build puts K Load in the app"
 
 L0="$(libs)"; [ "$L0" = "$(head -1 "$W/libs")" ] || die "the fingerprint in the APK is another one"
