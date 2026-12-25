@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 const ui = fileURLToPath(new URL('../ui/', import.meta.url));
 const { createServer } = await import(createRequire(ui + 'package.json').resolve('vite'));
 const none = () => {}, store = { getItem: () => null, setItem: none, removeItem: none };
-Object.assign(globalThis, { location: { search: '', protocol: 'http:' }, window: { parent: null }, localStorage: store, sessionStorage: store, addEventListener: none, requestAnimationFrame: none });
+Object.assign(globalThis, { location: { search: '', protocol: 'http:', pathname: '/' }, window: { parent: null }, localStorage: store, sessionStorage: store, addEventListener: none, requestAnimationFrame: none });
 window.parent = window;
 const server = await createServer({ root: ui, logLevel: 'silent', server: { middlewareMode: true, ws: false, watch: null }, optimizeDeps: { noDiscovery: true } });
 try {

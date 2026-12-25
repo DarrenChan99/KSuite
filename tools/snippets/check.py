@@ -7,7 +7,7 @@ HERE = Path(__file__).resolve().parent
 PAGES = HERE.parent.parent / "site/content/library"
 DOCS = HERE.parent.parent / "site/content/docs"
 # The docs call our own tools. K Dash's source, and the stand-in for FTC Dashboard's @Config that K Load's tests use.
-OURS = [HERE.parent.parent / "dash/core/src", HERE.parent.parent / "kload/android/src/test/java"]
+OURS = [HERE.parent.parent / "dash/core/src", HERE.parent.parent / "dash/android/src", HERE.parent.parent / "kload/android/src/test/java"]
 LIB = HERE / "build/lib"
 SDKS = ["11.0.0", "12.0.0"]  # 12.0.0 is the newest on Maven Central, checked 2026-12-24
 AARS = ["RobotCore", "Hardware", "FtcCommon", "RobotServer", "Vision"]
@@ -27,7 +27,8 @@ SHA = {  # sha-256. A file with the wrong hash is never used.
 }
 # Names a fragment may use without declaring them. Each one used is reported.
 STUBS = {"motor": "DcMotorEx motor", "power": "double power", "target": "double target",
-         "speed": "double speed", "voltage": "double voltage"}
+         "speed": "double speed", "voltage": "double voltage",
+         "portal": "org.firstinspires.ftc.vision.VisionPortal portal"}
 
 
 def get(name, sha, url):
@@ -66,7 +67,7 @@ def index(jars):
             if simple not in best or (r, len(n)) < best[simple][0]:
                 best[simple] = ((r, len(n)), n[:-6].replace("/", "."))
     found.update({k: v[1] for k, v in best.items()})
-    found.update(KDash="org.ksuite.dash.KDash", KTune="org.ksuite.dash.KTune", Config="com.acmerobotics.dashboard.config.Config")
+    found.update(KDash="org.ksuite.dash.KDash", KTune="org.ksuite.dash.KTune", KDashCamera="org.ksuite.dash.ftc.KDashCamera", Config="com.acmerobotics.dashboard.config.Config")
     return found
 
 

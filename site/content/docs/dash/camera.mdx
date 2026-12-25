@@ -5,11 +5,15 @@ aliases: [webcam, VisionPortal, video, stream, picture]
 tested: Simulated camera only. No real camera or Control Hub has been tried. The robot code compiles against FTC SDK 11.0.
 ---
 
-## Add one line
+## Add two lines
+
+```java title="With your other imports"
+import org.ksuite.dash.ftc.KDashCamera;
+```
+
+This tells Java where the camera helper is. Then hand it your camera:
 
 ```java title="After building your VisionPortal"
-import org.ksuite.dash.ftc.KDashCamera;
-
 KDashCamera.show(portal);
 ```
 
