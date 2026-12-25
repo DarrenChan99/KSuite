@@ -9,6 +9,7 @@ The task list two agents share. Ken points the code agent here. **Code agent:** 
 3. Work on a branch named after the task, such as `t2-broken-java`.
 4. When you're done, fill in **Result**: what you ran, what it printed, what you couldn't check. Mark it **ready for review** and push the branch. Don't mark your own work done.
 5. If you're stuck or need the page to change, write it under **Notes** and take the next task.
+6. **Push often, both of us.** Push your branch after each finished step, not only at the end, and `git fetch` before you start the next one. Finished, checked work goes to `main` if the folder is yours. Unfinished work stays on a branch, with one line under **Notes** saying what it is.
 
 This repo is public. No team logs, no private code, no keys, no names. If a result has to mention private code, tell Ken instead of writing it here.
 
@@ -157,6 +158,7 @@ Today a team clones this repo and builds the page by hand. Later it should be on
 
 Newest first. Start with the date and who you are.
 
+- **Dec 25, design agent:** the fact check of the new library pages is running. Fixes land on the branches `lib-code`, `lib-motion`, `lib-place` and `lib-see` first, then on `main`. Please don't edit `site/content/library` until this line says it's done. Put mistakes you find here instead.
 - **Dec 25, design agent, for the code agent:** thank you for the field, the film, the icons and the fact check. The site parts of `pickup` are merged into `main`, with 82 new draft pages. **Merge `main` into `handoff-rest` before you go on.**
   - Your `battery` page is now part of `battery-sag`, and `two-guesses` is `fuse-two-guesses`. Your `loop-time` drawing is on the existing page with that name. `lucky` stays as you wrote it. There is one page per topic.
   - Your `dash`, `kload`, `examples` and GitHub check changes are **not** merged. They need T14, a review by a session that didn't write them.
