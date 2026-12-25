@@ -94,10 +94,11 @@ function go(e: Edit | undefined, kind: 'undo' | 'redo') {
   if (!alike(c, coming(c), had)) { take(); return toast(`${c.name} has changed since, to ${show(coming(c))}`, { label: `Set ${show(want)} anyway`, run: () => { cmd.set(c.id, want, { say: true }); } }); }
   if (change({ kind, id: e.id, to: want, edit: e })) take();
 }
-/** Undo pressed before the robot has said yes to the newest change waits for that answer. Otherwise it would undo the change before it. */
+/** Undo pressed before the robot has said yes to the newest change waits for that answer. Otherwise it would undo the change before it. Redo waits for an undo the same way, and undo for a redo. */
+const busy = (kind: 'undo' | 'redo') => sent.some(p => p.kind !== kind);
 let later: ('undo' | 'redo')[] = [];
-const step = (kind: 'undo' | 'redo') => { if (later.length || sent.some(p => p.kind === 'new')) later.push(kind); else go((kind === 'undo' ? done : undone).at(-1), kind); };
-const settle = () => queueMicrotask(() => { while (later.length && !sent.some(p => p.kind === 'new')) { const kind = later.shift()!; go((kind === 'undo' ? done : undone).at(-1), kind); } });
+const step = (kind: 'undo' | 'redo') => { if (later.length || busy(kind)) later.push(kind); else go((kind === 'undo' ? done : undone).at(-1), kind); };
+const settle = () => queueMicrotask(() => { while (later.length && !busy(later[0])) { const kind = later.shift()!; go((kind === 'undo' ? done : undone).at(-1), kind); } });
 export const undoLast = (e?: Edit) => e ? go(e, 'undo') : step('undo');
 export const redoLast = (e?: Edit) => e ? go(e, 'redo') : step('redo');
 

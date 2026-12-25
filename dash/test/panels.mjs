@@ -73,13 +73,17 @@ try {
     await put(q, '1'); await put(q, '2'); await exactly('2.0'); await box(q, 'ticks').fill('5'); await box(q, 'ticks').press('Tab'); await sleep(150);
     await q.locator('.logo').click(); for (const k of ['ControlOrMeta+z', 'ControlOrMeta+z']) await q.keyboard.press(k); await exactly('1.0'); assert.equal((await values())[1], '1234567');
     await q.keyboard.press('ControlOrMeta+Shift+Z'); await exactly('2.0'); await q.keyboard.press('Control+y'); await sleep(150); assert.equal((await values())[1], '5');
-    for (let i = 0; i < 3; i++) await q.keyboard.press('ControlOrMeta+z'); await exactly('3.0'); await q.keyboard.press('ControlOrMeta+z'); await q.getByText('Nothing to undo').waitFor();
+    for (let i = 0; i < 3; i++) await q.keyboard.press('ControlOrMeta+z'); await exactly('3.0'); await sleep(150); await q.keyboard.press('ControlOrMeta+z'); await q.getByText('Nothing to undo').waitFor();
     assert.ok((await q.evaluate(() => window.sent)).every(m => m.k === 'set' && Object.keys(m).join() === 'k,id,value'));
   });
   await test('undo pressed before the robot answers undoes the newest change', async () => {
     // Every answer from the robot reaches this page 300 ms late.
     const q = await open(1440, 900, () => { const d = Object.getOwnPropertyDescriptor(WebSocket.prototype, 'onmessage'); Object.defineProperty(WebSocket.prototype, 'onmessage', { ...d, set(f) { d.set.call(this, f && (e => setTimeout(() => f.call(this, e), 300))); } }); });
     await put(q, '7'); await exactly('7.0'); await sleep(500); await put(q, '8'); await q.keyboard.press('ControlOrMeta+z'); await sleep(900); await exactly('7.0'); await q.keyboard.press('ControlOrMeta+Shift+Z'); await exactly('8.0'); await put(q, '3'); await exactly('3.0');
+  });
+  await test('redo pressed before the robot answers an undo redoes that same change', async () => {
+    const q = await open(1440, 900, () => { const d = Object.getOwnPropertyDescriptor(WebSocket.prototype, 'onmessage'); Object.defineProperty(WebSocket.prototype, 'onmessage', { ...d, set(f) { d.set.call(this, f && (e => setTimeout(() => f.call(this, e), 300))); } }); });
+    await put(q, '5'); await exactly('5.0'); await sleep(500); await put(q, '6'); await exactly('6.0'); await sleep(500); await q.locator('.logo').click(); await q.keyboard.press('ControlOrMeta+z'); await exactly('5.0'); await q.keyboard.press('ControlOrMeta+Shift+Z'); await sleep(900); await exactly('6.0'); await put(q, '3'); await exactly('3.0');
   });
   await test('ten minutes at 100 loops a second stay on the page and it still moves, and a late log line lands by its time', async () => {
     const q = await open(1440, 900, () => { const d = Object.getOwnPropertyDescriptor(WebSocket.prototype, 'onmessage'); Object.defineProperty(WebSocket.prototype, 'onmessage', { ...d, set(f) { window.give = m => f?.call(this, { data: JSON.stringify(m) }); d.set.call(this, f && (e => { if (!window.mute) f.call(this, e); })); } }); });
@@ -203,6 +207,12 @@ try {
     const q = await open(); await panel(q, 'Runs'); await record(q); await sleep(300); bot.kill('SIGKILL'); await robot(); await q.reload(); await q.locator('.link.live').waitFor({ timeout: 9000 }); await q.locator('.run').waitFor(); await sleep(1200);
     await q.evaluate(() => { navigator.clipboard.writeText = async t => { window.copied = t; }; }); bot.stdin.write('say I Fresh line from today\n'); await sleep(300); await q.getByRole('button', { name: 'Copy to agent' }).click(); const t = await q.evaluate(() => window.copied); assert.match(t, /OpMode: Bras/); assert.doesNotMatch(t, /Fresh/);
     await q.locator('.run').getByRole('button', { name: 'Compare' }).click(); await record(q); await eventually(() => q.locator('.run > b').allInnerTexts(), ['Run 2', 'Run 1']);
+  });
+  await test('the little agent stands on the ask box and shows only what is really happening', async () => {
+    const ws = await new Promise((ok, no) => { const w = new WebSocket(`ws://localhost:${PORT}/`); w.onopen = () => ok(w); w.onerror = no; }), say = m => ws.send(JSON.stringify(m)); say({ k: 'agent', code: '123456' });
+    const q = await open(), act = () => q.locator('.guy').getAttribute('data-act'); await panel(q, 'Agent'); await q.locator('.setup input').fill('123456'); await q.getByRole('button', { name: 'Connect' }).click();
+    const at = q.locator('.ask textarea'); await eventually(act, 'idle'); const g = await q.locator('.guy canvas').boundingBox(), b = await q.locator('.ask').boundingBox(); assert.ok(Math.abs(g.y + 40 - b.y) <= 1.5, `feet at ${g.y + 40}, box at ${b.y}`); assert.ok(g.x > b.x && g.x + 48 < b.x + b.width);
+    await at.fill('Why?'); await eventually(act, 'listening'); await at.press('Enter'); await eventually(act, 'thinking'); say({ k: 'reply', code: '123456', text: 'Because.' }); await eventually(act, 'answering'); await sleep(2300); assert.equal(await act(), 'idle'); ws.close();
   });
   await test('nothing on the page threw an error', () => assert.deepEqual(errors, []));
 } finally { await browser.close(); bot.kill('SIGKILL'); }
