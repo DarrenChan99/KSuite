@@ -1,69 +1,121 @@
 ---
-title: Color sensors
-description: They shine a light and measure what comes back. Compare shares, not amounts.
+title: Color sensor
+description: A light, three filtered counters, and the math that turns counts into a color you can trust.
+aliases: [ REV Color Sensor V3, APDS-9151, RGB sensor, colour sensor, hue, proximity sensor ]
 status: draft
-notTested: The example readings are invented. No sensor was tested.
+icon: sensor
+notTested: No sensor was tested. The figures use invented surfaces, light and noise.
 ---
 
-A color sensor sits close to an object, usually with its own small light. It measures how much red, green and blue comes back. The amounts depend on distance far more than on color, so a simple rule like "red above 0.3" breaks as soon as the object sits a little farther away.
+How do you know which color is in your intake, when the piece never sits in exactly the same place? The sensor shines its own light, then counts how much comes back through a red, a green and a blue filter.
 
-The **share** of each color changes much less.
+<Guess ask="The same red piece sits twice as far from the sensor. What happens to the red count?" options={["It stays the same, because the color did not change", "It drops to about half", "It drops a lot, often well below half"]} answer={2}>
 
-<ColorShares />
+Less light reaches the piece and less of it returns. The count falls steeply, but red, green and blue fall together.
+
+</Guess>
+
+<Auto moves={{ "Distance": [4, 60] }}>
+  <ColorBounce />
+</Auto>
+
+The REV Color Sensor V3 uses a Broadcom APDS-9151 chip. It has red, green, blue and infrared channels, plus its own infrared light for proximity. The filters overlap: on the datasheet's test, a pure green light also reads on the blue channel, about 10 to 30 where green reads 80 to 120.
 
 ## The math
 
+Each count is light that the surface sends back, plus light from the room:
+
 $$
-\begin{gathered}
-r = \frac{R}{R + G + B} \\[6pt]
-g = \frac{G}{R + G + B} \\[6pt]
-b = \frac{B}{R + G + B}
-\end{gathered}
+C_i \approx \rho_i \left( \frac{L}{(d + d_0)^2} + A_i \right)
 $$
 
-$R$, $G$ and $B$ are the raw readings. If less light comes back, all three shrink together and the shares stay. The three shares always add up to 1.
+$C_i$ is the count for one color, $\rho_i$ the share of that color the surface sends back (0 to 1), $L$ the strength of the sensor's light, $d$ the distance in mm, $d_0$ the small distance from the chip to the front, and $A_i$ the room light. It is a model, not a datasheet law. It says two things: distance changes every count together, and room light does not care about distance.
 
-## On an FTC robot
+**Normalize** to remove most of the distance:
 
-```java
-NormalizedColorSensor eye = hardwareMap.get(NormalizedColorSensor.class, "eye");
-eye.setGain(4); // raise it until readings are clear but none is stuck at 1
+$$
+r = \frac{R}{R + G + B} \qquad g = \frac{G}{R + G + B} \qquad b = \frac{B}{R + G + B}
+$$
 
-NormalizedRGBA c = eye.getNormalizedColors();
-double sum = c.red + c.green + c.blue;
-double red = sum > 0 ? c.red / sum : 0;
-double blue = sum > 0 ? c.blue / sum : 0;
+**Hue** puts the same idea on a circle, in degrees. With $M$ the largest count and $m$ the smallest, when red is largest:
 
-boolean here = sum > 0.05; // your own number, from the steps below
-String color = !here ? "nothing" : red > 0.45 ? "red" : blue > 0.45 ? "blue" : "unsure";
-```
+$$
+H = 60^\circ \times \frac{G - B}{M - m} \pmod{360^\circ}
+$$
 
-**Gain** multiplies the reading. The SDK sample warns that too much gain pushes every color to 1, and then you can't tell them apart. The limits in this code are examples.
+When green is largest it is $60^\circ \left(2 + \frac{B - R}{M - m}\right)$, and for blue $60^\circ \left(4 + \frac{R - G}{M - m}\right)$. Red sits at both 0° and 360°, so a red test needs two ranges. Raw counts are still useful for one thing: $R + G + B$ tells you whether anything is there at all.
 
-## Find your limits
+## Choose a threshold from your own readings
+
+<Auto moves={{ "Farthest piece": [15, 90] }}>
+  <ColorThreshold />
+</Auto>
 
 1. Mount the sensor where it will really be.
-2. For each object, write down the three shares at the nearest and farthest place it can sit. Do it with room lights on, and with a hand shading it.
-3. Do the same with nothing there.
-4. Put each limit halfway between the groups. If two groups touch, move the sensor closer or shade it.
-5. Keep "unsure" as an answer. A wrong color costs more than a second look.
+2. For **every** piece, and for nothing, record 40 readings at the nearest, middle and farthest place it can sit. Turn the piece between readings.
+3. Do it again with the venue's kind of light, and with your hand shading it.
+4. Draw a histogram for each. Put the limit in the middle of the gap.
+5. No gap? Move the sensor closer or shade it. A clever number will not fix overlap. Keep "unsure" as an answer.
 
-## Is anything there?
+## What the SDK does to your numbers
 
-Some color sensors also give a distance. It comes from how much infrared light bounces back, so it only works very close and changes with the surface. For the REV V3 the SDK never reports more than 6 inches. Use it for "is something here", not for measuring.
+- It multiplies blue by 1.55 and red by 1.07, so do not compare its values with another library's.
+- `setGain` multiplies in software. It makes small numbers bigger, noise included. Too much pins channels at 1 and every color looks alike.
+- By default the chip makes a new color reading every 100 ms. A piece that passes faster than that can be missed. Use a [beam break](/library/beam-break) to count, and color to sort.
+- `getDistance` comes from the infrared brightness and only reports 0.25 to 6 inches. The fit was made with card held flat to the sensor.
 
-## Common mistakes
+## In code
 
-- **The light is switched off.** Some REV sensors have a small switch on the board.
-- **Shiny objects.** Tilt the sensor a little so the glare misses it.
-- **Reading it every loop.** It is an I2C device, so each read takes time. Read it only when a game piece could be there.
+```java title="Read the shares"
+NormalizedColorSensor eye = hardwareMap.get(NormalizedColorSensor.class, "eye");
+eye.setGain(4);
+NormalizedRGBA c = eye.getNormalizedColors();
+double sum = c.red + c.green + c.blue;
+double redShare = sum > 0 ? c.red / sum : 0;
+```
 
-## Read next
+`"eye"` is the name in your robot configuration. Raise the gain until readings are clear but none sits at 1. The last line refuses to divide by zero.
 
-To find a color from farther away, [use a camera](/library/find-a-color).
+```java title="Turn shares into an answer"
+String judge(double sum, double redShare) {
+    double emptyBelow = 0.05, redAbove = 0.55, notRedBelow = 0.45;
+    if (sum < emptyBelow) return "nothing";
+    if (redShare > redAbove) return "red";
+    return redShare < notRedBelow ? "not red" : "unsure";
+}
+```
+
+All three numbers are placeholders. Put your own gaps there, from your histograms. The space between the two red limits is the "unsure" answer.
+
+## Mount it
+
+REV says color readings separate best within 2 cm. Aim slightly off square to a shiny piece so the glare misses the window. Shade it from field lights. The white light has a slide switch: check it is on. The V3 and the [2 m distance sensor](/library/distance-sensors) share an I2C address (0x52), so they need different buses. Older REV color sensors use a different chip, so limits do not carry over.
+
+## How it lies
+
+| What happens | How you notice |
+| --- | --- |
+| Glare on a shiny piece | All three counts jump, shares drift toward one third |
+| Black or very dark piece | Counts near the empty reading, shares jump about |
+| Sun or venue light | Passes at home, fails in the arena |
+| Light switched off or cable out | Every count near zero |
+| Reading faster than it updates | The same three numbers twice |
+
+## Test before a match
+
+Show counts, shares and your verdict on the driver screen. Put each piece in once. Then check "nothing" reads as nothing.
+
+## Which to use
+
+| You need | Use |
+| --- | --- |
+| Is something here | [Beam break](/library/beam-break) |
+| Which color, held close | Color sensor |
+| Which color, from far away, or where it is | [Camera](/library/find-a-color) |
 
 ## Sources
 
+- [REV: Color Sensor V3 specifications](https://docs.revrobotics.com/rev-crossover-products/sensors/color-sensor/specs) and [application notes](https://docs.revrobotics.com/rev-crossover-products/sensors/color-sensor/application-examples)
+- [Broadcom APDS-9151 datasheet](https://docs.broadcom.com/doc/APDS-9151-DS)
+- [SDK 12 hardware source](https://repo1.maven.org/maven2/org/firstinspires/ftc/Hardware/12.0.0/Hardware-12.0.0-sources.jar), `BroadcomColorSensorImpl.java` and `RevColorSensorV3.java`
 - [SDK sample: color sensor](https://github.com/FIRST-Tech-Challenge/FtcRobotController/blob/master/FtcRobotController/src/main/java/org/firstinspires/ftc/robotcontroller/external/samples/SensorColor.java)
-- [FTC Docs: sensors](https://ftc-docs.firstinspires.org/en/latest/control_hard_compon/rc_components/sensors/sensors.html)
-- [SDK 12 hardware source](https://repo1.maven.org/maven2/org/firstinspires/ftc/Hardware/12.0.0/Hardware-12.0.0-sources.jar), in `RevColorSensorV3.java`

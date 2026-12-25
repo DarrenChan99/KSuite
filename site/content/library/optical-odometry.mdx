@@ -1,0 +1,102 @@
+---
+title: Optical odometry sensor (SparkFun OTOS)
+description: A tiny camera watches the floor slide past and adds up how far you moved.
+aliases: [ OTOS, SparkFun Optical Tracking Odometry Sensor, PAA5160, optical flow, mouse sensor, odometry sensor ]
+status: draft
+icon: wheel
+notTested: Not tried on a robot. Heights and error rates are SparkFun's.
+---
+
+Can you track position without any wheels on the floor? The SparkFun OTOS points a small camera down, lights the tile with a laser, and compares one picture with the next. A gyro on the same board measures turning, and the board adds it all up.
+
+<Guess ask="On the soft foam field tile, how much may its height vary before tracking gets worse?" options={["About 1 mm", "About 10 mm", "It does not matter"]} answer={0}>
+
+SparkFun says exactly 10 mm for foam tile, within 1 mm. Past 3 mm off it cannot track the foam at all.
+
+</Guess>
+
+<Auto moves={{ "Height above tile": [7, 16] }}>
+  <TrackerHeight />
+</Auto>
+
+## The math
+
+Each step it sees a small move $(\Delta f, \Delta l)$ in the robot's directions, and rotates it by the heading $\theta$ into the field:
+
+$$
+\begin{gathered}
+x \leftarrow x + \Delta f\cos\theta - \Delta l\sin\theta \\[6pt]
+y \leftarrow y + \Delta f\sin\theta + \Delta l\cos\theta
+\end{gathered}
+$$
+
+$x$ and $y$ are the field position in mm. Small errors are added forever, so the miss grows with the distance driven:
+
+$$
+e \approx p \, s
+$$
+
+$e$ is the miss, $p$ the error rate and $s$ the distance. SparkFun lists 3 to 5% out of the box and under 1% after calibration in ideal conditions. It tracks up to 2.5 m/s.
+
+## In code
+
+```java title="Read the position"
+SparkFunOTOS otos = hardwareMap.get(SparkFunOTOS.class, "otos");
+SparkFunOTOS.Pose2D pose = otos.getPosition();
+double x = pose.x, y = pose.y, heading = pose.h;
+```
+
+The units are whatever you set on the sensor, inches and degrees by default.
+
+```java title="How far did the loop miss?"
+double miss(SparkFunOTOS.Pose2D start, SparkFunOTOS.Pose2D end) {
+    return Math.hypot(end.x - start.x, end.y - start.y);
+}
+```
+
+Save the pose, drive your loop back to the same spot, and pass both. That number is what you write down after each change.
+
+## Calibrate it
+
+1. Hold still and flat, then run the IMU calibration. It is lost when power is off.
+2. **Angle:** turn ten full turns back to the same mark. Set the angular scalar to true angle divided by reported angle.
+3. **Distance:** push a measured straight line. Set the linear scalar to true divided by reported.
+
+Both scalars only go from 0.872 to 1.127. If you need more, something is wrong with the mounting.
+
+## How you know it worked
+
+Drive a loop that ends where it began, at match speed, five times. The position shown at the end should be near the start. Do it after a few hits and turns too. There is no threshold here: there is a miss distance you write down and compare.
+
+## Mount it
+
+Rigid, flat, at 10 mm on foam, away from anything that drags or lets the chassis rock. Keep the window clean. Tile seams and tipping change the height.
+
+## How it lies
+
+| What happens | How you notice |
+| --- | --- |
+| Too high, or the robot tipped | Position stops while the robot moves |
+| Bumped during IMU calibration | Heading turns while the robot sits |
+| Dirty lens | Error grows over a day |
+| Wheels in the air | It does not move, which is right, unlike motor encoders |
+
+It talks over I2C (address 0x17), so each read costs loop time.
+
+## Test before a match
+
+Sit still for ten seconds: position and heading should not creep. Push the robot forward by hand: only forward should change.
+
+## Which to use
+
+| | Optical | [Dead wheels](/library/dead-wheels) |
+| --- | --- | --- |
+| Moving parts | None | Sprung wheels |
+| Sensitive to | Height and surface | Pod contact and measurement |
+| Correct the drift with | [AprilTags](/library/apriltags) | [AprilTags](/library/apriltags) |
+
+## Sources
+
+- [SparkFun OTOS hookup guide](https://docs.sparkfun.com/SparkFun_Optical_Tracking_Odometry_Sensor/single_page/) and [product page](https://www.sparkfun.com/sparkfun-optical-tracking-odometry-sensor-paa5160e1-qwiic.html)
+- [SDK sample: OTOS](https://github.com/FIRST-Tech-Challenge/FtcRobotController/blob/master/FtcRobotController/src/main/java/org/firstinspires/ftc/robotcontroller/external/samples/SensorSparkFunOTOS.java)
+- [SDK 12 hardware source](https://repo1.maven.org/maven2/org/firstinspires/ftc/Hardware/12.0.0/Hardware-12.0.0-sources.jar), `SparkFunOTOS.java`

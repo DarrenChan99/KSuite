@@ -1,7 +1,9 @@
 ---
-title: "The IMU: which way am I facing?"
+title: "IMU: which way am I facing?"
 description: A gyro is quick and smooth but drifts. Gravity fixes tilt. Nothing fixes heading.
+aliases: [ gyro, gyroscope, accelerometer, BNO055, BHI260AP, heading, yaw, compass ]
 status: draft
+icon: compass
 notTested: Drift was not measured for this page.
 ---
 
@@ -11,6 +13,12 @@ The Control Hub has a small chip called an IMU. It holds two main sensors.
 - An **accelerometer** feels gravity, so it knows which way is down. It is noisy when the robot bumps or speeds up.
 
 The chip mixes the two. For tilt, gravity keeps correcting the gyro. For **heading**, the way the robot faces, gravity can't help. So heading slowly drifts and tilt does not.
+
+<Guess ask="A parked robot's heading creeps one degree a minute. What can gravity do about it?" options={["Correct it", "Nothing, gravity says nothing about which way you face", "Correct half of it"]} answer={1}>
+
+Turning on the spot does not change which way is down.
+
+</Guess>
 
 <GyroAndGravity />
 
@@ -25,34 +33,52 @@ $$
 
 $\theta$ is the angle, $\omega$ is the turn rate from the gyro, and $\Delta t$ is the time between readings. $b$ is a small constant error in the turn rate. It adds up every second, even when the robot is parked.
 
-## On an FTC robot
+## Set it up
 
-Tell the SDK how the hub is mounted. Then the angles are for the robot, not for the hub.
+Tell the SDK which way the hub's logo and USB ports face. Then yaw, pitch and roll are the robot's, not the hub's. Turning left makes yaw go up, and it runs from -180° to 180°, so wrap the difference of two headings:
 
-```java
+$$
+e = \operatorname{mod}(\theta_\text{target} - \theta + 180^\circ,\ 360^\circ) - 180^\circ
+$$
+
+$e$ is the short way to turn, in degrees. The SDK's `AngleUnit.normalizeDegrees` does it. Heading is kept between OpModes until the robot restarts or you call `resetYaw()`.
+
+## In code
+
+```java title="Read the heading"
 IMU imu = hardwareMap.get(IMU.class, "imu");
-imu.initialize(new IMU.Parameters(new RevHubOrientationOnRobot(
-        RevHubOrientationOnRobot.LogoFacingDirection.UP,
-        RevHubOrientationOnRobot.UsbFacingDirection.FORWARD)));
-imu.resetYaw(); // the way you face now becomes 0
-
 double heading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
-double turnRate = imu.getRobotAngularVelocity(AngleUnit.DEGREES).zRotationRate;
 ```
 
-Turning left makes yaw go up. Angles run from -180 to 180, so take care when you subtract two of them:
+Call `imu.initialize` with your hub's mounting once before this.
 
-```java
-double error = AngleUnit.normalizeDegrees(target - heading);
+```java title="The short way to a target"
+double error(double target, double heading) {
+    return AngleUnit.normalizeDegrees(target - heading);
+}
 ```
 
-Heading is kept between OpModes until someone restarts the robot or calls `resetYaw()`. That lets TeleOp carry on from auto.
+A target of -179 from a heading of 179 gives +2, not -358.
 
 ## Measure your drift
 
 1. Park the robot. Write down the heading, wait two and a half minutes, and read it again.
 2. Turn it by hand exactly ten times, back to the same line against a wall. The difference is your turning error.
 3. Do both a few times. The second number usually matters more, because robots turn a lot.
+
+Those numbers set your threshold: how big a heading error you accept, and after how long you [reset from a tag](/library/reset-position). A limit for impossible jumps is on [When a sensor lies](/library/sensors).
+
+## Test before a match
+
+Tip the nose up by hand: only pitch should change. Turn left: yaw should rise.
+
+## Which to use
+
+| You need | Use |
+| --- | --- |
+| Heading | The hub's IMU first |
+| Heading with dead wheels | [Three wheels](/library/dead-wheels), or two and the IMU |
+| Position | Not an IMU. See [odometry](/library/odometry) |
 
 ## Common mistakes
 

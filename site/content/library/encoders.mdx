@@ -1,69 +1,89 @@
 ---
-title: "Encoders: counting turns"
+title: "Encoder: counting turns"
 description: An encoder counts steps as a shaft turns. Steps give position, and steps over time give speed.
+aliases: [ motor encoder, quadrature, ticks, counts per revolution, CPR, PPR, ticks per rev ]
 status: draft
+icon: sensor
 notTested: The speed step is worked out, not measured on a hub.
 ---
 
-An encoder turns rotation into a count. Most FTC motors have one built in. It sends two on and off signals, called A and B, a quarter of a cycle apart. Which one changes first tells you the direction. This is called **quadrature**.
+How far has a shaft turned? An encoder turns rotation into a count. It sends two on and off signals, A and B, a quarter of a cycle apart. Which changes first tells you the direction. This is **quadrature**.
+
+<Guess ask="A bare motor gives 28 counts per turn. You count for 50 ms. What is the smallest change in speed you can see?" options={["About 1 rpm", "About 43 rpm", "About 430 rpm"]} answer={1}>
+
+One count in 50 ms is 20 counts a second. Divide by 28 and multiply by 60.
+
+</Guess>
 
 <QuadratureWaves />
 
-## Ticks to distance
-
-One count is often called a **tick**.
+## The math
 
 $$
-\begin{gathered}
-\text{turns} = \frac{\text{ticks}}{\text{ticks per turn}} \\[6pt]
-d = \pi D \cdot \text{turns}
-\end{gathered}
+\text{turns} = \frac{\text{counts}}{N} \qquad d = \pi D \cdot \text{turns} \qquad \text{step} = \frac{60}{N\,T}
 $$
 
-$D$ is the wheel diameter and $d$ is the distance, in the same unit. Count at the shaft that turns the wheel. If there are gears between the encoder and the wheel, multiply the ticks per turn by their [ratio](/library/belts-chains-gears). Use the exact ratio, not the one on the label: gm0 says a 5:1 UltraPlanetary is really 5.23:1.
+$N$ is counts per turn, $D$ the wheel width, $d$ the distance in the same unit, $T$ the counting time in seconds, and the step is in turns per minute. Count at the shaft that turns the wheel: gears in between multiply $N$ by their [ratio](/library/belts-chains-gears). Use the true ratio. Game Manual 0 says a 5:1 UltraPlanetary is 5.23:1.
 
-Look up the number for your exact motor. As an example, the SDK lists 560 ticks per turn for the REV HD Hex with a 20:1 gearbox. That is 28 ticks per turn of the motor itself.
+<Auto moves={{ "Counting time": [10, 100] }}>
+  <SpeedSteps />
+</Auto>
 
-**Counts or pulses?** One full cycle of A and B is four counts. Some makers list pulses or cycles per turn, and that number can be four times smaller. To be sure, turn the shaft once by hand and read the count on the hub.
+A longer window is smoother but later.
 
-## Speed is noisier than position
+## In code
 
-Speed is ticks counted over a short time. You can't count half a tick, so speed moves in steps:
-
-$$
-\text{step} = \frac{60}{N\,T}
-$$
-
-The step is in turns per minute, $N$ is ticks per turn, and $T$ is the counting time in seconds. With 28 ticks and 50 ms, one tick is worth 43 turns per minute of the motor. A longer time is smoother but later. That is the trade.
-
-## On an FTC robot
-
-```java
+```java title="Read position and speed"
 DcMotorEx lift = hardwareMap.get(DcMotorEx.class, "lift");
-lift.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-lift.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-
-double ticksPerTurn = 560;                              // look up your motor
-double turns = lift.getCurrentPosition() / ticksPerTurn;
-double rpm = lift.getVelocity() * 60 / ticksPerTurn;    // getVelocity is ticks per second
+double turns = lift.getCurrentPosition() / 560.0;
+double rpm = lift.getVelocity() * 60 / 560.0;
 ```
 
-`RUN_WITHOUT_ENCODER` does not turn the encoder off. It only means the hub won't use it to control speed for you.
+Replace 560 with your own counts per turn. `getVelocity` is in counts per second, so times 60 gives per minute.
 
-## Relative or absolute
+```java title="Is it there yet?"
+boolean there(int position, int target, int window) {
+    return Math.abs(target - position) <= window;
+}
+```
 
-- **Relative** encoders start from zero each time. They need [homing](/library/switches-and-beam-breaks) to know where zero is.
-- **Absolute** encoders know the angle as soon as they get power. Many send it as a voltage, so they use an analog port and `AnalogInput`.
+`window` is the spread you measure under "Threshold", a bit widened.
 
-## Common mistakes
+## Measure your counts per turn
 
-- **Counting backwards.** Turn the shaft by hand and watch the number. Fix the sign once, in one place.
-- **Encoder before the slip.** An encoder on the motor can't see a wheel that slides or a belt that skips.
-- **Resetting in the middle of a match.** A reset while the arm is up makes "up" the new zero.
-- **A loose plug.** The count freezes and looks like a mechanism that stopped. See [When a sensor lies](/library/sensors).
+Some makers list cycles or pulses, which can be four times smaller than counts. Mark the shaft, turn it ten times by hand and divide the count by ten. The SDK lists 560 for the REV HD Hex 20:1.
+
+## Threshold: is it there yet?
+
+"At target" needs a window. Command the same target 20 times from both sides and log where it stops. Set the window a little wider than that spread. Narrower never finishes.
+
+## Mount it
+
+Put it after whatever can slip. An encoder on the motor cannot see a skipping belt or a sliding wheel. Encoders plug into the ports beside the motor ports.
+
+## How it lies
+
+| What happens | How you notice |
+| --- | --- |
+| Loose plug | Count freezes while the motor turns |
+| Only A or only B connected | Count jitters between two values |
+| Power cycle | Position starts again at 0 |
+| Slipping set screw | Same count, different real position |
+
+## Test before a match
+
+Turn each shaft by hand with motors off. The number should rise in your forward direction and return to the same value when you turn it back.
+
+## Which to use
+
+| You need | Use |
+| --- | --- |
+| Speed and fine position | Incremental encoder, then [home](/library/switches-and-beam-breaks) |
+| Angle right after power on | [Potentiometer or absolute encoder](/library/potentiometers-and-absolute-encoders) |
+| Robot position | [Dead wheels](/library/dead-wheels) or [optical](/library/optical-odometry) |
 
 ## Sources
 
 - [gm0: encoders](https://gm0.org/en/latest/docs/software/tutorials/encoders.html)
-- [FTC Docs: encoders](https://ftc-docs.firstinspires.org/en/latest/control_hard_compon/rc_components/encoders/encoders.html)
-- [SDK 12 hardware source](https://repo1.maven.org/maven2/org/firstinspires/ftc/Hardware/12.0.0/Hardware-12.0.0-sources.jar), ticks per turn in `RevRobotics20HdHexMotor.java`
+- [WPILib: encoder hardware](https://docs.wpilib.org/en/stable/docs/hardware/sensors/encoders-hardware.html)
+- [SDK 12 hardware source](https://repo1.maven.org/maven2/org/firstinspires/ftc/Hardware/12.0.0/Hardware-12.0.0-sources.jar), `RevRobotics20HdHexMotor.java`

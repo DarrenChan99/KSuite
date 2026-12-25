@@ -1,0 +1,103 @@
+---
+title: Magnetic limit switch (Hall effect)
+description: It fires when a magnet comes near, and lets go a bit farther out. Where you put the magnet decides where.
+aliases: [ Hall sensor, Hall effect, reed switch, magnet sensor, limit switch, REV-31-1462 ]
+status: draft
+icon: switch
+notTested: No switch or magnet was measured. The field curve is a point magnet model fitted to REV's numbers.
+---
+
+How does a robot find the end of travel without touching anything? A magnet rides on the moving part. A chip that feels magnetic fields sits still.
+
+The REV Magnetic Limit Switch is a **Hall effect** switch, not a reed switch. A reed switch is two thin metal strips in glass that a magnet pulls together. A Hall switch is a chip with no moving parts that needs power.
+
+<Guess ask="The magnet approaches and the switch turns on at 10 mm. It then backs away. Where does it turn off?" options={["At 10 mm again", "Closer than 10 mm", "Farther than 10 mm"]} answer={2}>
+
+This is **hysteresis**: the off level is weaker than the on level, so noise at one spot cannot make it chatter. REV lists about 10 mm to trigger on the top face and 5 mm of hysteresis.
+
+</Guess>
+
+<Auto moves={{ "Magnet position": [-24, 24] }}>
+  <HallSlide />
+</Auto>
+
+## The math
+
+Current flows through a thin slab. A magnetic field through it pushes the moving charges to one side, which makes a small voltage across the slab:
+
+$$
+V_H = \frac{I B}{n e t}
+$$
+
+$V_H$ is the Hall voltage in volts, $I$ the current in amps, $B$ the field through the slab in tesla, $n$ the number of charge carriers per cubic meter, $e$ the charge of one in coulombs, and $t$ the slab's thickness in meters. The chip compares $V_H$ with its two levels.
+
+Far from a small magnet the field drops with the cube of distance:
+
+$$
+B \propto \frac{1}{g^3}
+$$
+
+$g$ is the gap on the straight line through the magnet. Halve the gap and the field is eight times as strong. The figure uses this point magnet model. Close up, a real disc magnet differs: supermagnete gives the on-axis formula for one.
+
+**Polarity.** REV's switch is omnipolar: north or south both work. Other Hall chips are unipolar and ignore one pole, so a flipped magnet reads as never there.
+
+## In code
+
+```java title="Read it"
+TouchSensor home = hardwareMap.get(TouchSensor.class, "home");
+boolean atMagnet = home.isPressed();
+```
+
+The SDK treats it as a touch sensor, so `true` means the magnet is there.
+
+```java title="Stop only toward the magnet"
+double limited(double power, boolean atMagnet) {
+    boolean towardMagnet = power < 0;
+    return towardMagnet && atMagnet ? 0 : power;
+}
+```
+
+Change the sign of `power < 0` to match your mechanism. You can still drive away from the magnet.
+
+## Where to put the magnet
+
+- REV gives about 10 mm on the top face and 5 mm on the sides. Those are typical values with the included magnet. A stronger magnet reaches farther.
+- **Head on** (the magnet moves toward the face) gives one clean change. **Sliding past** also works, but it turns on on one side of center and off on the other. So the home position differs by direction.
+- Home from the same direction every time.
+- Keep the gap well under the trigger distance. Steel nearby bends the field, so test it mounted.
+
+## Find your switch points
+
+Move the mechanism by hand with power on and motors off. Write down the encoder count where the light on the switch turns on, and where it turns off, from both directions. Ten times each. The spread is your repeatability. There is no software threshold: you tune it with the gap.
+
+## How it lies
+
+| What happens | How you notice |
+| --- | --- |
+| Magnet fell off | Never triggers |
+| Another magnet nearby (some motors, latches) | Triggers in a place with no home magnet |
+| Magnet too close while sliding | Two or three triggers in one pass |
+| Fast pass between two looks | Missed at speed, fine when slow. Time it like a [beam break](/library/beam-break) |
+| Pulled cable | Reads "not pressed", like a magnet that is far |
+
+The hub reads it active low. Configure it as a REV Touch Sensor and `isPressed()` handles that. It can use any digital port.
+
+## Test before a match
+
+Wave the magnet by the switch and watch both its light and the driver screen. Then home once and check the count.
+
+## Which to use
+
+| You need | Use |
+| --- | --- |
+| Dirt, hits, many cycles | Magnetic switch |
+| No room for a magnet | [Touch sensor](/library/touch-sensor) |
+| Position everywhere, not just one spot | [Potentiometer or absolute encoder](/library/potentiometers-and-absolute-encoders) |
+
+## Sources
+
+- [REV: Magnetic Limit Switch](https://docs.revrobotics.com/rev-crossover-products/sensors/magnetic-limit-switch), [specifications](https://docs.revrobotics.com/rev-crossover-products/sensors/magnetic-limit-switch/specs) and [application notes](https://docs.revrobotics.com/rev-crossover-products/sensors/magnetic-limit-switch/application-examples)
+- [OpenStax University Physics 2: the Hall effect](https://openstax.org/books/university-physics-volume-2/pages/11-6-the-hall-effect)
+- [supermagnete: flux density of magnet shapes](https://www.supermagnete.de/eng/faq/How-do-you-calculate-the-magnetic-flux-density)
+- [TI: understanding Hall effect sensor data sheets](https://www.ti.com/lit/pdf/slia086), operate and release points
+- [WPILib: proximity switches](https://docs.wpilib.org/en/stable/docs/hardware/sensors/proximity-switches.html), reed and Hall

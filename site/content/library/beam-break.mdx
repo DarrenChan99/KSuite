@@ -1,0 +1,91 @@
+---
+title: Beam break sensor
+description: Light crosses a gap. Something blocks it. The catch is looking often enough to see that.
+aliases: [ beam break, IR break beam, photo gate, photointerrupter, light gate, piece counter, Adafruit 2167 ]
+status: draft
+icon: sensor
+notTested: No beam break was tested. Sizes and speeds in the figure are examples.
+---
+
+How do you count game pieces, or know one has arrived? Put an infrared lamp on one side of the path and a light sensor on the other. While nothing is between them the receiver is lit. A piece casts a shadow on it.
+
+<Guess ask="A 127 mm ball rolls through the beam at 2 m/s. Your loop looks every 100 ms. Will the code see it?" options={["Yes, always", "Only sometimes", "Never"]} answer={1}>
+
+The beam is blocked for about 64 ms. A look every 100 ms lands inside that about 64 times in 100.
+
+</Guess>
+
+<Auto moves={{ "Ball position": [-140, 140] }}>
+  <BeamGap />
+</Auto>
+
+## The math
+
+$$
+t = \frac{c}{v} \qquad c = 2\sqrt{(D/2)^2 - y^2} \qquad p = \min\!\left(1, \frac{t}{\Delta t}\right)
+$$
+
+$t$ is how long the beam is blocked in ms, $c$ the length of ball that crosses the beam in mm, $v$ the speed in m/s (the same as mm per ms), $D$ the ball width, $y$ how far the beam misses the ball's middle, $p$ the chance of seeing it, and $\Delta t$ your [loop time](/library/loop-time) in ms. So aim the beam through the middle, and keep $\Delta t$ well under $t$.
+
+## Wiring
+
+The receiver of the common Adafruit pair pulls its wire to ground while it sees light, and lets go when blocked. Something has to pull the wire back up: a pull-up resistor. So check the meaning on your own robot instead of trusting `true`: read the port with the beam clear, then with a finger in it. Hub ports are 3.3 V logic. Adafruit lists under 2 ms response and about 25 cm of range, with more at 5 V power.
+
+## In code
+
+```java title="Read the beam"
+DigitalChannel beam = hardwareMap.get(DigitalChannel.class, "beam");
+beam.setMode(DigitalChannel.Mode.INPUT);
+boolean blocked = !beam.getState();
+```
+
+The `!` says "low means blocked". Check that with your own finger and remove it if it is backwards.
+
+```java title="Count pieces, once each"
+int count = 0;
+boolean was = false;
+void see(boolean blocked) {
+    if (blocked && !was) count++;
+    was = blocked;
+}
+```
+
+It counts the moment the beam goes from clear to blocked, not every loop it stays blocked. Call `see` once per loop.
+
+## Threshold
+
+A digital beam break has none: it answers yes or no. What you choose is **how long** a change must last before you count it. Log the port while pieces pass at full intake speed. Note the shortest real block and the longest flicker. Pick a time between them.
+
+## Mount it
+
+Cross the path where a piece cannot sit beside the beam. Fix both halves to the same stiff part so vibration cannot walk them out of line. Recess the receiver in a short tube to keep sunlight out.
+
+## How it lies
+
+| What happens | How you notice |
+| --- | --- |
+| Unplugged wire, with a pull-up | Reads "blocked" or "clear" forever, depending on your wiring: pull it and see |
+| Halves knocked out of line | "Blocked" with nothing there |
+| Sunlight or a second emitter | "Clear" with a piece there |
+| Clear plastic piece | Passes light, never counted |
+| Two pieces touching | Counted once |
+
+## Test before a match
+
+With the robot still, the screen shows "clear". A hand through the path shows "blocked", then "clear" again. Feed three pieces and read a count of three.
+
+## Which to use
+
+| You need | Use |
+| --- | --- |
+| A piece passed, or is here | Beam break |
+| Which color it is | [Color sensor](/library/color-sensors) |
+| A mechanism at the end of travel | [Touch](/library/touch-sensor) or [magnetic switch](/library/magnetic-limit-switch) |
+| No sensor at all | [Feel the object with motor current](/library/feel-the-object) |
+
+## Sources
+
+- [Adafruit 3 mm IR break beam](https://www.adafruit.com/product/2167), the maker's page for range, response and output
+- [WPILib: proximity switches](https://docs.wpilib.org/en/stable/docs/hardware/sensors/proximity-switches.html)
+- [REV: digital sensors](https://docs.revrobotics.com/duo-control/sensors/digital)
+- [Northwestern mechatronics wiki: sensor overview](https://hades.mech.northwestern.edu/index.php/Sensor_Overview), phototransistors

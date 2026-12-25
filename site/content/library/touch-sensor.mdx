@@ -1,0 +1,95 @@
+---
+title: Touch sensor and limit switch
+description: A contact closes when something pushes it. Trip it before the hard stop, and ignore the bounce.
+aliases: [ touch sensor, limit switch, microswitch, button, debounce, REV-31-1425 ]
+status: draft
+icon: switch
+notTested: No switch was tested. Bounce times come from the cited measurements of other switches.
+---
+
+How does code know a mechanism has arrived? Something pushes a button, and two pieces of metal touch. The REV Touch Sensor pulls its signal from 3.3 V to 0 V when pressed.
+
+<Guess ask="A button is pressed once. The code counts 4 presses. Why?" options={["The hub is broken", "The metal contacts bounced before settling", "The loop is too slow"]} answer={1}>
+
+Contacts hit, spring apart and hit again. A fast loop sees each touch.
+
+</Guess>
+
+<SwitchBounce />
+
+## The math
+
+**Debouncing** means believing a change only after it has held for a while. Waiting costs travel:
+
+$$
+x = v \, t_\text{wait}
+$$
+
+$x$ is how far the mechanism moves in mm, $v$ its speed in mm/s and $t_\text{wait}$ the wait in seconds. In Jack Ganssle's test of 18 switches, 16 averaged 1.6 ms of bounce and none of those passed 6.2 ms. One of the other two bounced for 157 ms. So measure yours.
+
+<Auto moves={{ "Distance to the stop": [30, 0] }}>
+  <PlungerTrip />
+</Auto>
+
+For counting presses, wait. For a safety limit, stop on the first reading, and only wait before counting it again.
+
+## In code
+
+```java title="Read the button"
+TouchSensor bumper = hardwareMap.get(TouchSensor.class, "bumper");
+boolean pressed = bumper.isPressed();
+```
+
+`"bumper"` is its name in the configuration.
+
+```java title="Believe it only after it holds"
+ElapsedTime since = new ElapsedTime();
+boolean last = false, steady = false;
+boolean debounced(boolean raw, double waitMs) {
+    if (raw != last) { last = raw; since.reset(); }
+    if (since.milliseconds() >= waitMs) steady = raw;
+    return steady;
+}
+```
+
+Every change restarts the clock. `waitMs` is the number you measured below.
+
+## Threshold
+
+There is none to tune, only the wait. Log the raw value every loop while you press it 20 times, fast and slow. Take the longest flicker and add a margin.
+
+## Mount it
+
+- The frame takes the hit, never the switch. Let the switch trip a few mm early.
+- Press the button straight. A glancing edge wears it and trips at different places.
+- A REV touch sensor uses the second signal wire (n+1), so set it up on an odd digital port: 1, 3, 5 or 7.
+
+## How it lies
+
+| What happens | How you notice |
+| --- | --- |
+| Pulled cable reads "not pressed" | The button's light stays off and the screen never changes |
+| Bent bracket | Trips late or never |
+| Vibration shakes it | Short false presses while driving |
+| Wrong port | Never changes |
+
+With `DigitalChannel`, pressed reads `false`. `TouchSensor.isPressed()` turns that around for you.
+
+## Test before a match
+
+Press each switch by hand and watch the driver screen say which one. Name them, so a swapped cable shows.
+
+## Which to use
+
+| Kind | Good | Bad |
+| --- | --- | --- |
+| Touch or limit switch | Simple, no magnet, light shows the state | Wears, needs contact |
+| [Magnetic](/library/magnetic-limit-switch) | No contact | Needs a magnet and a gap |
+| [Beam break](/library/beam-break) | Does not touch the object | Two halves to line up |
+
+## Sources
+
+- [REV: Touch Sensor](https://docs.revrobotics.com/rev-crossover-products/sensors/touch-sensor/specs)
+- [Jack Ganssle, A Guide to Debouncing](https://my.eng.utah.edu/~cs5780/debouncing.pdf), a University of Utah course copy
+- [SDK sample: digital channel](https://github.com/FIRST-Tech-Challenge/FtcRobotController/blob/master/FtcRobotController/src/main/java/org/firstinspires/ftc/robotcontroller/external/samples/SensorDigitalTouch.java)
+- [WPILib: proximity switches](https://docs.wpilib.org/en/stable/docs/hardware/sensors/proximity-switches.html)

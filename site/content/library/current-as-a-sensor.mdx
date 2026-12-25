@@ -1,7 +1,9 @@
 ---
-title: Motor current as a sensor
+title: Motor current sensing (stall detection)
 description: A motor that is stuck pulls much more current. That can find a hard stop or a jam with no extra parts.
+aliases: [ current sensing, stall detection, getCurrent, isOverCurrent, sensorless homing, amps ]
 status: draft
+icon: bolt
 notTested: The curve is invented to show the shape. Record your own motor first.
 ---
 
@@ -9,7 +11,15 @@ A motor pulls more current the harder it has to push. Moving freely, it pulls a 
 
 There is one catch. A motor also pulls a lot for a moment when it **starts**.
 
-<StallFinder />
+<Guess ask="You set a 5 A limit and home at 30% power. The motor stalls at 11 A at full power. Will the limit trip?" options={["Yes", "No, a stall at 30% power pulls only about 3 A", "Only on a full battery"]} answer={1}>
+
+Stall current falls roughly with power, so each power needs its own limit.
+
+</Guess>
+
+<Auto moves={{ "Limit": [1.6, 8] }}>
+  <StallFinder />
+</Auto>
 
 ## The rule
 
@@ -21,22 +31,25 @@ $I$ is the motor current in amps. $I_\text{limit}$ sits between the moving curre
 
 gm0 lists about 11 A at stall for a bare goBILDA or REV HD Hex motor at 12 V. At lower power the stall current is lower too, roughly in proportion. At 30% power that is about 3.3 A, so a 5 A limit would never trip.
 
-## On an FTC robot
+## In code
 
-```java
-lift.setPower(-0.3);
-ElapsedTime total = new ElapsedTime(), over = new ElapsedTime();
-boolean found = false;
-while (opModeIsActive() && !found && total.seconds() < 2) {
-    if (lift.getCurrent(CurrentUnit.AMPS) < 2.0) over.reset();
-    found = over.milliseconds() > 150;
-}
-lift.setPower(0);
+```java title="Set a limit, then ask yes or no"
+DcMotorEx lift = hardwareMap.get(DcMotorEx.class, "lift");
+lift.setCurrentAlert(2, CurrentUnit.AMPS);
+boolean over = lift.isOverCurrent();
 ```
 
-If the time ran out, `found` is false. Treat that as a fault and tell the driver.
+2 is a placeholder for your own limit. With bulk caching on, the answer arrives in the same read as the encoders, while `getCurrent` costs a command each time.
 
-`getCurrent()` asks the hub every time, so it adds to your loop. If you only need yes or no, set a limit once with `setCurrentAlert(2, CurrentUnit.AMPS)` and read `isOverCurrent()`. With bulk caching on, that answer comes in the same read as the hub's encoders.
+```java title="Stuck means over for long enough"
+ElapsedTime under = new ElapsedTime();
+boolean stuck(boolean over, double holdMs) {
+    if (!over) under.reset();
+    return under.milliseconds() > holdMs;
+}
+```
+
+`holdMs` must be longer than the start spike. Give every move a time limit as well, and treat running out of time as a fault.
 
 ## Pick the numbers
 
@@ -45,9 +58,17 @@ If the time ran out, `found` is false. Treat that as a fault and tell the driver
 3. Put the limit in the middle and make the hold time longer than the spike.
 4. Try it again with a tired battery.
 
-## Jams
+## Test before a match
 
-For an intake, use the same rule. When it trips, run backwards for a moment and then try again. Count the tries and give up after two or three.
+Run the homing move once with the robot on blocks. It should stop on the stop, within your time limit, and say so.
+
+## Which to use
+
+| You need | Use |
+| --- | --- |
+| End of travel, no room for parts | Current |
+| The same spot every time | [Magnetic](/library/magnetic-limit-switch) or [touch switch](/library/touch-sensor) |
+| What the intake is holding | [Feel the object with motor current](/library/feel-the-object) |
 
 ## Common mistakes
 
@@ -57,7 +78,7 @@ For an intake, use the same rule. When it trips, run backwards for a moment and 
 
 ## Read next
 
-[Switches and homing](/library/switches-and-beam-breaks) is more certain when you have room for a switch.
+[Homing](/library/switches-and-beam-breaks) is more certain when you have room for a switch.
 
 ## Sources
 
