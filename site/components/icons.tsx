@@ -1,6 +1,7 @@
 'use client';
 import type { ReactNode } from 'react';
 import type names from '@/lib/icons.json';
+import { PAGE_ART } from './page-icons';
 import { Arrow, Box, Circle, Line, Path } from './sketch';
 
 export type IconName = keyof typeof names;
@@ -44,4 +45,5 @@ const ART: Record<IconName, ReactNode> = {
   steps: <><Circle x={24} y={9} r={5} {...s} /><Circle x={9} y={36} r={5} {...s} /><Circle x={39} y={36} r={5} {...s} /><Arrow a={[28, 14]} b={[36, 29]} {...s} /><Arrow a={[33, 37]} b={[16, 37]} {...s} /><Arrow a={[12, 30]} b={[20, 15]} {...s} /></>,
   page: <><Path d="M10 5H29L39 15V43H10Z" {...s} /><Line p={[[17, 23], [32, 23]]} {...s} /><Line p={[[17, 32], [28, 32]]} {...s} /></>,
 };
-export const Icon = ({ name }: { name: IconName }) => <svg className="k-icon" viewBox="0 0 48 48" fill="none" aria-hidden="true">{ART[name]}</svg>;
+/** `page` is a page's file name: its own drawing wins over the shared one. */
+export const Icon = ({ name, page }: { name: IconName; page?: string }) => <svg className="k-icon" viewBox="0 0 48 48" fill="none" aria-hidden="true">{(page && PAGE_ART[page]) || ART[name]}</svg>;
