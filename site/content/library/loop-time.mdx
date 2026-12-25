@@ -9,7 +9,15 @@ Loop time is how long one trip round your main loop takes. Shorter loops react s
 
 Between two loops the robot drives blind:
 
-<LoopGap />
+<Guess ask="A robot drives at 1.5 m/s and looks at its sensors every 50 ms. How far does it move between looks?" options={["About 7 mm", "About 75 mm", "About 750 mm"]} answer={1}>
+
+Speed times time: 1.5 m/s for 0.05 s is 0.075 m. Meters per second times milliseconds gives millimeters.
+
+</Guess>
+
+<Auto moves={{ "Loop time": [8, 95] }}>
+  <LoopGap />
+</Auto>
 
 The math in your code is usually quick. Talking to the hub is slow, because each command waits for the one before it. Game Manual 0 puts one command at about 2 ms on a Control Hub and 3 ms over USB.
 
