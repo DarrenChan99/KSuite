@@ -47,9 +47,9 @@ When green is largest it is $60^\circ \left(2 + \frac{B - R}{M - m}\right)$, and
 
 ## Choose a threshold from your own readings
 
-<Auto moves={{ "Farthest piece": [15, 90] }}>
+<Try ask="Leave the other sliders. Set the limit so no reading of either piece is wrong." slider="Limit" goal={[0.6, 0.73]} why="The limit sits in the gap between the two piles." low="Some yellow readings are above the limit, so they get called red." high="Some red readings are below the limit, so they get missed.">
   <ColorThreshold />
-</Auto>
+</Try>
 
 1. Mount the sensor where it will really be.
 2. For **every** piece, and for nothing, record 40 readings at the nearest, middle and farthest place it can sit. Turn the piece between readings.

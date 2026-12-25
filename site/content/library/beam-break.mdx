@@ -15,9 +15,9 @@ The beam is blocked for about 64 ms. A look every 100 ms lands inside that about
 
 </Guess>
 
-<Auto moves={{ "Ball position": [-140, 140] }}>
+<Try ask="This ball is missed some of the time. Set the loop time so the code always sees it." slider="Loop time" goal={[5, 60]} why="The loop is now shorter than the time the beam stays blocked, so one look has to land inside it." high="The beam is blocked for about 64 ms. A longer loop can step right over it.">
   <BeamGap />
-</Auto>
+</Try>
 
 ## The math
 
