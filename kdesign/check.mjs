@@ -110,7 +110,7 @@ ok('both lifts conserve energy');
 { const v = { load: .5, L: .3, am: .3, a: .1, b: .12, l0: 0 }; v.k = P.g * v.L * (v.load + v.am / 2) / (v.a * v.b);
   for (const a of [-20, 0, 45, 80]) near(P.springTorque(a, v), P.g * Math.cos(a * Math.PI / 180) * v.L * (v.load + v.am / 2), 'zero length spring balances the arm at ' + a); }
 near(P.screwTorque(100, .008, .007, 0), 100 * .008 / (2 * Math.PI), 'frictionless screw');
-near(P.chainLength(500, 30, 15, 0), 250 + Math.PI * 30 + 30, 'e-chain length');
+near(P.chainLength(500, 30, 15, 0), 250 + Math.PI * 30 + 15, 'e-chain length');
 assert.ok(P.chainLength(500, 30, 15, 80) > P.chainLength(500, 30, 15, 0));
 near(P.omega(0), 312 * 2 * Math.PI / 60, 'free speed'); near(P.amps(P.MOTOR.stall), 9.2, 'stall current');
 ok('spring balance, screw, e-chain and motor model');
@@ -121,6 +121,9 @@ for (const [, ref] of html.matchAll(/(?:src|href)="((?:core|team)\/[^"]+)"/g)) a
 assert.ok(!/(src|href)="(https?:|\/)/.test(html), 'index.html must work by double-click: relative files only');
 for (const f of ['index.html', 'core/app.js', 'core/data.js', 'core/style.css']) assert.ok(!/copy to agent|k-copy/i.test(read(f)), f + ': Copy to agent is gone');
 if (existsSync(join(here, '../design/tokens.css'))) assert.equal(read('core/tokens.css'), read('../design/tokens.css'), 'run sh design/sync.sh');
+const fonts = [...read('core/style.css').matchAll(/url\((fonts\/[^)]+)\)/g)];
+assert.equal(fonts.length, 4, 'the folder must bring its own fonts');
+for (const [, ref] of fonts) assert.ok(existsSync(join(here, 'core', ref)), 'missing font ' + ref);
 JSON.parse(read('robot.json'));
 ok('files');
 console.log(`\n${n} checks passed`);

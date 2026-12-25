@@ -437,7 +437,7 @@ const cables = N('cables', 'Cable management', 'Getting wires to moving parts wi
   N('carrier', 'What carries the wire?', 'A wire to a moving part needs a path, and its slack has to go somewhere.', ['rig', 'wire'], [
     C('cablechain', 'E-chain (drag chain)', { aka: 'echain e chain cable carrier energy chain', scene: 'cableChain', calc: 'echain', see: 'The bend travels half as far as the carriage.', what: 'A hollow plastic chain that bends only one way and carries the wires.',
       how: 'One end is fixed, one rides the carriage, and the loop rolls along. Put the fixed end at the middle of the travel and the chain is shortest.',
-      eq: 'L = \\frac{S}{2} + K + |e|', sym: 'L: chain length (mm). S: carriage travel (mm). K: the bend add-on, about π R plus two link pitches. R: bend radius (mm). e: how far the fixed end is from the middle of the travel (mm).',
+      eq: 'L = \\frac{S}{2} + K + |e|', sym: 'L: chain length (mm). S: carriage travel (mm). K: the bend add-on, π R plus a safety buffer. R: bend radius (mm). e: how far the fixed end is from the middle of the travel (mm).',
       gain: ['Protected, never snags, keeps its bend radius.'], pay: ['Bulky and can be heavy.', 'Longer travel needs more links.', 'A long free run sags.'],
       breaks: ['Plug pulled at an end: strain relieve both ends.', 'Chain sags into the mechanism: give it a tray.'], parts: ['Chain sized for the wires', 'End brackets', 'A flat surface or tray beside it'],
       src: ['igcalc', 'igcat', 'rig'], ex: [['FTC 7236 Recharged Green', 'cable carrier on their slides, pictured in Game Manual 0']], lib: ['wiring-and-static'], ours: 'breaks parts' }),

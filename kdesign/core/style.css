@@ -1,3 +1,7 @@
+@font-face{font-family:Geist;src:url(fonts/Geist-Regular.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Geist;src:url(fonts/Geist-Medium.woff2) format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:Geist;src:url(fonts/Geist-SemiBold.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:Excalifont;src:url(fonts/Excalifont.woff2) format('woff2');font-display:swap}
 /* Colors mean one thing everywhere: blue measured or real, amber watch this, green good, coral wrong. Lavender: the one main action. */
 body{min-height:100vh}
 [hidden]{display:none!important}

@@ -46,7 +46,7 @@ function lift(rig) {
 /* Spring pull upward at height share q: a straight line from bottom to top. Negative pulls down. */
 const springAt = (v, q) => v.fb + (v.ft - v.fb) * q;
 function spring(kind) {
-  const counter = kind === 'counter', base = [load, IN('mass', 'Moving stages', 'kg', .1, 3, .1, .8), IN('fric', 'Friction (guess)', 'N', 0, 15, .5, 3)];
+  const counter = kind === 'counter', base = [load, IN('mass', 'Mass of the moving stages', 'kg', .1, 3, .1, .8), IN('fric', 'Friction (guess)', 'N', 0, 15, .5, 3)];
   const own = counter ? [IN('fb', 'Spring pull at the bottom', 'N', 0, 40, .5, 12), IN('ft', 'Spring pull at the top', 'N', 0, 40, .5, 12)] : [IN('k', 'Tubing stiffness', 'N/m', 0, 60, 1, 15)];
   return {
     inputs: [...base, ...own, IN('H', 'Travel', 'm', .1, 1, .05, .5), IN('spool', 'Spool diameter', 'mm', 15, 80, 1, 35), ratio],
@@ -152,12 +152,13 @@ const bearing = {
 };
 
 /* ---------- cables ---------- */
-const chainLength = (S, R, pitch, off) => S / 2 + Math.PI * R + 2 * pitch + Math.abs(off);
+/* igus: LK = S/2 + K, plus the offset of the fixed end, with K = π R + a safety buffer. */
+const chainLength = (S, R, buffer, off) => S / 2 + Math.PI * R + buffer + Math.abs(off);
 const echain = {
-  inputs: [IN('S', 'Travel of the moving end', 'mm', 50, 1200, 10, 500), IN('R', 'Bend radius', 'mm', 10, 80, 1, 28), IN('p', 'Link pitch', 'mm', 5, 30, 1, 15), IN('e', 'Fixed end off the middle of travel', 'mm', -600, 600, 10, 0), IN('H', 'Outside height of a link', 'mm', 8, 30, 1, 15)],
+  inputs: [IN('S', 'Travel of the moving end', 'mm', 50, 1200, 10, 500), IN('R', 'Bend radius', 'mm', 10, 80, 1, 28), IN('buf', 'Safety buffer (guess)', 'mm', 0, 80, 5, 30), IN('p', 'Link pitch', 'mm', 5, 30, 1, 15), IN('e', 'Fixed end off the middle of travel', 'mm', -600, 600, 10, 0), IN('H', 'Outside height of a link', 'mm', 8, 30, 1, 15)],
   run(v) {
-    const L = chainLength(v.S, v.R, v.p, v.e), es = range(60, v.S).map(x => x - v.S / 2);
-    return { rows: [['Chain length needed', `${f(L, 0)} mm, about ${Math.ceil(L / v.p)} links`], ['Shortest it could be', `${f(chainLength(v.S, v.R, v.p, 0), 0)} mm, fixed end in the middle`, v.e ? 'watch' : 'good'], ['Height it takes', `${f(2 * v.R + v.H, 0)} mm plus its upward curve`], ['Free upper run, at most about', `${f(v.S / 2 + Math.abs(v.e), 0)} mm, check the maker's limit`]], chart: { x: 'fixed end off centre (mm)', y: 'chain length (mm)', mark: v.e, series: [{ name: 'length', cls: 'blue', pts: es.map(e => [e, chainLength(v.S, v.R, v.p, e)]) }] }, eq: ['L = \\frac{S}{2} + \\pi R + 2 p + |e|', 'H_F = 2 R + H_G'], sym: 'S: travel. R: bend radius. p: link pitch. e: fixed end off the middle. H_G: link height. K = πR + 2p is one igus definition; use the K in your chain\'s table if it has one.' };
+    const L = chainLength(v.S, v.R, v.buf, v.e), es = range(60, v.S).map(x => x - v.S / 2);
+    return { rows: [['Chain length needed', `${f(L, 0)} mm, about ${Math.ceil(L / v.p)} links`], ['Shortest it could be', `${f(chainLength(v.S, v.R, v.buf, 0), 0)} mm, fixed end in the middle`, v.e ? 'watch' : 'good'], ['Height it takes', `${f(2 * v.R + v.H, 0)} mm plus its upward curve`], ['Free upper run, at most about', `${f(v.S / 2 + Math.abs(v.e), 0)} mm, check the maker's limit`]], chart: { x: 'fixed end off centre (mm)', y: 'chain length (mm)', mark: v.e, series: [{ name: 'length', cls: 'blue', pts: es.map(e => [e, chainLength(v.S, v.R, v.buf, e)]) }] }, eq: ['L = \\frac{S}{2} + \\pi R + b + |e|', 'H_F = 2 R + H_G'], sym: 'S: travel. R: bend radius. b: safety buffer. e: fixed end off the middle. H_G: link height. igus writes the bend add-on as K = πR + a safety buffer; use the K in your chain\'s table.' };
   },
 };
 const fill = {
