@@ -15,34 +15,32 @@ Any result other than "Running" makes Gradle say the build failed. That doesn't 
 
 ## It is on the robot, waiting
 
-**`Treat your new code as RUNNING. ... it was still waiting when the robot last answered.`** An OpMode was running. The new code may start when it stops, or when the app restarts. If the message also says the robot still has to check it, it may start it if it is good.
+**`Treat your new code as RUNNING. ... it was still waiting when the robot last answered.`** An OpMode was running. The new code may start when it stops, or when the app restarts.
 
-Do: stop the OpMode, then check the robot shows your change.
+Do: keep clear and stop the OpMode. **The next Init may run the new code.** Check it on blocks.
 
 ## The robot said no
 
-**`Your new code is not running. It was refused: ...`**, or `failed`, or `replaced`. Read the reason after the colon. Still check the robot before you drive.
+**`Your new code is not running. It was refused: ...`**, or `failed`, or `replaced`. Read the reason, and check the robot before you drive.
 
 | The reason says | Do |
 | --- | --- |
-| `the app was installed again since you sent it` | Send again |
 | `the libraries changed since the last full install` | Do a normal install |
-| `build ... is not newer than ...` | Send again |
 | `the signature does not match any key this robot trusts` | Add this laptop's line to `kload.keys`, then do a normal install |
-| `the upload was cut off` | Send again |
-| `could not write to storage`, or `store` | Restart the robot, then send again. After a restart it may run |
-| `it did not stay up after ... starts` | Your code crashed the app. Read the log, fix it, send again |
-| `a newer deploy took its place, or ...` | Someone sent after you, or neither your code nor the one before it could load. Check the robot |
+| `could not write to storage`, `could not store` or `restart the robot first` | Restart the robot, then send again. After a restart the code may run |
+| `it did not stay up after ... starts`, or a Java error | Your code broke the app or would not load. Fix it and send again |
+| `a newer deploy took its place, or ...` | Check the robot. Someone sent after you, or the code would not load |
+| Anything else | Send again |
 
 ## The laptop doesn't know
 
 | Message | Do |
 | --- | --- |
+| `I lost contact with the robot, so I can't tell which code will run.` | **Check the robot before you drive** |
 | `Your new code started, but the robot never said it was healthy.` | Check the robot |
 | `The robot did not answer in 45 s. I took the upload back, so this code will not run.` | Check the connection and send again. Something you sent earlier may still be waiting |
 | `The upload failed. This code is not on the robot, ...` | Send again. Something you sent earlier may still be waiting |
 | `The robot could not take the upload. This code will not run, ...` | Restart the robot, send again |
-| `I lost contact with the robot, so I can't tell which code will run.` | **Check the robot before you drive** |
 
 ## Before anything was sent
 
@@ -52,16 +50,16 @@ Do: stop the OpMode, then check the robot shows your change.
 | `More than one device is connected` | Add `-Pkload.serial=` and the robot's id from the list |
 | `K Load is not answering on this robot.` | Open the robot app. If it is open, do a normal install with K Load in it |
 | `Something a hot load can't change is different ...` | If you just installed, wait for the app to start and send again. If not, do a normal install |
+| `no signing key at ...` | [Make this laptop's key](/docs/kload/install/) |
 
 ## On the Driver Station
 
 | Warning | Means |
 | --- | --- |
-| `K Load started hot loaded code in place of the installed app's.` | Hot code was started. The warning stays until the app restarts, even if the robot has since gone back |
-| `K Load went back to older code.` | The newer code did not stay up |
-| `K Load could not start the new code, so it went back.` | It would not load. The reason follows |
+| `K Load started hot loaded code in place of the installed app's.` | Hot code was started. The warning can stay after the robot has gone back, until it restarts |
+| `K Load went back to older code.`, or `could not start the new code` | Your newest code is not running |
 | `K Load cannot write to storage.` | No more sends until the robot restarts |
-| `K Load's saved state was damaged. Running the installed app.` | Do a normal install and tell us |
+| `K Load's saved state was damaged.` | Do a normal install and tell us |
 | `K Load is off: ...` | The installed app runs. The reason follows |
 
 ## Read the whole story

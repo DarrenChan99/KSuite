@@ -1,11 +1,11 @@
 ---
 title: What K Load can and can't do
-description: It sends new team code to the robot without a full install, and goes back if it breaks.
+description: It sends new team code to the robot without a full install. It goes back only if the new code stops the app from running.
 aliases: [hot loading, hot reload, fast deploy, Sloth]
 tested: A laptop with a pretend robot. Never a Control Hub.
 ---
 
-<Note>**K Load has never run on a real hub.** It was tested on a laptop, and other AI agents reviewed it there. The last review said it is all right to try on a hub **on blocks, with a person present**. Don't first try it before a match.</Note>
+<Note>**K Load has never run on a real hub.** It was tested on a laptop only. First try it **on blocks, with a person present**, and not before a match.</Note>
 
 A full install sends the whole app. K Load sends only your team's code, and the robot swaps it in between OpModes. This is called **hot loading**.
 
@@ -21,22 +21,18 @@ Java and Kotlin classes in `org.firstinspires.ftc.teamcode`: your OpModes, subsy
 
 ## What it can't change
 
-These need a full install. K Load compares fingerprints and refuses, so you don't have to remember the list.
+Libraries, `FtcRobotController`, hardware drivers, assets, `res`, the manifest, and code outside your team's package. K Load refuses and you do a normal install.
 
-- A library, or anything in `FtcRobotController`.
-- A hardware driver, even one inside your team's folder.
-- Assets, `res`, Java resource files or the manifest.
-- Code outside the hot package.
+It does **not** warn about methods marked `@OnCreate`, `@OnCreateEventLoop` or `@OpModeRegistrar`. Those keep running from the last full install.
 
-Methods marked `@OnCreate`, `@OnCreateEventLoop` or `@OpModeRegistrar` in team code keep running from the last full install, and K Load does not warn you about that.
+A send also restarts every `static` field from the code, such as a pose carried from autonomous to TeleOp.
 
-## What protects you
+## What protects you, and what doesn't
 
-- The robot only runs code signed by a laptop whose key you put in the app.
-- Code never swaps while an OpMode is running.
-- New code is on trial until the app has stayed up for 10 seconds. If it doesn't, the robot goes back to older code.
-
-"Stayed up" does not mean your code is right. And anyone who can use `adb` on the robot's Wi-Fi can still install a whole app, so change the Wi-Fi password.
+- Code never swaps while an OpMode runs. Waiting code swaps when it stops, so **the next Init runs it**.
+- New code is on trial for 10 seconds. If the app dies twice in that time, the robot goes back.
+- **The trial does not run your OpModes.** Code that drives wrong, throws inside an OpMode or kills the app later is kept.
+- K Load only loads code signed with a key you put in the app. But anyone who can use `adb` on the robot's Wi-Fi can install a whole app, so change the Wi-Fi password.
 
 ## Next
 

@@ -43,7 +43,7 @@ Interrupted your agent? A question it took and never answered comes back once wh
 
 ## Logs
 
-K Dash reads the app's own Android log. Android and FTC system lines are hidden unless they report a problem. Lines that differ only in numbers are thinned to about two a second on the hub. The full log stays in `/sdcard/FIRST/matchlogs`.
+K Dash reads the app's own Android log. Android and FTC system lines are hidden unless they report a problem. Lines that differ only in numbers are thinned to about two a second on the hub. The log files on the hub are not thinned.
 
 The SDK writes the hub's Wi-Fi password in the log. K Dash replaces passwords and long keys with `[hidden]` before a line leaves the hub. It goes by words like "password", so it can't catch every secret. The files on the hub are not changed.
 

@@ -4,7 +4,7 @@ import uPlot from 'uplot';
 import { Plus, Minus, X, Pause, Play, ChevronDown, LineChart, ArrowRight, MoveVertical, RotateCcw } from 'lucide-react';
 import { S, useStore, show as short, last, isDemo, isInside } from './store';
 import { auto, steady, ticks, label, zoom, stepFor, nice, type Auto, type Range, type Y } from './scale';
-import { view, now, zero, source, find, freeze, goLive, pan, zoomTime, setSpan, show } from './view';
+import { view, now, zero, source, find, freeze, goLive, pan, zoomTime, setSpan, show, ghost } from './view';
 import { useMenu, type Item } from './bits';
 import './graph.css';
 
@@ -24,14 +24,6 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const KEY = 'k-dash-y-1';
 const saved = (): Record<string, Y> => { try { return JSON.parse(localStorage.getItem(KEY)!) ?? {}; } catch { return {}; } };
 const remember = (k: string, y: Y) => { if (isDemo || !k) return; const all = saved(); delete all[k]; if (y.mode !== 'auto') all[k] = y; localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(Object.entries(all).slice(-40)))); };
-
-/** The saved run lined up on the live time axis, so both start together. */
-function ghost(name: string, T: number[]) {
-  const r = S.runs.find(r => r.n === S.ghost), c = r?.cols.get(name), start = S.runStart ?? S.runs[0]?.t0;
-  if (!r || !c || start == null) return T.map(() => undefined);
-  let j = 0;
-  return T.map(t => { const want = t - start + r.t0; if (want < r.t[0] || want > r.t.at(-1)!) return null; while (j < r.t.length - 1 && r.t[j] < want) j++; return c[j]; });
-}
 
 const time = (s: number, step: number) => { const v = +s.toFixed(3), a = Math.abs(v); if (a < 60) return `${label(v, Math.min(1, step))}s`; const m = Math.floor(a / 60), r = a - m * 60; return `${v < 0 ? '-' : ''}${m}:${label(r, Math.min(1, step)).padStart(step < 1 ? 4 : 2, '0')}`; };
 

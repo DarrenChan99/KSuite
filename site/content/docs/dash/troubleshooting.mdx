@@ -18,7 +18,7 @@ The page tries again every second. Check the Wi-Fi or the cable, and that the ro
 
 ## One more laptop only says "Looking for the robot"
 
-K Dash takes eight open pages at once. Close one.
+K Dash takes eight open pages and agents at once. Close one.
 
 ## The build stops with "Build the page first"
 
@@ -62,30 +62,11 @@ Telemetry signals come about 4 times a second. Use [`KDash.put`](/docs/dash/firs
 - Is the field `public static`, and not `final`?
 - Look under **All**, not only **This OpMode**.
 - Arrays longer than 64 and fields that were `null` at app start are left out.
-- After a [K Load](/docs/kload/) send, the **This OpMode** list stays as it was until a full install.
-
-## "Two constants are both called ..."
-
-Two classes with the same name are tunable. Give one its own name.
-
-```java title="Name a group"
-import org.ksuite.dash.KTune;
-
-@KTune("LeftArm")
-public class Arm {
-    public static double kG = 0;
-}
-```
-
-The panel now shows this class as `LeftArm`.
+- A class new since your last full install needs another one. [K Load](/docs/kload/) does not add it.
 
 ## A value I saved went back
 
 Saved values are lost when the app restarts. Put them in your code with [Copy as Java](/docs/dash/tune/).
-
-## A spike I saw is gone after reloading
-
-The hub keeps the last 30 seconds in full and thins older samples, so a very short spike can be missing.
 
 ## My runs are gone
 

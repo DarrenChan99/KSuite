@@ -14,6 +14,12 @@ git clone https://github.com/DarrenChan99/ksuite
 
 Then add the line `ksuite/` to your project's `.gitignore`. Every laptop that builds the app needs this clone.
 
+```bash title="Check your copy has the fixes"
+ls ksuite/kload
+```
+
+**If the list shows `open-problems`, stop here.** That older K Load has known faults, such as old code winning over a normal install.
+
 ## 2. Add it to Gradle
 
 ```groovy title="Bottom of TeamCode/build.gradle"
@@ -30,7 +36,7 @@ Change the path if you cloned K Suite somewhere else. Keep `org.gradle.configura
 
 The key proves to the robot that code came from your team. The private half is saved in `~/.kload`. Never share or commit it.
 
-The command prints one line that starts with your laptop's name. Put that line in `TeamCode/src/main/assets/kload.keys`, one line per laptop. Make the `assets` folder if it isn't there. These lines are public, so commit them.
+The command prints one line that starts with your laptop's name. Put that line in `TeamCode/src/main/assets/kload.keys`, one line per laptop. Make the `assets` folder if it isn't there. These lines are public, so commit them. After adding a line, do a normal install again.
 
 ## 4. Do one normal install
 
@@ -46,14 +52,6 @@ Only one of the two can be installed. In `TeamCode/build.gradle`:
 - Change `com.acmerobotics.slothboard:dashboard` to the normal `com.acmerobotics.dashboard:dashboard:0.5.1`.
 
 Then follow the steps above.
-
-## Sending a different package
-
-```properties title="gradle.properties"
-kload.hot=org.firstinspires.ftc.teamcode
-```
-
-This is the default. Change it if your team's code lives elsewhere, then do a full install.
 
 ## Next
 
