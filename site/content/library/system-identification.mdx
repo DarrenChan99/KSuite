@@ -1,0 +1,132 @@
+---
+title: "System identification (SysId): measure kS, kV, kA"
+description: "Measure your mechanism before you tune it. Two short tests and a line fit."
+aliases: [ "SysId", "sys id", "system ID", "kS", "kV", "kA", "kG", "characterization", "motor constants", "least squares", "quasistatic test", "dynamic test", "step response", "how do I find kV", "feedforward gains" ]
+icon: ruler
+status: draft
+notTested: Nothing here was run on a robot. The drawing uses an invented mechanism.
+---
+
+How hard must a motor push to move, to hold a speed and to speed up? You can measure all three with two tests and a fit, instead of guessing gains until something works.
+
+<Guess ask="You give a motor one steady power and log the speed after it stops changing. Which number can this test not tell you?" options={["kS, the push that beats friction", "kV, the push for each turn per second", "kA, the push for speeding up"]} answer={2}>
+
+Once the speed is steady, nothing is speeding up, so kA is multiplied by zero. You need a test where the speed changes.
+
+</Guess>
+
+Drag the three numbers until the line lies on the dots. Then watch the bottom graph: a good fit leaves only fuzz there.
+
+<SysIdFit />
+
+## Where the three numbers come from
+
+A motor is a resistance plus a generator. The voltage you give it pays for both:
+
+$$
+V = I R + \frac{\omega}{K_\omega} \qquad \tau = K_t I = J\,\dot\omega + \tau_f
+$$
+
+$V$ is volts, $I$ amps, $R$ the winding resistance in ohms, $\omega$ speed in rad/s, $K_\omega$ speed for each volt, $\tau$ torque in N·m, $K_t$ torque for each amp, $J$ the inertia being turned in kg·m² and $\tau_f$ friction torque in N·m. Put the second equation into the first:
+
+$$
+V = \underbrace{\frac{R\,\tau_f}{K_t}}_{k_S} + \underbrace{\frac{1}{K_\omega}}_{k_V}\,\omega + \underbrace{\frac{R J}{K_t}}_{k_A}\,\dot\omega
+$$
+
+On a real mechanism you don't need $R$ or $J$. You measure the three lumps directly. With speed $v$, acceleration $a = \dot v$ and the direction of motion $\operatorname{sgn}(v)$:
+
+$$
+V = k_S\,\operatorname{sgn}(v) + k_V\,v + k_A\,a
+$$
+
+$v$ can be in turns per second, m/s or rad/s. Pick one and write it next to the numbers. Friction that grows with speed ends up inside $k_V$.
+
+## Why there are two tests
+
+| Test | What you do | What it shows | Why |
+| --- | --- | --- | --- |
+| Slow ramp | Raise the voltage a little at a time | kS and kV | Acceleration is small and steady, so the graph of volts against speed is nearly a line |
+| Sudden step | Jump to one voltage and hold it | kA | At the first instant speed is zero and almost all the spare voltage goes into speeding up |
+
+After a step of $V$ volts from rest, the equation above solves to
+
+$$
+v(t) = \frac{V - k_S}{k_V}\left(1 - e^{-t/T}\right), \qquad T = \frac{k_A}{k_V}
+$$
+
+$t$ is time in seconds and $T$ is the time to reach 63% of the final speed. A heavy mechanism has a big $k_A$ and a long $T$.
+
+## The fit
+
+Least squares picks the three numbers that make the sum of the squared misses as small as it can be:
+
+$$
+\min_{\beta} \sum_i \left(V_i - x_i^\top\beta\right)^2, \qquad \beta = (X^\top X)^{-1} X^\top V
+$$
+
+$\beta = (k_S, k_V, k_A)$. Each row $x_i^\top$ of the table $X$ is one sample: $(\operatorname{sgn} v_i,\ v_i,\ a_i)$. A spreadsheet does this for you: LINEST takes one column of volts and the three columns beside it. Set its own constant to zero, because kS is already a column.
+
+Acceleration is the weak column. You get it by subtracting nearby speeds, which makes noise much bigger. Take the difference across several samples, not one.
+
+## Is the fit any good?
+
+- **Look at what's left over.** Fuzz around zero is good. A shape, such as a bump at the start of every step, means the model is missing something.
+- **Predict a run you didn't fit.** Feed its voltages into your three numbers and compare the whole speed curve. MIT's course calls this simulation error, and warns that a small one-step error can still hide a large one.
+- **Compare with WPILib's rule of thumb.** For their tool, a simulated speed R² above 0.9 is good. Acceleration R² rarely beats 0.5, and below about 0.2 they call kA doubtful. These are FRC figures.
+
+## What ruins it
+
+- **The battery sags.** Log voltage with every sample. Fit volts, which is power times battery voltage, never power alone.
+- **Samples from before it moved.** Below kS the rule doesn't hold. Drop speeds near zero.
+- **Slipping wheels.** The encoder reads the wheel, not the robot. On blocks you measure the wheel without the robot's weight. On the floor, keep the step small enough that the wheels grip.
+- **Coarse speed.** The hub's speed comes from five readings 10 ms apart. It is late and steps in jumps. Log position too, so you can check it.
+
+## Wheel, lift, arm
+
+**Flywheel or drive wheel.** Both directions can differ.
+
+$$
+V = k_S\,\operatorname{sgn}v + k_V\,v + k_A\,a
+$$
+
+**Lift.** Gravity adds a constant, one extra column of ones in the fit.
+
+$$
+V = k_G + k_S\,\operatorname{sgn}v + k_V\,v + k_A\,a
+$$
+
+**Arm.** Gravity's pull changes with the angle $\theta$, measured from level. $\omega$ is the arm's turning speed and $\alpha$ its turning acceleration.
+
+$$
+V = k_G\cos\theta + k_S\,\operatorname{sgn}\omega + k_V\,\omega + k_A\,\alpha
+$$
+
+$k_G$ is the voltage that holds the weight. For a lift you can check it by hand. Find the voltage that creeps it up and the one that lets it creep down. $k_G$ is halfway between, and $k_S$ is half the gap.
+
+## On your robot
+
+1. Clear the space. Put wheels off the floor for a wheel-only test. For a lift or arm, set soft limits that end the run well before the hard stops.
+2. A person holds a button to run, and letting go stops it.
+3. Log time, power, battery voltage, position and speed on every loop.
+4. Ramp slowly, then step. Do both in each direction. WPILib starts at 1 V/s with a 7 V step and a 10 s limit. Those are FRC settings, so start lower.
+5. Turn power into volts, fit, and keep the units with the numbers.
+6. Run one more test with a different step and see if your numbers predict it.
+
+<Write about="the first mechanism you identified, and which test surprised you" />
+
+## Common mistakes
+
+- **Fitting one run and calling it done.** It will always look good on the run it came from.
+- **Mixing units.** Ticks per second and turns per second give very different kV.
+- **Reusing numbers after a rebuild.** Weight, gearing and friction changed, so measure again.
+
+## Read next
+
+[Feedforward](/library/feedforward) uses these numbers. [The flywheel](/library/flywheel) shows a fit on our own wheel. Then [tune the loop](/library/tune-pid), or [learn from the last run](/library/learn-from-the-last-run).
+
+## Sources
+
+- [WPILib: System identification](https://docs.wpilib.org/en/stable/docs/software/advanced-controls/system-identification/introduction.html), [the two tests](https://docs.wpilib.org/en/stable/docs/software/advanced-controls/system-identification/creating-routine.html) and [judging a fit](https://docs.wpilib.org/en/stable/docs/software/advanced-controls/system-identification/viewing-diagnostics.html)
+- [Controls Engineering in FRC, by Tyler Veness](https://file.tavsys.net/control/controls-engineering-in-frc.pdf), sections 12.1 (the motor model) and 14 (least squares)
+- [MIT Underactuated Robotics: System identification](https://underactuated.mit.edu/sysid.html), equation error against simulation error
+- [Game Manual 0: SDK motors](https://gm0.org/en/latest/docs/software/adv-control-system/sdk-motors.html), how the hub measures speed

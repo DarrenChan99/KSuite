@@ -1,0 +1,110 @@
+---
+title: "Detect a game piece with motor current"
+description: "Feel the piece in an active roller intake, and tell it from a start, a bump or a jam."
+aliases: [ "current sensing", "game piece detection", "intake detection", "roller intake", "stall detection", "jam detection", "CUSUM", "getCurrent", "isOverCurrent", "setCurrentAlert", "over current", "did we pick it up", "object detection", "current draw" ]
+icon: bolt
+status: draft
+notTested: No robot. Every trace here is simulated. The motor numbers come from a maker's table and the pieces and noise are invented.
+---
+
+Is there a game piece in your roller? A piece makes the motor work harder, and the hub can tell you the current, so you may not need a sensor at all.
+
+<Guess ask="You set a rule: more than 2 A means a piece. The intake starts, empty. What happens?" options={["Nothing, it's empty", "The rule fires at once", "It depends on the piece"]} answer={1}>
+
+A motor that isn't turning yet draws close to its stall current. Every start looks like the biggest piece you ever met, for a tenth of a second or so.
+
+</Guess>
+
+<RollerCurrent />
+
+## Why current tells you anything
+
+A motor's torque follows its current, and its speed takes away from the voltage that drives that current:
+
+$$
+I = \frac{d\,V_b - \omega / K_\omega}{R} \qquad J\,\dot\omega = K_t I - \tau_f - \tau_p
+$$
+
+$I$ is current in amps, $d$ the power you set (0 to 1), $V_b$ battery voltage, $\omega$ roller speed in rad/s, $K_\omega$ speed for each volt, $R$ winding resistance in ohms, $J$ inertia in kg·m², $K_t$ torque for each amp, $\tau_f$ friction and $\tau_p$ the torque the piece takes. A piece slows the roller, the slower roller draws more, and once things settle the extra is
+
+$$
+\Delta I = \frac{\tau_p}{K_t}
+$$
+
+The drawing uses a goBILDA 19.2:1 motor at 80% power. Its table gives 9.2 A stalled and 0.25 A with no load. A piece that takes 0.4 N·m adds about 1.5 A.
+
+## What the hub gives you
+
+From the SDK 12.0.0 source:
+
+- `getCurrent()` asks the hub each time you call it. It is not in the bulk read, so it costs one more command, about 2 ms on a Control Hub.
+- `setCurrentAlert()` stores a limit in the hub, in milliamps. `isOverCurrent()` reads a yes or no flag that does come with the bulk read.
+- The answer arrives as whole milliamps. How accurate it is, how often the hub measures, and how much it averages: **unknown**. I found no document that says.
+- Whether it reports the current in the motor or the current drawn from the battery: **unknown**. At part power these can differ a lot, so measure your own numbers and don't borrow them from a formula.
+
+## Tell the four apart
+
+| What happened | Current | Speed | How long |
+| --- | --- | --- | --- |
+| Motor starting | Very high, falling fast | Climbing | A fixed time after you turn it on |
+| Piece coming in | A moderate step up | Dips, then recovers | About as long as the piece is in contact |
+| Jam, or a hard stop | As high as it can go | Near zero | Until you stop it |
+| Tired battery | Lower start and stall peaks | Lower | All the time |
+
+At stall, speed is zero, so $I = d\,V_b / R$. A tired battery or lower power lowers that ceiling, and a limit set above it can never fire. [Current as a sensor](/library/current-as-a-sensor) covers stops and homing.
+
+## Three ways to decide
+
+**Threshold and hold time.** Fire when $I > I_\text{limit}$ for at least $t_\text{hold}$. The hold time throws out short spikes. It also makes you at least that late. Smoothing delays you too: an average of $N$ readings taken every $T$ seconds is late by about $(N-1)T/2$.
+
+**Compare with what you expect.** Log an empty start at your power and subtract it, sample by sample:
+
+$$
+r_k = I_k - I_{\text{empty},k}
+$$
+
+The start spike mostly cancels. Try the drawing's two settings and count the difference.
+
+**CUSUM, a running total.** Add up how far each reading is above normal, and don't let the total go below zero:
+
+$$
+S_k = \max\big(0,\; S_{k-1} + r_k - \mu_0 - \kappa\big), \qquad \text{fire when } S_k > h
+$$
+
+$\mu_0$ is the normal value of $r$, $\kappa$ an allowance (NIST's handbook uses half the step you want to catch) and $h$ the level that fires. A small, steady push adds up and fires where a threshold would miss it.
+
+## Add a second clue
+
+- **Speed drop.** Ask for both: more current and less speed.
+- **A [beam break](/library/switches-and-beam-breaks).** It sees the piece without caring about battery voltage.
+
+If two clues fail independently, asking for both (AND) multiplies the false alarm rates, $p_1 p_2$, but misses pile up: $1-(1-m_1)(1-m_2)$. Asking for either (OR) does the reverse. Here $p$ is a false alarm rate and $m$ a miss rate. Real clues are often not independent, so count.
+
+## Pick the threshold from your own logs
+
+1. At the power you'll use, record at least 30 intakes with a piece and 30 empty runs with the usual knocks. Label each one. Log time, current, speed and battery.
+2. Turn each run into one number: the highest level it stayed over for your hold time.
+3. Plot two histograms of that number, as under the drawing.
+4. Put the threshold in the gap. No gap? Then choose which mistake costs more. Driving off without a piece and stopping the intake too early are not equally bad.
+5. Test on new runs, with a tired battery too.
+
+**How you know it worked:** count misses and false alarms on runs you didn't use to choose. Zero misses in 30 runs does not mean never: a miss rate near 10% would still give that about 1 time in 20, since $0.9^{30} = 0.04$.
+
+Keep a time limit and a jam rule whatever you pick. Running backwards to clear a jam should stop after a few tries.
+
+<Write about="what your intake feels like when it takes a piece" />
+
+## Common mistakes
+
+- **One limit for every power.** Change the power, and measure again.
+- **Testing only the pieces.** A rule that always says yes catches every one.
+- **Trusting a simulated number.** Including these.
+
+## Sources
+
+- [SDK 12.0.0 hardware source](https://repo1.maven.org/maven2/org/firstinspires/ftc/Hardware/12.0.0/Hardware-12.0.0-sources.jar): `LynxDcMotorController.java`, `LynxGetADCResponse.java`, `LynxGetBulkInputDataResponse.java`
+- [Game Manual 0: SDK communication](https://gm0.org/en/latest/docs/software/adv-control-system/sdk-communication.html), command times
+- [goBILDA 5203, 19.2:1](https://www.gobilda.com/5203-series-yellow-jacket-planetary-gear-motor-19-2-1-ratio-24mm-length-8mm-rex-shaft-312-rpm-3-3-5v-encoder/), the motor table
+- [Controls Engineering in FRC, by Tyler Veness](https://file.tavsys.net/control/controls-engineering-in-frc.pdf), section 12.1 (motor model) and the appendix on filter delay
+- [NIST handbook: CUSUM control charts](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc323.htm)
+- [MIT 6.011 notes by Oppenheim and Verghese](https://ocw.mit.edu/courses/6-011-introduction-to-communication-control-and-signal-processing-spring-2010/mit6011_s10_coursetextbook.pdf), chapter 13: false alarms, misses and costs
