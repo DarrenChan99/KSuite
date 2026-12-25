@@ -7,6 +7,8 @@ status: draft
 notTested: Nothing here was run on a robot. The drawing uses an invented mechanism.
 ---
 
+import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
+
 How hard must a motor push to move, to hold a speed and to speed up? You can measure all three with two tests and a fit, instead of guessing gains until something works.
 
 <Guess ask="You give a motor one steady power and log the speed after it stops changing. Which number can this test not tell you?" options={["kS, the push that beats friction", "kV, the push for each turn per second", "kA, the push for speeding up"]} answer={2}>
@@ -15,11 +17,21 @@ Once the speed is steady, nothing is speeding up, so kA is multiplied by zero. Y
 
 </Guess>
 
-Drag the three numbers until the line lies on the dots. Then watch the bottom graph: a good fit leaves only fuzz there.
+Your goal: get the miss under 0.5 turns/s. A good fit leaves only fuzz in the bottom graph.
 
 <SysIdFit />
 
-## Where the three numbers come from
+## The math
+
+$$
+V = k_S\,\operatorname{sgn}(v) + k_V\,v + k_A\,a
+$$
+
+$V$ is volts, $v$ speed, $a$ acceleration and $\operatorname{sgn}(v)$ the direction of motion (+1 or -1). kS beats friction, kV holds speed, kA speeds up. A **slow ramp** shows kS and kV, because little is speeding up. A **sudden step** shows kA, because at first all the spare voltage goes into speeding up.
+
+<Accordions>
+
+<Accordion title="Show the working: where the numbers come from">
 
 A motor is a resistance plus a generator. The voltage you give it pays for both:
 
@@ -41,7 +53,9 @@ $$
 
 $v$ can be in turns per second, m/s or rad/s. Pick one and write it next to the numbers. Friction that grows with speed ends up inside $k_V$.
 
-## Why there are two tests
+</Accordion>
+
+<Accordion title="Show the working: what each test reveals">
 
 | Test | What you do | What it shows | Why |
 | --- | --- | --- | --- |
@@ -56,7 +70,9 @@ $$
 
 $t$ is time in seconds and $T$ is the time to reach 63% of the final speed. A heavy mechanism has a big $k_A$ and a long $T$.
 
-## The fit
+</Accordion>
+
+<Accordion title="Show the working: the least squares fit">
 
 Least squares picks the three numbers that make the sum of the squared misses as small as it can be:
 
@@ -68,20 +84,38 @@ $\beta = (k_S, k_V, k_A)$. Each row $x_i^\top$ of the table $X$ is one sample: $
 
 Acceleration is the weak column. You get it by subtracting nearby speeds, which makes noise much bigger. Take the difference across several samples, not one.
 
-## Is the fit any good?
+</Accordion>
 
-- **Look at what's left over.** Fuzz around zero is good. A shape, such as a bump at the start of every step, means the model is missing something.
-- **Predict a run you didn't fit.** Feed its voltages into your three numbers and compare the whole speed curve. MIT's course calls this simulation error, and warns that a small one-step error can still hide a large one.
-- **Compare with WPILib's rule of thumb.** For their tool, a simulated speed R² above 0.9 is good. Acceleration R² rarely beats 0.5, and below about 0.2 they call kA doubtful. These are FRC figures.
+<Accordion title="Fit it in code">
 
-## What ruins it
+If you would rather fit in your own code, each sample adds into a small table:
 
-- **The battery sags.** Log voltage with every sample. Fit volts, which is power times battery voltage, never power alone.
-- **Samples from before it moved.** Below kS the rule doesn't hold. Drop speeds near zero.
-- **Slipping wheels.** The encoder reads the wheel, not the robot. On blocks you measure the wheel without the robot's weight. On the floor, keep the step small enough that the wheels grip.
-- **Coarse speed.** The hub's speed comes from five readings 10 ms apart. It is late and steps in jumps. Log position too, so you can check it.
+```java title="Add one sample to the fit"
+double[][] A = new double[3][4];
+void add(double volts, double v, double a) {
+    double[] x = {Math.signum(v), v, a, volts};
+    for (int r = 0; r < 3; r++)
+        for (int c = 0; c < 4; c++) A[r][c] += x[r] * x[c];
+}
+```
 
-## Wheel, lift, arm
+`x` is one sample: friction direction, speed, acceleration, then volts. `A` holds the running sums $X^\top X$ and, in its last column, $X^\top V$. Skip samples that are barely moving. When the run is over:
+
+```java title="Solve for the three numbers"
+void solve(double[][] A) {
+    for (int i = 0; i < 3; i++)
+        for (int r = 0; r < 3; r++) {
+            double m = r == i ? 0 : A[r][i] / A[i][i];
+            for (int c = 0; c < 4; c++) A[r][c] -= m * A[i][c];
+        }
+}
+```
+
+Then kS is `A[0][3] / A[0][0]`, kV is `A[1][3] / A[1][1]` and kA is `A[2][3] / A[2][2]`. It divides by zero if a column never changed, which means the test was missing something.
+
+</Accordion>
+
+<Accordion title="Lift and arm">
 
 **Flywheel or drive wheel.** Both directions can differ.
 
@@ -103,6 +137,10 @@ $$
 
 $k_G$ is the voltage that holds the weight. For a lift you can check it by hand. Find the voltage that creeps it up and the one that lets it creep down. $k_G$ is halfway between, and $k_S$ is half the gap.
 
+</Accordion>
+
+</Accordions>
+
 ## On your robot
 
 1. Clear the space. Put wheels off the floor for a wheel-only test. For a lift or arm, set soft limits that end the run well before the hard stops.
@@ -112,21 +150,54 @@ $k_G$ is the voltage that holds the weight. For a lift you can check it by hand.
 5. Turn power into volts, fit, and keep the units with the numbers.
 6. Run one more test with a different step and see if your numbers predict it.
 
-<Write about="the first mechanism you identified, and which test surprised you" />
+## How you know it worked
 
-## Common mistakes
+What's left over is fuzz with no shape, and your numbers predict a run you didn't fit.
+
+<Accordions>
+
+<Accordion title="Judge the fit">
+
+- **Look at what's left over.** Fuzz around zero is good. A shape, such as a bump at the start of every step, means the model is missing something.
+- **Predict a run you didn't fit.** Feed its voltages into your three numbers and compare the whole speed curve. MIT's course calls this simulation error, and warns that a small one-step error can still hide a large one.
+- **Compare with WPILib's rule of thumb.** For their tool, a simulated speed R² above 0.9 is good. Acceleration R² rarely beats 0.5, and below about 0.2 they call kA doubtful. These are FRC figures.
+
+</Accordion>
+
+<Accordion title="What ruins a fit">
+
+- **The battery sags.** Log voltage with every sample. Fit volts, which is power times battery voltage, never power alone.
+- **Samples from before it moved.** Below kS the rule doesn't hold. Drop speeds near zero.
+- **Slipping wheels.** The encoder reads the wheel, not the robot. On blocks you measure the wheel without the robot's weight. On the floor, keep the step small enough that the wheels grip.
+- **Coarse speed.** The hub's speed comes from five readings 10 ms apart. It is late and steps in jumps. Log position too, so you can check it.
+
+</Accordion>
+
+<Accordion title="Common mistakes">
 
 - **Fitting one run and calling it done.** It will always look good on the run it came from.
 - **Mixing units.** Ticks per second and turns per second give very different kV.
 - **Reusing numbers after a rebuild.** Weight, gearing and friction changed, so measure again.
 
+</Accordion>
+
+</Accordions>
+
+<Write about="the first mechanism you identified, and which test surprised you" />
+
 ## Read next
 
 [Feedforward](/library/feedforward) uses these numbers. [The flywheel](/library/flywheel) shows a fit on our own wheel. Then [tune the loop](/library/tune-pid), or [learn from the last run](/library/learn-from-the-last-run).
 
-## Sources
+<Accordions>
+
+<Accordion title="Sources">
 
 - [WPILib: System identification](https://docs.wpilib.org/en/stable/docs/software/advanced-controls/system-identification/introduction.html), [the two tests](https://docs.wpilib.org/en/stable/docs/software/advanced-controls/system-identification/creating-routine.html) and [judging a fit](https://docs.wpilib.org/en/stable/docs/software/advanced-controls/system-identification/viewing-diagnostics.html)
 - [Controls Engineering in FRC, by Tyler Veness](https://file.tavsys.net/control/controls-engineering-in-frc.pdf), sections 12.1 (the motor model) and 14 (least squares)
 - [MIT Underactuated Robotics: System identification](https://underactuated.mit.edu/sysid.html), equation error against simulation error
 - [Game Manual 0: SDK motors](https://gm0.org/en/latest/docs/software/adv-control-system/sdk-motors.html), how the hub measures speed
+
+</Accordion>
+
+</Accordions>

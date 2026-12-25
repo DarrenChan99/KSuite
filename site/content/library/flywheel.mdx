@@ -10,6 +10,8 @@ notTested: With balls going through
 stillFails: Moving targets. The error is 0.89 RPS and our goal is 0.5
 ---
 
+import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
+
 How do you make a shooter wheel reach a speed and stay there? Measure what the motor needs, give it that, and let a small correction do the rest.
 
 <Guess ask="A wheel has a kV tuned at top speed and no kS. At which speed is its guess of the power furthest off, as a share of what it needs?" options={["At the slowest speed", "At the middle speed", "At the fastest speed"]} answer={0}>
@@ -66,6 +68,10 @@ The two tests and the fit are on [measure your mechanism](/library/system-identi
 
 ## Do it on your robot
 
+<Accordions>
+
+<Accordion title="The seven steps, the formula and the code">
+
 1. Put the guard on. Keep hands away and load no balls. Know your wheel's speed limit.
 2. Charge the battery and write down its voltage.
 3. Hold several steady powers. Record speed and voltage each time. Wait until the speed stops climbing.
@@ -80,9 +86,27 @@ $$
 \text{power} = \left(k_S + k_V\,v_\text{target} + k_P\,e\right)\frac{12}{V}
 $$
 
+```java title="The wheel's power, each loop"
+double power(double target, double speed, double volts) {
+    double p = kS + kV * target + kP * (target - speed);
+    return Math.max(0, Math.min(1, p * 12.0 / Math.max(volts, 9)));
+}
+double kS, kV, kP;
+```
+
+`target` and `speed` are motor turns per second. The answer stays between 0 and 1, so the wheel is never driven backwards. The floor of 9 V is for a bad reading.
+
 A failed voltage read can come back as 0. Decide what your code does then, because dividing by it asks for full power.
 
+</Accordion>
+
+<Accordion title="What a tired battery does">
+
 <BatterySag />
+
+</Accordion>
+
+</Accordions>
 
 ## How you know it worked
 
@@ -90,13 +114,17 @@ A second fit of the same log, done separately, gave kS 0.163 and kV 0.0129. The 
 
 The error before and after, on the same battery and at several speeds, should shrink every time, not only once. Watch the slow speeds most.
 
-## Common mistakes
+<Accordions>
+
+<Accordion title="Common mistakes">
 
 - **Raising kP to cover a missing kS.** It works at one speed and swings at another.
 - **Fitting power without voltage.** A tired battery then bends the line.
 - **Judging from one run.** Take turns between old and new numbers.
 
-## What still fails
+</Accordion>
+
+<Accordion title="What still fails">
 
 <Write about="what you would try next">
 
@@ -106,11 +134,21 @@ The error before and after, on the same battery and at several speeds, should sh
 
 </Write>
 
+</Accordion>
+
+</Accordions>
+
 ## Read next
 
 [Measure your mechanism](/library/system-identification), [feedforward](/library/feedforward), [tune a loop](/library/tune-pid).
 
-## Sources
+<Accordions>
+
+<Accordion title="Sources">
 
 - The numbers on this page are from Kalipso's tuner log of December 23, 2026.
 - [WPILib: Tuning a flywheel velocity controller](https://docs.wpilib.org/en/stable/docs/software/advanced-controls/introduction/tuning-flywheel.html)
+
+</Accordion>
+
+</Accordions>

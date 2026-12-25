@@ -7,6 +7,8 @@ status: draft
 notTested: No robot. Every trace here is simulated. The motor numbers come from a maker's table and the pieces and noise are invented.
 ---
 
+import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
+
 Is there a game piece in your roller? A piece makes the motor work harder, and the hub can tell you the current, so you may not need a sensor at all.
 
 <Guess ask="You set a rule: more than 2 A means a piece. The intake starts, empty. What happens?" options={["Nothing, it's empty", "The rule fires at once", "It depends on the piece"]} answer={1}>
@@ -15,9 +17,31 @@ A motor that isn't turning yet draws close to its stall current. Every start loo
 
 </Guess>
 
+Your goal: no false alarms, and as few missed pieces as you can.
+
 <RollerCurrent />
 
-## Why current tells you anything
+## The math
+
+$$
+\text{piece} = \left(I > I_\text{limit}\right)\ \text{for at least}\ t_\text{hold}
+$$
+
+$I$ is motor current in amps. A piece that takes torque $\tau_p$ (N·m) adds about $\tau_p / K_t$, where $K_t$ is the motor's torque for each amp. A jam looks the same at first, but it never ends and the roller stops.
+
+```java title="Fire only when it lasts"
+ElapsedTime over = new ElapsedTime();
+boolean hasPiece(double amps, double emptyAmps) {
+    if (amps - emptyAmps < 1.2) over.reset();
+    return over.milliseconds() >= 40;
+}
+```
+
+Call it every loop with `motor.getCurrent(CurrentUnit.AMPS)`, and reset `over` when the intake starts. The 1.2 A and 40 ms come from the drawing: put yours there. With no empty log yet, pass 0 for `emptyAmps` and ignore the start.
+
+<Accordions>
+
+<Accordion title="Show the working: why current tells you anything">
 
 A motor's torque follows its current, and its speed takes away from the voltage that drives that current:
 
@@ -33,7 +57,9 @@ $$
 
 The drawing uses a goBILDA 19.2:1 motor at 80% power. Its table gives 9.2 A stalled and 0.25 A with no load. A piece that takes 0.4 N·m adds about 1.5 A.
 
-## What the hub gives you
+</Accordion>
+
+<Accordion title="What the hub really gives you">
 
 From the SDK 12.0.0 source:
 
@@ -42,7 +68,9 @@ From the SDK 12.0.0 source:
 - The answer arrives as whole milliamps. How accurate it is, how often the hub measures, and how much it averages: **unknown**. I found no document that says.
 - Whether it reports the current in the motor or the current drawn from the battery: **unknown**. At part power these can differ a lot, so measure your own numbers and don't borrow them from a formula.
 
-## Tell the four apart
+</Accordion>
+
+<Accordion title="Piece, jam, start or tired battery">
 
 | What happened | Current | Speed | How long |
 | --- | --- | --- | --- |
@@ -53,9 +81,9 @@ From the SDK 12.0.0 source:
 
 At stall, speed is zero, so $I = d\,V_b / R$. A tired battery or lower power lowers that ceiling, and a limit set above it can never fire. [Current as a sensor](/library/current-as-a-sensor) covers stops and homing.
 
-## Three ways to decide
+</Accordion>
 
-**Threshold and hold time.** Fire when $I > I_\text{limit}$ for at least $t_\text{hold}$. The hold time throws out short spikes. It also makes you at least that late. Smoothing delays you too: an average of $N$ readings taken every $T$ seconds is late by about $(N-1)T/2$.
+<Accordion title="Compare with an empty run, or keep a running total">
 
 **Compare with what you expect.** Log an empty start at your power and subtract it, sample by sample:
 
@@ -68,17 +96,32 @@ The start spike mostly cancels. Try the drawing's two settings and count the dif
 **CUSUM, a running total.** Add up how far each reading is above normal, and don't let the total go below zero:
 
 $$
-S_k = \max\big(0,\; S_{k-1} + r_k - \mu_0 - \kappa\big), \qquad \text{fire when } S_k > h
+S_k = \max\big(0,\; S_{k-1} + (r_k - \mu_0 - \kappa)\,\Delta t\big), \qquad \text{fire when } S_k > h
 $$
 
-$\mu_0$ is the normal value of $r$, $\kappa$ an allowance (NIST's handbook uses half the step you want to catch) and $h$ the level that fires. A small, steady push adds up and fires where a threshold would miss it.
+$\Delta t$ is the time between readings, $\mu_0$ is the normal value of $r$, $\kappa$ an allowance (NIST's handbook uses half the step you want to catch) and $h$ the level that fires. A small, steady push adds up and fires where a threshold would miss it.
+```java title="Running total (CUSUM)"
+double sum = 0;
+boolean add(double extra, double allowance, double dt, double limit) {
+    sum = Math.max(0, sum + (extra - allowance) * dt);
+    return sum > limit;
+}
+```
 
-## Add a second clue
+`extra` is $r_k - \mu_0$, `allowance` is $\kappa$, `dt` is the loop time in seconds and `limit` is $h$. Set `sum` back to 0 each time the intake starts.
+
+</Accordion>
+
+<Accordion title="Add a speed drop or a beam break">
 
 - **Speed drop.** Ask for both: more current and less speed.
 - **A [beam break](/library/switches-and-beam-breaks).** It sees the piece without caring about battery voltage.
 
 If two clues fail independently, asking for both (AND) multiplies the false alarm rates, $p_1 p_2$, but misses pile up: $1-(1-m_1)(1-m_2)$. Asking for either (OR) does the reverse. Here $p$ is a false alarm rate and $m$ a miss rate. Real clues are often not independent, so count.
+
+</Accordion>
+
+</Accordions>
 
 ## Pick the threshold from your own logs
 
@@ -90,17 +133,29 @@ If two clues fail independently, asking for both (AND) multiplies the false alar
 
 **How you know it worked:** count misses and false alarms on runs you didn't use to choose. Zero misses in 30 runs does not mean never: a miss rate near 10% would still give that about 1 time in 20, since $0.9^{30} = 0.04$.
 
+<Accordions>
+
+<Accordion title="Common mistakes, jams and time limits">
+
 Keep a time limit and a jam rule whatever you pick. Running backwards to clear a jam should stop after a few tries.
-
-<Write about="what your intake feels like when it takes a piece" />
-
-## Common mistakes
 
 - **One limit for every power.** Change the power, and measure again.
 - **Testing only the pieces.** A rule that always says yes catches every one.
 - **Trusting a simulated number.** Including these.
 
-## Sources
+</Accordion>
+
+</Accordions>
+
+<Write about="what your intake feels like when it takes a piece" />
+
+## Read next
+
+[Current as a sensor](/library/current-as-a-sensor), [switches and beam breaks](/library/switches-and-beam-breaks), [intakes](/library/intakes).
+
+<Accordions>
+
+<Accordion title="Sources">
 
 - [SDK 12.0.0 hardware source](https://repo1.maven.org/maven2/org/firstinspires/ftc/Hardware/12.0.0/Hardware-12.0.0-sources.jar): `LynxDcMotorController.java`, `LynxGetADCResponse.java`, `LynxGetBulkInputDataResponse.java`
 - [Game Manual 0: SDK communication](https://gm0.org/en/latest/docs/software/adv-control-system/sdk-communication.html), command times
@@ -108,3 +163,7 @@ Keep a time limit and a jam rule whatever you pick. Running backwards to clear a
 - [Controls Engineering in FRC, by Tyler Veness](https://file.tavsys.net/control/controls-engineering-in-frc.pdf), section 12.1 (motor model) and the appendix on filter delay
 - [NIST handbook: CUSUM control charts](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc323.htm)
 - [MIT 6.011 notes by Oppenheim and Verghese](https://ocw.mit.edu/courses/6-011-introduction-to-communication-control-and-signal-processing-spring-2010/mit6011_s10_coursetextbook.pdf), chapter 13: false alarms, misses and costs
+
+</Accordion>
+
+</Accordions>

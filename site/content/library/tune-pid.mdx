@@ -6,6 +6,8 @@ status: draft
 notTested: The steps are the usual method. The graph is a simulation with invented numbers.
 ---
 
+import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
+
 Tuning is an experiment. Change one number, run the same move, and look at the graph. If you change two numbers you won't know which one helped.
 
 <Guess ask="A level slide has 0.05 of power in friction, and kP is 2 per meter. With kP alone, how far short can it stop?" options={["Nowhere, it always arrives", "About 25 mm", "About 250 mm"]} answer={1}>
@@ -46,27 +48,50 @@ $e_\text{left}$ is where it can stop, and $k_S$ is the power that friction takes
 
 For the D part, use the measured speed with a minus sign in place of the change in error. It brakes the same, and doesn't kick when the target jumps. Time each loop and divide by it.
 
+```java title="P on position, D on speed"
+double pd(double target, double position, double velocity) {
+    return kP * (target - position) - kD * velocity;
+}
+double kP, kD;
+```
+
+`velocity` is the measured speed, in the units of `position` per second. Start with `kD` at 0, and limit the output while you check the sign.
+
 ## How you know it worked
 
 Before tuning, write down what good means: how close, and how soon. Then run the same move five times. Every run should meet it, with no buzzing while it holds. Measure the end with a ruler too, because the encoder can't see a slipping string.
 
-## Speed loops are different
+<Accordions>
+
+<Accordion title="Speed loops are different">
 
 A flywheel's speed usually needs only feedforward and kP. The book below says velocity loops typically don't need kD.
 
 <Write about="what you look at on the graph, and when you call it good enough" />
 
-## Common mistakes
+</Accordion>
+
+<Accordion title="Common mistakes">
 
 - **It swings no matter what.** Look for a slow loop or loose gears before lowering kP. Late readings make any loop swing.
 - **It was fine yesterday.** Compare the battery voltage first.
 - **It's good in one direction only.** Usually gravity that nobody added.
 
+</Accordion>
+
+</Accordions>
+
 ## Read next
 
 [Measure your mechanism](/library/system-identification), [cascade](/library/cascade), [learn from the last run](/library/learn-from-the-last-run).
 
-## Sources
+<Accordions>
+
+<Accordion title="Sources">
 
 - [Controls Engineering in FRC, by Tyler Veness](https://file.tavsys.net/control/controls-engineering-in-frc.pdf), the sections on manual tuning and the derivative term.
 - [gm0: Control loops](https://gm0.org/en/latest/docs/software/concepts/control-loops.html)
+
+</Accordion>
+
+</Accordions>

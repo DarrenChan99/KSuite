@@ -7,6 +7,8 @@ status: draft
 notTested: This page explains the idea. No robot was tuned for it.
 ---
 
+import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
+
 One loop that turns position straight into power has to deal with friction, battery and distance all at once. Split the job. The outer loop looks at the distance left and asks for a speed. The inner loop only has to hit that speed.
 
 <Guess ask="The outer loop asks for 4 m/s for each meter left, with a top speed of 1 m/s. The slide is 0.5 m away. What speed does it ask for?" options={["2 m/s", "1 m/s", "0.5 m/s"]} answer={1}>
@@ -34,6 +36,25 @@ $x$ is position in m, $v$ is speed in m/s and $v_\text{max}$ the top speed you a
 
 One nice result: the outer loop can never ask for more than $v_\text{max}$, so you get a speed limit for free.
 
+```java title="The outer loop picks a speed"
+double wanted(double target, double x) {
+    double v = kPx * (target - x);
+    return Math.max(-vMax, Math.min(vMax, v));
+}
+double kPx, vMax;
+```
+
+`x` is in meters and the answer is in m/s. `vMax` is your speed limit: pick one a tired battery can still reach.
+
+```java title="The inner loop makes it happen"
+double power(double vWanted, double v) {
+    return kS * Math.signum(vWanted) + kV * vWanted + kPv * (vWanted - v);
+}
+double kS, kV, kPv;
+```
+
+The first two parts guess the power. `kPv` fixes what the guess missed, using the measured speed `v`.
+
 ## How to measure and tune it
 
 Get $k_S$ and $k_V$ from [measuring your mechanism](/library/system-identification). Then:
@@ -48,11 +69,15 @@ For a lift, add the power that holds it against [gravity](/library/gravity). Tur
 
 Plot the asked speed and the real speed together. The real one should follow closely before you touch the outer loop. Then make a long move and a short one: the long one should flat-top at $v_\text{max}$, and both should stop without going past.
 
-## Is it the same as PID?
+<Accordions>
+
+<Accordion title="Is it the same as PID?">
 
 Partly. Multiply it out and the inner kP on speed does what kD does. What you gain is the speed limit, a feedforward in the middle, and two small problems to tune one at a time.
 
-## Common mistakes
+</Accordion>
+
+<Accordion title="Common mistakes">
 
 - **Tuning the outer loop first.** Every change to the inner loop then undoes your work.
 - **Buzzing at the target.** The kS part flips sign with a tiny error. Turn it off inside a small band around the target.
@@ -60,13 +85,23 @@ Partly. Multiply it out and the inner kP on speed does what kD does. What you ga
 
 <Write about="whether the split was worth it on a mechanism you tuned" />
 
+</Accordion>
+
+</Accordions>
+
 ## Read next
 
 [Tune a position loop](/library/tune-pid), [motion profiles](/library/motion-profiles).
 
-## Sources
+<Accordions>
+
+<Accordion title="Sources">
 
 - [gm0: Control loops](https://gm0.org/en/latest/docs/software/concepts/control-loops.html)
 - [Åström and Murray, Feedback Systems](https://www.cds.caltech.edu/~murray/books/AM08/pdf/fbs-public_24Jul2020.pdf), section 1.5: nested loops, tuned from the inside out
 - [Controls Engineering in FRC, by Tyler Veness](https://file.tavsys.net/control/controls-engineering-in-frc.pdf), which shows that a PD loop is one loop on position and one on speed.
 - [FTC Docs: Motor modes](https://ftc-docs.firstinspires.org/en/latest/tech_tips/tech-tips/tech-tip-motor-modes/tech-tip-motor-modes.html)
+
+</Accordion>
+
+</Accordions>

@@ -14,6 +14,8 @@ function useClock(end: number, box: React.RefObject<Element | null>) {
     const tick = (now: number) => { raf = requestAnimationFrame(tick); if (last && now - last < 32) return; at += last ? Math.min(60, now - last) : 0; last = now; if (at > end * 1.35) at = 0; set(Math.min(end, at)); };
     const o = new IntersectionObserver(e => { cancelAnimationFrame(raf); last = 0; if (e.at(-1)!.isIntersecting) raf = requestAnimationFrame(tick); }); o.observe(box.current!); return () => { o.disconnect(); cancelAnimationFrame(raf); };
   }, [on, end]); // eslint-disable-line react-hooks/exhaustive-deps
+  // moving a slider stops the loop and shows the whole drawing, so the reader is in charge
+  useEffect(() => { const f = box.current!.closest('figure')!, stop = () => { run(false); set(end); }; f.addEventListener('input', stop); return () => f.removeEventListener('input', stop); }, [box, end]);
   return { t, on, toggle: () => run(!on) };
 }
 
@@ -57,10 +59,10 @@ export function IlcRuns() {
       <Pick label="Smoothing filter" of={['No filter', 'Filter']} at={filter} set={setF} /><button className="btn" onClick={clock.toggle}>{clock.on ? 'Pause' : 'Play'}</button></>}
     note={<>Run 0 misses by <b>{runs[0].miss.toFixed(2)}</b>, run {upto} by <b>{runs[upto].miss.toFixed(2)}</b> (speed wanted is 1). {worse ? <><b>Learning made it worse.</b> Lower the gain, fix the look ahead or turn the filter on.</> : random > 0.6 ? 'Most of the error is new every run, so there is little to learn.' : 'The repeating error shrinks. The random part stays.'} Simulated: a lagging, late motor with a repeating drag.</>}>
     <Axes a={a} xs={[0, 0.5, 1, 1.5, 2]} ys={[0, 0.5, 1, 1.5]} xl="seconds into the run" yl={phone ? 'speed' : 'speed, as a share of cruise'} />
-    <Curve p={line(M.WANT)} color={INK} width={1.8} dash="7 6" />
+    <Curve p={line(M.WANT)} color={AMBER} width={1.8} dash="7 6" />
     {runs.slice(0, upto).map((r, k) => <g key={k} opacity={k ? 0.12 + 0.05 * k : 0.8}><Curve p={line(r.y)} color={k ? BLUE : CORAL} width={1.4} /></g>)}
     <Curve p={line(runs[upto].y)} color={upto ? BLUE : CORAL} />
-    <Label x={a.X(1.02)} y={a.Y(1.32)} size={16} color={SOFT}>dashes: wanted</Label>
+    <Label x={a.X(1.02)} y={a.Y(1.32)} size={16} color={AMBER}>dashes: wanted</Label>
     <Label x={a.L} y={a.T + 30} anchor="start" size={16} color={CORAL}>run 0</Label><Label x={a.L + 58} y={a.T + 30} anchor="start" size={16} color={BLUE}>run {upto}</Label>
     <Axes a={b} xs={[0, 2, 4, 6, 8, 10]} ys={[0]} xl="run" yl="miss" />
     {runs.map((r, k) => <rect key={k} x={b.X(k - 0.3)} width={b.X(0.3) - b.X(-0.3)} y={b.Y(Math.min(2, r.miss))} height={b.B - b.Y(Math.min(2, r.miss))} rx={3} fill={k === upto ? (k ? BLUE : CORAL) : '#4a4a4a'} opacity={k <= upto ? 1 : 0.35} />)}
@@ -70,11 +72,13 @@ export function IlcRuns() {
 const CASES = ['piece', 'empty', 'jam', 'tired'] as const;
 /** A roller takes in a piece while the current plays. Below: every labelled run sorted by the number the rule compares. */
 export function RollerCurrent() {
-  const { ref, w, phone } = useWidth(), [limit, setLim] = useState(1.2), [hold, setHold] = useState(40), [at, setAt] = useState(0), [model, setModel] = useState(1);
-  const shots = useMemo(() => CASES.map(c => M.SHOW[c]()), []), runs = useMemo(() => M.batch(), []), shot = shots[at], x = M.signal(shot, model === 1);
-  const s = useMemo(() => M.scores(runs, hold, model === 1), [runs, hold, model]), miss = s.piece.filter(v => v <= limit).length, alarm = s.empty.filter(v => v > limit).length;
+  const { ref, w, phone } = useWidth(), [amps, setAmps] = useState(1.2), [total, setTotal] = useState(0.08), [held, setHeld] = useState(40), [at, setAt] = useState(0), [how, setHow] = useState(1);
+  // the running total has its own threshold and needs no hold time
+  const sum = how === 2, limit = sum ? total : amps, hold = sum ? 0 : held, top = sum ? 0.5 : 5;
+  const shots = useMemo(() => CASES.map(c => M.SHOW[c]()), []), runs = useMemo(() => M.batch(), []), shot = shots[at], x = M.signal(shot, how);
+  const s = useMemo(() => M.scores(runs, hold, how), [runs, hold, how]), miss = s.piece.filter(v => v <= limit).length, alarm = s.empty.filter(v => v > limit).length;
   const clock = useClock(M.RUN, ref), now = clock.t, seen = Math.max(1, Math.min(x.length, Math.floor(now / M.EVERY) + 1)), hit = M.detect(x, limit, hold), said = hit >= 0 && hit < seen;
-  const a = useAxes(0, 1.6, -1, 8, w, 250, 0, 96), top = 5, bins = 50, cx = phone ? w * 0.62 : 400, cy = 52, R = 36;
+  const a = useAxes(0, 1.6, sum ? -0.05 : -1, sum ? 0.5 : 8, w, 250, 0, 96), bins = 50, cx = phone ? w * 0.62 : 400, cy = 52, R = 36;
   const piece = shot.piece, inPiece = piece && now >= piece.from && (at === 2 || now < piece.to);
   // the piece rolls in from the right, reaches the roller at contact and leaves on the far side
   const px = !piece ? w + 40 : now < piece.from ? cx + R + 14 + (piece.from - now) * 0.25 : at === 2 ? cx + R + 4 : cx + R + 14 - (now - piece.from) / (piece.to - piece.from) * (2 * R + 70);
@@ -84,24 +88,24 @@ export function RollerCurrent() {
   const H = useAxes(0, top, 0, 1, w, 130, 0, 376);
   return <Figure svg={ref} w={w} h={530} label="A roller taking in a game piece, its motor current over time, and two histograms of labelled runs split by the threshold" controls={<>
       <Pick label="Which run to play" of={['Takes a piece', 'Empty, bumps', 'Jam', 'Tired battery']} at={at} set={setAt} />
-      <Slide name="Threshold" value={limit} set={setLim} min={0.2} max={4.8} step={0.1} unit=" A" digits={1} /><Slide name="Must last" value={hold} set={setHold} min={0} max={160} step={20} unit=" ms" />
-      <Pick label="What is compared" of={['Raw current', 'Current minus free roller']} at={model} set={setModel} /><button className="btn" onClick={clock.toggle}>{clock.on ? 'Pause' : 'Play'}</button></>}
+      <Pick label="What is compared" of={['Raw current', 'Minus a free roller', 'Running total (CUSUM)']} at={how} set={setHow} />
+      {sum ? <Slide name="Threshold" value={total} set={setTotal} min={0.01} max={0.48} step={0.01} unit=" A·s" digits={2} /> : <><Slide name="Threshold" value={amps} set={setAmps} min={0.2} max={4.8} step={0.1} unit=" A" digits={1} /><Slide name="Must last" value={held} set={setHeld} min={0} max={160} step={20} unit=" ms" /></>}<button className="btn" onClick={clock.toggle}>{clock.on ? 'Pause' : 'Play'}</button></>}
     note={<><b>{miss} of {s.piece.length}</b> pieces missed, <b>{alarm} of {s.empty.length}</b> empty runs gave a false alarm. {hit < 0 ? 'This run never fires.' : `This run fires at ${hit * M.EVERY} ms${piece && hit * M.EVERY >= piece.from ? `, ${hit * M.EVERY - piece.from} ms after contact` : ', before anything touched'}.`} {at === 2 ? 'A jam looks like a piece at first. It differs because it never ends.' : ''} Simulated traces, not from a robot.</>}>
     <Circle x={cx} y={cy} r={R} stroke={inPiece ? AMBER : INK} fill="#222" />
     {spin.map((d, i) => <line key={i} x1={cx} y1={cy} x2={+(cx + R * 0.8 * Math.cos(-d * Math.PI / 180)).toFixed(1)} y2={+(cy + R * 0.8 * Math.sin(-d * Math.PI / 180)).toFixed(1)} stroke={DIM} strokeWidth={2.5} strokeLinecap="round" />)}
     {px < w - 16 && px > 16 && <Circle x={+px.toFixed(1)} y={cy + 18} r={15} stroke={GREEN} fill="#1f2b25" />}
     <path d={`M12 ${cy + 34}H${w - 12}`} stroke="#4a4a4a" strokeWidth={1.6} />
     <Label x={14} y={28} anchor="start" size={17} color={said ? GREEN : SOFT}>{said ? (phone ? 'detected' : 'the code says: something is in') : phone ? 'watching' : 'the code says: nothing yet'}</Label>
-    <Axes a={a} xs={[0, 0.4, 0.8, 1.2, 1.6]} ys={[0, 2, 4, 6, 8]} xl="seconds" yl={model ? (phone ? 'extra amps' : 'amps above a free roller') : 'motor current (A)'} />
+    <Axes a={a} xs={[0, 0.4, 0.8, 1.2, 1.6]} ys={sum ? [0, 0.1, 0.2, 0.3, 0.4, 0.5] : [0, 2, 4, 6, 8]} xl="seconds" yl={sum ? (phone ? 'total (A·s)' : 'running total (amp-seconds)') : how ? (phone ? 'extra amps' : 'amps above a free roller') : 'motor current (A)'} />
     {piece && <rect x={a.X(piece.from / 1000)} width={a.X(piece.to / 1000) - a.X(piece.from / 1000)} y={a.T} height={a.B - a.T} fill={GREEN} opacity={0.09} />}
     <Line p={[[a.L, a.Y(limit)], [a.R, a.Y(limit)]]} stroke={AMBER} dash="7 6" />
-    <Curve p={x.slice(0, seen).map((v, i) => [a.X(i * M.EVERY / 1000), a.Y(Math.max(-1, Math.min(8, v)))])} />
-    {said && <><Line p={[[a.X(hit * M.EVERY / 1000), a.B], [a.X(hit * M.EVERY / 1000), a.T + 14]]} stroke={GREEN} /><Circle x={a.X(hit * M.EVERY / 1000)} y={a.Y(Math.min(8, x[hit]))} r={5} stroke={GREEN} fill={GREEN} /></>}
+    <Curve p={x.slice(0, seen).map((v, i) => [a.X(i * M.EVERY / 1000), a.Y(Math.max(sum ? 0 : -1, Math.min(sum ? 0.5 : 8, v)))])} />
+    {said && <><Line p={[[a.X(hit * M.EVERY / 1000), a.B], [a.X(hit * M.EVERY / 1000), a.T + 14]]} stroke={GREEN} /><Circle x={a.X(hit * M.EVERY / 1000)} y={a.Y(Math.min(sum ? 0.5 : 8, x[hit]))} r={5} stroke={GREEN} fill={GREEN} /></>}
     {rows.map(([name, v, y], row) => <g key={name}><Label x={a.R} y={y - 34} anchor="end" size={16} color={SOFT}>{name}</Label>
       {hist(v).map((n, i) => { if (!n) return null; const lo = i * top / bins, wrong = row === 0 ? lo < limit - 1e-9 : lo >= limit - 1e-9, h = Math.min(44, n * 3); return <rect key={i} x={H.X(lo) + 1} width={H.X(top / bins) - H.X(0) - 1} y={y - h} height={h} rx={2} fill={wrong ? CORAL : row === 0 ? GREEN : '#6a6a6a'} />; })}
       <path d={`M${H.L} ${y + 0.5}H${H.R}`} stroke="#4a4a4a" /></g>)}
     <Line p={[[H.X(limit), 362], [H.X(limit), 486]]} stroke={AMBER} dash="7 6" />
-    {[0, 1, 2, 3, 4, 5].map(v => <text key={v} x={H.X(v)} y={500} className="tick" textAnchor="middle">{v === 5 ? "5+" : v}</text>)}
-    <Label x={(H.L + H.R) / 2} y={522} size={16} color={SOFT}>{phone ? 'highest held level (A)' : 'highest level each run held for that long (A)'}</Label>
+    {[0, 1, 2, 3, 4, 5].map(i => <text key={i} x={H.X(i * top / 5)} y={500} className="tick" textAnchor="middle">{(i * top / 5).toFixed(sum ? 1 : 0) + (i === 5 ? '+' : '')}</text>)}
+    <Label x={(H.L + H.R) / 2} y={522} size={16} color={SOFT}>{sum ? 'highest total each run reached' : phone ? 'highest held level (A)' : 'highest level each run held for that long (A)'}</Label>
   </Figure>;
 }

@@ -125,8 +125,11 @@ export const SHOW = {
   jam: () => roll([{ from: 760, to: RUN, torque: 3 }], 12.6, 13, { from: 760, to: RUN, torque: 3 }),
   tired: () => roll([{ from: 760, to: 1040, torque: 0.45 }], 10.8, 11, { from: 760, to: 1040, torque: 0.45 }),
 };
-/** What gets compared with the threshold: the raw current, or current minus what a free roller would draw. */
-export const signal = (r: Roll, model: boolean) => model ? r.I.map((x, i) => x - r.free[i]) : r.I;
+/** CUSUM: add up what is over the allowance, never going below zero. In amp-seconds. */
+export function cusum(x: number[], allowance: number, dt = EVERY / 1000) { let s = 0; return x.map(v => s = Math.max(0, s + (v - allowance) * dt)); }
+export const ALLOW = 0.5;
+/** What gets compared with the threshold. 0: raw current. 1: current minus what a free roller would draw. 2: a running total of that. */
+export const signal = (r: Roll, how: number) => { if (!how) return r.I; const extra = r.I.map((x, i) => x - r.free[i]); return how === 1 ? extra : cusum(extra, ALLOW); };
 const need = (holdMs: number) => Math.floor(holdMs / EVERY) + 1;
 /** First sample, from `from` on, where the signal has been over the threshold for the hold time. -1 if never. */
 export function detect(x: number[], threshold: number, holdMs: number, from = 0) {
@@ -137,7 +140,7 @@ export function held(x: number[], holdMs: number, from = 0) {
   const n = need(holdMs); let best = -Infinity; for (let i = from; i + n <= x.length; i++) { let low = Infinity; for (let j = i; j < i + n; j++) low = Math.min(low, x[j]); best = Math.max(best, low); } return best;
 }
 /** One number per run: with a piece, look from the touch on. Without one, look at the whole run. */
-export const scores = (runs: Roll[], holdMs: number, model: boolean) => ({
-  piece: runs.filter(r => r.piece).map(r => held(signal(r, model), holdMs, Math.ceil(r.piece!.from / EVERY))),
-  empty: runs.filter(r => !r.piece).map(r => held(signal(r, model), holdMs)),
+export const scores = (runs: Roll[], holdMs: number, how: number) => ({
+  piece: runs.filter(r => r.piece).map(r => held(signal(r, how), holdMs, Math.ceil(r.piece!.from / EVERY))),
+  empty: runs.filter(r => !r.piece).map(r => held(signal(r, how), holdMs)),
 });

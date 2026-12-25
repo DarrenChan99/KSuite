@@ -6,6 +6,8 @@ status: draft
 notTested: Nothing here was run on a robot. The example is a sum from a motor table.
 ---
 
+import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
+
 Feedforward is a guess at the power, made from the speed you want. It doesn't wait for an error, so the motor starts pushing at the right moment. [PID](/library/pid) then fixes the small part the guess missed.
 
 <Guess ask="You tune kV at one speed and leave kS at zero. Where is the guess of the power right?" options={["At every speed", "Only near that speed", "Only when standing still"]} answer={1}>
@@ -34,7 +36,9 @@ $$
 
 Here $v_\text{top}$ is the free speed in m/s, $m$ the mass in kg, $r$ the wheel radius in m, $n$ the number of motors, $\tau_\text{stall}$ the bare motor's stall torque in N·m and $G$ the gear ratio.
 
-## A worked example
+<Accordions>
+
+<Accordion title="Estimate kV and kA from the motor table">
 
 Take 12 kg on four 19.2:1 motors with 96 mm wheels. gm0 lists the bare goBILDA motor at 5,900 RPM free and 0.19 N·m stalled.
 
@@ -42,6 +46,10 @@ Take 12 kg on four 19.2:1 motors with 96 mm wheels. gm0 lists the bare goBILDA m
 - Most push: 4 × 0.19 × 19.2 ÷ 0.048 = 304 N, so kA is 12 ÷ 304, about 0.039.
 
 This leaves out gearbox losses, so the real numbers are usually a bit higher. Use it to check a measured value, not to replace one.
+
+</Accordion>
+
+</Accordions>
 
 ## Measure it yourself
 
@@ -51,6 +59,16 @@ This leaves out gearbox losses, so the real numbers are usually a bit higher. Us
 2. Hold a few steady speeds and fit a line, as on [the flywheel page](/library/flywheel). Its slope is kV.
 3. Fit kA last, from a run that speeds up.
 4. Multiply what you computed by 12 and divide by the battery voltage before sending it, so it means the same push all match. Decide what happens if the voltage reads 0.
+
+```java title="Feedforward, fixed for the battery"
+double power(double v, double a, double volts) {
+    double p = kS * Math.signum(v) + kV * v + kA * a;
+    return p * 12.0 / Math.max(volts, 9);
+}
+double kS, kV, kA;
+```
+
+Fill in `kS`, `kV` and `kA` from your fit, in the units of `v`. The `Math.max` keeps a failed voltage reading of 0 from asking for full power. Clip the result to -1 to 1 before you send it.
 
 ## How you know it worked
 
@@ -62,18 +80,30 @@ Turn feedback off and ask for a few speeds you did not fit. The mechanism should
 
 </Write>
 
-## Common mistakes
+<Accordions>
+
+<Accordion title="Common mistakes">
 
 - **Mixed units.** kV in ticks per second is a very different number from kV in m/s. Write the unit in the name.
 - **The motor is in RUN_USING_ENCODER.** The hub then runs its own speed loop on top of yours. Use RUN_WITHOUT_ENCODER when your code sets the power.
 - **Tuning kV with kS at zero.** It works at one speed and is wrong at the others.
 
+</Accordion>
+
+</Accordions>
+
 ## Read next
 
 [Measure your mechanism](/library/system-identification), [PID](/library/pid), [gravity](/library/gravity).
 
-## Sources
+<Accordions>
+
+<Accordion title="Sources">
 
 - [gm0: Control loops](https://gm0.org/en/latest/docs/software/concepts/control-loops.html) for the kV and kA model.
 - [gm0: Motor power](https://gm0.org/en/latest/docs/power-and-electronics/motor-guide/motor-power.html) for the motor table.
 - [WPILib: Feedforward control](https://docs.wpilib.org/en/stable/docs/software/advanced-controls/controllers/feedforward.html)
+
+</Accordion>
+
+</Accordions>
