@@ -1,6 +1,7 @@
 // Uses the graphs the way a hand would, in a real browser with the built-in demo. Needs Playwright.
+import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module'; import http from 'node:http'; import { readFileSync, existsSync } from 'node:fs'; import assert from 'node:assert';
-const { chromium } = createRequire(import.meta.url)('playwright'), root = new URL('../ui/dist/', import.meta.url).pathname;
+const { chromium } = createRequire(import.meta.url)('playwright'), root = fileURLToPath(new URL('../ui/dist/', import.meta.url));
 const srv = http.createServer((q, r) => { const f = root + (q.url.split('?')[0] === '/' ? 'index.html' : q.url.split('?')[0].slice(1)); if (!existsSync(f)) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': f.endsWith('js') ? 'text/javascript' : f.endsWith('css') ? 'text/css' : f.endsWith('svg') ? 'image/svg+xml' : f.endsWith('html') ? 'text/html' : 'font/woff2' }).end(readFileSync(f)); }).listen(18006);
 const b = await chromium.launch(); let n = 0; const errors = [];
 const open = async (o = {}) => { const p = await b.newPage({ viewport: { width: 1440, height: 900 }, ...o }); p.on('pageerror', e => errors.push(String(e))); await p.goto('http://localhost:18006/?demo'); await p.waitForTimeout(3500); return p; };
