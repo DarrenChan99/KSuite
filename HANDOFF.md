@@ -158,7 +158,7 @@ K Dash has to be off in matches, so today a match leaves no graph. Write signals
 
 Tell the design agent what an "Open a run file" button should read.
 **Done when:** tests cut the power at random points, fill the disk and record 30 minutes at 200 loops a second.
-**Result:** Needs review by someone else. `KDash.record(true)` writes each run to `/sdcard/FIRST/kdash/runs`, also while K Dash is off. Format version 1 is in `dash/README.md`. `node dash/agent/runs.mjs pull` copies the runs and writes CSV and WPILOG. `dash/check.sh` now runs `RecordTest` and `test/runs.mjs`, and exited 0 with Playwright and the SDK jars (30 panel, 22 page, 16 graph, 29 bridge and 10 run file tests).
+**Result:** Needs review by someone else. `KDash.record(true)` writes each run to `/sdcard/FIRST/kdash/runs`, also while K Dash is off. Format version 1 is in `dash/README.md`. `node dash/agent/runs.mjs pull` copies the runs and writes CSV and WPILOG. `dash/check.sh` now runs `RecordTest` and `test/runs.mjs`, and exited 0 with Playwright and the SDK jars (30 panel, 22 page, 16 graph, 29 bridge and 11 run file tests). One bug found on the way: a half hour run could not be converted to WPILOG (`Invalid array length`); its test failed first.
 - Loop cost on this laptop (60 `put()` and an `update()`, 2,000 loops, load above 10 on 10 cores), middle and worst: recording off 0.015 and 3.5 ms, on 0.035 and 5.7 ms, disk stuck 2 s at each write 0.012 and 0.5 ms. The worst values are this laptop's noise more than K Dash.
 - Power cut: files cut at 3,300 places all opened with every loop before the cut. Junk, zeros and a changed byte were not read as data. With real syncing, the most that could have been lost was about 500 ms. `kill -9` after 6 s kept samples to 5.9 s.
 - Full disk: a pretend one in the tests, and by hand a real 1 MB volume. The loop finished all 8,000 loops and 3,395 opened.
@@ -168,11 +168,30 @@ Tell the design agent what an "Open a run file" button should read.
 - Left out on purpose: log lines, and constants that team code changes by itself after a part began.
 
 ### T9. Leave K Dash running for hours
-**open** · `dash/sim`, `dash/test`
+**ready for review**, Dec 24 · `dash/sim`, `dash/test`
 Nobody has run it longer than a few minutes. Run 2 hours with 60 signals at 100 loops a second, two pages open, a page that joins and leaves every minute, and a laptop that stops reading. Use the 512 MB heap or less that a hub app gets, and write down where that number comes from.
 
 **Done when:** memory is flat after the first ten minutes, no loop stalled over 2 ms because of K Dash, and the longest stall is written here. Any leak has a test that failed first.
-**Result:**
+**Result:** Needs review by someone else. Memory was flat and no leak was found. **"No loop stalled over 2 ms because of K Dash" is not met, and this laptop was too busy to measure it well. Run it again on a quiet one.**
+
+Run: `node dash/test/soak/soak.mjs FOLDER 120` (build line at the top of the file), Dec 24, 17:04 to 19:04, 10 cores, Java 21 capped at 256 MB. Recording and telemetry on. A second Java program ran the same 100 loops a second without K Dash at the same time, to show the laptop's own stalls. The hub's app heap limit is unknown: FIRST's v11.0 app asks for the large heap (`largeHeap="true"`), and `adb shell getprop dalvik.vm.heapsize` on a hub would give the number.
+
+| | With K Dash | Without |
+| --- | --- | --- |
+| Loops | 719,304 | 719,286 |
+| Stalls over 2 ms / over 10 ms | 540 / 76 | 68 / 4 |
+| Longest | 126 ms at 18:05 | 129 ms at 18:05 |
+| GC pauses | 2,370 (middle 0.6 ms, longest 113 ms) | 11 |
+| Live heap at 11 / 61 / 111 minutes | 4.48 / 4.56 / 4.56 MB | 1.43 / 1.43 / 1.43 MB |
+
+- The longest stall hit both programs at once, so it was the laptop.
+- The 540, by what was going on: 454 the loop was off the CPU with no GC and no monitor to wait for, 81 overlapped a GC pause (longest 68 ms), 4 waited for a K Dash lock (4 to 6 ms), 1 used 3.2 ms of CPU in the first seconds.
+- **Counted against K Dash:** the 4 lock waits, the 1 at startup, and most GC pauses, since it makes most of the garbage. A hub's GC is not this one.
+- **Not settled:** 454 against 68. In two 5 minute runs afterwards, recording on and off gave about the same (22 and 15), no stall had parked on a lock, and the plain loop had 1 and 4. My guess is that K Dash's part of a loop runs longer than the plain loop, so the laptop cuts in there more often, and K Dash's own threads compete for the CPU. Not shown.
+- Load: other work ran the whole time (load 5.6 to 165, under 10 for only 10 minutes). Stalls a minute, with K Dash: 4.9 under load 10, 4.6 at 10 to 20, 4.1 at 20 to 40, 5.0 over 40. **17:52 to 18:01** (film recording, site builds, K Load's full check): 44 stalls, longest 24 ms, 4.9 a minute, so no worse than the rest. Load was over 60 from 17:54 to 18:09. All of it is in the totals.
+- Two pages stayed connected for 2 hours and got about 748,670 samples each, none out of order. A third joined and left 120 times (119 got their first message, the last was still connecting at the end). A laptop that stopped reading was dropped within a minute, 24 times.
+- Recording kept to 98 MB by deleting the oldest parts, with no samples lost. Threads and open files did not grow.
+- Not checked: a hub, Android's Java and GC, real browsers as the two pages, Wi-Fi.
 
 ### T10. A sample project a new team can copy
 **open** · new `examples/quickstart`
