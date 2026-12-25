@@ -7,3 +7,4 @@ export * from './figures-see';
 export * from './concepts';
 export * from './labs';
 export * from './learn';
+export * from './figures-learn';
