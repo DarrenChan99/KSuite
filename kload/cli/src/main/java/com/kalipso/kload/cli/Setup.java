@@ -46,7 +46,7 @@ final class Setup {
         boolean there = false;
         for (String l : text.split("\n")) {
             // People write why after the key. Keys.parse reads it the same way.
-            if (!Arrays.asList(l.split("[#\\s]+")).contains(half)) continue;
+            if (!Arrays.asList(l.split("\\W+")).contains(half)) continue;
             if (l.trim().startsWith("#")) throw new IOException("this laptop is shut out in kload.keys. To let it back in, remove the # in front of its line");
             there = true;
         }

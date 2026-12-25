@@ -5,9 +5,11 @@ import com.kalipso.kload.HotNames;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -160,10 +162,13 @@ public final class Pack {
         List<String> forDex = new ArrayList<>(common);
         for (Path p : classpath) if (Files.exists(p)) forDex.addAll(Arrays.asList("--classpath", p.toString()));
 
+        // D8 gets these bytes, not the files, because the IDE can compile again while it starts.
+        Map<String, byte[]> read = new HashMap<>();
         Map<String, String> now = new TreeMap<>();
         boolean java8 = true;
         for (Map.Entry<String, Path> c : classes.entrySet()) {
             byte[] data = Files.readAllBytes(c.getValue());
+            read.put(c.getKey(), data);
             now.put(c.getKey(), Bytes.sha256(data));
             // From Java 11 on, the dex of one class can depend on its neighbours. Don't reuse any then.
             java8 &= data.length > 7 && data[7] <= 52;
@@ -179,41 +184,75 @@ public final class Pack {
         Path index = cache.resolve("index");
         Map<String, String> old = new HashMap<>();
         if (java8 && Files.exists(index)) {
-            List<String> lines = Files.readAllLines(index);
-            if (!lines.isEmpty() && lines.get(0).equals(setup)) {
-                for (String l : lines.subList(1, lines.size())) old.put(l.substring(65), l.substring(0, 64));
+            // A power cut can leave half a list. What can't be read is done again.
+            String[] lines = new String(Files.readAllBytes(index), Bytes.UTF8).split("\n");
+            if (lines[0].equals(setup)) {
+                for (String l : lines) if (l.length() > 65) old.put(l.substring(65), l.substring(0, 64));
             }
         }
         // Gone until every file is in place, so a stopped run can't leave a wrong cache.
         Files.deleteIfExists(index);
         Files.createDirectories(cache);
-        List<String> changed = new ArrayList<>();
-        List<String> merge = new ArrayList<>();
-        for (Map.Entry<String, String> c : now.entrySet()) {
-            Path dex = cache.resolve(c.getKey().replaceAll("class$", "dex"));
-            merge.add(dex.toString());
-            if (c.getValue().equals(old.get(c.getKey())) && Files.exists(dex)) continue;
-            Files.deleteIfExists(dex);
-            changed.add(classes.get(c.getKey()).toString());
-        }
-        lastDexed = changed.size();
-        if (!changed.isEmpty()) {
-            List<String> args = new ArrayList<>(Arrays.asList("--intermediate", "--file-per-class-file", "--output", cache.toString()));
-            args.addAll(forDex);
-            args.addAll(changed);
-            d8(d8Jar, args, cache);
-        }
-        for (String f : merge) if (!Files.exists(Path.of(f))) throw new IOException("D8 did not write " + f);
+        dropOldRuns(cache);
+        // D8 goes on after K Load is stopped. In a folder of its own it can't touch what a later run sends.
+        Path work = Files.createTempDirectory(cache, "run-");
+        try {
+            List<String> changed = new ArrayList<>();
+            List<String> merge = new ArrayList<>();
+            for (Map.Entry<String, String> c : now.entrySet()) {
+                String dex = c.getKey().replaceAll("class$", "dex");
+                merge.add(cache.resolve(dex).toString());
+                if (c.getValue().equals(old.get(c.getKey())) && Files.exists(cache.resolve(dex))) continue;
+                Files.deleteIfExists(cache.resolve(dex));
+                Path copy = work.resolve("in").resolve(c.getKey());
+                Files.createDirectories(copy.getParent());
+                Files.write(copy, read.get(c.getKey()));
+                changed.add(dex);
+            }
+            lastDexed = changed.size();
+            if (!changed.isEmpty()) {
+                Path made = Files.createDirectories(work.resolve("out"));
+                List<String> args = new ArrayList<>(Arrays.asList("--intermediate", "--file-per-class-file", "--output", made.toString()));
+                args.addAll(forDex);
+                for (String dex : changed) args.add(work.resolve("in").resolve(dex.replaceAll("dex$", "class")).toString());
+                d8(d8Jar, args, work);
+                for (String dex : changed) {
+                    if (!Files.exists(made.resolve(dex))) throw new IOException("D8 did not write " + dex);
+                    Files.createDirectories(cache.resolve(dex).getParent());
+                    Files.move(made.resolve(dex), cache.resolve(dex), StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
 
-        Path out = cache.resolve("code.jar");
-        List<String> args = new ArrayList<>(Arrays.asList("--output", out.toString()));
-        args.addAll(common);
-        args.addAll(merge);
-        d8(d8Jar, args, cache);
-        StringBuilder text = new StringBuilder(setup).append('\n');
-        for (Map.Entry<String, String> c : now.entrySet()) text.append(c.getValue()).append(' ').append(c.getKey()).append('\n');
-        Files.write(index, text.toString().getBytes(Bytes.UTF8));
-        return Files.readAllBytes(out);
+            Path out = work.resolve("code.jar");
+            List<String> args = new ArrayList<>(Arrays.asList("--output", out.toString()));
+            args.addAll(common);
+            args.addAll(merge);
+            d8(d8Jar, args, work);
+            StringBuilder text = new StringBuilder(setup).append('\n');
+            for (Map.Entry<String, String> c : now.entrySet()) text.append(c.getValue()).append(' ').append(c.getKey()).append('\n');
+            Files.write(index, text.toString().getBytes(Bytes.UTF8));
+            return Files.readAllBytes(out);
+        } finally {
+            delete(work);
+        }
+    }
+
+    /** Folders of runs that were stopped. No D8 is waited for longer than two minutes, so after an hour nobody needs them. */
+    private static void dropOldRuns(Path cache) throws IOException {
+        List<Path> runs;
+        try (Stream<Path> s = Files.list(cache)) {
+            runs = s.filter(p -> p.getFileName().toString().startsWith("run-")).collect(Collectors.toList());
+        }
+        for (Path p : runs) if (System.currentTimeMillis() - p.toFile().lastModified() > 3_600_000) delete(p);
+    }
+
+    /** What can't be deleted stays for {@link #dropOldRuns}. It never stops a send. */
+    private static void delete(Path dir) {
+        try (Stream<Path> s = Files.walk(dir)) {
+            s.sorted(Collections.reverseOrder()).forEach(p -> p.toFile().delete());
+        } catch (IOException | UncheckedIOException e) {
+            // Something still writes in it.
+        }
     }
 
     private static void d8(Path jar, List<String> args, Path work) throws IOException, InterruptedException {

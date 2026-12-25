@@ -136,6 +136,24 @@ public class SetupTest {
         assertEquals(before, text(list));
     }
 
+    /** The robot and the laptop must both see the key, whatever a person writes right after it. */
+    @Test
+    public void aCommaAfterAShutOutKeyDoesNotLetItBackIn() throws Exception {
+        Setup.run(key("a"), list, null);
+        Setup.run(key("lost"), list, null);
+        String line = text(key("lost").resolveSibling("signing.pub")).trim();
+        // The line itself is back too, as after a merge.
+        Files.write(list, (text(list) + "# " + line + ", lost in October\n").getBytes("UTF-8"));
+        assertTrue(trusted("a"));
+        assertFalse(trusted("lost"));
+        try {
+            Setup.run(key("lost"), list, null);
+            fail("it must say why this laptop can't send");
+        } catch (IOException e) {
+            assertTrue(e.getMessage(), e.getMessage().contains("shut out"));
+        }
+    }
+
     @Test
     public void aMergeThatRepeatsALineStaysReadable() throws Exception {
         Path repo = tmp.getRoot().toPath().resolve("repo");

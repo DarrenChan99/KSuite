@@ -29,7 +29,7 @@ public final class Keys {
         Keys out = new Keys();
         // git keeps both sides of kload.keys, so a merge can bring a line back.
         Set<String> shut = new HashSet<String>();
-        for (String raw : text.split("\n")) if (raw.trim().startsWith("#")) Collections.addAll(shut, raw.split("[#\\s]+"));
+        for (String raw : text.split("\n")) if (raw.trim().startsWith("#")) Collections.addAll(shut, raw.split("\\W+"));
         int number = 0;
         for (String raw : text.split("\n")) {
             number++;
