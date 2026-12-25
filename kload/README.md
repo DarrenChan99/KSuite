@@ -4,73 +4,13 @@
 
 Sends new team code to an FTC robot without a full install. If the upload dies, the power goes or the new code crashes the app, the robot goes back to code that worked.
 
-**Not ready for a robot yet.** Tested on a laptop with a pretend robot, never on a Control Hub. An independent check found nine problems, such as old code winning over a fresh install of the same app. They are fixed on a laptop, and nobody else has checked the fixes yet. See task T0 in [`HANDOFF.md`](../HANDOFF.md).
+**Never run on a real Control Hub.** Tested on a laptop with a pretend robot. Independent checks found problems, which are fixed on a laptop, and the last review said a first try on a hub is OK on blocks with a person present. What they found is under T0 in [`HANDOFF.md`](../HANDOFF.md).
 
-## Install
+## Use it
 
-Get K Suite first. In your robot project's folder (the one with `gradlew`):
+The docs for people are in [`site/content/docs/kload`](../site/content/docs/kload), shown at `/docs/kload` on the site: [what it can do](../site/content/docs/kload/index.mdx), [install](../site/content/docs/kload/install.mdx) (also how to move from Sloth), [first time on a hub](../site/content/docs/kload/first-time.mdx), [messages](../site/content/docs/kload/messages.mdx), [going back](../site/content/docs/kload/remove.mdx) and [troubleshooting](../site/content/docs/kload/troubleshooting.mdx).
 
-```bash
-git clone https://github.com/DarrenChan99/ksuite
-```
-
-Then add the line `ksuite/` to your project's `.gitignore`. Every laptop that builds the robot app needs this clone.
-
-1. Add this to the bottom of `TeamCode/build.gradle`, with your own path:
-
-```groovy
-apply from: '../ksuite/kload/kload.gradle'
-```
-
-2. Make this laptop's key, from your project's folder. Give every laptop its own name. The private half goes in `~/.kload` and must never go in a repo. If your home folder is itself a git repo, the command refuses until you add `.kload/` to the home folder's `.gitignore`.
-
-```bash
-./gradlew kloadKey -Pkload.laptop=pit-laptop-1
-```
-
-3. Put the line it prints (it starts with your laptop's name) in `TeamCode/src/main/assets/kload.keys`. Make the `assets` folder if it isn't there. One line per laptop. These are public, so commit them.
-4. Do one normal install from Android Studio.
-
-After that, this sends your code:
-
-```bash
-./gradlew kload
-```
-
-It says "Running on the robot" only after the robot said so itself. If an OpMode is running, the new code waits for it to stop. It then says the code "was still waiting when the robot last answered". That can already be out of date, because the OpMode can stop or the app can restart right after, so treat the new code as running until you know. If the Wi-Fi or the robot's storage breaks at a bad moment, it says "I can't tell which code will run". Then check the robot before you drive.
-
-When the robot starts hot loaded code, the Driver Station shows a warning that says so. A normal install from Android Studio, even of the same app, goes back to the installed code.
-
-If it says something is different from the robot's app right after a normal install, wait until the app is up and send again.
-
-K Load does not work with Gradle's configuration cache. With the cache on, even a normal build fails. Keep `org.gradle.configuration-cache` off in `gradle.properties`.
-
-If `./gradlew` stops with `Unsupported class file major version`, your Java is too new for your project's Gradle. Point `JAVA_HOME` at JDK 17 and run it again.
-
-## Logs
-
-Every run writes a file in `kload-logs/`, next to `gradlew`, and prints its path. A failed build or a Ctrl-C leaves one too. After a Ctrl-C the path isn't printed, so take the newest file. The last 50 stay, and git ignores the folder.
-
-The file has the laptop's steps with their times, then the robot's own log: what arrived, each check, which code runs, how long it took to load, and why it went back. If the robot can't be reached, the file says so.
-
-To get only the robot's log, without sending code:
-
-```bash
-./gradlew kloadLog
-```
-
-Nothing is uploaded. The file leaves out keys, passwords, Wi-Fi names, your name and your home folder. It does have class names and error messages from your code, so read it before you post it in public.
-
-## Moving from Sloth
-
-Only one can be installed, and the build stops if it finds both. In `TeamCode/build.gradle`:
-
-- Delete the `buildscript` block with `dev.frozenmilk:Load`.
-- Delete `apply plugin: 'dev.frozenmilk.sinister.sloth.load'`.
-- Delete `dev.frozenmilk.sinister:Sloth`.
-- Change `com.acmerobotics.slothboard:dashboard` to the normal `com.acmerobotics.dashboard:dashboard:0.5.1`.
-
-Then follow Install. K Load never reads the old `/sdcard/FIRST/dairy` folder.
+**Never run on a real hub. Try it first on blocks, with a person present.** Treat every message that isn't "Running on the robot" as "the new code may run". The log in `kload-logs/` leaves out keys, passwords, Wi-Fi names, your name and your home folder, but has class names and error messages from your code.
 
 ## What it reloads
 
@@ -133,23 +73,6 @@ Everything that needs a hub:
 - Methods marked `@OnCreate`, `@OnCreateEventLoop` or `@OpModeRegistrar` in team code keep running from the last full install.
 - If the power goes while the robot is reading an upload, that upload is lost. Send it again.
 - Debug builds only. A release build shows "K Load is off".
-
-## First time on a hub
-
-A person does this, robot on blocks. After each step, note what you saw. Stop at the first surprise. **Then send the newest file from `kload-logs/`.** If a step didn't use `kload`, run `./gradlew kloadLog` first.
-
-1. Full install. Run `./gradlew kloadLog`. It should say `running the installed app`, with no `K Load is off`.
-2. Change some telemetry text and run `./gradlew kload`. Start the OpMode and look for the new text. Restart the robot and look for the hot code warning on the Driver Station.
-3. Restart the robot from the Driver Station. The new text should still be there. Power it off and on, and look again.
-4. Add a new OpMode, send it, and find it on the Driver Station. Delete it, send again, and check it's gone.
-5. Start an OpMode and send code. It should say `unchecked`, and swap only after you stop.
-6. Turn off the laptop's Wi-Fi in the middle of a send. The robot should keep its old code, also after a restart.
-7. Pull the robot's power in the middle of a send. Same.
-8. Send a change, then press Run in Android Studio without changing anything. The new text should be gone, and the Driver Station should show no hot code warning. FTC builds write the time into the app, so also try the very same file: save the APK, run `adb install -r saved.apk`, send a change, run `adb install -r saved.apk` again. The new text should be gone.
-9. Send a `@Config` class with `public static int x = 1;` and `static { System.exit(1); }`. The app should go back by itself after two starts. Take it out again.
-10. Change a value in FTC Dashboard after a send, and check that the robot uses it.
-11. Send 20 times in a row and watch for slowdowns.
-12. Send all the files in `kload-logs/`. The step times and the robot's `loaded in` lines are the first real speed numbers.
 
 ## Sloth
 

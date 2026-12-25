@@ -116,4 +116,4 @@ adb logcat -d -s KDash:V AndroidRuntime:E > kdash-first-run.txt
 
 It keeps K Dash's own errors and any app crash. Send it with your notes. The full log (`adb logcat -d`) holds the robot's Wi-Fi password, so never post that one anywhere.
 
-When you're done, delete `DashFirstRun.java` or keep it, and run `K Dash on/off` before any match.
+When you're done, delete `DashFirstRun.java` or keep it. Before any match, run `K Dash on/off` and check it reads OFF. It is a switch, so pressing Start when it already says OFF turns K Dash on.

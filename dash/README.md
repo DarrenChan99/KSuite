@@ -20,72 +20,13 @@ java -cp build/classes org.firstinspires.ftc.teamcode.sim.Main
 
 Open http://localhost:8003. The flywheel uses kS, kV and kA measured on Kalipso's wheel. The dip when a ball goes through is invented.
 
-## Put it on your robot
+## Use it
 
-Get K Suite first. In your robot project's folder (the one with `gradlew`):
+The docs for people are in [`site/content/docs/dash`](../site/content/docs/dash), shown at `/docs/dash` on the site: [install](../site/content/docs/dash/install.mdx), [first signal](../site/content/docs/dash/first-signal.mdx), [graphs](../site/content/docs/dash/graphs.mdx), [tuning](../site/content/docs/dash/tune.mdx), [logs](../site/content/docs/dash/logs.mdx), [saved runs](../site/content/docs/dash/runs.mdx), [field](../site/content/docs/dash/field.mdx), [keys](../site/content/docs/dash/keys.mdx), [matches](../site/content/docs/dash/matches.mdx) and [troubleshooting](../site/content/docs/dash/troubleshooting.mdx).
 
-```bash
-git clone https://github.com/DarrenChan99/ksuite
-```
+Before a match, K Dash must be off. The `K Dash on/off` OpMode is a switch: press Init, read whether it is on, and press Start only if it says ON. The 2026-27 manual's R704.D bans extra streaming tools on the robot's Wi-Fi. Read the current manual yourself.
 
-Then add the line `ksuite/` to your project's `.gitignore`. Every laptop that builds the robot app needs this clone, and needs step 1.
-
-You need Node and npm. Starting a new project? [`examples/quickstart`](../examples/quickstart/README.md) does these steps for you.
-
-1. Build the page once, from your project's folder: `(cd ksuite/dash/ui && npm install && npm run build)`
-2. Add this to the bottom of `TeamCode/build.gradle`, with your own path:
-
-```groovy
-apply from: '../ksuite/dash/kdash.gradle'
-```
-
-3. Send numbers from any OpMode:
-
-```java
-import org.ksuite.dash.KDash;   // at the top of the file
-
-KDash.put("target", target);
-KDash.put("speed", speed);
-KDash.update();   // once per loop
-```
-
-4. Make constants tunable. **Already using `@Config` (FTC Dashboard) or `@Configurable` (Panels)? Skip this, K Dash reads both.** Otherwise:
-
-```java
-import org.ksuite.dash.KTune;
-
-@KTune
-public class Flywheel {
-    public static double kS = 0.176, kV = 0.0125;
-}
-```
-
-5. Build and install the app as usual. If `./gradlew` stops with `Unsupported class file major version`, your Java is too new for your project's Gradle. Point `JAVA_HOME` at JDK 17 and run it again.
-
-## Your telemetry, with one line
-
-The line is the one in step 2:
-
-```groovy
-apply from: '../ksuite/dash/kdash.gradle'
-```
-
-With it, numbers in your `telemetry.addData` lines show up as signals named `telemetry/...`. No code changes. Text goes to the log when its words change. The Driver Station gets the same lines as before, and your `telemetry` object is left alone, so FTC Dashboard's `MultipleTelemetry` still works. Panels has its own telemetry and was not tried.
-
-- K Dash reads what goes to the Driver Station, so it graphs at that pace: about 4 samples a second unless your OpMode changes `setMsTransmissionInterval`. For every loop, use `KDash.put`.
-- A value with several numbers becomes several signals: `left (0.50), right (0.25)` is `telemetry/Motors 1` and `2`. `true` and `false` are 1 and 0.
-- A line with no `caption : value` is only logged. So are numbers written inside words, like `motor2`. A comma as the decimal point splits a number in two.
-- At most 200 telemetry signals. Keep changing numbers out of captions.
-- To turn it off: `KDash.showTelemetry(false);`
-
-## Open it
-
-| How | Address | Laptop internet |
-| --- | --- | --- |
-| Robot Wi-Fi | `http://192.168.43.1:8003` | No |
-| USB cable | `adb forward tcp:8003 tcp:8003`, then `http://localhost:8003` | Yes |
-
-Use USB when you want your agent. Claude needs the internet, and the robot's Wi-Fi has none.
+Your telemetry shows up as `telemetry/...` signals. It reads what goes to the Driver Station, keeps at most 200 telemetry signals, and was not tried with Panels' own telemetry. `KDash.showTelemetry(false);` turns it off.
 
 ## Connect your agent
 
@@ -100,14 +41,9 @@ Ask it for the K Dash code, type that into the Agent panel, then tell it to wait
 
 Interrupted your agent? A question it took and never answered comes back once when it waits again. Two agents can be connected at the same time. Each has its own code, and the code you type picks the one you ask.
 
-No connection, or another agent? The arrow next to Copy to agent has two choices:
-
-- **Logs** puts the last run and its log in the prompt. It works in any chat.
-- **Folder** is shorter. It names your code folder and tells the agent how to pull the full log from the hub.
-
 ## Logs
 
-K Dash reads the app's own Android log, so `Log.d` and `RobotLog` lines show up without any change. Android and FTC system lines are hidden unless they report a problem. Lines that differ only in numbers are thinned to about two a second on the hub, with a count, so a loop that prints thousands of lines doesn't fill the connection. The full log is still in `/sdcard/FIRST/matchlogs`.
+K Dash reads the app's own Android log. Android and FTC system lines are hidden unless they report a problem. Lines that differ only in numbers are thinned to about two a second on the hub. The full log stays in `/sdcard/FIRST/matchlogs`.
 
 The SDK writes the hub's Wi-Fi password in the log. K Dash replaces passwords and long keys with `[hidden]` before a line leaves the hub. It goes by words like "password", so it can't catch every secret. The files on the hub are not changed.
 
@@ -117,22 +53,9 @@ Unknown on a hub. To see it, call `KDash.showCost(true);` once. It is off unless
 
 ## Record runs on the robot
 
-Records signals, constants and OpMode changes to files on the hub, so a match leaves a graph with no laptop connected. Off until you turn it on, for example in your OpMode's init:
+How to turn it on and get the runs is in [saved runs](../site/content/docs/dash/runs.mdx). What is true about it:
 
-```java
-KDash.record(true);   // stays on until the app restarts
-```
-
-It works while K Dash is switched off. Nothing is sent over the network. Read the current manual yourself before a competition. Log lines are not recorded.
-
-Get the runs, with the hub plugged in:
-
-```bash
-node dash/agent/runs.mjs pull          # copies to ./kdash-runs, writes a .csv and a .wpilog for each run
-```
-
-AdvantageScope opens `.wpilog` files. That it does is not checked here: the files were read back with WPILib's own reader.
-
+- AdvantageScope opens `.wpilog` files. That it does is not checked here: the files were read back with WPILib's own reader.
 - A run is what one OpMode sends, from its first sample to Stop.
 - The hub keeps the newest runs, at most 100 MB (`/sdcard/FIRST/kdash/runs`). The oldest files are deleted first. 60 signals at 100 loops a second is about 25 KB a second, so 100 MB holds about an hour of OpMode time (worked out from the format, then 30 minutes at 200 loops a second was written and measured at 91 MB).
 - Values are saved as 32-bit floats, about 7 digits. A value that isn't a number is left empty.
@@ -171,10 +94,6 @@ Stop reading at the first record that is cut short or whose check is wrong. Skip
 
 It can read signals, constants and logs, and suggest a change. **It can't change a constant or start an OpMode.** The robot refuses both.
 
-## Before a match
-
-Run the "K Dash on/off" OpMode and turn it off. Recording, if you turned it on, carries on. FTC rule R704 doesn't allow this kind of streaming on the robot's network at competitions. Read the current manual yourself.
-
 ## Limits
 
 - Reading the hub's log is tested with a stand-in program, not on a hub.
@@ -183,8 +102,6 @@ Run the "K Dash on/off" OpMode and turn it off. Recording, if you turned it on, 
 - The hub keeps at least three minutes for a page that connects late. The last 30 seconds are complete (less above 100 loops a second). Older samples are thinned to 20 a second or fewer, so a very short spike can be missing after a reload.
 - At most 1,000 signal names. Don't put a changing number in a name.
 - The Tune panel finds constants by reading your compiled code. It misses constants reached through reflection.
-- What you type is **unsaved** (amber ring) until you press Enter or Save. Then it is written to the static field in the running app, the same as FTC Dashboard does. The + and - buttons, dragging a name, switches and lists save at once.
-- A green dot means the robot has a value your code doesn't. It lasts until the app restarts. Use "Copy as Java" to keep it.
 - Arrays, and objects with public fields, show each part as its own constant, like `steps[1]`. Arrays longer than 64 are left out. So is anything that was `null` when the app started.
 - If your code changes a constant itself, the page follows within about a quarter of a second.
 - `kdash.gradle` builds Kalipso's real robot app (Android Gradle plugin 8.13.2, SDK 11.0). It hasn't been installed on a hub.
