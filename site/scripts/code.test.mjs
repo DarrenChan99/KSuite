@@ -24,4 +24,16 @@ ok('luck: 14 clean runs is the first count under 5%, by multiplying', () => { le
 ok('servo: pulse ends and middle, and 0.01 is 18 us', () => { near(M.pulse(0), 600); near(M.pulse(1), 2400); near(M.pulse(0.5), 1500); near(M.pulse(0.51) - M.pulse(0.5), 18, 1e-9); near(M.pulse(0.5, 500, 2500), 1500); near(300 * 1800 / 2000, 270); near(180 / 60 * 0.14, 0.42); says('servos', '0.42 s'); says('servos', '18 µs', '270'); });
 ok('current: the time over the limit, found by stepping, matches the formula', () => { let t = M.RUN.start; while (M.currentAt(t) > 8) t += 1e-5; near(t - M.RUN.start, M.above(8), 2e-5); near(M.above(8), 0.065, 0.005); near(M.currentAt(2.4), 0.3 + 10.7 * 0.2, 1e-3); near(12 / 11, 1.09, 0.001); assert.equal(4 * 11, 44); says('current-and-stalls', '132 W', '44 A'); });
 ok('units: ticks per inch by hand, field, and the short way round', () => { near(M.ticksPerInch(537.7, 4), 537.7 / 12.566370614, 1e-6); near(M.ticksPerInch(537.7, 4), 42.8, 0.05); near(5900 / 19.2, 307, 0.5); for (let a = -720; a <= 720; a += 7) { const w = M.wrap(a); assert.ok(w >= -180 && w < 180); near(Math.sin(w * Math.PI / 180), Math.sin(a * Math.PI / 180), 1e-9); near(Math.cos(w * Math.PI / 180), Math.cos(a * Math.PI / 180), 1e-9); } near(M.wrap(-170 - 170), 20); near(3580 / 25.4, 140.9, 0.05); says('units-and-signs', '42.8', '140.9', '340°', '20°'); });
+ok('lift states: a press while busy is forgotten, and a jam either way ends', () => {
+  // The SDK latches a press until it is asked about (GamepadStateChanges).
+  const run = ask => { let latch = false, s = 0; const wasPressed = () => { const p = latch; latch = false; return p; }; for (let i = 0; i < 9; i++) { if (i === 0 || i === 2) latch = true; const p = ask === 'always' ? wasPressed() : s === 0 && wasPressed(); if (s === 0) { if (p) s = 1; } else if (i % 2 === 0) s = (s + 1) % 4; } return s; };
+  assert.equal(run('always'), 0); assert.notEqual(run('only when waiting'), 0);
+  const java = page('state-machines'); assert.ok(java.indexOf('gamepad2.xWasPressed()') < java.indexOf('switch (state)')); assert.equal(java.split('inState.seconds() > 2.0').length, 3);
+  assert.match(readFileSync(new URL('../components/figures-code.tsx', import.meta.url), 'utf8'), /'took too long', \[null, 3, null, 0\]/);
+});
+ok('jam: letting go must last, or the motor sits at stall nearly all the time', () => {
+  const stalled = latch => { let since = 0, jam = false, on = true, hot = 0; for (let i = 0; i < 500; i++) { if (!on) since = 0; const over = since > 0.3; jam = latch ? jam || over : over; on = !jam; if (on) hot++; since += 0.02; } return hot / 500; };
+  assert.ok(stalled(false) > 0.9); assert.ok(stalled(true) < 0.05); assert.match(page('current-and-stalls'), /if \(sinceNormal\.seconds\(\) > 0\.3\) jammed = true;/);
+});
+ok('battery picture: stays where the code on the page can correct', () => { const floor = +page('battery-sag').match(/Math\.max\(volts, (\d+)\)/)[1], pic = readFileSync(new URL('../components/concepts.tsx', import.meta.url), 'utf8'); assert.ok(+pic.match(/set=\{setU\} min=\{([\d.]+)\}/)[1] >= floor); });
 console.log(`${n} code and power checks passed.`);

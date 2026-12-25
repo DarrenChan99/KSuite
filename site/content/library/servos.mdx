@@ -23,7 +23,7 @@ $$
 - $p$ is the number you give `setPosition`, from 0 to 1
 - $t_0$ and $t_1$ are the shortest and longest pulse
 
-The SDK's default is 600 to 2400 µs, so a change of 0.01 is 18 µs. Many servos accept 500 to 2500. Choose "Full Range Servo" in the configuration, or set it in code:
+The SDK's default is 600 to 2400 µs, so a change of 0.01 is 18 µs. Many servos accept 500 to 2500. Check the datasheet of yours first. Then choose "Full Range Servo" in the configuration, or set it in code:
 
 ```java
 ServoImplEx wrist = hardwareMap.get(ServoImplEx.class, "wrist");
@@ -52,7 +52,7 @@ $T$ is the time in seconds, $\theta$ is the angle in degrees and $s$ is the list
 | Control or Expansion Hub | 5 V | 2 A for each pair of ports, 5 A in all |
 | REV Servo Power Module | 6 V | 15 A in all |
 
-Ports 0 and 1 share a limit, and so do 2 and 3, and 4 and 5. Put hungry servos on different pairs. A servo gets faster and stronger at 6 V. A power module also stays on after the OpMode ends, so some servos move or hold when the hub's would go limp.
+Ports 0 and 1 share a limit, and so do 2 and 3, and 4 and 5. Put hungry servos on different pairs. Game Manual 0 warns that the REV module can burn out and take the hub with it. It suggests the newer REV Servo Hub or the goBILDA Servo Power Injector instead. A servo gets faster and stronger at 6 V. Separate servo power also stays on after the OpMode ends, so some servos move or hold when the hub's would go limp.
 
 ## Common mistakes
 
@@ -70,5 +70,6 @@ Ports 0 and 1 share a limit, and so do 2 and 3, and 4 and 5. Put hungry servos o
 ## Sources
 
 - [SDK servos](https://gm0.org/en/latest/docs/software/adv-control-system/sdk-servos.html) and [choosing a servo](https://gm0.org/en/latest/docs/power-and-electronics/servo-guide/choosing-servo.html), Game Manual 0
+- [Port limits](https://gm0.org/en/latest/docs/software/adv-control-system/control-system-internals.html) and [servo power add-ons](https://gm0.org/en/latest/docs/power-and-electronics/servo-guide/usage-tips.html), Game Manual 0
 - [Using servos](https://ftc-docs.firstinspires.org/en/latest/tech_tips/tech-tips/tech-tip-using-servos/tech-tip-using-servos.html), [servo power](https://ftc-docs.firstinspires.org/en/latest/robot_building/best_practices/robot-best-practices.html) and [servo speeds](https://ftc-docs.firstinspires.org/en/latest/tech_tips/tech-tips/tech-tip-motor-servo-power/tech-tip-motor-servo-power.html), FTC Docs
 - SDK source: [servo commands](https://github.com/OpenFTC/Extracted-RC/blob/master/Hardware/src/main/java/com/qualcomm/hardware/lynx/LynxServoController.java)

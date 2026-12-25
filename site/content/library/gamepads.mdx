@@ -20,7 +20,7 @@ if (gamepad1.aWasPressed()) {
 intake.setPower(intakeOn ? 1 : 0);
 ```
 
-`aWasPressed()` is true once for each press. It asks "was it pressed since I last asked?", so asking uses up the answer. Call it once in the loop and save the result if two parts need it. The SDK forgets old presses at INIT and at START.
+`aWasPressed()` is true once for each press. It asks "was it pressed since I last asked?", so asking uses up the answer. Call it once in every loop and save the result if two parts need it. A press you never asked about waits, and can set something off much later. The SDK forgets old presses at INIT and at START.
 
 There is one of these for each button, and `WasReleased` too.
 

@@ -35,6 +35,8 @@ git push -u origin lift-timeout   # then open a pull request
 After the robot test, merge the pull request. Before an event:
 
 ```bash
+git switch main
+git pull                          # the merge is on GitHub, not here yet
 git tag event-1
 git push origin event-1
 ```

@@ -26,7 +26,7 @@ $$
 - $R$ and $W$ are how many reads and writes you send
 - $t_\text{rest}$ is everything else: I2C sensors, your own code, telemetry
 
-Eight encoder reads and four motor writes cost $2 \times (8 + 4) = 24$ ms. A bulk read turns the eight reads into one: $2 \times (1 + 4) = 10$ ms. At 1,500 mm/s, the robot moves 36 mm between looks with the first and 15 mm with the second.
+Read the position and speed of four motors on one hub, then set their powers. That is eight reads and four writes, and costs $2 \times (8 + 4) = 24$ ms. A bulk read turns the eight reads into one: $2 \times (1 + 4) = 10$ ms. Each hub needs its own bulk read. At 1,500 mm/s, the robot moves 36 mm between looks with the first and 15 mm with the second.
 
 ## Turn on bulk reads
 
@@ -36,6 +36,7 @@ for (LynxModule hub : hubs) hub.setBulkCachingMode(LynxModule.BulkCachingMode.MA
 
 ElapsedTime timer = new ElapsedTime();
 waitForStart();
+timer.reset();
 while (opModeIsActive()) {
     for (LynxModule hub : hubs) hub.clearBulkCache(); // once, at the top
 
@@ -59,6 +60,7 @@ while (opModeIsActive()) {
 | Encoders | One command per hub with bulk reads |
 | `setPower` with a new value | One command |
 | `setPower` with the same value | None for up to 500 ms. The SDK skips it |
+| `setTargetPosition` | One command every time, even with the same target |
 | Motor current, battery voltage | One command each. They aren't in the bulk read |
 | I2C sensors, such as distance and color | Several commands each |
 

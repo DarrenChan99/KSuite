@@ -72,7 +72,7 @@ export function LoopBudget() {
   </Figure>;
 }
 
-const STATES = ['WAITING', 'RAISING', 'DUMPING', 'LOWERING'], EVENTS: [string, (number | null)[]][] = [['X pressed', [1, null, null, null]], ['at the top', [null, 2, null, null]], ['0.5 s passed', [null, null, 3, null]], ['at the bottom', [null, null, null, 0]], ['took too long', [null, 3, null, null]]];
+const STATES = ['WAITING', 'RAISING', 'DUMPING', 'LOWERING'], EVENTS: [string, (number | null)[]][] = [['X pressed', [1, null, null, null]], ['at the top', [null, 2, null, null]], ['0.5 s passed', [null, null, 3, null]], ['at the bottom', [null, null, null, 0]], ['took too long', [null, 3, null, 0]]];
 /** Press an event and see whether this state cares. */
 export function LiftStates() {
   const { ref, w, phone } = useWidth(), [s, set] = useState(0), [said, say] = useState('Start by pressing X.'), bw = phone ? 102 : 150, bh = 56, xl = phone ? 4 : 90, xr = w - bw - xl, yt = 18, yb = 176, at: [number, number][] = [[xl, yt], [xr, yt], [xr, yb], [xl, yb]], mid = w / 2, sz = phone ? 14 : 16;
@@ -82,7 +82,7 @@ export function LiftStates() {
     <Arrow a={[xl + bw + 5, yt + 28]} b={[xr - 5, yt + 28]} /><Label x={mid} y={yt + 18} size={sz}>X pressed</Label>
     <Arrow a={[xr + bw * (phone ? 0.78 : 0.6), yt + bh + 5]} b={[xr + bw * (phone ? 0.78 : 0.6), yb - 5]} /><Label x={xr + bw * (phone ? 0.78 : 0.6) - 8} y={yt + bh + (phone ? 38 : 56)} anchor="end" size={sz}>at the top</Label>
     <Arrow a={[xr - 5, yb + 28]} b={[xl + bw + 5, yb + 28]} /><Label x={mid} y={yb + 48} size={sz}>0.5 s passed</Label>
-    <Arrow a={[xl + bw * 0.3, yb - 5]} b={[xl + bw * 0.3, yt + bh + 5]} /><Label x={xl + bw * 0.3 + 8} y={yt + bh + (phone ? 38 : 56)} anchor="start" size={sz}>at the bottom</Label>
+    <Arrow a={[xl + bw * 0.3, yb - 5]} b={[xl + bw * 0.3, yt + bh + 5]} /><Label x={xl + bw * 0.3 + 8} y={yt + bh + (phone ? 38 : 56)} anchor="start" size={sz}>at the bottom</Label><Label x={xl + bw * 0.3 + 8} y={yt + bh + (phone ? 56 : 76)} anchor="start" size={sz} color={CORAL}>or too long</Label>
     <Arrow a={[xr - 2, yt + bh + 3]} b={[xl + bw + 3, yb - 4]} stroke={CORAL} dash="6 6" /><Label x={mid + (phone ? 6 : 20)} y={yb - (phone ? 12 : 22)} anchor="start" size={sz} color={CORAL}>took too long</Label>
   </Figure>;
 }

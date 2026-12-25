@@ -17,18 +17,18 @@ export function LoopGap() {
     {looks.map((p, i) => <circle key={i} cx={X(p)} cy={y} r={gap < 12 ? 2 : 4.5} fill={BLUE} />)}
     <Line p={[[X(line), y - 52], [X(line), y + 44]]} stroke={AMBER} width={2.6} /><Label x={X(line)} y={y - 62} color={AMBER}>stop here</Label>
     <g transform={`translate(${X(seen)} ${y})`}><Box x={-20} y={-20} w={40} h={40} fill="#262626" stroke={CORAL} /><Line p={[[-6, -8], [8, 0], [-6, 8]]} stroke={CORAL} /></g>
-    <Label x={X(0)} y={y + 40} color={BLUE} anchor="start">each dot is one look</Label><Label x={Math.min(w - 84, Math.max(X(line) + 74, X(seen)))} y={y + 62} color={CORAL}>first look past the line</Label>
+    <Label x={X(0)} y={y + 40} color={BLUE} anchor="start">each dot is one look</Label><Label x={Math.min(w - 104, Math.max(X(line) + 74, X(seen)))} y={y + 62} color={CORAL}>first look past the line</Label>
   </Figure>;
 }
 
 /** Kalipso's measured wheel, with and without power * 12 / volts. */
 export function BatterySag() {
-  const { ref, w } = useWidth(), [volts, setU] = useState(10.5), [target, setT] = useState(50), [kP, setP] = useState(0.01), a = useAxes(8, 14, 0, 70, w), us = steps(8, 14, 61);
+  const { ref, w } = useWidth(), [volts, setU] = useState(10.5), [target, setT] = useState(50), [kP, setP] = useState(0.01), a = useAxes(9, 14, 0, 70, w), us = steps(9, 14, 51);
   const raw = uncorrected(volts, kP, target, WHEEL), fix = corrected(volts, target, WHEEL);
-  return <Figure svg={ref} w={w} h={320} label="Wheel speed against battery voltage, with and without voltage correction" controls={<><Slide name="Battery" value={volts} set={setU} min={8} max={14} step={0.1} unit=" V" digits={1} /><Slide name="Target" value={target} set={setT} min={15} max={55} step={1} unit=" RPS" /><Slide name="kP" value={kP} set={setP} min={0} max={0.3} step={0.005} digits={3} /></>}
+  return <Figure svg={ref} w={w} h={320} label="Wheel speed against battery voltage, with and without voltage correction" controls={<><Slide name="Battery" value={volts} set={setU} min={9} max={14} step={0.1} unit=" V" digits={1} /><Slide name="Target" value={target} set={setT} min={15} max={55} step={1} unit=" RPS" /><Slide name="kP" value={kP} set={setP} min={0} max={0.3} step={0.005} digits={3} /></>}
     note={<>At {volts.toFixed(1)} V the plain code settles <b>{Math.abs(raw - target).toFixed(1)} RPS</b> {raw <= target ? 'low' : 'high'}. {target - fix < 0.05 ? <>The corrected code holds the target.</> : <>The corrected code is out of push, <b>{(target - fix).toFixed(1)} RPS</b> low.</>} Calculated from the kS and kV we measured on December 23, 2026. Not a battery test.</>}>
-    <Axes a={a} xs={[8, 9, 10, 11, 12, 13, 14]} ys={[0, 20, 40, 60]} xl="battery (volts)" yl="speed it settles at (RPS)" />
-    <Line p={[[a.X(8), a.Y(target)], [a.X(14), a.Y(target)]]} stroke={DIM} dash="7 7" />
+    <Axes a={a} xs={[9, 10, 11, 12, 13, 14]} ys={[0, 20, 40, 60]} xl="battery (volts)" yl="speed it settles at (RPS)" />
+    <Line p={[[a.X(9), a.Y(target)], [a.X(14), a.Y(target)]]} stroke={DIM} dash="7 7" />
     <Curve p={us.map(u => [a.X(u), a.Y(Math.min(70, uncorrected(u, kP, target, WHEEL)))])} color={CORAL} /><Curve p={us.map(u => [a.X(u), a.Y(corrected(u, target, WHEEL))])} color={GREEN} />
     <Circle x={a.X(volts)} y={a.Y(Math.min(70, raw))} r={6} stroke={CORAL} fill="#1f1f1f" /><Circle x={a.X(volts)} y={a.Y(fix)} r={6} stroke={GREEN} fill="#1f1f1f" />
     <Label x={a.R} y={a.B - 40} color={GREEN} anchor="end">power × 12 / volts</Label><Label x={a.R} y={a.B - 14} color={CORAL} anchor="end">power as it is</Label>

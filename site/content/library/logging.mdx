@@ -54,7 +54,7 @@ try (PrintWriter log = new PrintWriter(new BufferedWriter(new FileWriter(new Fil
 }
 ```
 
-The buffer saves lines up and writes them in groups. `try` closes the file even when you press STOP. A sudden power loss can still lose the last lines.
+The buffer saves lines up and writes them in groups. `try` closes the file even when you press STOP. A sudden power loss can still lose the last lines. If the file can't be opened, this example skips the whole loop and the lift never moves. In a match, let the robot run without its log.
 
 The robot's own log is `robotControllerLog.txt`. The SDK also saves shorter match logs in `FIRST/matchlogs`. It keeps nine at most, so copy the one you need the same day.
 
