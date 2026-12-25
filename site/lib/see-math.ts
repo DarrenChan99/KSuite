@@ -33,6 +33,8 @@ export const floorHit = (height: number, coneDeg: number) => height / Math.tan(c
 /** An invented motor current, in amps, for a mechanism that starts at 0 s and meets a hard stop at 1.2 s. */
 export const HIT = 1.2;
 export const amps = (t: number) => t < HIT ? 1.6 + 7.4 * Math.exp(-t / 0.07) + 0.18 * Math.sin(t * 61) : 1.6 + 6.9 * (1 - Math.exp(-(t - HIT) / 0.05)) + 0.18 * Math.sin(t * 61);
+/** The current while it moves freely. A limit below this trips however long it has to last. */
+export const FREE = 1.6 + 0.18;
 /** First moment the current has stayed above the limit for the whole hold time, or null. */
 export function stall(limit: number, holdMs: number, end = 2): number | null {
   let since = -1; for (let ms = 0; ms <= end * 1000; ms++) { if (amps(ms / 1000) > limit) { if (since < 0) since = ms; if (ms - since >= holdMs) return ms / 1000; } else since = -1; } return null;
@@ -43,6 +45,8 @@ export const mean = (x: number[]) => x.reduce((a, b) => a + b, 0) / x.length;
 export const spread = (x: number[]) => { const m = mean(x); return Math.sqrt(x.reduce((a, b) => a + (b - m) ** 2, 0) / (x.length - 1)); };
 /** How far the mean of n runs usually sits from the true mean. */
 export const wobble = (s: number, n: number) => s / Math.sqrt(n);
+/** What to multiply the doubt by for n runs a side, so a true gap of nothing is called real 1 time in 20. Student's t with 2n - 2 degrees of freedom, n from 2 to 12. */
+export const honest = (n: number) => [4.303, 2.776, 2.447, 2.306, 2.228, 2.179, 2.145, 2.12, 2.101, 2.086, 2.074][n - 2];
 /** Chance that a change that does nothing still wins every one of n pairs. */
 export const luck = (n: number) => 0.5 ** n;
 /** Twelve invented runs a side, as steps of the spread away from the middle. */

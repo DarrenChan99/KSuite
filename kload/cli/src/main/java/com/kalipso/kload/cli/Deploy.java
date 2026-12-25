@@ -155,7 +155,7 @@ public final class Deploy {
             throw new Stop(WAITING, "Treat your new code as RUNNING. The robot has it and checked it, and it was still waiting when the robot last answered. It may start when the OpMode stops or the app restarts.");
         }
         if (alive && phase.equals("unchecked")) {
-            throw new Stop(WAITING, "Treat your new code as RUNNING. The robot has it, and it was still waiting when the robot last answered. When the OpMode stops or the app restarts, the robot checks it and may start it.");
+            throw new Stop(WAITING, "Treat your new code as RUNNING. The robot has it, and it was still waiting when the robot last answered. When the OpMode stops or the app restarts, the robot checks it, and may start it if it is good.");
         }
         if (phase.equals("trial")) {
             throw new Stop(NO_ANSWER, "Your new code started, but the robot never said it was healthy. Check the robot.");

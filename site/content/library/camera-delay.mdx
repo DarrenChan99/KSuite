@@ -54,6 +54,7 @@ Left alone, a webcam usually picks its own exposure, and that can be long in a d
 // Only works once portal.getCameraState() is STREAMING.
 ExposureControl exposure = portal.getCameraControl(ExposureControl.class);
 exposure.setMode(ExposureControl.Mode.Manual);
+sleep(50); // the SDK sample waits here too
 exposure.setExposure(6, TimeUnit.MILLISECONDS);
 GainControl gain = portal.getCameraControl(GainControl.class);
 gain.setGain(gain.getMaxGain());
@@ -63,7 +64,7 @@ gain.setGain(gain.getMaxGain());
 
 ## Measure the delay
 
-Turn the robot slowly back and forth in front of a tag. Log the heading from the IMU and the bearing to the tag. Slide one line along the other until they match. How far you slid it is the delay.
+Turn the robot smoothly back and forth in front of a tag, without driving. Log the heading from the IMU and the bearing to the tag. When the robot turns left, heading goes up and bearing goes down, so flip one of the two lines. Then slide it along the other until they match. How far you slid it is the delay.
 
 ## Common mistakes
 

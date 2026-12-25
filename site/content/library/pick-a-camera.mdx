@@ -13,12 +13,12 @@ A webcam is simple and well documented, but it shares the hub's processor with y
 | --- | --- | --- | --- |
 | Plugs into | USB | USB, shows up as a network device | I2C port, with an adapter cable |
 | Who does the work | Control Hub | The camera | The camera |
-| Finds tags | Yes, with position | Yes, with position | Yes, the 36h11 family |
+| Finds tags | Yes, with position | Yes, with position | The 36h11 family, but only where it is in the picture |
 | Finds colors | Yes, Color Locator | Yes | Yes |
 | Set up in | Your code | A web page | Buttons on the device, or code |
 | SDK sample | `ConceptAprilTag` | `SensorLimelight3A` | `SensorHuskyLens` |
 
-Prices, frame rates and angles are left out on purpose. They change, so read the maker's page.
+Prices are left out on purpose. They change, so read the maker's page.
 
 ## Webcams the SDK already knows
 
@@ -29,7 +29,7 @@ Prices, frame rates and angles are left out on purpose. They change, so read the
 | Logitech C920 | 78° | 30 at 1080p | Six, from 640 by 360 to 1920 by 1080 |
 | Microsoft LifeCam HD-3000 | 68.5° | 30 at 720p | 640 by 480 |
 
-These come from FTC Docs. A listed view is usually wider than [what you get across the picture](/library/camera-model).
+These come from FTC Docs, which also lists a goBILDA camera on its calibration page. A listed view is usually wider than [what you get across the picture](/library/camera-model).
 
 ## How to choose
 

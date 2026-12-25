@@ -25,8 +25,19 @@ notTested: The heading fallback on the robot
 2. **Reject steps the robot can't make.** If it can only turn so fast, a bigger jump isn't real.
 
 $$
-|\theta_t - \theta_{t-1}| > \omega_\text{max}\,\Delta t \;\Rightarrow\; \text{reject}
+|\operatorname{wrap}(\theta_t - \theta_{t-1})| > \omega_\text{max}\,\Delta t \;\Rightarrow\; \text{reject}
 $$
+
+Wrap the difference to between -180 and 180 degrees first. Otherwise a turn from 179 to -179 looks like a jump of 358. This rule can't see a false 0 when the robot really was near 0. For the hub's IMU, `getAcquisitionTime()` on the returned angles is 0 when the read failed, so check that too.
+
+<StepCheck />
+
+<Write about="should rule 2 say more? A question for you">
+
+- The December 11 jump was 12.6 degrees in 50 ms, or 252 degrees per second. If our robot can really turn faster than that, rule 2 alone lets it through.
+- A second limit, on how fast the turn speed can change, catches it if the robot was not turning. Not known: if it was.
+
+</Write>
 
 3. **Count the bad readings and show the driver.** Quiet failures are the expensive ones.
 
