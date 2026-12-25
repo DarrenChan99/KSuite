@@ -1,6 +1,6 @@
 'use client';
 import { useMemo, useState } from 'react';
-import { HIT, RUNS, amps, bearings, bends, floorSpot, fov, hsv, late, mean, onImage, points, spread, stall, tagEdges, tipG, tipSlope, wobble } from '@/lib/see-math';
+import { FREE, HIT, RUNS, amps, bearings, bends, floorSpot, fov, honest, hsv, late, mean, onImage, points, spread, stall, tagEdges, tipG, tipSlope, wobble } from '@/lib/see-math';
 import { Arrow, Axes, Box, Circle, Curve, Figure, Label, Line, Path, Pick, Slide, useAxes, useWidth, INK, DIM, BLUE, AMBER, GREEN, CORAL } from './sketch';
 
 const range = (a: number, b: number, n: number) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));
@@ -13,7 +13,7 @@ const Floor = ({ y, a, b }: { y: number; a: number; b: number }) => <path d={`M$
 /** Top view of a pinhole camera 640 pixels wide. */
 export function PinholeView() {
   const { ref, w, phone } = useWidth(), [f, setF] = useState(622), [z, setZ] = useState(2), eye = phone ? 34 : 60, y = 132, k = (w - eye - (phone ? 26 : 60)) / 3, wide = fov(640, f), px = onImage(0.2, z, f);
-  const end = w - 10, reach = Math.min(end - eye, 112 / (320 / f)), top = y - reach * 320 / f, low = y + reach * 320 / f, im = f * 0.075, X = eye + z * k, half = 0.1 * k;
+  const end = w - 10, reach = Math.min(end - eye, 112 / (320 / f)), top = y - reach * 320 / f, low = y + reach * 320 / f, im = f * (phone ? 0.04 : 0.075), X = eye + z * k, half = 0.1 * k;
   return <Figure svg={ref} w={w} h={272} label="A camera from above. A longer focal length gives a narrower view and a bigger picture of the same object" controls={<><Slide name="Focal length" value={f} set={setF} min={400} max={1200} step={2} unit=" px" /><Slide name="Distance" value={z} set={setZ} min={0.6} max={3} step={0.1} unit=" m" digits={1} /></>}
     note={<>The view is <b>{wide.toFixed(0)}° wide</b>. A 200 mm object covers <b>{px.toFixed(0)}</b> of the 640 pixels. The start value, 622, is the SDK's number for a Logitech C920 at 640 by 480.</>}>
     <path d={`M${eye} ${y}L${eye + reach} ${top}H${end}V${low}H${eye + reach}Z`} fill={BLUE} opacity={0.07} />
@@ -45,7 +45,7 @@ export function TagTwoAnswers() {
   const tag = (x: number, sign: number, c: string) => { const a = yaw * Math.PI / 180, hw = S / 2 * Math.cos(a), t = 0.42 * Math.sin(a) * sign, L = S / 2 * (1 + t), R = S / 2 * (1 - t), P = (u: number, v: number): [number, number] => [x + (u - 0.5) * 2 * hw, y + (v - 0.5) * 2 * (L + (R - L) * u)];
     return <g key={x}><path d={'M' + [P(0, 0), P(1, 0), P(1, 1), P(0, 1)].join('L') + 'Z'} fill="#111" /><path d={'M' + [P(0.25, 0.25), P(0.75, 0.25), P(0.75, 0.5), P(0.5, 0.5), P(0.5, 0.75), P(0.25, 0.75)].join('L') + 'Z'} fill="#e6e6e6" /><Line p={[P(0, 0), P(1, 0), P(1, 1), P(0, 1), P(0, 0)]} stroke={c} width={2.4} rough={0.3} /></g>; };
   return <Figure svg={ref} w={w} h={262} label="The same tag turned left or right by the same angle. Nearly flat, the two pictures look alike" controls={<><Slide name="Turned by" value={yaw} set={setYaw} min={0} max={60} step={1} unit="°" /><Slide name="Distance" value={z} set={setZ} min={0.5} max={3} step={0.1} unit=" m" digits={1} /></>}
-    note={<>One side is only <b>{gap.toFixed(gap < 10 ? 2 : 1)} pixels</b> taller than the other. {flat ? 'That is under one pixel, so noise can pick the wrong answer and the angle flips.' : 'That is enough to tell left from right.'} A 100 mm tag and a focal length of 822 pixels. The slant is drawn bigger than life.</>}>
+    note={<>One side is {flat && 'only '}<b>{gap.toFixed(gap < 10 ? 2 : 1)} pixels</b> taller than the other. {flat ? 'That is under one pixel, so noise can pick the wrong answer and the angle flips.' : 'That is enough to tell left from right.'} A 100 mm tag and a focal length of 822 pixels. The slant is drawn bigger than life.</>}>
     {tag(cx[0], 1, flat ? CORAL : GREEN)}{tag(cx[1], -1, flat ? CORAL : GREEN)}
     <Label x={cx[0]} y={30} size={17}>turned {yaw}° one way</Label><Label x={cx[1]} y={30} size={17}>{phone ? 'or the other' : `turned ${yaw}° the other way`}</Label>
     <Label x={w / 2} y={236} color={flat ? CORAL : GREEN}>{flat ? 'the camera can’t tell them apart' : 'the taller side is the near side'}</Label>
@@ -69,12 +69,12 @@ export function LightAndHue() {
 /** Side view: a row in the picture is a ray, and the ray lands somewhere. */
 export function PixelGround() {
   const { ref, w, phone } = useWidth(), [row, setRow] = useState(300), [tilt, setTilt] = useState(20), cam = { f: 622, cx: 320, cy: 241, height: 0.3, tilt }, at = floorSpot(320, row, cam), next = floorSpot(320, row - 1, cam), x0 = phone ? 34 : 60, k = (w - x0 - 24) / 3, y0 = 206, cy = y0 - 0.3 * k * (phone ? 1.5 : 1), ky = (y0 - cy) / 0.3;
-  const down = tilt * Math.PI / 180 + Math.atan((row - 241) / 622), far = at && at.ahead < 2.95 ? at.ahead : null, end: [number, number] = far ? [x0 + far * k, y0] : [x0 + 2.95 * k, cy + 2.95 * Math.tan(down) * ky];
+  const down = tilt * Math.PI / 180 + Math.atan((row - 241) / 622), far = at && at.ahead < 2.95 ? at.ahead : null, end: [number, number] = far ? [x0 + far * k, y0] : [x0 + 2.95 * k, cy + 2.95 * Math.tan(down) * ky], lens = Math.min(18, (end[0] - x0) / 3);
   return <Figure svg={ref} w={w} h={252} label="A camera looking down at the floor. Each picture row meets the floor at one distance" controls={<><Slide name="Row in the picture" value={row} set={setRow} min={0} max={479} step={1} /><Slide name="Camera tilt" value={tilt} set={setTilt} min={0} max={45} step={1} unit="° down" /></>}
     note={at ? <>Row {row} is <b>{at.ahead < 10 ? at.ahead.toFixed(2) + ' m' : 'more than 10 m'}</b> ahead. {next && next.ahead < 10 ? <>One row higher is {((next.ahead - at.ahead) * 1000).toFixed(next.ahead - at.ahead < 0.01 ? 1 : 0)} mm farther.</> : 'One row higher is very far away.'} Camera 300 mm up, focal length 622 pixels.</> : <>This row looks at or above the horizon, so it <b>never meets the floor</b>. Your code has to reject it.</>}>
     <Floor y={y0} a={8} b={w - 8} />{[1, 2, 3].map(m => <g key={m}><path d={`M${x0 + m * k} ${y0}v7`} stroke="#4a4a4a" strokeWidth={1.4} /><text x={x0 + m * k - (m === 3 ? 8 : 0)} y={y0 + 24} className="tick" textAnchor="middle">{m} m</text></g>)}
     <Line p={[[x0, y0], [x0, cy + 8]]} stroke={DIM} /><g transform={`translate(${x0} ${cy}) rotate(${tilt})`}><Box x={-16} y={-10} w={28} h={20} fill="#262626" /><Path d="M12 -4 l8 -5 v18 l-8 -5" /></g>
-    <Line p={[[x0 + 18, cy + 18 * Math.tan(down) * ky / k], end]} stroke={at ? BLUE : CORAL} width={2.2} rough={0.4} />{far && <Circle x={end[0]} y={y0} r={6} stroke={BLUE} fill={BLUE} />}
+    <Line p={[[x0 + lens, cy + lens * Math.tan(down) * ky / k], end]} stroke={at ? BLUE : CORAL} width={2.2} rough={0.4} />{far && <Circle x={end[0]} y={y0} r={6} stroke={BLUE} fill={BLUE} />}
     <Line p={[[x0 + 22, cy], [Math.min(w - 20, x0 + 2.6 * k), cy]]} stroke={DIM} dash="5 8" /><Label x={w - 16} y={cy - 10} anchor="end" size={16} color={SOFT}>level with the camera</Label><Label x={8} y={y0 + 38} anchor="start" size={16} color={SOFT}>floor</Label>
   </Figure>;
 }
@@ -98,7 +98,7 @@ export function LatePicture() {
 export function QuadratureWaves() {
   const { ref, w, phone } = useWidth(), [dir, set] = useState(0), x0 = phone ? 30 : 60, q = (w - x0 - 14) / 16, wave = (y: number, shift: number) => { let d = '', on = -1; for (let i = 0; i <= 16; i++) { const up = ((i + shift) % 4 + 4) % 4 < 2 ? 1 : 0, Y = y - up * 38; d += i === 0 ? `M${x0} ${Y}` : `H${x0 + i * q}${up !== on && i < 16 ? `V${Y}` : ''}`; on = up; } return d; };
   return <Figure svg={ref} w={w} h={222} label="Encoder channels A and B. Which one changes first tells the direction" controls={<Pick label="Direction" of={['Forward', 'Backward']} at={dir} set={set} />}
-    note={<>{dir ? 'B rises first, so the count goes down.' : 'A rises first, so the count goes up.'} Each full wave has four edges, and each edge is one count.</>}>
+    note={<>{dir ? 'B rises first, so the count goes down.' : 'A rises first, so the count goes up.'} A full cycle has four edges, two on A and two on B. Each edge is one count.</>}>
     <path d={wave(74, 0)} fill="none" stroke={BLUE} strokeWidth={2.6} /><path d={wave(140, dir ? 1 : 3)} fill="none" stroke={AMBER} strokeWidth={2.6} /><Label x={x0 - 16} y={62} color={BLUE}>A</Label><Label x={x0 - 16} y={128} color={AMBER}>B</Label>
     {range(1, 15, 15).map(i => <g key={i}><path d={`M${x0 + i * q} 150v8`} stroke={DIM} strokeWidth={1.4} />{(!phone || i % 2 === 1) && <text x={x0 + i * q} y={174} className="tick" textAnchor="middle">{dir ? -i : i}</text>}</g>)}<Label x={w / 2} y={206} size={16} color={SOFT}>count</Label>
   </Figure>;
@@ -152,13 +152,13 @@ export function SwitchBounce() {
 /** Find the hard stop without being fooled by the start-up spike. */
 export function StallFinder() {
   const { ref, w, phone } = useWidth(), [limit, setLimit] = useState(5), [hold, setHold] = useState(0), a = useAxes(0, 2, 0, 10, w, 320), t = stall(limit, hold), early = t !== null && t < HIT, pts = useMemo(() => range(0, 2, 401).map(s => [s, amps(s)] as [number, number]), []);
-  return <Figure svg={ref} w={w} h={320} label="Motor current over time: a spike at the start, low while moving, high at the hard stop" controls={<><Slide name="Limit" value={limit} set={setLimit} min={1} max={9.5} step={0.1} unit=" A" digits={1} /><Slide name="Must last" value={hold} set={setHold} min={0} max={300} step={10} unit=" ms" /></>}
-    note={t === null ? <>The limit is never passed for long enough. The motor <b>keeps pushing on the stop</b>. This is why you also need a time limit.</> : early ? <>False alarm at <b>{(t * 1000).toFixed(0)} ms</b>. That is the motor starting, not the stop. Make it last longer.</> : <>Found the stop <b>{((t - HIT) * 1000).toFixed(0)} ms</b> after touching it.</>}>
+  return <Figure svg={ref} w={w} h={320} label="Motor current over time: a spike at the start, low while moving, high at the hard stop" controls={<><Slide name="Limit" value={limit} set={setLimit} min={1.3} max={9.5} step={0.1} unit=" A" digits={1} /><Slide name="Must last" value={hold} set={setHold} min={0} max={300} step={10} unit=" ms" /></>}
+    note={t === null ? <>The limit is never passed for long enough. The motor <b>keeps pushing on the stop</b>. This is why you also need a time limit.</> : early && limit <= FREE ? <>False alarm at <b>{(t * 1000).toFixed(0)} ms</b>. The limit is below the current it needs just to move. Raise it.</> : early ? <>False alarm at <b>{(t * 1000).toFixed(0)} ms</b>. That is the motor starting, not the stop. Make it last longer.</> : <>Found the stop <b>{((t - HIT) * 1000).toFixed(0)} ms</b> after touching it.</>}>
     <Axes a={a} xs={[0, 0.5, 1, 1.5, 2]} ys={[0, 2, 4, 6, 8, 10]} xl="seconds" yl={phone ? '' : 'motor current (A)'} />
     <Line p={[[a.X(0), a.Y(limit)], [a.X(2), a.Y(limit)]]} stroke={AMBER} dash="7 6" /><Curve p={pts.map(([s, c]) => [a.X(s), a.Y(c)])} />
     {t !== null && <><Line p={[[a.X(t), a.B], [a.X(t), a.T + 8]]} stroke={early ? CORAL : GREEN} /><Circle x={a.X(t)} y={a.Y(amps(t))} r={6} stroke={early ? CORAL : GREEN} fill={early ? CORAL : GREEN} /></>}
     <Label x={a.X(HIT) - 12} y={a.Y(phone ? 0.5 : 0.6)} anchor="end" size={16} color={SOFT}>{phone ? 'moving freely' : 'moving freely, 1.6 A'}</Label><Label x={a.X(HIT) + 14} y={a.Y(0.6)} anchor="start" size={16} color={SOFT}>{phone ? 'on the stop' : 'pushing on the stop'}</Label>
-    <Label x={a.X(HIT * 0.55)} y={a.Y(limit) - 10} size={16} color={AMBER}>limit</Label>
+    <Label x={a.X(HIT * 0.55)} y={a.Y(Math.max(limit, 2)) - 10} size={16} color={AMBER}>limit</Label>
   </Figure>;
 }
 
@@ -167,11 +167,11 @@ export function StallFinder() {
 /** The same change, tested with few or many runs. */
 export function RunsSpread() {
   const { ref, w, phone } = useWidth(), [n, setN] = useState(3), [s, setS] = useState(0.5), a = useAxes(6.4, 9.4, 0, 1, w, 250), sets: [string, number[], string, number][] = [['before', RUNS.before.slice(0, n).map(z => 8 + z * s), DIM, 74], ['after', RUNS.after.slice(0, n).map(z => 7.6 + z * s), BLUE, 154]];
-  const m = sets.map(q => mean(q[1])), gap = m[0] - m[1], un = Math.hypot(...sets.map(q => wobble(spread(q[1]), n))), clear = Math.abs(gap) > 2 * un;
+  const m = sets.map(q => mean(q[1])), gap = m[0] - m[1], un = Math.hypot(...sets.map(q => wobble(spread(q[1]), n))), far = honest(n) * un, clear = Math.abs(gap) > far;
   return <Figure svg={ref} w={w} h={250} label="Times from runs before and after a change, with the average and how sure we are of it" controls={<><Slide name="Runs each" value={n} set={setN} min={2} max={12} step={1} /><Slide name="Spread" value={s} set={setS} min={0.1} max={0.8} step={0.05} unit=" s" digits={2} /></>}
-    note={<>Measured gap: <b>{gap.toFixed(2)} s</b>, give or take {(2 * un).toFixed(2)}. {clear ? 'Bigger than the doubt, so the change looks real.' : 'Smaller than the doubt, so you can’t say yet.'} Invented runs. The true gap is 0.40 s.</>}>
+    note={<>Measured gap: <b>{gap.toFixed(2)} s</b>, give or take {far.toFixed(2)}. {clear ? 'Bigger than the doubt, so the change looks real.' : 'Smaller than the doubt, so you can’t say yet.'} Invented runs. The true gap is 0.40 s.</>}>
     <Axes a={a} xs={[6.5, 7, 7.5, 8, 8.5, 9]} ys={[]} xl="seconds to finish (lower is better)" yl="" />
-    {sets.map(([name, x, c, y], i) => { const b = 2 * wobble(spread(x), n), l = Math.max(a.L, a.X(m[i] - b)), r = Math.min(a.R, a.X(m[i] + b)); return <g key={name}><Label x={a.L} y={y - 26} anchor="start" size={16} color={c === DIM ? SOFT : c}>{name}</Label>{x.map((v, j) => <circle key={j} cx={a.X(v)} cy={y} r={phone ? 4 : 5} fill={c} fillOpacity={0.75} />)}<path d={`M${l} ${y + 24}H${r}M${l} ${y + 18}v12M${r} ${y + 18}v12`} stroke={clear ? GREEN : CORAL} strokeWidth={2.2} /><circle cx={a.X(m[i])} cy={y + 24} r={5} fill={clear ? GREEN : CORAL} /></g>; })}
+    {sets.map(([name, x, c, y], i) => { const b = far / Math.SQRT2, l = Math.max(a.L, a.X(m[i] - b)), r = Math.min(a.R, a.X(m[i] + b)); return <g key={name}><Label x={a.L} y={y - 26} anchor="start" size={16} color={c === DIM ? SOFT : c}>{name}</Label>{x.map((v, j) => <circle key={j} cx={a.X(v)} cy={y} r={phone ? 4 : 5} fill={c} fillOpacity={0.75} />)}<path d={`M${l} ${y + 24}H${r}M${l} ${y + 18}v12M${r} ${y + 18}v12`} stroke={clear ? GREEN : CORAL} strokeWidth={2.2} /><circle cx={a.X(m[i])} cy={y + 24} r={5} fill={clear ? GREEN : CORAL} /></g>; })}
   </Figure>;
 }
 
@@ -214,7 +214,7 @@ export function TeethTrade() {
 export function ShaftSupport() {
   const { ref, w, phone } = useWidth(), { near, far } = bearings(10, 40, 20), half = phone ? w : w / 2, one = (ox: number, oy: number, both: boolean) => { const m = ox + half / 2, k = phone ? 2.4 : 2.9, y = oy + (both ? 74 : 94), a = both ? m - 40 * k / 2 : m - 30 * k, b = a + 40 * k, load = both ? m : b + 20 * k, up = (x: number, v: number, dir: number) => <><Arrow a={dir > 0 ? [x, y + 62] : [x, y - 62]} b={dir > 0 ? [x, y + 22] : [x, y - 22]} stroke={BLUE} /><Label x={x} y={dir > 0 ? y + 82 : y - 68} size={16} color={BLUE}>{v} N</Label></>;
     return <g><Label x={m} y={oy - 4} size={17} color={both ? GREEN : CORAL}>{both ? 'load between the bearings' : 'load past the end'}</Label><Line p={[[a - 16, y], [both ? b + 16 : load + 12, y]]} width={5} rough={0.3} />{[a, b].map(x => <Box key={x} x={x - 8} y={y - 17} w={16} h={34} fill="#303030" stroke={INK} />)}<Arrow a={[load, y - 44]} b={[load, y - 8]} stroke={AMBER} /><Label x={load} y={y - 50} size={16} color={AMBER}>10 N</Label>{both ? <>{up(a, 5, 1)}{up(b, 5, 1)}</> : <>{up(a, far, -1)}{up(b, near, 1)}</>}</g>; };
-  return <Figure svg={ref} w={w} h={phone ? 392 : 214} label="With the load between two bearings each carries half. With the load past the end one bearing carries more than the load and the other is pulled the other way" note={<>Bearings 40 mm apart. In the second drawing the load hangs 20 mm past the near bearing.</>}>{one(0, 26, true)}{one(phone ? 0 : half, phone ? 206 : 26, false)}</Figure>;
+  return <Figure svg={ref} w={w} h={phone ? 410 : 214} label="With the load between two bearings each carries half. With the load past the end one bearing carries more than the load and the other is pulled the other way" note={<>Bearings 40 mm apart. In the second drawing the load hangs 20 mm past the near bearing.</>}>{one(0, 26, true)}{one(phone ? 0 : half, phone ? 224 : 26, false)}</Figure>;
 }
 
 /** A robot parked on a slope. */
@@ -227,7 +227,7 @@ export function TipOver() {
     <Line p={[at(-160, 0), at(phone ? 440 : 560, 0)]} stroke={DIM} width={2.2} rough={0.4} /><Line p={body} rough={0.6} stroke={INK} /><Line p={[at(half, 150), g]} stroke={DIM} />
     {[0, 2 * half].map(s => { const c = at(s, 34); return <Circle key={s} x={c[0]} y={c[1]} r={34 * k} fill="#262626" />; })}
     <Line p={[g, [g[0], 244]]} stroke={over ? CORAL : GREEN} dash="6 6" /><Circle x={g[0]} y={g[1]} r={8} stroke={AMBER} fill={AMBER} /><Circle x={foot[0]} y={foot[1]} r={4} fill={over ? CORAL : GREEN} stroke={over ? CORAL : GREEN} />
-    <Label x={g[0] + 16} y={g[1] - 8} anchor="start" size={16} color={AMBER}>balance point</Label><Label x={g[0] + 8} y={256} anchor="start" size={16} color={over ? CORAL : GREEN}>weight</Label>
+    <Label x={g[0] + 16} y={Math.max(18, g[1] - 8)} anchor="start" size={16} color={AMBER}>balance point</Label><Label x={g[0] + 8} y={256} anchor="start" size={16} color={over ? CORAL : GREEN}>weight</Label>
   </Figure>;
 }
 

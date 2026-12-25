@@ -54,7 +54,7 @@ export function LuckyRuns() {
     note={<>If the fix did nothing, {n} clean run{n > 1 ? 's' : ''} would still happen <b>{chance < 0.001 ? 'less than 0.1' : (chance * 100).toFixed(chance < 0.1 ? 1 : 0)}%</b> of the time. You need <b>{need}</b> in a row to get that under 5%. This assumes each run fails on its own, at the same rate as before.</>}>
     <Axes a={a} xs={[0, 5, 10, 15, 20, 25, 30]} ys={[0, 0.25, 0.5, 0.75, 1]} xl="clean runs in a row" yl="chance all are clean" fy={v => v * 100 + '%'} />
     <Line p={[[a.X(0), a.Y(0.05)], [a.X(30), a.Y(0.05)]]} stroke={GREEN} dash="7 7" /><Curve p={steps(0, 30, 31).map(k => [a.X(k), a.Y(lucky(rate, k))])} color={BLUE} />
-    <Circle x={a.X(n)} y={a.Y(chance)} r={7} stroke={AMBER} fill="#1f1f1f" /><Label x={Math.min(a.X(n) + 16, a.R - 104)} y={a.Y(chance) - 14} color={AMBER} anchor="start">you are here</Label>
-    {need <= 30 && <Circle x={a.X(need)} y={a.Y(0.05)} r={5} stroke={GREEN} fill={GREEN} />}<Label x={a.R} y={a.T + 22} color={GREEN} anchor="end">enough: {need} clean runs</Label>
+    <Circle x={a.X(n)} y={a.Y(chance)} r={7} stroke={AMBER} fill="#1f1f1f" /><Label x={Math.min(a.X(n) + 16, a.R - 104)} y={Math.max(a.Y(chance) - 14, a.T + 27)} color={AMBER} anchor="start">you are here</Label>
+    {need <= 30 && <Circle x={a.X(need)} y={a.Y(0.05)} r={5} stroke={GREEN} fill={GREEN} />}<Label x={a.R} y={a.T + 27} color={GREEN} anchor="end">enough: {need} {w < 560 ? 'runs' : 'clean runs'}</Label>
   </Figure>;
 }

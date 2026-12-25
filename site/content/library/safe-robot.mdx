@@ -17,7 +17,7 @@ $$
 
 $d$ is how far something moves before it stops, $v$ is its speed, $t_\text{react}$ is the time a person needs to press stop and $t_\text{stop}$ is the time the robot needs to come to rest. If those two add up to 1 second, a robot at 1.5 m/s travels 1.5 m.
 
-The SDK also gives an OpMode about 900 ms to finish after stop is pressed. If your code is stuck in a loop, that time is spent moving. That is why every loop should check `opModeIsActive()`.
+When stop is pressed, SDK 12 first asks the hubs to cut power to the motors, then gives your code 900 ms to finish. Code stuck in a loop gets forced to stop, and if that fails the whole app restarts. You can lose the robot for a while, so every loop should check `opModeIsActive()`. Cutting power doesn't hold anything up or stop something heavy at once.
 
 ## Limits in code
 
@@ -52,7 +52,7 @@ A soft limit is only as good as the encoder. If the encoder starts at the wrong 
 2. Wear safety glasses. Tie back hair and loose sleeves.
 3. First run of new code: wheels off the floor, low power.
 4. Know what lets go when power is cut. An arm or lift can fall. Hold it up or let it down first.
-5. Take the battery out, or at least switch it off, before hands go in.
+5. Take the battery out, or at least switch it off, before hands go in. Springs and rubber bands still pull with the power off, so let them go slack or block them first.
 6. Keep people out of line with a spinning wheel. Put a guard over it.
 
 ## Common mistakes
@@ -70,5 +70,5 @@ A soft limit is only as good as the encoder. If the encoder starts at the wrong 
 
 ## Sources
 
-- [SDK 12 core source](https://repo1.maven.org/maven2/org/firstinspires/ftc/RobotCore/12.0.0/RobotCore-12.0.0-sources.jar), in `LinearOpMode.java` and `OpModeInternal.java`
+- [SDK 12 core source](https://repo1.maven.org/maven2/org/firstinspires/ftc/RobotCore/12.0.0/RobotCore-12.0.0-sources.jar), in `LinearOpMode.java` and `OpModeManagerImpl.java`
 - Check the safety rules in the current manual.
