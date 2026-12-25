@@ -1,14 +1,12 @@
 ---
 title: "AprilTags: how a tag gives you a position"
 description: Four corners and a known size are enough to work out where the tag is.
-aliases: [apriltag, april tag, fiducial, pnp, ftcpose, tag detection]
+aliases: [apriltag, april tag, fiducial, ftcpose, tag detection]
 status: draft
 notTested: The flip shown here is worked out from the pinhole model, not recorded from a camera.
 ---
 
-An AprilTag is a square that a computer can find and read. It carries a number, so you know which tag it is. You also know its real size. From those two facts and the four corners in the picture, the software works out where the tag is and how it is turned. That full answer is called a **pose**.
-
-The weak spot is the turn. When a tag faces the camera almost flat, two different angles give nearly the same picture. This is called **ambiguity**, and it makes the angle jump between two values.
+An AprilTag is a square code with a known size. From its four corners in the picture, software works out where it is and how it is turned (its **pose**). The position is good; the turn is the weak part.
 
 <Auto moves={{ "Turned by": [0, 45] }}>
 
@@ -16,31 +14,40 @@ The weak spot is the turn. When a tag faces the camera almost flat, two differen
 
 </Auto>
 
+Facing the camera almost flat, a tag turned left or right draws nearly the same picture. This is **ambiguity**, and it makes the angle jump between two values. [Perspective-n-point](/library/perspective-n-point) shows where the two answers come from.
+
 ## The math
 
-One side of the tag is a little nearer than the other, so it looks a little taller:
+One side of a turned tag is nearer, so it looks a little taller:
 
 $$
-\begin{gathered}
-h_\text{near} - h_\text{far} = \frac{f\,s}{Z - \frac{s}{2}\sin\theta} - \frac{f\,s}{Z + \frac{s}{2}\sin\theta} \\[6pt]
-\approx \frac{f\,s^2\sin\theta}{Z^2}
-\end{gathered}
+h_\text{near} - h_\text{far} \approx \frac{f\,s^2\sin\theta}{Z^2}
 $$
 
-$f$ is the focal length in pixels, $s$ the tag size, $Z$ the distance and $\theta$ how far the tag is turned. For a 100 mm tag at 1.5 m, turned 5°, with $f = 822$, the difference is 0.32 pixels. Noise can hide that.
+$f$ is the focal length in pixels, $s$ the tag size, $Z$ the distance and $\theta$ how far the tag is turned. A 100 mm tag at 1.5 m, turned 5°, with $f = 822$: 0.32 pixels. Noise can hide that.
 
 ## Read a tag
 
-1. Ask for new detections with `getFreshDetections()`. It gives null when there is no new picture.
-2. Skip a detection with no `ftcPose`. The tag's size isn't known.
-3. Show the range, bearing and yaw on screen.
+```java title="Read what the camera sees"
+AprilTagProcessor tags = AprilTagProcessor.easyCreateWithDefaults();
+for (AprilTagDetection tag : tags.getDetections()) {
+    if (tag.ftcPose == null) continue;   // tag size unknown
+    telemetry.addData("range", tag.ftcPose.range);
+    telemetry.addData("bearing", tag.ftcPose.bearing);
+    telemetry.addData("yaw", tag.ftcPose.yaw);
+}
+```
 
-- **x**, **y** and **z** say where the tag is, seen from the lens: x to the right, y straight ahead, z up.
+The first line stands for the processor you added to your VisionPortal: use that one. `ftcPose` is null when the SDK doesn't know the tag's size.
+
 - **range** is the distance to the tag, leaving out the height difference.
-- **bearing** is how far to turn to face the tag. Positive means turn left.
-- **yaw** is how the tag itself is turned. Positive is counterclockwise seen from above. This is the one that flips.
+- **bearing** is how far to turn to face it. Positive means left.
+- **yaw** is how the tag itself is turned, positive counterclockwise seen from above. This is the one that flips.
+- **x**, **y**, **z** are also there: right, straight ahead and up from the lens.
 
-Units are inches and degrees unless you change them.
+This season's field tags come in groups. The SDK reports one detection for a group, solved from every tag of it that it sees.
+
+Units are inches and degrees unless you change them. Before you drive on a result, use `getFreshDetections()`, which gives null when there is [no new picture](/library/camera-delay).
 
 ## Make it steadier
 
@@ -51,7 +58,7 @@ Units are inches and degrees unless you change them.
 
 ## Common mistakes
 
-- **Wrong tag size.** Measure where the black and white borders meet, not the edge of the paper. A size 10% too big makes every distance 10% too big.
+- **Wrong tag size.** Measure where the black and white borders meet, not the paper's edge. A size 10% too big makes every distance 10% too big.
 - **Part of the tag is hidden.** A single tag with a covered corner may not be found at all.
 - **No calibration.** See [Calibrate your camera](/library/camera-calibration).
 

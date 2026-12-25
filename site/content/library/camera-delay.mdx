@@ -6,7 +6,7 @@ status: draft
 notTested: No delay was measured for this page. Measure your own camera.
 ---
 
-A camera result is about the past. The sensor collects light, the picture travels to the hub, the software looks for a tag, and then your loop gets around to reading it. The robot keeps moving the whole time.
+A camera result is about the past: the robot has moved by the time your code reads it. Use the position it had **when the picture was taken**.
 
 <Auto moves={{ "Total delay": [10, 150] }}>
 
@@ -23,50 +23,54 @@ Driving: $1.5 \times 0.08 = 0.12$ m. Turning: $180 \times 0.08 = 14.4$°, and at
 ## The math
 
 $$
-\begin{gathered}
-\text{miss} = v\,t \\[6pt]
-\text{aim miss} = \omega\,t \\[6pt]
-\text{blur} = f\,\omega\,t_e
-\end{gathered}
+\text{miss} = v\,t \qquad \text{aim miss} = \omega\,t \qquad \text{blur} = f\,\omega\,t_e
 $$
 
-$v$ is speed, $\omega$ is how fast the robot turns in radians per second, and $t$ is the total delay in seconds. At 1.5 m/s, a delay of 80 ms is 120 mm. Turning at 180° per second, it is 14°.
+$v$ is speed, $\omega$ how fast the robot turns in radians per second and $t$ the total delay in seconds. At 1.5 m/s, 80 ms is 120 mm. Turning at 180° per second, it is 14°.
 
-Blur is separate. $t_e$ is the **exposure**, the time the camera collects light, and $f$ is the focal length in pixels. Turning at 180° per second with $f = 622$, an exposure of 6 ms smears the picture by 12 pixels.
+$t_e$ is the **exposure**, the time the camera collects light, and $f$ the focal length in pixels. Turning at 180° per second with $f = 622$, 6 ms of exposure smears the picture by 12 pixels.
 
 ## Use the time of the picture
 
-Keep a short history of where the robot was. When a tag result comes in, look up the position at the time of the picture, not now.
+Keep a short history of where the robot was. When a result comes in, look up the position at the picture's time. A webcam detection carries that time:
 
-**With a webcam,** each detection carries the time of its picture, `frameAcquisitionNanoTime`:
+```java title="How old is this result?"
+AprilTagProcessor tags = AprilTagProcessor.easyCreateWithDefaults(); // use yours
+List<AprilTagDetection> fresh = tags.getFreshDetections();
+if (fresh != null && !fresh.isEmpty()) {
+    long taken = fresh.get(0).frameAcquisitionNanoTime;
+    double ageMs = (System.nanoTime() - taken) / 1e6;
+    telemetry.addData("age ms", ageMs);
+}
+```
 
-$$
-t_\text{age} = \frac{t_\text{now} - t_\text{frame}}{10^6}
-$$
+`getFreshDetections()` gives null when there is no new picture, so the same one isn't used twice. `ageMs` should be small and never negative. We don't know if the SDK's time counts the exposure and the USB trip, so measure the total too.
 
-$t_\text{now}$ is `System.nanoTime()` and $t_\text{frame}$ is the picture's time, both in nanoseconds. $t_\text{age}$ is in milliseconds.
-
-Look at the age on screen before you use it. It should be small and never negative. The SDK calls this the time the frame was captured. We don't know if it counts the exposure and the trip over USB, so measure the total too.
-
-**On a Limelight,** check that the result exists and is valid. Then add its capture latency, targeting latency and staleness. All three are in milliseconds.
+On a Limelight, check the result exists and is valid, then add its capture latency, targeting latency and staleness, all in milliseconds.
 
 ## Set a short exposure
 
-Left alone, a webcam usually picks its own exposure, and that can be long in a dim room. Set it by hand and raise the **gain** (how much the picture is brightened) to make up for it.
+Left alone, a webcam often picks a long exposure in a dim room.
 
-1. Wait until the camera state is `STREAMING`. The settings don't work before that.
-2. Get the `ExposureControl`, set its mode to `Manual`, wait 50 ms as the SDK sample does, then set the exposure to 6 ms.
-3. Get the `GainControl` and set the gain to its maximum.
+```java title="Set the exposure by hand"
+void shortExposure(VisionPortal portal) {
+    ExposureControl exposure = portal.getCameraControl(ExposureControl.class);
+    exposure.setMode(ExposureControl.Mode.Manual);
+    sleep(50);
+    exposure.setExposure(6, java.util.concurrent.TimeUnit.MILLISECONDS);
+    GainControl gain = portal.getCameraControl(GainControl.class);
+    gain.setGain(gain.getMaxGain());
+}
+```
 
-6 ms is what the SDK's drive-to-tag sample uses. Run `ConceptAprilTagOptimizeExposure` to find the shortest one that still sees the tag.
+Call it once, after `portal.getCameraState()` reports `STREAMING`. **Gain** brightens the picture to make up for the short exposure. 6 ms is what the SDK's drive-to-tag sample uses; `ConceptAprilTagOptimizeExposure` finds the shortest one that still sees your tag.
 
 ## Measure the delay
 
-Turn the robot smoothly back and forth in front of a tag, without driving. Log the heading from the IMU and the bearing to the tag. When the robot turns left, heading goes up and bearing goes down, so flip one of the two lines. Then slide it along the other until they match. How far you slid it is the delay.
+Turn the robot smoothly back and forth in front of a tag, without driving. Log the IMU heading and the tag's bearing. Turning left, heading goes up and bearing goes down, so flip one line. Slide it along the other until they match: that slide is the delay.
 
-## Common mistakes
+## Common mistake
 
-- **Reading the same result twice.** `getDetections()` can return an old list. `getFreshDetections()` returns null when there is nothing new.
 - **Correcting while spinning.** Wait until the robot is slow. See [When to trust the camera](/library/camera).
 
 ## Sources

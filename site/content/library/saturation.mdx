@@ -6,50 +6,47 @@ status: draft
 notTested: The two curves are a simulation with invented numbers.
 ---
 
-A motor can't do more than full power. This limit is called saturation. It's normal at the start of a big move. The trouble starts when kI keeps adding up error that the motor can't work on yet. That is windup, and the mechanism flies past the target while the sum drains.
+A motor stops at full power. If kI keeps adding up error meanwhile, the mechanism flies past the target while that sum drains. This is **windup**.
 
-<Auto>
-
-  <Windup />
-
-</Auto>
+<WindupRace />
 
 ## The math
 
 $$
-u = \min(1,\ \max(-1,\ k_P e + k_I S))
-$$
-
-$$
+\begin{gathered}
+u = \min(1,\ \max(-1,\ k_P e + k_I S)) \\[6pt]
 S \leftarrow S + e\,\Delta t
+\end{gathered}
 $$
 
-$u$ is the power sent, $e$ the error, $S$ the summed error and $\Delta t$ the loop time in s. $S$ only shrinks when $e$ changes sign, which means after it has gone past the target.
+$u$ is the power sent, $e$ the error, $S$ the summed error and $\Delta t$ the loop time in s. $S$ only shrinks after $e$ changes sign, which means after it has gone past.
 
 ## Three ways to stop it
 
-1. **Stop adding at full power.** Skip the sum when the power is at its limit and the error pushes it further.
-2. **Limit the sum.** Never let the kI part pass a small power, such as 0.2.
-3. **Only add near the target.** Reset the sum when the error is large. WPILib calls this the I zone.
+1. **Stop adding at full power**, when the error pushes further that way.
+2. **Limit the sum**, so the kI part never passes a small power such as 0.2.
+3. **Only add near the target.** WPILib calls this the I zone.
 
-Stopping at full power, step by step, each loop:
+```java title="Stop adding at full power"
+double step(double target, double position, double dt) {
+    if (!(position > -0.1 && position < 1.2) || Double.isNaN(target)) return 0;
+    double e = target - position, ask = kP * e + kI * sum;
+    if (Math.abs(ask) < 1 || ask * e < 0) sum += e * dt;
+    return Range.clip(kP * e + kI * sum, -1, 1);
+}
+double kP, kI, sum;
+```
 
-1. Work out what you would ask for: $k_P e + k_I S$.
-2. You are full if that is 1 or more in size and has the same sign as $e$.
-3. Only if you are not full, add $e\,\Delta t$ to $S$.
-4. Send $k_P e + k_I S$ with the new $S$, held between -1 and 1.
-
-Set $S$ to 0 when a new move starts and when the OpMode starts.
+- `position` is in meters, and positive power must raise it.
+- -0.1 and 1.2 are examples for 1 m of travel. Set yours just past your slide's ends: a reading outside stops the motor.
+- The `if` adds to the sum only when there is room, or when adding would shrink it.
+- Set `sum = 0` for each new move. A dead encoder can still read a believable number, so give every move a time limit too.
 
 ## Do you need kI at all?
 
-Often you don't. A gap that stays the same is usually missing [feedforward](/library/feedforward) or [gravity](/library/gravity). The controls book says to prefer those, and to keep the integral for things you can't model.
+Often not. A gap that stays the same is usually missing [feedforward](/library/feedforward) or [gravity](/library/gravity). Keep the integral for what you can't model.
 
-## Saturation without kI
-
-A planned move can ask for more than the motor has too. Log the power. If it sits at 1 for a long time, the [profile](/library/motion-profiles) is too fast, and no gain will fix that.
-
-On a drivetrain, cutting each wheel off at 1 changes the direction. Divide all the wheels by the largest one instead, as on [the mecanum page](/library/mecanum).
+A [planned move](/library/motion-profiles) can also ask for more than the motor has. If the logged power sits at 1 for long, the plan is too fast and no gain fixes it. On a drivetrain, cutting each wheel off at 1 changes direction: divide all wheels by the largest instead, as on [the mecanum page](/library/mecanum).
 
 ## How to tell it's windup
 

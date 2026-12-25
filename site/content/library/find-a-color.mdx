@@ -6,7 +6,7 @@ status: draft
 notTested: We have not run it on a robot for this page.
 ---
 
-A camera gives every pixel as red, green and blue. In the shade all three numbers drop, so a rule like "red above 200" fails. It is easier to split the color into **hue** (which color), **saturation** (how strong) and **value** (how bright). That is HSV. Hue barely moves when the light gets dimmer.
+Look for a **hue**, not an exact color, then keep only blobs of the right size. In HSV, color is split into hue (which color), saturation (how strong) and value (how bright), and only value drops much in the shade.
 
 <Auto moves={{ "Light": [15, 100] }}>
 
@@ -14,30 +14,39 @@ A camera gives every pixel as red, green and blue. In the shade all three number
 
 </Auto>
 
-After that, the steps are always the same: keep the pixels in your color range, join touching pixels into **blobs**, and drop blobs that are the wrong size or shape.
-
 ## The math
 
 $$
-\begin{gathered}
-V = \max(R,G,B) \\[6pt]
-S = \frac{V - \min(R,G,B)}{V}
-\end{gathered}
+V = \max(R,G,B) \qquad S = \frac{V - \min(R,G,B)}{V}
 $$
 
-If the light is $k$ times as strong, $R$, $G$ and $B$ are all multiplied by $k$. It cancels out of $S$, and out of hue in the same way. Only $V$ changes.
+If the light is $k$ times as strong, $R$, $G$ and $B$ are all multiplied by $k$. It cancels out of $S$, and of hue the same way. Only $V$ changes.
 
 ## On an FTC robot
 
-The SDK has a Color Locator that does the whole job. Its ready-made ranges use YCrCb, another way to keep brightness apart from color.
+The SDK's Color Locator does the whole job. Its ready-made ranges use YCrCb, another way to keep brightness apart from color.
 
-1. Build a `ColorBlobLocatorProcessor` with a target range, such as `ColorRange.BLUE`.
-2. Keep only outer outlines (`EXTERNAL_ONLY`), search only the middle of the picture (the sample uses -0.75 to 0.75 both ways, where the edges are -1 and 1), and set the blur size to 5.
-3. Add the processor to a VisionPortal. In your loop, get the blobs.
-4. Drop blobs with an area under 200 or over 20,000 pixels (`BY_CONTOUR_AREA`).
-5. The first one left is the biggest. Fit a box to it and use the center of the box.
+```java title="Look for blue pieces"
+ColorBlobLocatorProcessor finder = new ColorBlobLocatorProcessor.Builder()
+        .setTargetColorRange(ColorRange.BLUE)
+        .setContourMode(ColorBlobLocatorProcessor.ContourMode.EXTERNAL_ONLY)
+        .setRoi(ImageRegion.asUnityCenterCoordinates(-0.75, 0.75, 0.75, -0.75))
+        .setBlurSize(5)
+        .build();
+```
 
-Area is in pixels, so the right limits depend on your resolution and distance.
+`EXTERNAL_ONLY` keeps outer outlines. The region is the middle of the picture, where the edges are -1 and 1. Add `finder` to your VisionPortal.
+
+```java title="Keep the big enough ones"
+void biggest(ColorBlobLocatorProcessor finder) {
+    List<ColorBlobLocatorProcessor.Blob> blobs = finder.getBlobs();
+    ColorBlobLocatorProcessor.Util.filterByCriteria(
+            ColorBlobLocatorProcessor.BlobCriteria.BY_CONTOUR_AREA, 200, 20000, blobs);
+    if (!blobs.isEmpty()) telemetry.addData("area", blobs.get(0).getContourArea());
+}
+```
+
+Blobs come biggest first. 200 and 20,000 are areas in pixels, so the right limits depend on your resolution and distance. Fit a box to the first one (`getBoxFit()`) and aim at its center.
 
 <Callout type="warn" title="Hue goes to 179, not 255">
 
@@ -47,14 +56,14 @@ OpenCV stores hue as half the angle, 0 to 179. FTC Docs says to scale hue to 255
 
 ## Common mistakes
 
-- **Red in HSV.** Red sits at both ends of the hue scale, near 0 and near 179. One range can't hold both. Use the SDK's `ColorRange.RED` instead.
-- **Tuning at home only.** Check your range again under the lights at the event.
+- **Red in HSV.** Red sits near 0 and near 179, so one range can't hold both. Use `ColorRange.RED`.
+- **Tuning at home only.** Check your range under the event's lights.
 - **Glare.** A shiny spot is white and has no hue. Turn the camera or lower the [exposure](/library/camera-delay).
-- **Searching the whole picture.** Ignore the parts where a game piece can't be.
+- **Searching the whole picture.** Ignore where a game piece can't be.
 
 ## Read next
 
-[From a pixel to a spot on the floor](/library/pixel-to-floor) turns the center of a blob into a place to drive to.
+[From a pixel to a spot on the floor](/library/pixel-to-floor) turns the center of that box into a place to drive to.
 
 ## Sources
 

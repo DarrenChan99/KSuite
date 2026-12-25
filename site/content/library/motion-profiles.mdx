@@ -6,7 +6,48 @@ status: draft
 notTested: The graph is math, not a robot run.
 ---
 
-Telling a slide to jump 1 m asks for something no motor can do. The error starts huge, the power hits its limit and the end is rough. A motion profile is a plan of where the mechanism should be at every moment, at speeds it can really reach.
+Don't tell a slide to jump to the target. Give it a plan it can keep up with: speed up, hold, slow down.
+
+<ProfileRun />
+
+## The math
+
+The speed graph is a trapezoid: up at $a$, hold $v$, down at $a$.
+
+$$
+T = \frac{d}{v} + \frac{v}{a} \qquad \text{if } d \ge \frac{v^2}{a}
+$$
+
+$T$ is the total time in s, $d$ the distance in m, $v$ in m/s and $a$ in m/s². A shorter move never reaches $v$: it peaks at $\sqrt{d\,a}$ and the trapezoid becomes a triangle.
+
+## The plan in code
+
+```java title="Planned speed at time t"
+double plannedSpeed(double d, double vMax, double a, double t) {
+    double top = Math.min(vMax, Math.sqrt(d * a));
+    double total = d / top + top / a;
+    if (!(d > 0 && t >= 0 && t <= total)) return 0;
+    return Math.min(top, Math.min(a * t, a * (total - t)));
+}
+```
+
+- `d` is the distance in m, `t` the seconds since the start, from an `ElapsedTime`. Don't count loops.
+- `vMax` and `a` are your limits. Start `vMax` near 80% of the top speed you measured (a rule of thumb), and `a` low enough that power never hits 1.
+- For a move backwards, pass the size of `d` and flip the sign of the answer.
+
+The planned position comes from the same three parts:
+
+| Part | Position |
+| --- | --- |
+| Speeding up | $a t^2 / 2$ |
+| Holding | $v_\text{top}(t - t_u/2)$ |
+| Slowing down | $d - a(T-t)^2/2$ |
+
+$v_\text{top}$ is the speed it reaches and $t_u = v_\text{top}/a$ the time spent speeding up. Each loop, send the planned speed and acceleration ($a$, 0 or $-a$) to [feedforward](/library/feedforward) and let PID fix the gap between planned and measured position.
+
+## Does jerk matter?
+
+Jerk is how fast acceleration changes. At a trapezoid's corners it jumps at once, which can shake a tall lift. Rounding the corners costs a little time.
 
 <Auto moves={{ "Distance": [0.2, 2] }}>
 
@@ -14,48 +55,12 @@ Telling a slide to jump 1 m asks for something no motor can do. The error starts
 
 </Auto>
 
-## The math
-
-The plan speeds up at $a$, holds the top speed $v$, then slows down at $a$. The speed graph is a trapezoid.
-
-$$
-T = \frac{d}{v} + \frac{v}{a} \qquad \text{if } d \ge \frac{v^2}{a}
-$$
-
-$T$ is the total time in s, $d$ the distance in m, $v$ in m/s and $a$ in m/s². A shorter move never reaches $v$. It peaks at $\sqrt{d\,a}$ and the trapezoid becomes a triangle.
-
-## Does jerk matter?
-
-Jerk is how fast the acceleration changes. At each corner of a trapezoid it jumps at once, which can shake a tall lift or slosh a loose load. Rounding the corners spreads that jump out and costs a little time.
-
-People disagree on whether you need it. gm0 suggests trapezoids for most FTC uses. The FRC controls book calls S-curves unnecessary for FRC mechanisms, but also explains how high jerk excites vibration. Start with a trapezoid. If the mechanism still shakes at the corners, first lower $a$.
-
-## On your robot
-
-Pick $v$ at about 80% of the top speed you measured and $a$ low enough that the power never hits 1. That spare power is what lets feedback catch up. The 80% is a starting point, not a law.
-
-To get the plan for a move of $d$ meters at any time $t$:
-
-1. Work out the plan for the distance without its sign, then give position, speed and acceleration the sign of $d$. For $d = 0$, stay put.
-2. The speed it reaches is $v_\text{top} = \min(v,\ \sqrt{d\,a})$.
-3. Speeding up takes $t_u = v_\text{top}/a$. Holding takes $t_h = d/v_\text{top} - t_u$. The whole move takes $T = 2t_u + t_h$.
-4. Keep $t$ between 0 and $T$, then read the plan:
-
-| Part | Position | Speed | Acceleration |
-| --- | --- | --- | --- |
-| Speeding up, $t < t_u$ | $a t^2 / 2$ | $a t$ | $a$ |
-| Holding, $t < t_u + t_h$ | $v_\text{top}(t - t_u/2)$ | $v_\text{top}$ | 0 |
-| Slowing down | $d - a(T-t)^2/2$ | $a(T-t)$ | $-a$, and 0 once it has ended |
-
-Positions are in m, times in s, speeds in m/s and accelerations in m/s².
-
-Each loop, send the speed and acceleration to [feedforward](/library/feedforward) and let PID fix the gap between the planned and measured position.
+gm0 suggests trapezoids for most FTC uses. The FRC controls book calls S-curves unnecessary for FRC mechanisms, but explains how high jerk excites vibration. Start with a trapezoid. If it still shakes at the corners, first lower $a$.
 
 ## Common mistakes
 
-- **Limits it can't reach.** Plot plan and position together. If the gap grows while speeding up, lower $a$. If it grows at top speed, lower $v$.
-- **Starting a new plan while moving.** This one assumes a standing start. Wait, or use a library that takes a starting speed.
-- **Counting loops as time.** Loops vary. Use `ElapsedTime`.
+- **Limits it can't reach.** Plot planned and measured position. If the gap grows while speeding up, lower $a$; at top speed, lower $v$.
+- **A new plan while moving.** This one assumes a standing start.
 
 <Write about="which mechanism got better with a profile, and which didn't need one" />
 

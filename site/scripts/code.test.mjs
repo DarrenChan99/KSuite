@@ -34,5 +34,5 @@ ok('jam: letting go must last, or the motor sits at stall nearly all the time', 
   const stalled = latch => { let since = 0, jam = false, on = true, hot = 0; for (let i = 0; i < 500; i++) { if (!on) since = 0; const over = since > 0.3; jam = latch ? jam || over : over; on = !jam; if (on) hot++; since += 0.02; } return hot / 500; };
   assert.ok(stalled(false) > 0.9); assert.ok(stalled(true) < 0.05); assert.match(page('current-and-stalls'), /if \(sinceNormal\.seconds\(\) > 0\.3\) jammed = true;/);
 });
-ok('battery picture: stays where the code on the page can correct', () => { const floor = +page('battery-sag').match(/Math\.max\(volts, (\d+)\)/)[1], pic = readFileSync(new URL('../components/concepts.tsx', import.meta.url), 'utf8'); assert.ok(+pic.match(/set=\{setU\} min=\{([\d.]+)\}/)[1] >= floor); });
+ok('battery picture: stays where the code on the page can correct', () => { const floor = +page('battery-sag').match(/volts > (\d+) && volts/)[1], pic = readFileSync(new URL('../components/concepts.tsx', import.meta.url), 'utf8'); assert.ok(+pic.match(/set=\{setU\} min=\{([\d.]+)\}/)[1] >= floor); });
 console.log(`${n} code and power checks passed.`);

@@ -6,13 +6,9 @@ status: draft
 notTested: The table on this page is invented. Make your own.
 ---
 
-You could work out every shot with physics, but drag, spin and grip are hard to know. A shot table skips all that. Find the wheel speed and angle that score from a few distances, write them down, and draw straight lines between them.
+Find the wheel speed and angle that score from a few distances, and draw straight lines between them. No physics needed: drag, spin and grip are already inside your numbers.
 
-<Auto>
-
-<ShotTable />
-
-</Auto>
+<ShotLookup />
 
 ## The math
 
@@ -20,41 +16,42 @@ $$
 y = y_0 + (y_1 - y_0)\,\frac{d - d_0}{d_1 - d_0}
 $$
 
-$d$ is the distance now. $d_0$ and $d_1$ are the tested distances on each side of it, and $y_0$ and $y_1$ are the values that worked there. Use it once for speed and once for hood angle.
+$d$ is the distance now, $d_0$ and $d_1$ the tested distances on each side of it, and $y_0$, $y_1$ the values that worked there. Use it once for speed and once for hood angle.
 
-Straight lines cut the corner of a curve. The worst miss between two rows is about
+The worst miss between two rows is about $\frac{(d_1 - d_0)^2}{8}\,\lvert y'' \rvert$, where $y''$ is how sharply the true curve bends. Half the spacing is a quarter of the miss, so add rows where the numbers change fastest.
 
-$$
-\frac{(d_1 - d_0)^2}{8}\,\lvert y'' \rvert
-$$
+## In code
 
-where $y''$ is how sharply the true curve bends. Half the spacing means a quarter of the miss. So add rows where the numbers change fastest.
+```java title="Look up a speed"
+double speedFor(java.util.TreeMap<Double, Double> rows, double d) {
+    if (!(d >= rows.firstKey() && d <= rows.lastKey())) return Double.NaN;
+    java.util.Map.Entry<Double, Double> a = rows.floorEntry(d), b = rows.ceilingEntry(d);
+    if (a.getKey().equals(b.getKey())) return a.getValue();
+    double share = (d - a.getKey()) / (b.getKey() - a.getKey());
+    return a.getValue() + share * (b.getValue() - a.getValue());
+}
+```
 
-## On your robot
+- `rows` maps each tested distance in meters to the speed that worked.
+- The `if` answers NaN outside the table, and also when `d` itself is NaN. NaN means don't shoot: tell the driver it is out of range, and never send NaN to a motor.
 
-Keep the rows sorted by distance: meters and wheel turns per second. For a distance $d$:
-
-1. Find the nearest row at or below $d$ and the nearest at or above it.
-2. If both are the same row, use it.
-3. Otherwise use the formula above.
-
-Past the ends, hold the last value. Better still, show the driver "too far" and don't shoot. Do the same when the distance is NaN (not a number), because a sorted map in Java then hands back the last row, the fastest one. If you use FTCLib's `InterpLUT`, note that it throws an error outside its range.
+FTCLib's `InterpLUT` draws a smooth curve instead, and throws an error at or outside its two end rows.
 
 ## How to collect it
 
 1. Fix the [flywheel](/library/flywheel) first. A table can't correct a wheel that misses its target.
-2. Pick a distance. Change only the speed until shots land in the middle of the goal, not just inside it.
+2. Pick a distance. Change only the speed until shots land in the middle of the goal.
 3. Shoot at least ten and write down how many scored.
-4. Move 0.5 m and repeat. Add rows in between where the speed jumps.
-5. Then test at distances that aren't in the table. That is the real check.
+4. Move 0.5 m and repeat. Add rows where the speed jumps.
+5. Test at distances that aren't in the table. That is the real check.
 
-Measure distance the same way the robot will in a match. If the camera reads 5 cm long, a table built from the camera cancels that out.
+Measure distance the same way the robot will in a match. If the camera reads 5 cm long, a table built with the camera cancels that out.
 
 <Write about="how many rows you needed, and where it still missed" />
 
 ## Common mistakes
 
-- **Two values changed at once.** If hood and speed both move, many pairs score and the table gets bumpy. Choose the angle first and keep it smooth.
+- **Two values changed at once.** If hood and speed both move, many pairs score and the table gets bumpy. Choose the angle first.
 - **Built on a full battery only.** If the wheel can't reach the speed on a low battery, the far rows are too hopeful.
 - **Wrong place to measure from.** Use the shooter's position, not the middle of the robot.
 

@@ -7,7 +7,7 @@ status: draft
 notTested: Nobody here has run this on a robot.
 ---
 
-You have two answers to one question. Odometry says you are 1.1 m from the corner. A distance sensor says 1.8 m. Neither is perfect. The best answer is between them, closer to the one you trust more. A Kalman filter does that every loop, and it keeps track of how sure it is.
+You have two answers to one question, such as odometry and a distance sensor. A Kalman filter takes a point between them, closer to the one you trust, and keeps track of how sure it is.
 
 <Auto moves={{ "Sensor is unsure by": [0.1, 0.6] }}>
 
@@ -15,46 +15,54 @@ You have two answers to one question. Odometry says you are 1.1 m from the corne
 
 </Auto>
 
-Make the sensor less sure and the blend slides back to the guess. The blend is always narrower than both, because two clues beat one.
+The blend is always narrower than both curves: two clues beat one.
 
 ## The math
 
-The filter keeps a value $x$ and its variance $P$. Variance is the spread squared, so being unsure by 0.2 m is a variance of 0.04 m².
+The filter keeps a value $x$ and its variance $P$. Variance is the spread squared, so unsure by 0.2 m is 0.04 m².
 
-**Guess.** Move by what the wheels say, and get a little less sure.
+**Guess**, every loop: move by what the wheels say and get a little less sure.
 
 $$
 x \leftarrow x + \Delta x \qquad P \leftarrow P + Q
 $$
 
-**Correct.** Move toward the sensor, and get more sure.
+**Correct**, when the sensor has a new reading: move toward it and get more sure.
 
 $$
-\begin{aligned}
-K &= \frac{P}{P + R} \\
-x &\leftarrow x + K\,(z - x) \\
-P &\leftarrow (1 - K)\,P
-\end{aligned}
+\begin{gathered}
+K = \frac{P}{P + R} \\[6pt]
+x \leftarrow x + K\,(z - x) \qquad P \leftarrow (1 - K)\,P
+\end{gathered}
 $$
 
-$\Delta x$ is the movement since the last loop, $z$ the sensor reading, $Q$ the variance added by each guess and $R$ the sensor's variance. $K$ is how far to move toward the sensor, from 0 to 1.
+$\Delta x$ is the movement since the last loop, $z$ the sensor reading, $Q$ the variance each guess adds, $R$ the sensor's variance and $K$, from 0 to 1, how far to move.
 
-In your code, that is two steps and two kept numbers, $x$ and $P$. Start $P$ at 1, which says you know almost nothing yet.
+```java title="Guess, then correct"
+double x = 0, P = 1;
+void guess(double moved, double Q) { x += moved; P += Q; }
+void correct(double z, double R) {
+    if (Double.isNaN(z)) return;
+    double K = P / (P + R);
+    x += K * (z - x);
+    P *= 1 - K; }
+```
 
-1. **Every loop:** guess. Add the movement to $x$ and add $Q$ to $P$.
-2. **Only when the sensor has a new reading:** correct. Work out $K$, move $x$, then shrink $P$.
+- `P` starts at 1, which says you know almost nothing yet.
+- Call `guess` every loop with the distance moved, and `correct` only for a new reading.
+- A NaN reading (not a number) is skipped, or it would poison `x` for good.
 
 ## Where Q and R come from
 
-- **R:** park the robot, record 100 readings and take their variance. Do it at a few distances, since many sensors get worse far away.
-- **Q:** drive a known distance many times. Take the variance of the odometry error at the end and divide by the number of loops.
+- **R:** park the robot, record 100 readings and take their variance. Do it at a few distances.
+- **Q:** drive a known distance many times, take the variance of the odometry error at the end and divide by the number of loops.
 
-Only the ratio of Q to R decides how it settles. If both stay fixed, $K$ settles to one number and the filter becomes a [low pass](/library/filters) that also uses the wheels. That simple version is a fine place to start.
+Only the ratio of Q to R decides how it settles. If both stay fixed, $K$ settles to one number and the filter is a [low pass](/library/filters) that also uses the wheels. That is a fine place to start.
 
 ## Common mistakes
 
-- **Trusting it with a wrong sensor.** The math assumes errors that average to zero. A crooked mount doesn't average out. Reject [readings that can't be real](/library/sensors) first.
-- **Using the same reading twice.** The filter gets too sure and stops listening.
+- **A sensor that is wrong, not noisy.** A crooked mount doesn't average out. Reject [readings that can't be real](/library/sensors) first.
+- **The same reading twice.** The filter gets too sure and stops listening.
 - **Old readings.** A camera picture shows where the robot was. Compare it with the position from that moment.
 
 <Write about="where you would trust the wheels over the camera, and the other way round" />
