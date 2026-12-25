@@ -27,7 +27,7 @@ public final class Main {
             + "\ndeploy and log write a log file. --log <file> says where, otherwise it goes in ~/.kload/logs\n"
             + "Build options: --hot <package> --classes <folders> --fixed <jars and folders>\n"
             + "Lists are separated by " + File.pathSeparator + ". @file reads options from a file, one per line.\n"
-            + "\nExit codes: 0 running, 1 refused or failed, 2 wrong usage, 3 on the robot but waiting for an OpMode to stop, 4 no clear answer";
+            + "\nExit codes: 0 running, 1 refused or failed, 2 wrong usage, 3 on the robot and waiting when it last answered, so it may start at any time, 4 no clear answer";
 
     static final String VERSION = "0.1.0";
 

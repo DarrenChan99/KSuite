@@ -195,7 +195,7 @@ public final class Engine {
     /** What happened to a bundle, as a phase and an optional reason. */
     public synchronized String[] phase(String id) {
         if (id.equals(state.pending)) {
-            if (broken == null) return new String[]{"waiting", "it starts when no OpMode is running"};
+            if (broken == null) return new String[]{"waiting", "it can start when no OpMode is running"};
             return new String[]{"failed", "the robot could not write to storage, so it has not started. Restart the robot. After a restart it may run. " + broken};
         }
         if (id.equals(state.current)) {
@@ -203,7 +203,7 @@ public final class Engine {
             return new String[]{state.good ? "confirmed" : "trial", ""};
         }
         if (id.equals(state.failed)) return new String[]{"failed", state.failedWhy};
-        return new String[]{"replaced", "a newer deploy took its place"};
+        return new String[]{"replaced", "a newer deploy took its place, or it and the code before it could not load"};
     }
 
     /** Ids worth answering for after a restart. */

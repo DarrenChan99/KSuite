@@ -95,7 +95,7 @@ public final class Deploy {
             log.done("push", step, "exit " + push.code);
             if (push.code != 0) {
                 adb.shell(10, "rm -f " + upload);
-                throw new Stop(NO_ANSWER, "The upload failed, and the robot kept its old code. " + push.out.trim());
+                throw new Stop(NO_ANSWER, "The upload failed. This code is not on the robot, but one you sent earlier may still be waiting to start. " + push.out.trim());
             }
         } finally {
             Files.deleteIfExists(tmp);
@@ -103,7 +103,7 @@ public final class Deploy {
         step = log.start("hand over");
         Adb.Result move = adb.shell(10, "mv " + upload + " " + inbox + " && echo moved || echo kept");
         if (move.out.trim().endsWith("kept")) {
-            throw new Stop(NO_ANSWER, "The robot could not take the upload, and kept its old code. " + move.out.trim());
+            throw new Stop(NO_ANSWER, "The robot could not take the upload. This code will not run, but one you sent earlier may still be waiting to start. " + move.out.trim());
         }
         // Any other reply than "moved" means the link broke. The robot may still have it, so ask.
         boolean moved = move.out.trim().endsWith("moved");
@@ -152,10 +152,10 @@ public final class Deploy {
         }
         log.done("swap and health check", step, "no final answer. Last seen: " + (phase.isEmpty() ? "nothing" : phase));
         if (alive && phase.equals("waiting")) {
-            throw new Stop(WAITING, "Your new code is on the robot and checked. It was still waiting when the robot last answered, and it starts when the OpMode stops or the app restarts. Until you know, treat it as running.");
+            throw new Stop(WAITING, "Treat your new code as RUNNING. The robot has it and checked it, and it was still waiting when the robot last answered. It may start when the OpMode stops or the app restarts.");
         }
         if (alive && phase.equals("unchecked")) {
-            throw new Stop(WAITING, "Your new code is on the robot. It was still waiting when the robot last answered. When the OpMode stops or the app restarts, the robot checks it and starts it if it is good. Until you know, treat it as running.");
+            throw new Stop(WAITING, "Treat your new code as RUNNING. The robot has it, and it was still waiting when the robot last answered. When the OpMode stops or the app restarts, the robot checks it and may start it.");
         }
         if (phase.equals("trial")) {
             throw new Stop(NO_ANSWER, "Your new code started, but the robot never said it was healthy. Check the robot.");
@@ -164,7 +164,7 @@ public final class Deploy {
             // The robot moves a file away before it reads it. So if this works, the robot never had it.
             Adb.Result back = adb.shell(10, "rm " + inbox + " && echo removed");
             if (back.out.trim().endsWith("removed")) {
-                throw new Stop(NO_ANSWER, "The robot did not answer in " + answerSeconds + " s. I took the upload back. The old code is still there.");
+                throw new Stop(NO_ANSWER, "The robot did not answer in " + answerSeconds + " s. I took the upload back, so this code will not run. One you sent earlier may still be waiting to start.");
             }
         }
         throw new Stop(NO_ANSWER, "I lost contact with the robot, so I can't tell which code will run. "
