@@ -29,7 +29,8 @@ if [ ! -d "$project" ]; then
   git -C "$new" fetch -q --depth 1 https://github.com/FIRST-Tech-Challenge/FtcRobotController "$sdk"
   git -C "$new" checkout -q FETCH_HEAD
   cp -R "$here/TeamCode/." "$new/TeamCode/"
-  echo 'ksuite/' >> "$new/.gitignore"
+  # FIRST's .gitignore has no newline at its end.
+  printf '\nksuite/\n' >> "$new/.gitignore"
   cat >> "$new/TeamCode/build.gradle" <<'GRADLE'
 
 apply from: '../ksuite/dash/kdash.gradle'
