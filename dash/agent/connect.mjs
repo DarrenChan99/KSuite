@@ -41,12 +41,13 @@ else {
     const want = 'tool_timeout_sec = 1800', section = t => {
       const h = /^[ \t]*\[mcp_servers\.k-dash\][ \t]*(?:#.*)?(\r?\n)/m.exec(t); if (!h) return;
       const at = h.index + h[0].length, rest = t.slice(at), end = rest.search(/^[ \t]*\[/m);
-      return { at, eol: h[1], line: /^[ \t]*tool_timeout_sec[ \t]*=.*$/m.exec(end < 0 ? rest : rest.slice(0, end))?.[0] };
+      return { at, eol: h[1], lines: [...(end < 0 ? rest : rest.slice(0, end)).matchAll(/^[ \t]*(\w+_timeout_\w+)[ \t]*=.*$/gm)] };
     };
     const now = read(); let t = now, ok = false;
     // `codex mcp add` drops the \r of a Windows file and any timeout you set yourself. Both go back.
     if (/\r\n/.test(before) && !/(^|[^\r])\n/.test(before)) t = t.replace(/\r?\n/g, '\r\n');
-    const s = section(t); if (s && !s.line) t = t.slice(0, s.at) + (section(before)?.line ?? want) + s.eol + t.slice(s.at);
+    const s = section(t), lacks = (l, key) => !l.some(x => x[1] === key);
+    if (s) { const yours = (section(before)?.lines ?? []).filter(x => lacks(s.lines, x[1])), all = yours.map(x => x[0]); if (lacks([...s.lines, ...yours], 'tool_timeout_sec')) all.push(want); t = t.slice(0, s.at) + all.map(l => l + s.eol).join('') + t.slice(s.at); }
     try { if (s) { if (t !== now) writeFileSync(f, t, 'latin1'); ok = quiet('codex', ['mcp', 'get', 'k-dash']).ok; if (!ok) writeFileSync(f, now, 'latin1'); } } catch (e) { console.error(`${f}: ${e.message}`); }
     if (!ok) console.log(`\nK Dash is added, but its waiting time isn't set. Add this line under [mcp_servers.k-dash] in ${f}, or Codex stops waiting after a minute:\n  ${want}`);
   }

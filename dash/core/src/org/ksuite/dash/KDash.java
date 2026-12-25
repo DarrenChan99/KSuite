@@ -65,6 +65,8 @@ public final class KDash {
     private volatile Server server;
     private volatile Robot robot;
     private volatile String name = "Robot";
+    /** New each time the app starts. Every hub's own Wi-Fi has the same address, so an agent tells robots apart by this. */
+    private final String run = UUID.randomUUID().toString();
     private final long zero = System.nanoTime();
     private volatile boolean enabled = true, showCost;
     private int proposal;
@@ -420,7 +422,7 @@ public final class KDash {
         synchronized (lock) { all = new ArrayList<>(names); }
         List<Line> said = new ArrayList<>(logs);
         Collections.sort(said, Line.BY_TIME);
-        c.send(new Hello(Json.obj("k", "hello", "v", 1, "robot", name, "names", all, "ops", ops, "constants", constants.json()), said, history.all()));
+        c.send(new Hello(Json.obj("k", "hello", "v", 1, "robot", name, "run", run, "names", all, "ops", ops, "constants", constants.json()), said, history.all()));
         c.ready = true;
         if (lastState != null) c.send(lastState);
         c.send(shown);
