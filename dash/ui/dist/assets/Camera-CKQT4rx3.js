@@ -1,0 +1,1 @@
+import{t}from"./Feed-DkFcn7st.js";import{y as e}from"./index-eewzLrSS.js";var n=e();function r(){return n.jsx(`div`,{className:`vision`,children:n.jsx(t,{from:`camera`,name:`Camera`,waiting:n.jsxs(`p`,{children:[`After building your VisionPortal, add`,n.jsx(`br`,{}),n.jsx(`code`,{children:`KDashCamera.show(portal);`})]})})})}export{r as default};
