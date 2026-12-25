@@ -1,0 +1,64 @@
+---
+title: Aim a turret without breaking its wires
+description: Find the angle, wrap it, then check the hard stop.
+status: draft
+notTested: The drawing and code show the method. No turret was tested for this page.
+---
+
+A turret turns the shooter while the robot faces anywhere. Aiming it takes three steps: find the direction to the goal, take away the way the robot faces, and choose an angle the wires can reach.
+
+<TurretWrap />
+
+## The math
+
+$$
+\alpha = \operatorname{atan2}(y_g - y_t,\ x_g - x_t) - h
+$$
+
+$\alpha$ is the turret angle from the robot's front. $(x_g, y_g)$ is the goal and $(x_t, y_t)$ the turret's center, in field meters. $h$ is the robot's heading. All angles are positive to the left.
+
+The turret is often not at the robot's center. If it sits $a$ meters forward of it:
+
+$$
+x_t = x + a\cos h \qquad y_t = y + a\sin h
+$$
+
+How exact do you need to be? A goal with half width $w$ at distance $d$ allows an error of $\arctan(w/d)$. For 0.2 m at 3 m that is 3.8°, before the size of the ball takes its share.
+
+## Wrap and limits
+
+190° and -170° point the same way, but the wires care which one you choose. List every version of the angle, drop those past the limits, and take the closest one that is left.
+
+```java
+/** Best reachable angle in degrees, or NaN if the goal is in the blind spot. */
+double pick(double wanted, double now, double min, double max) {
+    double best = Double.NaN;
+    for (double a = wanted - 720; a <= wanted + 720; a += 360) {
+        if (a < min || a > max) continue;
+        if (Double.isNaN(best) || Math.abs(a - now) < Math.abs(best - now)) best = a;
+    }
+    return best;
+}
+```
+
+If your limits overlap, for example -200° to 200°, some directions have two answers. Near the edge the turret can then flip back and forth. Staying with the current one until it runs out stops that, and the "closest" rule above does it.
+
+## On your robot
+
+- Put soft limits in code a few degrees before the hard stop.
+- Home it on every start. An encoder begins at zero wherever the turret is.
+- When the robot turns, the turret has to turn back just as fast. Add the robot's turn rate as [feedforward](/library/feedforward): `-robotTurnRate` in the turret's target speed.
+- Don't shoot during a long swing. Check that the error is small first.
+
+## Common mistakes
+
+- **It spins the long way for no reason.** The angle wasn't compared with where the turret is now.
+- **It's right at one heading and wrong at others.** The turret's offset from the center is missing.
+- **It lags in turns.** The robot turn rate isn't fed in, or the heading is a loop old.
+
+<Write about="turret or turning the whole robot, and what made you choose" />
+
+## Sources
+
+- [gm0: Turrets](https://gm0.org/en/latest/docs/common-mechanisms/turrets/index.html) for ways to build one.
+- The aiming math is plain trigonometry, worked out above.

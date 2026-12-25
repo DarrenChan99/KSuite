@@ -1,0 +1,69 @@
+---
+title: Drive and turn with two sides
+description: The simplest drivetrain, and the arc it drives.
+status: draft
+notTested: The drawing is geometry. Real tires scrub, so real turns come out smaller.
+---
+
+A tank drive has wheels on the left that turn together and wheels on the right that turn together. Same speed goes straight. Different speeds make an arc. Opposite speeds spin in place. It can't move sideways.
+
+<TankArc />
+
+## The math
+
+$$
+v = \frac{v_R + v_L}{2} \qquad \omega = \frac{v_R - v_L}{T} \qquad R = \frac{v}{\omega}
+$$
+
+$v_L$ and $v_R$ are the speeds of the two sides in m/s, $T$ is the track width in m, $\omega$ is the turn rate in radians per second (left is positive) and $R$ is the radius of the arc in m.
+
+Going the other way, to get a speed and a turn rate you want:
+
+$$
+v_L = v - \frac{\omega\,T}{2} \qquad v_R = v + \frac{\omega\,T}{2}
+$$
+
+## On your robot
+
+```java
+void arcade(double forward, double turn) {
+    double left = forward + turn, right = forward - turn;
+    double most = Math.max(1, Math.max(Math.abs(left), Math.abs(right)));
+    leftDrive.setPower(left / most);
+    rightDrive.setPower(right / most);
+}
+```
+
+Here `turn` is positive to the right, like the stick. The math above has left as positive, so mind the sign when you mix them.
+
+## Track width is a number you measure
+
+When a tank robot turns, its wheels also slide sideways. That is wheel scrub. Because of it, the $T$ that makes the math match is usually bigger than the one you measure with a ruler.
+
+To find it, spin the robot 10 full turns on the field. Each side travels a distance $D$ by encoder, and:
+
+$$
+T = \frac{2D}{20\pi}
+$$
+
+$2D$ is the difference between the sides, since one goes backwards. 20π is ten turns in radians. Better still, use the [gyro](/library/odometry) for heading and skip $T$.
+
+## Why choose it
+
+- Wheels with solid rubber usually grip better than mecanum rollers, so it's harder to push around.
+- Fewer things to go wrong, and simple code.
+- The cost is turning before you can move in a new direction.
+
+gm0 describes ways to cut scrub, such as omni wheels at the corners or a center wheel mounted slightly lower.
+
+<Write about="which games you would pick a tank drive for" />
+
+## Common mistakes
+
+- **It hops or stalls in turns.** Too much scrub. Try omni wheels on one end.
+- **It curves when told to go straight.** One side has more friction. Correct it with the heading, not by trimming a motor's power.
+
+## Sources
+
+- [gm0: Kinematics](https://gm0.org/en/latest/docs/software/concepts/kinematics.html). gm0 uses half the track width.
+- [gm0: Tank drivetrains](https://gm0.org/en/latest/docs/common-mechanisms/drivetrains/tank.html)
