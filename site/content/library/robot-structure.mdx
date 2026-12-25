@@ -1,0 +1,67 @@
+---
+title: Keep the code easy to change
+description: One class for each part, one place for hardware names, one place for numbers.
+status: draft
+notTested: This is advice about code. There is nothing to measure.
+---
+
+On a small robot, one long OpMode works. Then you add an auto. Now two files name the same motors, and you fix a bug in only one of them.
+
+Split the code by parts of the robot. Each part, often called a subsystem, is the only code that touches its own motors and sensors. TeleOp and auto both ask it for things.
+
+<CodeLayers />
+
+## One part
+
+```java
+public class Lift {
+    public static final int BOTTOM = 0, TOP = 1800; // encoder ticks, measured on our lift
+    private static final int CLOSE = 20;            // ticks
+
+    private final DcMotorEx motor;
+
+    public Lift(HardwareMap map) {
+        motor = map.get(DcMotorEx.class, "lift");
+        motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        motor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        motor.setTargetPosition(BOTTOM);
+        motor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+    }
+
+    public void goTo(int ticks) {
+        motor.setTargetPosition(Range.clip(ticks, BOTTOM, TOP));
+        motor.setPower(1);
+    }
+
+    public boolean atTarget() {
+        return Math.abs(motor.getCurrentPosition() - motor.getTargetPosition()) < CLOSE;
+    }
+}
+```
+
+`motor` is private, so no OpMode can set its power directly. The limit in `goTo` can't be skipped. The numbers in this example are made up.
+
+## Four rules that pay off
+
+1. **Hardware names appear once.** Rename a motor in the configuration and you change one line.
+2. **Ask for a result, not a power.** `lift.goTo(TOP)` still makes sense after you change the gearbox.
+3. **Name every number and give its unit.** Say how you measured it.
+4. **Don't build parts you don't need yet.** Three clear classes beat ten clever ones.
+
+## Common mistakes
+
+- **Resetting encoders in the constructor.** The `Lift` above does this. It is fine in auto. If TeleOp then starts with the lift raised, it will call that height zero. Reset only when you know the lift is down.
+- **Creating a part twice.** Two `Lift` objects both command one motor.
+- **`static` variables for robot state.** They keep their value after the OpMode ends, so the second run starts differently from the first.
+- **`hardwareMap` in a field's starting value.** It isn't ready yet. Use it in `init()`, `runOpMode()` or a constructor called from there.
+
+<Write about="how your code is split today, and what you would change" />
+
+## Read next
+
+[Testing without a robot](/library/test-without-a-robot), [git for teams](/library/git-for-teams).
+
+## Sources
+
+- [Robot class sample](https://github.com/FIRST-Tech-Challenge/FtcRobotController/tree/master/FtcRobotController/src/main/java/org/firstinspires/ftc/robotcontroller/external/samples/externalhardware) in the FTC SDK
+- [Motor modes and encoders](https://ftc-docs.firstinspires.org/en/latest/tech_tips/tech-tips/tech-tip-motor-modes/tech-tip-motor-modes.html), FTC Docs

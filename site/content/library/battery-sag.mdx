@@ -1,0 +1,74 @@
+---
+title: Why a tired battery changes your robot
+description: Voltage drops while current flows. Measure it, then correct for it.
+status: draft
+notTested: The resistance and the 13 V start are examples. We have not measured a pack for this page.
+---
+
+A 12 V battery is rarely at 12 V. It starts higher, and it drops the moment the motors pull current. When they stop, most of the voltage comes back. This is sag.
+
+`setPower(0.5)` means half of whatever the battery has right now. So the same code gives a different robot at the end of a match.
+
+<PackSag />
+
+## The math
+
+$$
+V = V_0 - I\,R
+$$
+
+- $V$ is the voltage the robot gets, in volts
+- $V_0$ is the battery's voltage with no load, in volts
+- $I$ is the current, in amps
+- $R$ is the battery's internal resistance, in ohms. Wires and connectors add to it
+
+With $V_0 = 13$ V, $R = 0.1$ Ω and 20 A, the robot gets $13 - 20 \times 0.1 = 11$ V.
+
+## Correct for it
+
+If you tuned at 12 V, scale the power so the motor gets the same volts:
+
+$$
+u = u_{12}\,\frac{12}{V}
+$$
+
+$u_{12}$ is the power you tuned and $u$ is the power to send, both from −1 to 1. For $u_{12} = 0.5$, send 0.462 at 13 V and 0.545 at 11 V.
+
+```java
+VoltageSensor battery = hardwareMap.voltageSensor.iterator().next();
+double volts = battery.getVoltage();
+
+double sent = Range.clip(tunedPower * 12.0 / Math.max(volts, 9), -1, 1);
+motor.setPower(sent);
+```
+
+The `Math.max` guards against a bad reading. A zero would ask for full power. Each voltage reading costs one hub command, so a few times a second is a fair start.
+
+It can't add voltage. If the code already asks for full power, nothing is left to add. Leave room: don't tune anything that must be repeatable to run near 1.
+
+Scaling corrects the guess, or feedforward. [Feedback](/library/pid) still fixes what is left.
+
+## Look after the pack
+
+- FTC Docs says to avoid draining a pack below 10 V at rest, and never below 9 V.
+- Let a hot battery cool before a match. Heat raises its resistance.
+- Measure internal resistance when a pack is new, with a battery tester that applies a load. FTC Docs says to replace it when that number has grown by 50%.
+- **Never try to measure internal resistance with a multimeter.** It can blow the meter's fuse or damage it.
+- Number your packs and use the best ones for matches.
+
+## Common mistakes
+
+- **Tuning on a fresh pack only.** Write the voltage next to every tuned number.
+- **Reading voltage at rest and trusting it.** A weak pack can look fine until the motors pull.
+- **Blaming kP.** Put voltage in [the log](/library/logging) first.
+
+<Write about="how you label and rotate your batteries" />
+
+## Read next
+
+[Current and stalls](/library/current-and-stalls), [holding a flywheel at speed](/library/flywheel).
+
+## Sources
+
+- [What makes battery voltage sag](https://ftc-docs.firstinspires.org/en/latest/tech_tips/tech-tips/tech-tip-battery-voltage-sag/tech-tip-battery-voltage-sag.html) and [battery care](https://ftc-docs.firstinspires.org/en/latest/tech_tips/tech-tips/tech-tip-battery-care/tech-tip-battery-care.html), FTC Docs
+- [SDK motors](https://gm0.org/en/latest/docs/software/adv-control-system/sdk-motors.html), Game Manual 0, for power as a share of battery voltage
