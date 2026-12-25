@@ -75,6 +75,11 @@ jobs:
           npx tsc --noEmit
           npx next build
 
+      # The exports themselves need ffmpeg and gif2webp, and are skipped without them.
+      - name: Release exporter
+        if: ${{ !cancelled() }}
+        run: node tools/release/test.mjs
+
       - name: Java in K Library
         if: ${{ !cancelled() }}
         run: python3 tools/snippets/check.py
