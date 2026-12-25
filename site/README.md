@@ -37,7 +37,8 @@ The same files can be edited by hand. If one changes while it's open in the edit
 - **Public build:** `PUBLIC=1 npm run build` leaves out every draft. With no ready pages, the site says the library isn't open yet.
 - **Method, not finished code.** A page helps a team work it out: predict, measure, know if it worked. The check lists drafts with more than six lines of Java, and stops one from being marked ready.
 - **Page icons** are picked from the words in the title. To choose another, add `icon: camera` at the top of the file. Names are in `lib/icons.json`, drawings in `components/icons.tsx`.
-- **Page ideas** are in `lib/ideas.json`. They show on the front page of the draft site and never in the public build. `npm run page "Learn from the last run"` starts one with its icon and question filled in, then add it to `content/library/meta.json`.
+- **Topics** are headings in `content/library/meta.json`: `---[key]Topic---` with an icon, `---Subtopic---` without. A new page has to be listed under one, or the check fails. The files stay flat, so moving a page between topics never changes its address.
+- **Page ideas** are in `lib/ideas.json`. They are folded away at the bottom of the front page of the draft site and never in the public build. `npm run page "Learn from the last run"` starts one with its icon and question filled in, then add it to `content/library/meta.json`.
 - **Diagrams** live in `components/figures.tsx` and `components/concepts.tsx`. A new one shows up in the `/` menu by itself.
 - **The sums behind them:** `lib/physics.ts`. `npm run check` works each one out a second way.
 - **Robot model:** `public/robot.glb` stays out of git. A build without it draws the plain robot in `components/simple-robot.ts`, which also stands in while the model downloads.
