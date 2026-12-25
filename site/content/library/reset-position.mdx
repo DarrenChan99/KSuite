@@ -1,0 +1,66 @@
+---
+title: Reset your position on a wall
+description: A wall is the cheapest sensor on the field. Use it to wipe out drift.
+status: draft
+notTested: Not tried on a robot. The sums are checked by a script and the code compiles against the FTC SDK.
+---
+
+Drift tends to grow until something outside the robot corrects it. A wall never moves. If the robot is pressed flat on it, you know one coordinate and the heading, whatever odometry thinks.
+
+<WallReset />
+
+## The math
+
+$$
+y = y_\text{wall} - \frac{L}{2}
+$$
+
+$y_\text{wall}$ is where the wall's face is and $L$ is the robot's length, both in mm, with the tracking point in the middle. If it isn't in the middle, use its real distance to the bumper.
+
+The FTC docs measured 3,580 mm between opposite walls on one field, so a wall is 1,790 mm from the centre. They warn that it isn't guaranteed. Measure the field you're on.
+
+## What each spot gives you
+
+| Touching | You learn | You don't learn |
+| --- | --- | --- |
+| One wall, flat | One coordinate, heading | Where along the wall |
+| A corner, both sides | x, y and heading | |
+| Start position with a jig | x, y and heading | |
+| One wall with one corner of the robot | Almost nothing | |
+
+## In code
+
+```java
+// Drive gently into the far wall, facing it (heading 90 degrees).
+double speed = Math.hypot(pinpoint.getVelX(DistanceUnit.MM), pinpoint.getVelY(DistanceUnit.MM));
+if (pushTimer.seconds() > 0.4 && speed < 10) {
+    pinpoint.setPosY(WALL_Y - HALF_LENGTH, DistanceUnit.MM);
+    pinpoint.setHeading(90, AngleUnit.DEGREES);
+} else if (pushTimer.seconds() > 1.0) {
+    giveUp = true; // keep the old position
+}
+```
+
+The times and speeds are examples. Three rules make this safe:
+
+1. **Push softly.** Low power squares the robot up. High power climbs or spins the wheels.
+2. **Check that it stopped,** and that the heading is already within a few degrees. If it's 20° out, you're touching something else.
+3. **Only change what the wall tells you.** Leave the other coordinate alone.
+
+<Write about="which spots on this season's field you reset on">
+
+- Look for a flat wall you already drive close to.
+- Check the current manual for what you may touch, and when.
+
+</Write>
+
+## Common mistakes
+
+- **A game piece between the robot and the wall.** You reset to a place you aren't. The size of the correction gives it away, so log it.
+- **Resetting while still bouncing.** Wait until the speed is near zero.
+- **Drive encoders keep counting** if the wheels slip while you push. Set the position after the push, not before.
+
+## Sources
+
+- [FTC docs, Field coordinate system](https://github.com/FIRST-Tech-Challenge/ftcdocs/blob/main/docs/source/game_specific_resources/field_coordinate_system/field-coordinate-system.rst), measured values
+- [FTC SDK sample, SensorGoBildaPinpoint](https://github.com/FIRST-Tech-Challenge/FtcRobotController/blob/master/FtcRobotController/src/main/java/org/firstinspires/ftc/robotcontroller/external/samples/SensorGoBildaPinpoint.java), setting a position

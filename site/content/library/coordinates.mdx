@@ -1,0 +1,66 @@
+---
+title: Turn robot directions into field directions
+description: Forward for the robot is a different way on the field after every turn.
+status: draft
+notTested: Not tried on a robot. The sums are checked by a script and the code compiles against the FTC SDK.
+---
+
+A robot has two sets of directions. The **field frame** stays still. The **robot frame** turns with the robot: x points out of its front, y points out of its left side. Most position bugs come from mixing the two.
+
+A **pose** is where the robot is and which way it faces: x, y and heading. Positive turns are counterclockwise, seen from above.
+
+<FrameTurn />
+
+## The math
+
+A rotation matrix turns a step in the robot frame into a step on the field:
+
+$$
+\begin{bmatrix} \Delta x \\ \Delta y \end{bmatrix} =
+\begin{bmatrix} \cos\theta & -\sin\theta \\ \sin\theta & \cos\theta \end{bmatrix}
+\begin{bmatrix} f \\ l \end{bmatrix}
+$$
+
+- $f$ and $l$: how far forward and left of the robot, in mm.
+- $\Delta x$ and $\Delta y$: the same step on the field, in mm.
+- $\theta$: the heading. Zero means the front points along field x.
+
+To go the other way, from field to robot, use $-\theta$.
+
+**Example.** The robot is at (600, −300) and faces 90°. A game piece is 400 mm ahead and 100 mm to the left. The step is (−100, 400), so the piece is at (500, 100).
+
+## In code
+
+```java
+// Field position of something the robot sees. Heading in radians.
+double fieldX = robotX + forward * Math.cos(heading) - left * Math.sin(heading);
+double fieldY = robotY + forward * Math.sin(heading) + left * Math.cos(heading);
+```
+
+## Which way is x?
+
+It depends who you ask, so write your choice down.
+
+| Who | Zero point | Directions |
+| --- | --- | --- |
+| FTC field frame | Centre of the field | Standing at the red wall: x to the right, y away from you |
+| Pedro Pathing | A corner | Its docs convert with $x = y_\text{FTC} + 72$, $y = 72 - x_\text{FTC}$, in inches |
+| FTC IMU docs | The robot | x out of the **right** side, y out of the front |
+| Pinpoint driver | Your choice | x forward, y **left** |
+
+The last two disagree about the robot itself. Yaw is counterclockwise in both.
+
+## Common mistakes
+
+- **Degrees into `Math.sin`.** Java wants radians. The robot seems to jump around.
+- **It works at 0° and fails at 90°.** One sign in the matrix is wrong. Always test at 90°.
+- **Blue side is mirrored when it should be turned**, or the other way round. Check this season's field drawing.
+
+Next: [Work out position from dead wheels](/library/dead-wheels).
+
+## Sources
+
+- [FTC docs, Field coordinate system](https://github.com/FIRST-Tech-Challenge/ftcdocs/blob/main/docs/source/game_specific_resources/field_coordinate_system/field-coordinate-system.rst)
+- [FTC docs, Universal IMU interface](https://github.com/FIRST-Tech-Challenge/ftcdocs/blob/main/docs/source/programming_resources/imu/imu.rst), axes definition
+- [Pedro Pathing docs, Coordinates](https://github.com/Pedro-Pathing/Docs/blob/master/content/docs/pathing/reference/coordinates.mdx)
+- [FTC SDK sample, SensorGoBildaPinpoint](https://github.com/FIRST-Tech-Challenge/FtcRobotController/blob/master/FtcRobotController/src/main/java/org/firstinspires/ftc/robotcontroller/external/samples/SensorGoBildaPinpoint.java), pod directions
