@@ -1,7 +1,13 @@
 'use client';
-import { useMemo } from 'react';
+import { useMemo, type RefObject } from 'react';
 import { squareRun } from '@/lib/drive-math';
 import { Circle, Curve, Figure, Label, Line, PlayPause, Slide, useClock, useWidth, INK, REAL, TARGET, GOOD, WRONG } from './sketch';
+
+/** A figure's own clock, with Play and a Time slider. It waits at `rest` with reduced motion. */
+export const useRun = (ref: RefObject<Element | null>, seconds: number, rest = 0) => {
+  const clock = useClock(ref, seconds, rest);
+  return { t: clock.t, controls: <><PlayPause clock={clock} /><Slide name="Time" value={clock.t} set={clock.set} min={0} max={seconds} step={0.1} unit=" s" digits={1} /></> };
+};
 
 // ---- driving ----
 /** Two errors that cancel one way round a square and add up the other way. */

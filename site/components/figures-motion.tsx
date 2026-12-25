@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react';
 import { SLIDE, armTorque, blend, cascade, continuous, dragK, flight, gains, hold, lagLow, lagMedian, lead, lowPass, mecanum, mecanumBack, median, module, readings, sCurve, score, shots, table, trapezoid } from '@/lib/motion-math';
 import { Arrow, Axes, Box, Circle, Curve, Figure, Label, Line, Path, Pick, Slide, useAxes, useWidth, INK, DIM, BLUE, AMBER, GREEN, CORAL } from './sketch';
+import { useRun } from './figures-drive';
 
 type P = [number, number];
 const GREY = '#a8a8a8', FILL = '#262626';
@@ -120,29 +121,29 @@ export function MecanumWheels() {
 }
 
 export function FieldCentric() {
-  const { ref, w, phone } = useWidth(), h = 306, half = w / 2, s = phone ? 24 : 30;
-  const one = (x: number, title: string, to: P, c: string) => <g key={title}><Label x={x} y={24} size={phone ? 16 : 18}>{title}</Label><Bot x={x} y={122} deg={90} s={s} /><Arrow a={[x + to[0] * (s + 6), 122 + to[1] * (s + 6)]} b={[x + to[0] * (s + 48), 122 + to[1] * (s + 48)]} stroke={c} width={3} />
+  const { ref, w, phone } = useWidth(), h = 306, half = w / 2, s = phone ? 24 : 30, { t, controls } = useRun(ref, 8, 2), deg = t * 45, d = deg * Math.PI / 180;
+  const one = (x: number, title: string, to: P, c: string) => <g key={title}><Label x={x} y={24} size={phone ? 16 : 18}>{title}</Label><Bot x={x} y={122} deg={deg} s={s} /><Arrow a={[x + to[0] * (s + 6), 122 + to[1] * (s + 6)]} b={[x + to[0] * (s + 48), 122 + to[1] * (s + 48)]} stroke={c} width={3} />
     <Circle x={x} y={238} r={24} fill={FILL} /><Arrow a={[x, 238]} b={[x, 206]} stroke={AMBER} width={3} /><Label x={x} y={286} size={16} color={GREY}>stick: up</Label></g>;
-  return <Figure svg={ref} w={w} h={h} label="Pushing the stick up when the robot faces left. Robot centric drives left. Field centric drives up the field" note="From above, with the driver at the bottom. The robot has turned to face left. The driver pushes the stick away from them both times.">
-    {one(half / 2, 'robot centric', [-1, 0], CORAL)}{one(half * 1.5, 'field centric', [0, -1], GREEN)}<Line p={[[half, 14], [half, 290]]} stroke="#4a4a4a" dash="5 8" />
+  return <Figure svg={ref} w={w} h={h} label="The stick is held up while the robot turns. Robot centric drives where the robot faces. Field centric always drives up the field" controls={controls} note="From above, driver at the bottom, stick held away the whole time. As the robot turns, only field centric keeps going up.">
+    {one(half / 2, 'robot centric', [-Math.sin(d), -Math.cos(d)], CORAL)}{one(half * 1.5, 'field centric', [0, -1], GREEN)}<Line p={[[half, 14], [half, 290]]} stroke="#4a4a4a" dash="5 8" />
   </Figure>;
 }
 
 export function TankArc() {
-  const { ref, w, phone } = useWidth(), track = phone ? 76 : 100, R = track * 2, cx = phone ? 26 : 130, y = phone ? 214 : 262, x = cx + R, u = track / 2, k = phone ? 92 : 120;
-  return <Figure svg={ref} w={w} h={y + 78} label="A tank robot driving an arc because its right side is faster than its left" note="Both sides turn around the same point, so the outer side has farther to go in the same time. Here the right side is 1.67 times as fast, which makes R twice the track width.">
+  const { ref, w, phone } = useWidth(), track = phone ? 76 : 100, R = track * 2, cx = phone ? 26 : 130, y = phone ? 214 : 262, x = cx + R, u = track / 2, k = phone ? 92 : 120, { t, controls } = useRun(ref, 4), gone = Math.min(1, t / 3) * (phone ? 52 : 62);
+  return <Figure svg={ref} w={w} h={y + 78} label="A tank robot driving an arc because its right side is faster than its left" controls={controls} note="Both sides turn around the same point, so the outer side has farther to go in the same time. Here the right side is 1.67 times as fast, which makes R twice the track width.">
     {[-u, 0, u].map(o => <Curve key={o} p={arcOf(cx, y, R + o, 0, phone ? 52 : 62)} color={o ? DIM : BLUE} dash={o ? '6 7' : undefined} width={o ? 1.8 : 2.6} />)}
     <Line p={[[cx, y], [x - u - 12, y]]} stroke={AMBER} /><Circle x={cx} y={y} r={5} stroke={AMBER} fill={AMBER} /><Label x={(cx + x - u) / 2} y={y - 10} color={AMBER}>R</Label>
-    <Box x={x - u + 9} y={y - 34} w={track - 18} h={68} fill={FILL} />{[-u, u].map(o => <Box key={o} x={x + o - 9} y={y - 34} w={18} h={68} fill="#1f1f1f" />)}
+    <g transform={`rotate(${-gone} ${cx} ${y})`}><Box x={x - u + 9} y={y - 34} w={track - 18} h={68} fill={FILL} />{[-u, u].map(o => <Box key={o} x={x + o - 9} y={y - 34} w={18} h={68} fill="#1f1f1f" />)}
     <Arrow a={[x - u, y - 8]} b={[x - u, y - 8 - k * 0.6]} stroke={GREEN} width={3} /><Arrow a={[x + u, y - 8]} b={[x + u, y - 8 - k]} stroke={GREEN} width={3} />
     <Label x={x - u - 14} y={y + 28} color={GREEN} anchor="end">left</Label><Label x={x + u + 14} y={y + 8} color={GREEN} anchor="start">right</Label>
-    <Line p={[[x - u, y + 50], [x + u, y + 50]]} stroke={INK} /><Label x={x} y={y + 72}>track width, T</Label>
+    <Line p={[[x - u, y + 50], [x + u, y + 50]]} stroke={INK} /><Label x={x} y={y + 72}>track width, T</Label></g>
   </Figure>;
 }
 
 export function SwerveVectors() {
-  const { ref, w, phone } = useWidth(), k = keys([['drive', BLUE], ['turn', AMBER], ['what the wheel does', GREEN]], w), y0 = tall(k), x = w / 2, y = y0 + 180, d = phone ? 74 : 92, s = 58, half = 0.16, om = 3.2, vx = 0.9;
-  return <Figure svg={ref} w={w} h={y0 + 312} label="Four swerve modules. Each wheel adds the drive speed and the turning speed at its corner" note={<>Driving forward (up) while turning left. The two right wheels go faster because the turn helps them. The left ones slow down.</>}>
+  const { ref, w, phone } = useWidth(), k = keys([['drive', BLUE], ['turn', AMBER], ['what the wheel does', GREEN]], w), y0 = tall(k), x = w / 2, y = y0 + 180, d = phone ? 74 : 92, s = 58, half = 0.16, { t: now, controls } = useRun(ref, 8), om = 3.2 * Math.cos(now * Math.PI / 4), vx = 0.9;
+  return <Figure svg={ref} w={w} h={y0 + 312} label="Four swerve modules. Each wheel adds the drive speed and the turning speed at its corner" controls={controls} note={<>Driving forward (up) while turning {om > 0.2 ? 'left' : om < -0.2 ? 'right' : 'nothing'}. The wheels on the outside of the turn go faster.</>}>
     <Keys at={k} /><Box x={x - d} y={y - d} w={2 * d} h={2 * d} fill={FILL} />
     {([[1, 1], [1, -1], [-1, 1], [-1, -1]] as const).map(([fx, fy]) => { const cx = x - fy * d, cy = y - fx * d, m = module(vx, 0, om, fx * half, fy * half), t = { x: -om * fy * half, y: om * fx * half }, end: P = [cx - m.speed * Math.sin(m.deg * Math.PI / 180) * s, cy - m.speed * Math.cos(m.deg * Math.PI / 180) * s], mid: P = [cx, cy - vx * s];
       return <g key={fx + ',' + fy}><Circle x={cx} y={cy} r={21} fill="#1f1f1f" stroke={DIM} /><g transform={`translate(${cx} ${cy}) rotate(${-m.deg})`}><Box x={-6} y={-16} w={12} h={32} fill="#3a3a3a" /></g><Arrow a={[cx, cy]} b={mid} stroke={BLUE} width={1.8} /><Arrow a={mid} b={[mid[0] - t.y * s, mid[1] - t.x * s]} stroke={AMBER} width={1.8} /><Arrow a={[cx, cy]} b={end} stroke={GREEN} width={3} /></g>; })}
