@@ -2,7 +2,7 @@
 //   node test/runs.mjs build/rec
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { chmodSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { join as path, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { read, join, csv, wpilog, record, start, header } from '../agent/kdr.mjs';
@@ -136,15 +136,18 @@ rmSync(tmp, { recursive: true, force: true });
 mkdirSync(path(tmp, 'hub'), { recursive: true });
 for (const n of readdirSync(path(rec, 'basics'))) writeFileSync(path(tmp, 'hub', n), readFileSync(path(rec, 'basics', n)));
 // A pretend adb. It also lists a name that tries to get out of the folder.
-const adb = path(tmp, 'adb');
-writeFileSync(adb, `#!/bin/sh
-[ -n "$NO_HUB" ] && { echo "adb: no devices/emulators found" >&2; exit 1; }
-if [ "$1 $2" = "shell ls" ]; then ls "${tmp}/hub"; echo ../../evil.kdr; echo "run-000001-001.kdr;rm x"
-elif [ "$1" = pull ]; then echo "$2" >> "${tmp}/pulled"; cp "${tmp}/hub/$(basename "$2")" "$3"
-else exit 1; fi
+// Windows cannot start a shell script as a program, so node stands in: "adb shell ls" runs the file "shell" in the folder it starts in.
+writeFileSync(path(tmp, 'package.json'), '{"type":"commonjs"}');
+writeFileSync(path(tmp, 'shell'), `const fs = require('fs');
+if (process.env.NO_HUB) { console.error('adb: no devices/emulators found'); process.exit(1); }
+if (process.argv[2] !== 'ls') process.exit(1);
+console.log([...fs.readdirSync('hub'), '../../evil.kdr', 'run-000001-001.kdr;rm x'].join('\\n'));
 `);
-chmodSync(adb, 0o755);
-const cli = (args, env = {}) => execFileSync('node', [runs, ...args], { encoding: 'utf8', stdio: 'pipe', env: { ...process.env, ADB: adb, ADB_SERVER_SOCKET: 'tcp:127.0.0.1:1', ...env } });
+writeFileSync(path(tmp, 'pull'), `const fs = require('fs'), name = require('path').basename(process.argv[2]);
+if (process.env.NO_HUB) process.exit(1);
+fs.appendFileSync('pulled', process.argv[2] + '\\n'); fs.copyFileSync('hub/' + name, process.argv[3]);
+`);
+const cli = (args, env = {}) => execFileSync('node', [runs, ...args], { cwd: tmp, encoding: 'utf8', stdio: 'pipe', env: { ...process.env, ADB: process.execPath, ADB_SERVER_SOCKET: 'tcp:127.0.0.1:1', ...env } });
 
 test('runs.mjs pull copies only run files and writes CSV and WPILOG', () => {
   const said = cli(['pull', path(tmp, 'out')]);

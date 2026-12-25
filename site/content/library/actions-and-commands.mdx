@@ -1,65 +1,51 @@
 ---
-title: Do two things at once
+title: "Actions and commands: do two things at once"
 description: Drive while the arm moves, without sleep and without threads.
+aliases: [nextftc, roadrunner actions, command based, command system, multitasking, parallel actions]
 status: draft
-notTested: The code compiles. It has not run on a robot.
+notTested: Not run on a robot.
 ---
 
 A robot has one loop, but it can still do several jobs at once. The trick is to make every job take a tiny step and return right away. The loop gives each job a turn, many times a second.
 
 A `sleep()` breaks this. Nobody else gets a turn until it ends.
 
-<SideBySide />
+<Auto>
+  <SideBySide />
+</Auto>
+
+<Guess ask="An auto runs two things side by side: a 3 s drive, and an arm chain that goes raise (1 s), then dump (0.5 s), then lower (1 s). How long until both are done?" options={["5.5 s", "3 s", "2.5 s"]} answer={1} hints={["That adds everything, as if the drive and the arm took turns.", "", "That is the arm chain alone. The drive is still going."]}>
+
+Steps in a chain add up: 1 + 0.5 + 1 = 2.5 s. Things side by side finish with the slowest one, the 3 s drive.
+
+</Guess>
 
 ## The smallest version
 
 A job is anything that can answer "are you done yet?" after taking one step.
 
-```java
-interface Job {
-    /** Take one small step. Returns true when finished. */
-    boolean step();
-}
+Give every job one method, `step()`. It does one small piece of work and returns true when the job is finished. Then two combiners cover most autos:
 
-/** Runs jobs one after another. */
-static Job inOrder(Job... jobs) {
-    int[] at = {0};
-    return () -> {
-        if (at[0] < jobs.length && jobs[at[0]].step()) at[0]++;
-        return at[0] == jobs.length;
-    };
-}
+- **In order.** Remember which job you are on. Each call steps only that one. When it returns true, move to the next. Finished after the last.
+- **Side by side.** Each call steps every job that isn't finished, and remembers which ones are. Finished when all of them are.
 
-/** Runs jobs side by side. Done when all of them are. */
-static Job together(Job... jobs) {
-    boolean[] done = new boolean[jobs.length];
-    return () -> {
-        boolean all = true;
-        for (int i = 0; i < jobs.length; i++) {
-            if (!done[i]) done[i] = jobs[i].step();
-            all &= done[i];
-        }
-        return all;
-    };
-}
-```
+Both combiners are jobs too, so you can put one inside the other.
 
 An auto then reads like a plan:
 
-```java
-Job auto = together(driveToGoal, inOrder(raiseLift, dump, lowerLift));
+An auto then reads like a plan:
 
-waitForStart();
-while (opModeIsActive() && !auto.step()) {
-    telemetry.update();
-}
-```
+$$
+\text{auto} = \text{together}\big(\text{drive},\ \text{inOrder}(\text{raise},\ \text{dump},\ \text{lower})\big)
+$$
+
+Here together is side by side and inOrder is in order. After START, call the whole plan's `step()` once a loop until it returns true or `opModeIsActive()` turns false, and update telemetry each time.
 
 ## Libraries that do this
 
 You don't have to write your own. The same idea has several names:
 
-- **Actions** in Road Runner. `run()` returns true to be run again, which is the opposite of the `Job` above. `SequentialAction` and `ParallelAction` combine them.
+- **Actions** in Road Runner. `run()` returns true to be run again, which is the opposite of the `step()` above. `SequentialAction` and `ParallelAction` combine them.
 - **Commands** in FTCLib. A command also says which part of the robot it needs, so two commands can't fight over one motor.
 
 Both run in your main loop, not in extra threads. A library saves work, and it also adds something every teammate has to learn. For two or three jobs, a [state machine](/library/state-machines) may be enough.
@@ -67,7 +53,7 @@ Both run in your main loop, not in extra threads. A library saves work, and it a
 ## Common mistakes
 
 - **Two jobs that set the same motor.** The last one to run wins, and the motor jitters between them.
-- **Using a job twice.** The ones above remember that they finished. Make a new one each time.
+- **Using a job twice.** The two combiners above remember how far they got. Make a new one each time.
 - **Forgetting to stop.** When an auto is cut short, something must still set the powers to zero.
 - **A thread for each part.** Hub commands wait in one line anyway, and bugs between threads are hard to repeat.
 

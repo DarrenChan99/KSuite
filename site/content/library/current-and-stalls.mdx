@@ -1,7 +1,7 @@
 ---
-title: "Stall current: jams and hot motors"
-description: "A stalled motor turns all its power into heat. Notice it and let go."
-aliases: [ "amps", "motor hot", "overheating", "fuse blows", "jam", "brownout" ]
+title: Current, stalls and jams
+description: A stalled motor turns all its power into heat. Notice it and let go.
+aliases: [stall, stall current, jam, overheating, burnt motor, amps, fuse, current limit, motor hot, fuse blows]
 icon: bolt
 status: draft
 notTested: "The order of causes is our judgment. The curve is a model. We have not measured motor temperature or a safe stall time."
@@ -42,17 +42,22 @@ How long a motor survives a stall is unknown: no maker figure we opened gives on
 2. Choose a limit between the two.
 3. Act only when current stays above it for a moment, because every start spikes.
 
-The timing is three lines, run every loop:
+The timing fits in a few lines:
 
-```java title="Act only on a current that stays high"
+```java title="Stop only when current stays high"
+DcMotorEx intake = hardwareMap.get(DcMotorEx.class, "intake");
+ElapsedTime sinceNormal = new ElapsedTime();
+boolean jammed = false;
+intake.setCurrentAlert(7, CurrentUnit.AMPS);
 if (!intake.isOverCurrent()) sinceNormal.reset();
 if (sinceNormal.seconds() > 0.3) jammed = true;
 if (gamepad2.bWasPressed()) jammed = false;
+intake.setPower(jammed ? 0 : 1);
 ```
 
-- The first line restarts the timer whenever current is under your limit, which you set once with `setCurrentAlert`.
-- The second says jammed after 0.3 s above it. Change 0.3 so a normal start never trips it.
-- The third lets the driver try again. Give the motor zero power while `jammed` is true.
+- The first four lines go before your loop. Change `"intake"` to your motor's name, and 7 to a limit from your own logs.
+- The next two restart a timer while current is normal, and call it a jam after 0.3 s above the limit.
+- The last two let the driver try again, and keep the motor off while jammed. They go in the loop too.
 
 Reading current costs one hub command each time. `isOverCurrent` comes with a [bulk read](/library/loop-time).
 

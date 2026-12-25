@@ -1,7 +1,7 @@
 ---
 title: "Drivetrain torque: wheels slip or motors stall"
 description: "Which one gives up first decides your gear ratio and whether a shove cooks your motors."
-aliases: [ "pushing match", "stall", "traction limit", "drive gear ratio", "wheels spin" ]
+aliases: ["pushing match", "traction limit", "drive gear ratio"]
 icon: wheel
 status: draft
 notTested: "A model with no gearbox losses and a guessed grip. Nothing was measured."
@@ -9,15 +9,9 @@ notTested: "A model with no gearbox losses and a guessed grip. Nothing was measu
 
 When your robot pushes a wall, what gives first: the wheels or the motors?
 
-<Guess ask="A 12 kg robot, four motors through 19.2:1 on 96 mm wheels, grip 1.0. It pushes a wall at full power." options={["The motors stall", "The wheels spin", "Both at exactly the same time"]} answer={1}>
-
-The motors could give about 300 N. The floor only takes about 118 N, so the wheels spin and the motors keep turning.
-
-</Guess>
-
-<Auto moves={{ "Gear ratio": [4, 36] }}>
+<Try ask="At full power against a wall the wheels spin. Set the gear ratio so the motors stall first instead, to see what you want to avoid." slider="Gear ratio" goal={[3, 7.3]} why="Below 7.4:1 the motors cannot reach the 118 N the floor allows, so they stop and draw stall current." high="The wheels still slip first. Gear it faster.">
   <SlipOrStall />
-</Auto>
+</Try>
 
 ## The math
 

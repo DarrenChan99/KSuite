@@ -34,21 +34,36 @@ jobs:
         with:
           python-version: '3.13'
 
+      - name: Quickstart script
+        if: ${{ !cancelled() }}
+        run: bash examples/quickstart/test.sh
+
+      # K Load's Gradle check needs Android platform 30 and Gradle 8. The runners come with neither one for sure.
+      - name: Gradle 8.13 and Android 30
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o gradle.zip https://services.gradle.org/distributions/gradle-8.13-bin.zip
+          echo "20f1b1176237254a6fc204d8434196fa11a4cfb387567519c61556e8710aed78  gradle.zip" | if command -v sha256sum >/dev/null; then sha256sum -c -; else shasum -a 256 -c -; fi
+          jar xf gradle.zip && chmod +x gradle-8.13/bin/gradle
+          echo "GRADLE_HOME=$PWD/gradle-8.13" >> "$GITHUB_ENV"
+          manager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"; [ -f "$manager" ] || manager="$manager.bat"
+          "$manager" "platforms;android-30" "build-tools;34.0.0"
+
+      # It hung on Windows until the job was cut off, and the checks after it never ran. A step limit lets them run.
+      - name: K Load
+        if: ${{ !cancelled() }}
+        timeout-minutes: 15
+        run: kload/check.sh
+
+      # After K Load, which downloads the FTC SDK jars that the robot adapter compiles against.
       - name: K Dash
+        if: ${{ !cancelled() }}
         run: |
           (cd dash/ui && npm ci --no-fund --no-audit)
           (cd dash/agent && npm ci --no-fund --no-audit)
           # Without Playwright the page tests are skipped.
           (cd dash && npm install --no-save --no-package-lock --no-fund --no-audit playwright@1.66.1 && npx playwright install --with-deps chromium)
-          dash/check.sh
-
-      - name: Quickstart script
-        if: ${{ !cancelled() }}
-        run: bash examples/quickstart/test.sh
-
-      - name: K Load
-        if: ${{ !cancelled() }}
-        run: kload/check.sh
+          FTC_JARS="$PWD/kload/build/lib" dash/check.sh
 
       - name: Site
         if: ${{ !cancelled() }}

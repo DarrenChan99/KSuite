@@ -1,6 +1,7 @@
 ---
-title: Get the wheel ready for the next ball
+title: "Shot recovery: the wheel between balls"
 description: Each ball takes energy. The motor has to put it back.
+aliases: [recovery time, rapid fire, burst, flywheel inertia, speed drop, second ball]
 icon: flywheel
 status: draft
 notTested: The curves are a simulation of a made-up shooter.
@@ -8,7 +9,11 @@ notTested: The curves are a simulation of a made-up shooter.
 
 A flywheel is a store of energy. Each ball takes some and the wheel slows down. If the next ball goes before the wheel is back, it flies short. That is why the first shot goes in and the third one doesn't.
 
+<Auto>
+
 <ShotDip />
+
+</Auto>
 
 ## The math
 
@@ -22,7 +27,11 @@ $J$ is the wheel's moment of inertia in kg·m², $\omega_1$ and $\omega_2$ the s
 
 A 100 g ball at 6 m/s carries 0.5 × 0.1 × 6² = 1.8 J. A 300 g solid disc with a 48 mm radius has $J$ = 0.5 × 0.3 × 0.048² = 0.00035 kg·m². At 300 rad/s it holds 15.6 J.
 
-Lose 1.8 J and the speed drops to $300\sqrt{1 - 1.8/15.6}$ = 282 rad/s. That is 6% down, at best.
+<Guess ask="One ball takes 1.8 J of the 15.6 J, about 12%. How fast is the wheel now?" options={["About 265 rad/s", "About 282 rad/s", "About 297 rad/s"]} answer={1} hints={["That takes 12% off the speed. Energy goes with speed squared, so the speed drops by only about half as much.", "", "That is a 1% drop, far too little for 12% of the energy."]}>
+
+$300\sqrt{1 - 1.8/15.6} = 282$ rad/s. That is 6% down, at best.
+
+</Guess>
 
 ## Heavy or light wheel?
 
@@ -36,16 +45,13 @@ What helps both is spare speed. Near its top speed a motor has almost no push le
 - **Push hard while it's low.** Good [feedforward](/library/feedforward) plus a strong kP goes to full power by itself after a dip.
 - **Watch the voltage.** An intake and a drivetrain at full power leave less for the wheel.
 
-```java
-int good;
+To decide when to feed, check this every loop:
 
-/** True after the wheel has been within 2% for three loops in a row. */
-boolean ready(double target) {
-    double speed = flywheel.getVelocity() / ticksPerTurn;
-    good = Math.abs(speed - target) < 0.02 * target ? good + 1 : 0;
-    return good >= 3;
-}
-```
+$$
+\lvert n - n_\text{target} \rvert < 0.02\,n_\text{target}
+$$
+
+$n$ is the wheel speed in turns per second (the motor's ticks per second divided by ticks per turn) and $n_\text{target}$ is the speed you want. Count the loops in a row where it holds, and start again from 0 when it doesn't. The wheel is ready at 3.
 
 The 2% and the three loops are starting points. Find out how much speed error your goal allows, then set them.
 

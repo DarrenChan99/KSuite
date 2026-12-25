@@ -1,6 +1,7 @@
 ---
-title: Draw smooth curves
+title: "Splines: Bezier and Hermite curves"
 description: Bezier and Hermite curves are the same shape, described in two ways.
+aliases: [spline, bezier, hermite, control points, smooth path, beizer]
 icon: route
 status: draft
 notTested: Not tried on a robot. The sums are checked by a script.
@@ -10,7 +11,17 @@ A robot that drives straight lines has to stop at every corner. A smooth curve l
 
 A cubic **Bezier** curve has four points. It starts at the first and ends at the last. The two in the middle are handles: they pull the curve but it doesn't pass through them.
 
+<Guess ask="A curve starts at (0, 0) and ends at (1200, 0). Both handles are 800 mm up, at (0, 800) and (1200, 800). How far up does the curve get?" options={["800 mm", "400 mm", "600 mm"]} answer={2} hints={["The curve doesn't pass through the handles. It is only pulled towards them.", "Halfway to the handles is a guess. Put t = 0.5 into the weights: the two handles get 3/8 each.", ""]}>
+
+Halfway, at $t = 0.5$, the four points weigh $\tfrac18, \tfrac38, \tfrac38, \tfrac18$. So the height is $\tfrac38 \times 800 + \tfrac38 \times 800 = 600$ mm.
+
+</Guess>
+
+<Auto moves={{ "Start handle": [100, 1200], "End handle": [100, 700] }}>
+
 <PullHandles />
+
+</Auto>
 
 ## The math
 

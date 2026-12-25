@@ -1,6 +1,7 @@
 ---
-title: What a camera can measure
+title: "Camera model: what a camera can measure"
 description: A camera measures angles. One number, the focal length, turns pixels into them.
+aliases: [focal length, pinhole, intrinsics, fov, field of view, pixels to angle]
 status: draft
 notTested: The numbers come from the SDK calibration file, not from a camera we measured.
 ---
@@ -9,7 +10,11 @@ Think of a camera as a box with a tiny hole. Light from each point goes straight
 
 This simple picture is called the pinhole model. Its main number is the **focal length**. In code it is measured in pixels, not millimeters.
 
+<Auto moves={{ "Focal length": [466, 1100] }}>
+
 <PinholeView />
+
+</Auto>
 
 ## The math
 
@@ -28,6 +33,12 @@ $$
 - $w$ is the width of the picture in pixels. The last formula gives the **field of view**, the angle the camera can see.
 
 ## A real example
+
+<Guess ask="A Logitech C920 can give 640 by 480 or 640 by 360. Both are 640 pixels wide. Which sees wider?" options={["640 by 480, it has more pixels", "640 by 360", "Both the same"]} answer={1} hints={["The extra rows add height, not width.", "", "The width in pixels is the same, but the focal length isn't: 622 against 464 pixels."]}>
+
+The 640 by 480 picture has the sides cut off. The view is $2\arctan\frac{w}{2f}$, so a smaller $f$ with the same $w$ is wider: 69° against 54°.
+
+</Guess>
 
 These focal lengths are in the SDK. The angles are worked out with the formula above.
 

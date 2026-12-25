@@ -1,13 +1,24 @@
 ---
-title: Keep your heading right
+title: "Heading: wrapping angles and gyro drift"
 description: Take the short way round, and know what makes a gyro drift.
+aliases: [angle wrap, anglewrap, normalize angle, gyro drift, shortest turn, wraparound]
 status: draft
-notTested: Not tried on a robot. The sums are checked by a script and the code compiles against the FTC SDK.
+notTested: Not tried on a robot. The sums are checked by a script.
 ---
 
 Heading is the most valuable number your robot has, because every step is rotated by it. Two things go wrong. The angle **wraps**: just past 180° it becomes −180°. And it **drifts**: a gyro adds up turning speed, so its small errors add up too.
 
+<Guess ask="The robot’s heading is -150° and the target is 150°. Turning left counts up. Which turn should it make?" options={["300° to the left", "60° to the right", "60° to the left"]} answer={1} hints={["That is what plain subtraction says. It gets there the long way round.", "", "60° to the left of -150° is -90°, which is not the target."]}>
+
+150 − (−150) = 300. Take away one full circle and you get −60°, which is 60° to the right.
+
+</Guess>
+
+<Auto moves={{ "Target": [-180, 180] }}>
+
 <ShortWay />
+
+</Auto>
 
 ## Wrap every difference
 
@@ -33,15 +44,10 @@ Wrap the **difference**. Two headings that are each inside ±180° can still be 
 
 ## Set up the IMU
 
-```java
-imu = hardwareMap.get(IMU.class, "imu");
-imu.initialize(new IMU.Parameters(new RevHubOrientationOnRobot(
-        RevHubOrientationOnRobot.LogoFacingDirection.UP,
-        RevHubOrientationOnRobot.UsbFacingDirection.FORWARD)));
-imu.resetYaw(); // only when the robot sits flat and faces your zero direction
-```
+1. Get the IMU from the hardware map and initialize it with the directions your hub's logo and USB ports really face.
+2. Reset the yaw only when the robot sits flat and faces your zero direction.
 
-Use the directions your hub is really mounted in. Heading is kept between OpModes, so TeleOp can carry on from auto if you don't reset it. Restarting the robot or the app loses it.
+Heading is kept between OpModes, so TeleOp can carry on from auto if you don't reset it. Restarting the robot or the app loses it.
 
 ## Drift
 

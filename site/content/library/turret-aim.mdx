@@ -1,13 +1,24 @@
 ---
-title: Aim a turret without breaking its wires
+title: Turret aiming and wire wrap
 description: Find the angle, wrap it, then check the hard stop.
+aliases: [turret, aim at goal, auto aim, atan2, wire wrap, slip ring]
 status: draft
-notTested: The drawing and code show the method. No turret was tested for this page.
+notTested: The drawing shows the method. No turret was tested for this page.
 ---
 
 A turret turns the shooter while the robot faces anywhere. Aiming it takes three steps: find the direction to the goal, take away the way the robot faces, and choose an angle the wires can reach.
 
+<Guess ask="The turret is at 150° and its wires stop it at 170° each way. The goal is at 195°. How far does the turret have to turn?" options={["45°", "315°", "165°"]} answer={1} hints={["That way goes past 170°, into the stop.", "", "That is the distance from the front to the new angle. The turret starts at 150°."]}>
+
+195° is past the stop, but -165° points the same way and is allowed. From 150° to -165° is $150 + 165 = 315$°.
+
+</Guess>
+
+<Auto>
+
 <TurretWrap />
+
+</Auto>
 
 ## The math
 
@@ -29,17 +40,10 @@ How exact do you need to be? A goal with half width $w$ at distance $d$ allows a
 
 190° and -170° point the same way, but the wires care which one you choose. List every version of the angle, drop those past the limits, and take the closest one that is left.
 
-```java
-/** Best reachable angle in degrees, or NaN if the goal is in the blind spot. */
-double pick(double wanted, double now, double min, double max) {
-    double best = Double.NaN;
-    for (double a = wanted - 720; a <= wanted + 720; a += 360) {
-        if (a < min || a > max) continue;
-        if (Double.isNaN(best) || Math.abs(a - now) < Math.abs(best - now)) best = a;
-    }
-    return best;
-}
-```
+1. Take the wanted angle and its copies 360° and 720° to each side.
+2. Drop every one below the lower limit or above the upper limit.
+3. From what is left, take the one closest to where the turret is now.
+4. If nothing is left, the goal is in the blind spot. Give back NaN (not a number).
 
 If your limits overlap, for example -200° to 200°, some directions have two answers. Near the edge the turret can then flip back and forth. Staying with the current one until it runs out stops that, and the "closest" rule above does it.
 
@@ -47,7 +51,7 @@ If your limits overlap, for example -200° to 200°, some directions have two an
 
 - Put soft limits in code a few degrees before the hard stop.
 - Home it on every start. When the hub powers on, an encoder begins at zero wherever the turret is.
-- When `pick` gives NaN, stop the turret and don't shoot. Check with `Double.isNaN`, and never send NaN to a motor.
+- When the answer is NaN, stop the turret and don't shoot. Check with `Double.isNaN`, and never send NaN to a motor.
 - Keep hands and wires clear. A turret can swing almost a full turn without warning.
 - When the robot turns, the turret has to turn back just as fast. Add the robot's turn rate as [feedforward](/library/feedforward): `-robotTurnRate` in the turret's target speed.
 - Don't shoot during a long swing. Check that the error is small first.

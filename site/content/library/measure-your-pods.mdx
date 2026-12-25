@@ -1,8 +1,9 @@
 ---
 title: Measure your pods
 description: Get ticks per mm by pushing the robot and pod offsets by spinning it.
+aliases: [ticks per mm, pod offset, calibrate odometry, encoder resolution, odometry tuning, multiplier]
 status: draft
-notTested: Not tried on a robot. The sums are checked by a script and the code compiles against the FTC SDK.
+notTested: Not tried on a robot. The sums are checked by a script.
 ---
 
 Odometry needs a few numbers about your robot: how many encoder ticks make a millimetre, and where each pod sits. CAD gives a good first guess. Measuring on the floor is better, because wheels wear and pods don't sit exactly where they were drawn.
@@ -29,6 +30,12 @@ Longer is better. If you misread the tape by 3 mm over 1 m, the number is 0.3% w
 
 Spin the robot on the spot. A pod that isn't on the centre line rolls round a circle, and how far it rolls tells you the circle's radius:
 
+<Guess ask="You spin the robot 10 turns to the left on the spot. The forward pod rolled -5,000 mm. Where is that pod?" options={["About 80 mm left of the spin point", "About 80 mm right of the spin point", "About 500 mm left of the spin point"]} answer={0} hints={["", "Turning left, a pod on the left side rolls backward. One on the right would count up.", "That divides by the 10 turns. Divide by the angle in radians, which is 20π, about 63."]}>
+
+The radius is the distance rolled over the angle: 5,000 / 62.8 is about 80 mm. It rolled backward while turning left, so it is on the left.
+
+</Guess>
+
 $$
 y_F = -\frac{F}{\Delta\theta}
 \qquad
@@ -50,7 +57,11 @@ This measures from the point the robot really spins about. If that isn't the poi
 
 Spin again with the new numbers and plot x and y. A circle means the offsets are still wrong, and its radius is how wrong.
 
+<Auto>
+
 <SpinCircle />
+
+</Auto>
 
 Then drive a big loop by hand and return to the start.
 

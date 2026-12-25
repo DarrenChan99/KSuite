@@ -1,7 +1,7 @@
 ---
 title: "Slide binding and racking"
 description: "An off-center pull presses the bearings sideways. Spread them out or center the pull."
-aliases: [ "lift jams", "slides stick", "racks", "crooked lift", "friction", "one side higher" ]
+aliases: ["lift jams", "slides stick", "racks", "crooked lift", "one side higher"]
 icon: arm
 status: draft
 notTested: "The order of causes is our judgment. A two-bearing model. The friction number 0.2 is a guess."
@@ -16,15 +16,9 @@ notTested: "The order of causes is our judgment. A two-bearing model. The fricti
 | Uneven string tension | Pluck both strings. They should feel alike. |
 | Stages overlap too little | Does it only bind near the top? |
 
-<Guess ask="A carriage jams when you push it from 200 mm off the rail. You push twice as hard. What happens?" options={["It breaks free", "It still jams", "It moves at half speed"]} answer={1}>
-
-The side force on the bearings grows with your push, and friction grows with it. More motor cannot win.
-
-</Guess>
-
-<Auto moves={{ "Push is off the rail by": [0, 200] }}>
+<Try ask="The push is 30 mm off the rail. Set the bearing spacing so friction eats under 10% of it." slider="Bearings apart" goal={[125, 160]} why="2 times 0.2 times 30 divided by 125 is under 0.1." low="Friction still takes 10% or more. Spread the bearings.">
   <SlideBind />
-</Auto>
+</Try>
 
 ## The math
 

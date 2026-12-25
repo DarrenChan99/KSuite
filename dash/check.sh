@@ -22,10 +22,12 @@ node test/test.mjs & bridge=$!
 node test/ui.mjs
 wait $bridge
 if [ -n "$FTC_JARS" ]; then
-  mkdir -p build/android; javac --release 8 -Xlint:-options -nowarn -cp "build/classes:$(find "$FTC_JARS" -name '*.jar' | tr '\n' ':')" -d build/android $(find android/src -name '*.java')
+  # Windows' Java wants ; between paths, and D:/ paths.
+  sep=:; case "$(uname -s)" in MINGW*|MSYS*) sep=';'; FTC_JARS="$(cygpath -m "$FTC_JARS")" ;; esac
+  mkdir -p build/android; javac -encoding utf-8 --release 8 -Xlint:-options -nowarn -cp "build/classes$sep$(find "$FTC_JARS" -name '*.jar' | tr '\n' "$sep")" -d build/android $(find android/src -name '*.java')
   echo "ok  the robot adapter compiles against the FTC SDK"
   # FIRST's own samples with the SDK's real telemetry code, run here. They need Java 8 features only.
-  rm -rf build/sdk; mkdir -p build/sdk; cp="build/classes:$(find "$FTC_JARS" -name '*.jar' | tr '\n' ':')"
-  javac --release 8 -Xlint:-options -nowarn -d build/sdk -cp "$cp" test/sdk/*.java android/src/org/ksuite/dash/ftc/TelemetryTap.java
-  java -cp "build/sdk:$cp" org.ksuite.dash.SdkRobot 2>/dev/null
+  rm -rf build/sdk; mkdir -p build/sdk; cp="build/classes$sep$(find "$FTC_JARS" -name '*.jar' | tr '\n' "$sep")"
+  javac -encoding utf-8 --release 8 -Xlint:-options -nowarn -d build/sdk -cp "$cp" test/sdk/*.java android/src/org/ksuite/dash/ftc/TelemetryTap.java
+  java -cp "build/sdk$sep$cp" org.ksuite.dash.SdkRobot 2>/dev/null
 else echo "SKIPPED: robot adapter compile. Set FTC_JARS to a folder with the SDK jars."; fi

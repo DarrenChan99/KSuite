@@ -1,6 +1,7 @@
 ---
 title: Units and signs
 description: Pick one length, one angle and one set of directions, and write them down.
+aliases: [units, signs, radians, degrees, inches to mm, ticks to distance, which way is positive, reversed motor]
 status: draft
 notTested: The math is checked. No robot was used for this page.
 ---
@@ -9,7 +10,9 @@ Many strange robot bugs are a mixed unit or a flipped sign. The code runs, the n
 
 Choose once for the whole project. Put the unit in the name: `liftInches`, `headingRad`, `speedTicksPerSec`.
 
-<RobotSigns />
+<Auto>
+  <RobotSigns />
+</Auto>
 
 Both drawings are real FTC conventions, and they don't match. The SDK's Pinpoint sample uses x forward and y left. The FTC field uses x right and y away from the red wall. In both, a turn to the left (counterclockwise, seen from above) is positive.
 
@@ -37,6 +40,12 @@ $$
 The SDK's gyro sample uses 537.7 ticks and a 4 inch wheel. That gives $537.7 / (\pi \times 4) = 42.8$ ticks per inch.
 
 ## Turning the short way
+
+<Guess ask="A robot is at −170° and wants 170°. The code turns left for a positive error, and uses target minus heading as it is. What does the robot do?" options={["Turns 20° right", "Turns 340° left", "Stays still, since the two headings are the same"]} answer={1} hints={["That is where it should go. Plain subtraction gives +340, not −20.", "", "170° and −170° are 20° apart, and 170 − (−170) is not 0."]}>
+
+170 − (−170) = +340, so it goes left, almost all the way round. Take away a full turn and you get −20: 20° to the right.
+
+</Guess>
 
 A robot at −170° that wants 170° should turn 20° right, not 340° left. Wrap every angle error before you use it:
 

@@ -133,7 +133,7 @@ const text = n => {
 export function save(was, head, doc, figures) {
   const old = split(was.replace(/\r\n/g, '\n')), kept = new Map(read(old.body, figures).map(b => [text(b.node), b.src])), y = parseDocument(old.head), now = y.toJS() ?? {};
   for (const k of HEAD) { const v = (head[k] ?? '').replace(/\s*\n\s*/g, ' ').trim(); if (v === (now[k] == null ? '' : String(now[k]))) continue; if (v) y.set(k, v); else y.delete(k); }
-  const front = Object.keys(y.toJS() ?? {}).length ? y.toString({ lineWidth: 0 }).trim() : '';
+  const front = Object.keys(y.toJS() ?? {}).length ? y.toString({ lineWidth: 0, flowCollectionPadding: false }).trim() : '';
   const list = (doc.content ?? []).filter(n => !blank(n)).map(n => { const t = text(n); return { t: kept.get(t) ?? t, list: /List$/.test(n.type) && n.type }; });
   // Two lists in a row would run together.
   return `---\n${front}\n---\n${list.map((b, i) => '\n' + (i && b.list && list[i - 1].list === b.list ? '{/* */}\n\n' : '') + b.t + '\n').join('')}`;

@@ -51,11 +51,12 @@ one no-hash        Bundle.java 'if (!Bytes.sha256(raw, at, length).equals(f[0]))
 one delete-early   Engine.java 'if (!f.equals(state.current) && !f.equals(state.previous) && !f.equals(state.pending)) {' 'if (!f.equals(state.current) && !f.equals(state.pending)) {' &
 one write-when-broken Engine.java 'if (broken != null) return false;' '' &
 one install-app-on-fallback Engine.java 's.current = s.previous;' 's.current = State.BASE;' &
+one keep-good-forever Engine.java 'int limit = next.good ? limits.goodStarts : limits.trialStarts;' 'int limit = next.good ? Integer.MAX_VALUE : limits.trialStarts;' &
 one old-inbox      Desk.java   'if (!parts[1].equals(engine.app())) throw' 'if (false) throw' &
 one confirm-needs-desk Watch.java 'trouble = "deploys are off, because the shared folder failed: " + e.getMessage();' 'return "deploys are off";' &
 wait
 one fallback-gets-a-free-start Engine.java 's.tries = State.BASE.equals(s.current) ? 0 : 1;' 's.tries = 0;' &
-one uncounted-trial Engine.java 'if (!next.good) fallBack(state, "storage failed during its trial");' '' &
+one uncounted-trial Engine.java 'if (!next.good) fallBack(state, "storage failed during its trial. After a restart it may run");' '' &
 one waiting-when-broken Engine.java 'if (broken == null) return new String[]{"waiting"' 'if (true) return new String[]{"waiting"' &
 one stale-waiting  Desk.java   'if (engine.phase(id)[0].equals("waiting")) retract(id);' '{}' &
 wait

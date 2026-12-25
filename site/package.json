@@ -8,7 +8,7 @@
     "build": "npm run check && next build",
     "start": "npx serve out",
     "page": "node scripts/new-page.mjs",
-    "check": "node scripts/check.mjs && node scripts/editor.test.mjs && node scripts/figures.test.mjs && node scripts/concepts.test.mjs && node scripts/code.test.mjs && node scripts/motion.test.mjs && node scripts/place.test.mjs && node scripts/see.test.mjs && node scripts/build.test.mjs",
+    "check": "node scripts/check.mjs && node scripts/editor.test.mjs && node scripts/figures.test.mjs && node scripts/concepts.test.mjs && node scripts/code.test.mjs && node scripts/motion.test.mjs && node scripts/place.test.mjs && node scripts/see.test.mjs && node scripts/search.test.mjs && node scripts/build.test.mjs",
     "dash": "npm --prefix ../dash/ui run build && rm -rf public/dash-demo && cp -r ../dash/ui/dist public/dash-demo"
   },
   "keywords": [],

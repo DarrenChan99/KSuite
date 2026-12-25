@@ -173,7 +173,7 @@ It can read signals, constants and logs, and suggest a change. **It can't change
 
 ## Before a match
 
-Run the "K Dash on/off" OpMode and turn it off. Recording, if you turned it on, carries on. FTC rule R704 doesn't allow this kind of streaming on the robot's network at competitions. Read the current manual yourself.
+Turn K Dash off with the "K Dash on/off" OpMode. It is a switch, so read the screen: it must say `K Dash is OFF`. Recording, if you turned it on, carries on. FTC rule R704 doesn't allow this kind of streaming on the robot's network at competitions. Read the current manual yourself.
 
 ## Limits
 

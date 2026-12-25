@@ -1,6 +1,7 @@
 ---
-title: How a robot thinks
+title: How a robot thinks (the control loop)
 description: Read the sensors, pick the powers, send them. Then do it again, many times a second.
+aliases: [control loop, sense decide act, main loop, how robots work]
 status: draft
 notTested: A general explanation. The numbers are sums, not measurements.
 ---
@@ -9,7 +10,15 @@ A robot program is a loop. Each time round, it senses, decides and acts. The rob
 
 It never sees the world in between. If a loop takes a long time, the robot is acting on old news.
 
-<RobotLoop />
+<Auto>
+  <RobotLoop />
+</Auto>
+
+<Guess ask="A robot drives at 1,500 mm/s with a 20 ms loop. Someone adds sleep(500) inside the loop, and the motors keep their power. How far does it now go between looks?" options={["About 30 mm", "About 105 mm", "About 780 mm"]} answer={2} hints={["That is the loop without the sleep. The sleep is part of every trip round.", "That reads 500 ms as 50 ms. 500 ms is half a second.", ""]}>
+
+One trip round now takes 20 ms plus 500 ms. 1,500 mm/s for 0.52 s is 780 mm.
+
+</Guess>
 
 ## The math
 
@@ -29,21 +38,10 @@ At 1,500 mm/s with a 20 ms loop, that is $1500 \times 0.020 = 30$ mm. Halve the 
 
 Keep the three parts apart in your code. Read everything first, then do the thinking, then send the powers.
 
-```java
-while (opModeIsActive()) {
-    // Sense
-    double forward = -gamepad1.left_stick_y;
-    int ticks = lift.getCurrentPosition();
-
-    // Decide
-    double liftPower = ticks < 1000 ? 0.5 : 0;
-
-    // Act
-    leftDrive.setPower(forward);
-    rightDrive.setPower(forward);
-    lift.setPower(liftPower);
-}
-```
+1. **Sense.** Read the driver's stick and the lift's encoder, once each. Forward on a stick is negative, so flip its sign here.
+2. **Decide.** Turn those numbers into powers. For example: lift at half power while it is below 1,000 ticks, and 0 above.
+3. **Act.** Send every power, to both drive motors and the lift.
+4. Go back to step 1, for as long as `opModeIsActive()` is true.
 
 Reading each sensor once has a second benefit. Every decision in that loop uses the same numbers, so two parts of the code can't disagree.
 

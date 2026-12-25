@@ -1,7 +1,7 @@
 ---
 title: "Belt skipping and chain jumping"
 description: "Too little wrap or tension lets teeth climb over. Check both before anything else."
-aliases: [ "belt clicks", "ratcheting", "jumps teeth", "chain falls off", "tensioner", "wrap" ]
+aliases: ["belt clicks", "ratcheting", "jumps teeth", "chain falls off", "tensioner", "wrap"]
 icon: gear
 status: draft
 notTested: "The order of causes is our judgment. Geometry only. The load at which your belt jumps is unknown."
@@ -16,15 +16,9 @@ notTested: "The order of causes is our judgment. Geometry only. The load at whic
 | Plate or shaft mount flexing | Watch the shaft spacing while someone runs it, from well away. |
 | Pulleys out of line | Sight along the belt. It rides one edge. |
 
-<Guess ask="You move a small pulley closer to a much bigger one. The teeth gripping the small one:" options={["Go down", "Go up", "Stay the same"]} answer={0}>
-
-The belt leaves the small pulley at a steeper angle, so it touches less of it.
-
-</Guess>
-
-<Auto moves={{ "Shafts apart": [72, 180] }}>
+<Try ask="A 16 tooth pulley drives a 72 tooth one. Move the shafts until 6 teeth are in mesh." slider="Shafts apart" goal={[118, 200]} why="From about 117 mm the belt wraps 135 degrees, which is 6 of 16 teeth." low="Fewer than 6 teeth touch. Move the shafts apart.">
   <BeltWrap />
-</Auto>
+</Try>
 
 ## The math
 

@@ -1,13 +1,24 @@
 ---
-title: Work out position from dead wheels
+title: Dead wheel odometry (two and three pods)
 description: Two or three small wheels tell you how far you moved and how much you turned.
+aliases: [dead wheel, odometry pods, pods, three wheel odometry, two wheel odometry, gobilda pinpoint pods, deadwheels]
 status: draft
-notTested: Not tried on a robot. The sums are checked by a script and the code compiles against the FTC SDK.
+notTested: Not tried on a robot. The sums are checked by a script.
 ---
 
 A **dead wheel**, or odometry pod, is a small free wheel with an encoder. It has no motor, so it doesn't spin when the drive wheels slip. Two pods point forward and one points sideways. When the robot turns, the two forward pods read different amounts, and that difference is the turn.
 
+<Guess ask="Two forward pods sit 200 mm apart, one each side of the middle. In one loop the left pod rolls 10 mm and the right pod 30 mm. What did the robot do?" options={["Moved 20 mm forward and turned left about 6°", "Moved 20 mm forward and turned right about 6°", "Moved 40 mm forward and turned left about 6°"]} answer={0} hints={["", "The right side went farther, so the robot swung to the left.", "The two pods both measure the same forward trip. Average them, don’t add them."]}>
+
+The average is 20 mm. The difference over the spacing is 20 / 200 = 0.1 radians, about 6°.
+
+</Guess>
+
+<Auto>
+
 <PodLayout />
+
+</Auto>
 
 ## The math, three wheels
 
