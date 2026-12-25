@@ -1,0 +1,85 @@
+---
+title: Battery voltage sensor
+description: The hub can tell you its own supply voltage. Read it, filter it, and do not trust a zero.
+aliases: [VoltageSensor, battery voltage]
+status: draft
+icon: battery
+notTested: No pack was measured. The trace is invented.
+---
+
+Why does the same power drive farther on a fresh battery? The hub measures the voltage it is getting, and your code can ask for it. Why it sags is on [the battery page](/library/battery-sag).
+
+<Guess ask="Voltage reads 12.9 V sitting still and 11 V while driving. Which number should you use to correct motor power?" options={["The resting one, because it is steady", "A recent one taken under load", "Always 12"]} answer={1}>
+
+The motors get what is there now.
+
+</Guess>
+
+<Auto moves={{ "Share of each new reading": [0.04, 0.6] }}>
+  <VoltageTrace />
+</Auto>
+
+## The math
+
+$$
+\begin{gathered}
+V = V_0 - I R \\[6pt]
+y_k = y_{k-1} + a\,(x_k - y_{k-1}) \\[6pt]
+u = u_{12}\,\frac{12}{y_k}
+\end{gathered}
+$$
+
+$V$ is the voltage at the hub, $V_0$ the battery's with no load, $I$ the current in amps, $R$ the resistance of pack and wires in ohms. $x_k$ is the new reading, $y_k$ the filtered one and $a$ the share from 0 to 1. $u$ is the power to send and $u_{12}$ the power you tuned at 12 V.
+
+The hub reports whole millivolts. Each read is one command to the hub, so a few times a second is a fair start.
+
+## In code
+
+```java title="Read the voltage"
+VoltageSensor battery = hardwareMap.voltageSensor.iterator().next();
+double volts = battery.getVoltage();
+```
+
+This takes the first voltage sensor, which is one of your hubs.
+
+```java title="Filter it and ignore zeros"
+double smooth = 12;
+double update(double volts) {
+    double share = 0.2;
+    if (volts > 0) smooth += share * (volts - smooth);
+    return smooth;
+}
+```
+
+`share` is the slider in the figure. A 0 from a failed read changes nothing.
+
+## Choose your thresholds
+
+Log voltage through several full practice matches. Note the lowest dip in a good match and in a match where something browned out or came up short. Your "swap the battery" warning goes between the resting values of those two. If they overlap, the resting voltage alone cannot tell you, so test packs under load.
+
+## How it lies
+
+| What happens | How you notice |
+| --- | --- |
+| A failed read gives 0 | Treat 0 as "no reading", never as very low |
+| Surface charge right after charging | A high reading that falls fast |
+| Read during a current spike | One low value |
+| Expansion Hub and Control Hub differ | Log which hub you read |
+
+## Test before a match
+
+Show resting voltage on the screen before every match, with the pack's number. FTC Docs says to avoid going below 10 V at rest.
+
+## Which to use
+
+| Question | Use |
+| --- | --- |
+| Scale motor power | Filtered voltage |
+| Is this pack worn out | A load tester, not this |
+| Is a motor stuck | [Motor current](/library/current-as-a-sensor) |
+
+## Sources
+
+- [SDK 12 hardware source](https://repo1.maven.org/maven2/org/firstinspires/ftc/Hardware/12.0.0/Hardware-12.0.0-sources.jar), `LynxVoltageSensor.java`
+- [FTC Docs: voltage sag](https://ftc-docs.firstinspires.org/en/latest/tech_tips/tech-tips/tech-tip-battery-voltage-sag/tech-tip-battery-voltage-sag.html)
+- [FTC Docs: battery care](https://ftc-docs.firstinspires.org/en/latest/tech_tips/tech-tips/tech-tip-battery-care/tech-tip-battery-care.html)

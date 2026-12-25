@@ -37,11 +37,14 @@ export function Guess({ ask, options, answer, hints, children }: { ask: string; 
 
 /** Answer by doing: set the figure's slider, then check. `goal` is in the slider's own units. `low` and `high` say what a setting under or over it does.
  *  <Try ask="Set the loop time so the robot moves under 2 cm between looks." slider="Loop time" goal={[5, 13]} why="…" high="…"><LoopGap /></Try> */
-export function Try({ ask, slider, goal, why, low, high, children }: { ask: string; slider: string; goal: [number, number]; why: string; low?: string; high?: string; children: ReactNode }) {
-  const [said, say] = useState<'low' | 'high' | 'hit'>(), box = useRef<HTMLDivElement>(null);
-  const check = () => { const l = [...box.current!.querySelectorAll('label.slide')].find(l => l.firstElementChild?.textContent === slider), v = Number(l?.querySelector('input')?.value); if (l) say(v < goal[0] ? 'low' : v > goal[1] ? 'high' : 'hit'); };
+export function Try({ ask, slider, goal, why, low, high, free, children }: { ask: string; slider: string; goal: [number, number]; why: string; low?: string; high?: string; /** Sliders that only play the drawing, so moving them is fine. */ free?: string[]; children: ReactNode }) {
+  const [said, say] = useState<'low' | 'high' | 'hit' | { moved: string }>(), box = useRef<HTMLDivElement>(null), start = useRef(new Map<string, string>());
+  const sliders = () => [...box.current!.querySelectorAll('label.slide')].map(l => ({ name: l.firstElementChild?.textContent ?? '', value: l.querySelector('input')?.value ?? '' }));
+  useEffect(() => { start.current = new Map(sliders().map(l => [l.name, l.value])); }, []);
+  // The goal is only right with the other sliders where they started.
+  const check = () => { const all = sliders(), l = all.find(l => l.name === slider), moved = all.find(l => l.name !== slider && !free?.includes(l.name) && start.current.has(l.name) && start.current.get(l.name) !== l.value), v = Number(l?.value); if (moved) say({ moved: moved.name }); else if (l) say(v < goal[0] ? 'low' : v > goal[1] ? 'high' : 'hit'); };
   return <div className="try" ref={box} data-hit={said === 'hit' || undefined} onInput={() => say(undefined)}><section className="guess not-prose" aria-label="Try it on the drawing"><p>{ask}</p>
     <button type="button" className="check" onClick={check}>Check</button>
-    <div aria-live="polite">{said && <div className="why">{said === 'hit' ? <><b>That’s it.</b> {why}</> : said === 'low' ? <><b>Not yet, go higher.</b> {low}</> : <><b>Not yet, go lower.</b> {high}</>}</div>}</div></section>
+    <div aria-live="polite">{said && <div className="why">{typeof said === 'object' ? <><b>You also moved {said.moved}.</b> Put it back where it started, then use only {slider}.</> : said === 'hit' ? <><b>That’s it.</b> {why}</> : said === 'low' ? <><b>Not yet, go higher.</b> {low}</> : <><b>Not yet, go lower.</b> {high}</>}</div>}</div></section>
     <Play.Provider value={NONE}>{children}</Play.Provider></div>;
 }

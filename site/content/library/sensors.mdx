@@ -1,8 +1,9 @@
 ---
 title: "Sensor faults: when a sensor lies"
 description: A dead sensor often says zero, and zero looks like an answer.
-aliases: [bad reading, sensor reads zero, dead sensor, sanity check, sensor failure, i2c error]
+aliases: [sensor failure, bad reading, sensor troubleshooting, I2C error, sensor choice, sensor reads zero, dead sensor, sanity check]
 status: draft
+icon: shield
 result: Two sensors failed on our robot in December, and the code believed both
 testedOn: Kalipso 23346
 date: December 11 and 21, 2026
@@ -15,6 +16,12 @@ notTested: The heading fallback on the robot
 - December 21: the hub's gyro dropped out three times in one run. The SDK returned 0 degrees and threw no error. The log had "Failed to retrieve valid quaternion" 4,032 times.
 
 </Write>
+
+<Guess ask="The gyro stops answering and your code gets 0 degrees. What does the code see?" options={["An error", "A normal heading of 0", "The last good heading"]} answer={1}>
+
+No error is thrown, so a failure looks like an answer.
+
+</Guess>
 
 ## What it looks like
 
@@ -43,3 +50,27 @@ Wrap the difference to between -180 and 180 degrees first. Otherwise a turn from
 3. **Count the bad readings and show the driver.** Quiet failures are the expensive ones.
 
 <Write about="what the driver should do when the warning shows" />
+
+## Test before a match
+
+Show every sensor on one screen. Move or cover each one by hand and see its number change. A number that never changes is the warning.
+
+## Each sensor's own page
+
+| It answers | Sensor | The lie to expect |
+| --- | --- | --- |
+| How far has this shaft turned | [Encoder](/library/encoders) | Frozen count |
+| What angle, at power on | [Potentiometer or absolute](/library/potentiometers-and-absolute-encoders) | Wrap, loose coupler |
+| Which way do I face | [IMU](/library/imu) | Drift, false 0 |
+| Where am I | [Optical](/library/optical-odometry), [dead wheels](/library/dead-wheels) | Lost the floor |
+| Is it at the end | [Magnetic](/library/magnetic-limit-switch), [touch](/library/touch-sensor), [current](/library/current-as-a-sensor) | Unplugged reads "no" |
+| Did a piece pass | [Beam break](/library/beam-break) | Passed between two looks |
+| What color | [Color sensor](/library/color-sensors) | Room light, distance |
+| How far is that | [Distance](/library/distance-sensors) | Floor, clear panel |
+| Am I on the line | [Reflectance](/library/line-sensors) | Height, sunlight |
+| Is the pack sagging | [Battery voltage](/library/battery-voltage) | Failed read is 0 |
+| Where is the tag | [AprilTags](/library/apriltags), [cameras](/library/pick-a-camera) | Late picture |
+
+## Sources
+
+- [SDK 12 core source](https://repo1.maven.org/maven2/org/firstinspires/ftc/RobotCore/12.0.0/RobotCore-12.0.0-sources.jar), `IMU.java`

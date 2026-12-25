@@ -1,0 +1,93 @@
+---
+title: Line sensor (reflectance sensor)
+description: Shine light down and measure how much returns. Bright tape returns more than dark tile.
+aliases: [line follower, reflectance sensor, tape sensor, QTR, TCRT5000, IR sensor, optical distance sensor]
+status: draft
+icon: sensor
+notTested: No sensor was tested. The curve and readings are an invented model.
+---
+
+How can a robot find a tape line on the floor? An infrared lamp lights a small spot, and a phototransistor beside it measures what bounces back.
+
+<Guess ask="The sensor's spot is exactly half on tape and half on tile. What does it read?" options={["The same as tape", "The same as tile", "About halfway between"]} answer={2}>
+
+It adds up all the light from its spot, so the reading slides smoothly across the edge. A line follower steers to that halfway value.
+
+</Guess>
+
+<Auto moves={{ "Sensor position": [-18, 18] }}>
+  <LineScan />
+</Auto>
+
+## The math
+
+$$
+\begin{gathered}
+V \approx V_\text{tile} + f\,(V_\text{tape} - V_\text{tile}) \\[6pt]
+\text{error} = V - \frac{V_\text{tile} + V_\text{tape}}{2}
+\end{gathered}
+$$
+
+$V$ is the reading in volts, $f$ the part of the spot that lies on tape (0 to 1), and the two constants are readings fully on each surface. The error is positive on one side of the edge and negative on the other, so it can go straight into [a P controller](/library/pid). On Pololu's boards a **lower** voltage means **more** light, so check your sign.
+
+## In code
+
+```java title="Read the voltage"
+AnalogInput line = hardwareMap.get(AnalogInput.class, "line");
+double volts = line.getVoltage();
+```
+
+The answer is 0 to 3.3 V. Show it on the screen over tile and over tape first.
+
+```java title="On the line, without flicker"
+boolean onTape = false;
+boolean update(double volts, double low, double high) {
+    if (volts < low) onTape = true;
+    if (volts > high) onTape = false;
+    return onTape;
+}
+```
+
+This is for a board where tape reads lower. Between `low` and `high` it keeps its last answer.
+
+## Choose a threshold from your own readings
+
+<Auto moves={{ "Sensor height": [3, 35] }}>
+  <LineThreshold />
+</Auto>
+
+Record 40 readings on the tile and 40 on the tape, moving the robot a little between them and with the venue's light. Draw both histograms. Put the limit in the middle of the gap. For on and off use two limits, a bit either side of the middle, so it cannot flicker.
+
+## Mount it
+
+Low and level. Pololu lists 5 mm as best for its QTR-MD-03 and about 30 mm as the most. Vishay lists a peak at 2.5 mm for the TCRT5000. A robot that tips or bounces changes the height, and the reading with it.
+
+## How it lies
+
+| What happens | How you notice |
+| --- | --- |
+| Sun or a bright lamp | Both surfaces read brighter |
+| Worn or dusty tape | The gap shrinks over a day |
+| Tile seam or a gap | A jump with no tape there |
+| Tape color that looks alike in infrared | No gap at all, although your eyes see one |
+| Cable out | A steady value that never changes |
+
+It is a plain analog signal, so it goes to an analog port (0 to 3.3 V). Power a 5 V board only if its output cannot exceed 3.3 V.
+
+## Test before a match
+
+Show the voltage on the driver screen. Roll the robot across a line on the actual field tiles and watch it move past your limit both ways.
+
+## Which to use
+
+| You need | Use |
+| --- | --- |
+| Stop exactly on a taped line | Reflectance sensor |
+| Tape color | [Color sensor](/library/color-sensors), close to the floor |
+| Position anywhere on the field | [Odometry](/library/odometry) or [AprilTags](/library/apriltags) |
+
+## Sources
+
+- [Pololu QTR-MD-03A](https://www.pololu.com/product/4243)
+- [Vishay TCRT5000 datasheet](https://www.vishay.com/docs/83760/tcrt5000.pdf)
+- [Northwestern mechatronics wiki: sensor overview](https://hades.mech.northwestern.edu/index.php/Sensor_Overview), phototransistors

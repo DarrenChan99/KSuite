@@ -1,0 +1,102 @@
+---
+title: Potentiometer and absolute encoder
+description: A voltage that says the angle the moment power comes on, with no homing.
+aliases: [pot, absolute encoder, REV-31-1155, analog sensor, absolute position, through bore encoder, analog encoder, angle sensor]
+status: draft
+icon: compass
+notTested: No potentiometer or encoder was measured. The hub curve is REV's published formula.
+---
+
+How can an arm know its angle right after power on? A potentiometer is a resistor with a sliding contact on the shaft. The contact picks off part of 3.3 V.
+
+<Guess ask="A 270° potentiometer on a hub is at its middle, 135°. What voltage do you expect?" options={["1.65 V, half of 3.3", "About 1.1 V", "0 V"]} answer={1}>
+
+On paper it is half. REV says the hub's own circuit bends the line, and its formula gives 1.1 V.
+
+</Guess>
+
+<Auto moves={{ "Shaft angle": [0, 270] }}>
+  <PotDial />
+</Auto>
+
+## The math
+
+Bare divider, and REV's formula for its potentiometer on a hub:
+
+$$
+\begin{gathered}
+V_\text{ideal} = 3.3\,\frac{270 - \theta}{270} \\[6pt]
+V_\text{hub} = \frac{445.5\,(\theta - 270)}{\theta^2 - 270\theta - 36450}
+\end{gathered}
+$$
+
+$V$ is in volts and $\theta$ in degrees. The second formula is what you get if the input also pulls the signal to ground through half the potentiometer's resistance. That reading of it is our own algebra, checked by a script. In practice: **record the voltage at each position you care about** and interpolate between them.
+
+<AbsoluteDial />
+
+An **absolute encoder** does the same job with a magnet and a chip, all the way round with no end stop. Its catch is the wrap:
+
+$$
+\theta = \operatorname{mod}\!\left(\theta_\text{raw} - \theta_0,\ 360^\circ\right)
+$$
+
+$\theta_\text{raw}$ is what the sensor says and $\theta_0$ what it said when the arm was at your zero. Near the wrap, a tiny move jumps from 359° to 0°. Place the jump where the arm cannot go.
+
+## Outputs differ
+
+Only an **analog** absolute output goes into the analog port. The REV Through Bore Encoder V2 gives its absolute angle as a pulse width, which REV says the FTC control system does not read. Its quadrature output works as a normal [encoder](/library/encoders).
+
+## In code
+
+```java title="Read the voltage"
+AnalogInput pot = hardwareMap.get(AnalogInput.class, "pot");
+double volts = pot.getVoltage();
+```
+
+Use analog port 0 or 2 for the REV potentiometer.
+
+```java title="Voltage to angle, from two marks you measured"
+double angle(double volts, double v0, double deg0, double v1, double deg1) {
+    return deg0 + (volts - v0) * (deg1 - deg0) / (v1 - v0);
+}
+```
+
+`v0` is the voltage you wrote down at angle `deg0`, and the same for the second mark. On a hub the line is curved, so use marks close together, a pair for each stretch.
+
+## Find your limits from readings
+
+Move the mechanism by hand to each end and each scoring pose and write the voltage. Take 40 readings at one pose while motors run elsewhere. The spread is your noise, so two targets closer than a few spreads cannot be told apart.
+
+## Mount it
+
+- A REV potentiometer turns only 270°. Mount it so nothing can force it past.
+- It reports on the first signal wire (n): use analog port 0 or 2.
+- Couple it to the joint that matters. Gears between them add backlash, though gearing up spreads the travel over more volts.
+
+## How it lies
+
+| What happens | How you notice |
+| --- | --- |
+| Cable out | A voltage that drifts or sits at one end |
+| Slipping coupler | Same voltage, different real angle |
+| Worn track | Jumps at one spot |
+| Wrap inside the travel | The arm suddenly drives the long way |
+
+## Test before a match
+
+Show the voltage and angle. Put the mechanism against a known stop and compare with the number you wrote down.
+
+## Which to use
+
+| You need | Use |
+| --- | --- |
+| Angle at power on, short travel | Potentiometer |
+| Angle at power on, full turns | Analog absolute encoder |
+| Fine steps or speed | [Incremental encoder](/library/encoders) plus a [switch](/library/magnetic-limit-switch) |
+
+## Sources
+
+- [REV: potentiometer specifications](https://docs.revrobotics.com/rev-crossover-products/sensors/potentiometer/specifications) and [application notes](https://docs.revrobotics.com/rev-crossover-products/sensors/potentiometer/application-examples)
+- [REV: Through Bore Encoder V2](https://docs.revrobotics.com/rev-crossover-products/sensors/tbe)
+- [WPILib: analog potentiometers](https://docs.wpilib.org/en/stable/docs/hardware/sensors/analog-potentiometers-hardware.html)
+- [Northwestern mechatronics wiki: sensor overview](https://hades.mech.northwestern.edu/index.php/Sensor_Overview)

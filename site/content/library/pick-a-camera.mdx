@@ -1,50 +1,97 @@
 ---
-title: Pick a camera
-description: "Start from the job: tags, colors, or both. Then ask who does the thinking, the hub or the camera."
-aliases: [webcam, limelight, huskylens, c920, global shutter, which camera, arducam]
+title: "FTC camera: webcam, Arducam, Thrifty Cam or Limelight"
+description: Start from the job. Then count pixels, check the shutter, and ask who does the thinking.
+aliases: [webcam, limelight, limelight 3a, huskylens, c920, c270, logitech, arducam, thrifty cam, thriftycam, global shutter, rolling shutter, uvc, which camera]
 status: draft
+icon: camera
 notTested: This compares documents, not cameras side by side.
 ---
 
-There are two kinds of camera for an FTC robot. A **webcam** only sends pictures, and the Control Hub does the work. A **smart camera** does the work itself and sends the answer.
+Which camera should your robot carry? A **webcam** only sends pictures and the Control Hub does the work. A **smart camera** does the work and sends the answer. Which is right depends on the job: the target, how far, and whether you are moving.
 
-A webcam is simple and well documented, but it shares the hub's processor with your robot code. A smart camera leaves the hub alone, but it is one more computer to set up and update.
+<Guess ask="You must read a tag while spinning. Which helps most against a smeared picture?" options={["More pixels", "A shorter exposure", "A wider lens"]} answer={1} hints={["More pixels make the same smear cover more of them.", "", "A wide lens shrinks the tag too."]}>
 
-| | Webcam with VisionPortal | Limelight 3A | HuskyLens |
-| --- | --- | --- | --- |
-| Plugs into | USB | USB, shows up as a network device | I2C port, with an adapter cable |
-| Who does the work | Control Hub | The camera | The camera |
-| Finds tags | Yes, with position | Yes, with position | The 36h11 family, but only where it is in the picture |
-| Finds colors | Yes, Color Locator | Yes | Yes |
-| Set up in | Your code | A web page | Buttons on the device, or code |
-| SDK sample | `ConceptAprilTag` | `SensorLimelight3A` | `SensorHuskyLens` |
-
-Prices are left out on purpose. They change, so read the maker's page.
-
-## Webcams the SDK already knows
-
-| Webcam | Listed view | Listed frame rate | Resolutions with built-in calibration |
-| --- | --- | --- | --- |
-| Logitech C270 | 60° | 30 at 720p | 640 by 480 |
-| Logitech C310 | 60° | 30 at 720p | 640 by 480, 640 by 360 |
-| Logitech C920 | 78° | 30 at 1080p | Six, from 640 by 360 to 1920 by 1080 |
-| Microsoft LifeCam HD-3000 | 68.5° | 30 at 720p | 640 by 480 |
-
-These come from FTC Docs, which also lists a goBILDA camera on its calibration page. A listed view is usually wider than [what you get across the picture](/library/camera-model).
-
-<Guess ask="Both at 640 by 480, a Logitech C270 has a focal length of 822 pixels and a C920 has 622. Which puts more pixels on a far target?" options={["The C920, it can do a higher resolution", "The C270", "Both the same, the pictures are equally wide"]} answer={1} hints={["Its higher resolutions don't help while you run it at 640 by 480.", "", "The same width in pixels, but the C920 spreads it over a wider view."]}>
-
-$p = f\,s/Z$. A 100 mm target at 3 m is 27 pixels on the C270 and 21 on the C920. The price is a narrower view, [43° against 54°](/library/camera-model).
+Smear grows with the time the shutter is open. A short exposure needs more light or more **gain** (brightening, which adds noise).
 
 </Guess>
 
-## How to choose
+<Auto moves={{ "Distance": [0.6, 3.8] }}>
+  <TagPixels />
+</Auto>
 
-1. **Write down the job.** Which target, how far away, and is the robot moving?
-2. **Count the pixels.** Use $p = f\,s/Z$ to see how big the target will look. $f$ is the focal length in pixels, $s$ the target size and $Z$ the distance.
-3. **Moving fast?** Look for a **global shutter**. It takes the whole picture at once. Most webcams read it row by row, which bends fast motion. Some global shutter cameras are black and white, so they can't find colors.
-4. **Check the rules.** Look in the current manual for which cameras are allowed.
-5. **Try it with your real loop running.** Watch your loop time with vision on and off.
+## The math
+
+$$
+f = \frac{W}{2\tan(\alpha/2)} \qquad p = \frac{f\,s}{Z} \qquad b = f\,\omega\,t_e
+$$
+
+$f$ is the focal length in pixels, $W$ the picture width in pixels, $\alpha$ the angle the camera sees across, $p$ the pixels across the target, $s$ its size and $Z$ its distance (same unit), $b$ the smear in pixels, $\omega$ the turn rate in radians per second and $t_e$ the exposure in seconds. A wide view sees more and puts fewer pixels on each thing. Makers often quote the **diagonal** angle, which is bigger than the one across.
+
+## Global or rolling shutter
+
+<Auto moves={{ "Speed in the picture": [0, 3000] }}>
+  <ShutterSkew />
+</Auto>
+
+A global shutter takes every row at once. A rolling shutter reads row by row, so fast things lean. It matters when you read tags while moving. Parked, it does not.
+
+## The cameras
+
+| Camera | Shutter and color | Listed view | Works with the FTC SDK |
+| --- | --- | --- | --- |
+| Logitech C270 | color webcam | 60° (FTC Docs), 55° diagonal (Logitech) | Listed, built-in calibration |
+| Logitech C920 | color webcam | 78° | Listed, built-in calibration |
+| Limelight 3A | rolling, color, smart | 54.5° across, 42° up | Yes, its own SDK support |
+| DFRobot HuskyLens | smart, plugs into I2C | unknown | Yes, has an SDK sample |
+| Thrifty Cam | global, black and white | 80° diagonal, 71° across with the default lens | **Unknown.** Test it |
+| Arducam OV9281 USB | global, black and white | 70° (FTC Docs) | FTC Docs lists it as tested. No built-in calibration |
+| Other Arducam USB boards | varies by model | read the model's page | **Unknown.** Test it |
+
+The Thrifty Cam is 1600 by 1304 at 60 frames a second over USB 3.0. The maker writes it up for coprocessors, not the Control Hub. Its earlier lens was 55°, so check which one you have. FTC Docs tested one Arducam, the OV9281 "Global Shutter 120 FPS": it needs SDK 9.0 or later, and two of them at once have been seen to misbehave. That says nothing about other Arducam models. Black and white cameras cannot find colors.
+
+For the C270 and C920 we found no maker statement about the shutter. Assume rolling.
+
+## Is it legal?
+
+The 2026-27 Competition Manual (rule R708, as of Team Update 15) allows **UVC** webcams on USB (the standard "plug and play" camera kind), one sensor each, so no stereo cameras. The only programmable vision coprocessor listed is the Limelight 3A. So a single UVC Arducam or Thrifty Cam fits that wording. Legal does not mean it works. Read the current rule before an event.
+
+## Test a camera the SDK does not list
+
+1. Add it as a webcam in the robot configuration. Does it appear?
+2. Run the `ConceptAprilTag` sample. Do you get a picture and detections?
+3. Read the frames per second, then turn your drive code on and read your [loop time](/library/loop-time).
+4. Check it lets you set exposure (below).
+5. [Calibrate it](/library/camera-calibration). The SDK has no built-in numbers for it, so distances are wrong without this.
+6. Power cycle five times. It must come up every time.
+
+```java title="Can we control exposure?"
+boolean canSetExposure(VisionPortal portal) {
+    ExposureControl exposure = portal.getCameraControl(ExposureControl.class);
+    return exposure.isExposureSupported();
+}
+```
+
+Pass your `VisionPortal` once it is streaming. If it answers false you are stuck with automatic exposure, which may smear.
+
+## USB and bandwidth
+
+Use the Control Hub's blue USB 3.0 port, with a powered USB hub there for two cameras. FTC Docs says the other port shares a bus with the Wi-Fi radio. Big uncompressed pictures can stop a stream. Ask for compressed MJPEG:
+
+```java title="Choose size and format"
+VisionPortal.Builder builder = new VisionPortal.Builder()
+    .setCameraResolution(new android.util.Size(640, 480))
+    .setStreamFormat(VisionPortal.StreamFormat.MJPEG);
+```
+
+Add your camera and processor to the same builder. Start at 640 by 480 and go bigger only if the tag needs more pixels and the loop can afford it. [The picture is already old](/library/camera-delay) covers delay.
+
+## Mount it
+
+Rigid, high enough to see over robots, with the cable strain-relieved. Measure where it sits, because the math needs that. The Thrifty Cam case has two 10-32 holes 2 inches apart. The Limelight 3A has M3 and M4 holes. The C920 has a quarter-inch thread.
+
+## How you know you chose well
+
+At your farthest scoring spot, at match speed, count how often the target is found in 100 frames. Write down the number. Change one thing and count again.
 
 <Write about="which camera you chose and why">
 
@@ -55,18 +102,22 @@ $p = f\,s/Z$. A 100 mm target at 3 m is 27 pixels on the C270 and 21 on the C920
 
 ## Common mistakes
 
-- **Full resolution by default.** More pixels see farther but take longer. FTC Docs warns that too much can slow or crash the app.
-- **The wrong USB port.** FTC Docs says to use the USB 3.0 port on the Control Hub. A static shock on the 2.0 port can drop the Wi-Fi.
+- **Full resolution by default.** It costs speed. FTC Docs warns too much can crash the app.
+- **Trusting an angle without asking which.** Diagonal and across differ a lot.
+- **Buying global shutter for colors.** Many are black and white.
 
 ## Read next
 
-[Calibrate your camera](/library/camera-calibration) and [The picture is already old](/library/camera-delay).
+[Camera calibration](/library/camera-calibration), [the picture is already old](/library/camera-delay), [AprilTags](/library/apriltags).
 
 ## Sources
 
+- [BIOBUZZ Competition Manual](https://ftc-resources.firstinspires.org/ftc/game/cm-html), rules R702, R707 and R708
 - [FTC Docs: webcams for VisionPortal](https://ftc-docs.firstinspires.org/en/latest/apriltag/vision_portal/visionportal_webcams/visionportal-webcams.html)
 - [FTC Docs: processor and bandwidth](https://ftc-docs.firstinspires.org/en/latest/apriltag/vision_portal/visionportal_cpu_and_bandwidth/visionportal-cpu-and-bandwidth.html)
-- [FTC Docs: Control Hub ports](https://ftc-docs.firstinspires.org/en/latest/control_hard_compon/rc_components/hub/ports/ch-ports.html)
-- [FTC Docs: HuskyLens](https://ftc-docs.firstinspires.org/en/latest/devices/huskylens/huskylens.html)
-- [SDK sample: Limelight 3A](https://github.com/FIRST-Tech-Challenge/FtcRobotController/blob/master/FtcRobotController/src/main/java/org/firstinspires/ftc/robotcontroller/external/samples/SensorLimelight3A.java)
+- [FTC Docs: exposure control](https://ftc-docs.firstinspires.org/en/latest/apriltag/vision_portal/visionportal_camera_controls/exposure/control/control.html)
+- [The Thrifty Bot: ThriftyCam](https://thethriftybot.com/products/thriftycam), [camera notes](https://docs.thethriftybot.com/thriftycam/) and [lens notes](https://docs.thethriftybot.com/electrical/thriftycam/latest/lens-info)
+- [Arducam docs: USB UVC cameras](https://docs.arducam.com/UVC-Camera/Quick-Start-Guide/)
+- [Limelight 3A](https://docs.limelightvision.io/docs/docs-limelight/getting-started/limelight-3a)
+- [Logitech C270](https://www.logitech.com/en-us/shop/p/c270-hd-webcam)
 - [SDK sample: HuskyLens](https://github.com/FIRST-Tech-Challenge/FtcRobotController/blob/master/FtcRobotController/src/main/java/org/firstinspires/ftc/robotcontroller/external/samples/SensorHuskyLens.java)
