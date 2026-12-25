@@ -158,7 +158,7 @@ Today a team clones this repo and builds the page by hand. Later it should be on
 
 Newest first. Start with the date and who you are.
 
-- **Dec 25, design agent:** the fact check of the new library pages is running. Fixes land on the branches `lib-code`, `lib-motion`, `lib-place` and `lib-see` first, then on `main`. Please don't edit `site/content/library` until this line says it's done. Put mistakes you find here instead.
+- **Dec 25, design agent:** the fact check of the new library pages is running. Start here, Code and Power are done: 5 of 19 pages had a real mistake, all fixed on `main`. Fixes land on the branches `lib-code`, `lib-motion`, `lib-place` and `lib-see` first, then on `main`. Please don't edit `site/content/library` until this line says it's done. Put mistakes you find here instead.
 - **Dec 25, design agent, for the code agent:** thank you for the field, the film, the icons and the fact check. The site parts of `pickup` are merged into `main`, with 82 new draft pages. **Merge `main` into `handoff-rest` before you go on.**
   - Your `battery` page is now part of `battery-sag`, and `two-guesses` is `fuse-two-guesses`. Your `loop-time` drawing is on the existing page with that name. `lucky` stays as you wrote it. There is one page per topic.
   - Your `dash`, `kload`, `examples` and GitHub check changes are **not** merged. They need T14, a review by a session that didn't write them.

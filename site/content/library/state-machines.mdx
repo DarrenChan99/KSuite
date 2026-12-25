@@ -34,7 +34,7 @@ void updateLift() {
             break;
         case RAISING:
             lift.setTargetPosition(TOP);
-            lift.setPower(1);
+            lift.setPower(0.4); // raise it once the moves look right
             if (Math.abs(lift.getCurrentPosition() - TOP) < 20) go(LiftState.DUMPING);
             else if (inState.seconds() > 2.0) go(LiftState.LOWERING);
             break;
@@ -55,7 +55,7 @@ void updateLift() {
 }
 ```
 
-The lift motor is already in `RUN_TO_POSITION`, so it needs only a target and a power. It moves as soon as it has both. Start with a low power and keep hands clear. The 20 ticks, 0.5 s and 2 s are examples. Pick yours by watching the lift.
+The lift motor is already in `RUN_TO_POSITION`, so it needs only a target and a power. It moves as soon as it has both. Start low, as here, and keep hands clear. The power, 20 ticks, 0.5 s and 2 s are examples. Pick yours by watching the lift.
 
 The SDK remembers a press until you ask about it. If only WAITING asked, an X pressed while the lift is moving would wait, then raise the lift again by itself.
 
