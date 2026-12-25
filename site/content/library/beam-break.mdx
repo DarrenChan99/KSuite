@@ -22,7 +22,11 @@ The beam is blocked for about 64 ms. A look every 100 ms lands inside that about
 ## The math
 
 $$
-t = \frac{c}{v} \qquad c = 2\sqrt{(D/2)^2 - y^2} \qquad p = \min\!\left(1, \frac{t}{\Delta t}\right)
+\begin{gathered}
+t = \frac{c}{v} \\[6pt]
+c = 2\sqrt{(D/2)^2 - y^2} \\[6pt]
+p = \min\!\left(1, \frac{t}{\Delta t}\right)
+\end{gathered}
 $$
 
 $t$ is how long the beam is blocked in ms, $c$ the length of ball that crosses the beam in mm, $v$ the speed in m/s (the same as mm per ms), $D$ the ball width, $y$ how far the beam misses the ball's middle, $p$ the chance of seeing it, and $\Delta t$ your [loop time](/library/loop-time) in ms. So aim the beam through the middle, and keep $\Delta t$ well under $t$.

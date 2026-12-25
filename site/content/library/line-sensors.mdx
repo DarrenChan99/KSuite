@@ -22,7 +22,10 @@ It adds up all the light from its spot, so the reading slides smoothly across th
 ## The math
 
 $$
-V \approx V_\text{tile} + f\,(V_\text{tape} - V_\text{tile}) \qquad \text{error} = V - \frac{V_\text{tile} + V_\text{tape}}{2}
+\begin{gathered}
+V \approx V_\text{tile} + f\,(V_\text{tape} - V_\text{tile}) \\[6pt]
+\text{error} = V - \frac{V_\text{tile} + V_\text{tape}}{2}
+\end{gathered}
 $$
 
 $V$ is the reading in volts, $f$ the part of the spot that lies on tape (0 to 1), and the two constants are readings fully on each surface. The error is positive on one side of the edge and negative on the other, so it can go straight into [a P controller](/library/pid). On Pololu's boards a **lower** voltage means **more** light, so check your sign.

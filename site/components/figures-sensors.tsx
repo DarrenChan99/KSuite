@@ -21,7 +21,7 @@ export function HallSlide() {
   return <Figure svg={ref} w={w} h={370} label="A magnet slides past a Hall sensor. The field rises and falls, the output turns on above one level and off below a lower one"
     controls={<><Slide name="Magnet position" value={x} set={setX} min={-25} max={25} step={0.5} unit=" mm" digits={1} /><Slide name="Air gap" value={gap} set={setGap} min={2.4} max={14} step={0.2} unit=" mm" digits={1} /><Pick label="Sliding" of={['Sliding right', 'Sliding left']} at={way} set={setWay} /></>}
     note={trips.length === 0 ? <>At this gap the field never reaches the on level. <b>The switch never fires.</b></> : trips.length === 2 ? <>It turns on at <b>{trips[0].x.toFixed(1)} mm</b> and off at <b>{trips[1].x.toFixed(1)} mm</b>. Turn the sliding direction round and the two places swap sides.</> : <>This close, the field on each side of the magnet is strong enough to fire it too. <b>{trips.length / 2} separate presses</b> in one pass, in this model.</>}>
-    <Box x={X - 17} y={my - 16} w={34} h={16} fill="#262626" /><Box x={X - 17} y={my - 16} w={17} h={16} fill={DIM} stroke={DIM} />
+    {/* Poles top and bottom: the field model has the magnet pointing at the sensor. */}<Box x={X - 17} y={my - 16} w={34} h={16} fill="#262626" /><Box x={X - 17} y={my - 8} w={34} h={8} fill={DIM} stroke={DIM} />
     <Arrow a={[X + 22, my - 8]} b={[X + (way ? 6 : 56), my - 8]} stroke={way ? 'none' : DIM} />{way === 1 && <Arrow a={[X - 22, my - 8]} b={[X - 56, my - 8]} stroke={DIM} />}
     <Box x={a.X(0) - 26} y={sy} w={52} h={20} fill="#262626" /><Label x={a.X(0)} y={sy + 38} size={15} color={SOFT}>Hall sensor</Label>
     <Flat d={`M${a.X(0)} ${my}V${sy}`} dash="3 5" c={DIM} />

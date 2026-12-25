@@ -24,7 +24,10 @@ On paper it is half. REV says the hub's own circuit bends the line, and its form
 Bare divider, and REV's formula for its potentiometer on a hub:
 
 $$
-V_\text{ideal} = 3.3\,\frac{270 - \theta}{270} \qquad V_\text{hub} = \frac{445.5\,(\theta - 270)}{\theta^2 - 270\theta - 36450}
+\begin{gathered}
+V_\text{ideal} = 3.3\,\frac{270 - \theta}{270} \\[6pt]
+V_\text{hub} = \frac{445.5\,(\theta - 270)}{\theta^2 - 270\theta - 36450}
+\end{gathered}
 $$
 
 $V$ is in volts and $\theta$ in degrees. The second formula is what you get if the input also pulls the signal to ground through half the potentiometer's resistance. That reading of it is our own algebra, checked by a script. In practice: **record the voltage at each position you care about** and interpolate between them.

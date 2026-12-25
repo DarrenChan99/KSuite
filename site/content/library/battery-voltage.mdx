@@ -22,7 +22,11 @@ The motors get what is there now.
 ## The math
 
 $$
-V = V_0 - I R \qquad y_k = y_{k-1} + a\,(x_k - y_{k-1}) \qquad u = u_{12}\,\frac{12}{y_k}
+\begin{gathered}
+V = V_0 - I R \\[6pt]
+y_k = y_{k-1} + a\,(x_k - y_{k-1}) \\[6pt]
+u = u_{12}\,\frac{12}{y_k}
+\end{gathered}
 $$
 
 $V$ is the voltage at the hub, $V_0$ the battery's with no load, $I$ the current in amps, $R$ the resistance of pack and wires in ohms. $x_k$ is the new reading, $y_k$ the filtered one and $a$ the share from 0 to 1. $u$ is the power to send and $u_{12}$ the power you tuned at 12 V.
