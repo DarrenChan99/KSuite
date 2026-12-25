@@ -6,7 +6,7 @@ status: draft
 notTested: Not tried on a robot. The sums are checked by a script.
 ---
 
-Your robot is 50 mm from where it should be. That can mean two things. If it's 50 mm **behind**, it's only late. If it's 50 mm **to the side**, it could hit something. So split the error by the direction of the path, and treat the two parts differently.
+Split the error by the path's direction. **Along** means you're late. **Across** means you might hit something. Correct them separately.
 
 <Auto>
 
@@ -23,12 +23,11 @@ e_\text{across} = -e_x\sin\varphi + e_y\cos\varphi
 \end{gathered}
 $$
 
-- $e_x$, $e_y$: target minus robot, on the field, in mm.
-- $\varphi$: the direction of the path at the target.
-- $e_\text{along}$: positive means the target is ahead.
-- $e_\text{across}$: positive means the target is to the left.
+- $e_x$, $e_y$: target minus robot on the field, mm.
+- $\varphi$: the path's direction at the target.
+- Positive $e_\text{along}$: target ahead. Positive $e_\text{across}$: target to the left.
 
-Then the speed to ask for has a planned part and a correction:
+Then add a correction to the plan:
 
 $$
 \begin{gathered}
@@ -37,13 +36,23 @@ v_\text{across} = k_c\,e_\text{across}
 \end{gathered}
 $$
 
-$k_a$ and $k_c$ say how hard to correct, in 1/s. Heading gets its own correction. This is the [PID idea](/library/pid): the plan does most of the work and the error fixes the rest.
+$k_a$ and $k_c$ say how hard to correct, in 1/s. Heading gets its own, as in [PID](/library/pid).
 
-If the target is the nearest point on the path, $e_\text{along}$ is zero and only the second part is left. That's a path follower. If the target comes from a [timetable](/library/path-or-trajectory), you need both.
+```java title="Split, then correct"
+double[] correct(double ex, double ey, double phi, double vPlan, double ka, double kc) {
+    double along = ex * Math.cos(phi) + ey * Math.sin(phi);
+    double across = -ex * Math.sin(phi) + ey * Math.cos(phi);
+    return new double[] {vPlan + ka * along, kc * across};
+}
+```
+
+`phi` is $\varphi$ in radians. The result is $v_\text{along}$ and $v_\text{across}$; cap them before they reach a motor.
+
+With the nearest point as target, $e_\text{along}$ is zero: that's a path follower. With a [timetable](/library/path-or-trajectory), you need both.
 
 ## Turn it into robot directions
 
-$v_\text{along}$ and $v_\text{across}$ point along and across the path. Your motors need forward and left. So turn them by the path's angle as the robot sees it, $\varphi - h$, where $h$ is the robot's heading:
+Your motors need forward and left. Turn by the path's angle as the robot sees it, $\varphi - h$, where $h$ is the heading:
 
 $$
 \begin{gathered}
@@ -54,18 +63,18 @@ $$
 
 ## When there isn't enough power
 
-Wheels have a limit. If the plan already uses everything, there's nothing left to correct with. Give the power out in order: getting back to the path and turning first, driving along the path with what's left. A robot that slows down when it's pushed off is safer than one that keeps going beside the path.
+Give it out in order: getting back to the path and turning first, driving along with what's left. Slowing down when pushed off is safer than racing beside the path.
 
 ## Tune it
 
-1. Set the plan and feedforward first, with $k_a$ and $k_c$ at zero.
-2. Drive a straight line, but start the robot 100 mm beside it. Raise $k_c$ until it joins the line quickly without swinging. Don't push a moving robot by hand.
-3. Do the same for heading, then $k_a$.
+1. Set the plan and feedforward with $k_a$ and $k_c$ at zero.
+2. Start 100 mm beside a straight line. Raise $k_c$ until it joins quickly without swinging. Don't push a moving robot by hand.
+3. Then heading, then $k_a$.
 
 ## Common mistakes
 
-- **Tuning on straight lines only.** On bends the robot also needs a steady push towards the inside. A lasting error to the outside means that push is missing.
-- **One log line called "error".** Log the two parts. They have different causes.
+- **Tuning on straights only.** Bends also need a steady push to the inside. A lasting error outward means it's missing.
+- **One log line called "error".** Log both parts. They have different causes.
 
 ## Sources
 

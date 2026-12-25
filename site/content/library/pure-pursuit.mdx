@@ -6,9 +6,7 @@ status: draft
 notTested: Not tried on a robot. The sums are checked by a script.
 ---
 
-Pick a point on the path a little way ahead. Steer towards it. By the time you get close, the point has moved on. That's **pure pursuit**, and it's how you follow a friend through a crowd.
-
-The one number to choose is the **look-ahead distance**: how far away the point is.
+Steer towards a point on the path a little way ahead, and keep moving it forward. That's **pure pursuit**. You choose one number, the **look-ahead distance**.
 
 <Auto moves={{ "Along the drive": [0, 100] }}>
 
@@ -24,46 +22,61 @@ $$
 \kappa = \frac{2\,l}{L^2}
 $$
 
-- $\kappa$: how sharply to turn, in 1/mm. Turning rate is speed times $\kappa$.
-- $l$: how far to the **left** of the robot the point is, in mm.
-- $L$: the distance to the point, in mm. That's the look-ahead distance, except when you aim at the end or the nearest point.
+- $\kappa$: how sharply to turn, 1/mm. Turning rate is speed times $\kappa$.
+- $l$: how far **left** of the robot the point is, mm.
+- $L$: distance to the point, mm.
 
-Where it comes from: a circle of radius $r$ that starts along x has its centre at $(0, r)$. The point $(f, l)$ is on it when $f^2 + (l - r)^2 = r^2$. That gives $f^2 + l^2 = 2rl$, and $f^2 + l^2$ is just $L^2$.
+Why: a circle of radius $r$ leaving along x has its centre at $(0, r)$. A point $(f, l)$ on it has $f^2 + (l - r)^2 = r^2$, so $f^2 + l^2 = L^2 = 2rl$.
 
-A mecanum robot doesn't have to steer. It can drive straight at the point and control its heading separately.
+```java title="How hard to turn"
+// the point in the robot's own directions, mm
+double curvature(double forward, double left) {
+    double l2 = forward * forward + left * left;
+    return l2 > 1 ? 2 * left / l2 : 0;
+}
+```
+
+`l2` is $L^2$. A point on top of the robot gives 0, so nothing divides by zero.
+
+A mecanum robot needn't steer: drive straight at the point and control heading separately.
 
 ## Find the point
 
-Look for where a circle of radius $L$ round the robot crosses the path. Take the crossing furthest along.
-
-For each straight piece of the path, from $A$ to $B$:
-
-1. Write a point on the piece as $A + u\,(B - A)$. $u$ goes from 0 at $A$ to 1 at $B$.
-2. Set its distance from the robot $R$ equal to $L$. With $\vec d = B - A$ and $\vec f = A - R$, in mm, that is:
+Cross a circle of radius $L$ round the robot with the path, and take the furthest crossing. For a straight piece from $A$ to $B$, a point is $A + u\,(B - A)$ with $u$ from 0 to 1. With $\vec d = B - A$ and $\vec f = A - R$ ($R$ is the robot):
 
 $$
 (\vec d \cdot \vec d)\,u^2 + 2\,(\vec f \cdot \vec d)\,u + (\vec f \cdot \vec f - L^2) = 0
 $$
 
-3. Solve for $u$ and take the larger answer. That is the later crossing.
-4. There is no crossing if the square root would be of a negative number, if $u$ is below 0 or above 1, or if the piece has no length.
+```java title="The later crossing"
+// a = d.d, b = 2 f.d, c = f.f - L*L. Returns u, or -1 for none.
+double crossing(double a, double b, double c) {
+    double root = b * b - 4 * a * c;
+    if (a == 0 || !(root >= 0)) return -1;
+    double u = (-b + Math.sqrt(root)) / (2 * a);
+    return u >= 0 && u <= 1 ? u : -1;
+}
+```
 
-Two cases need their own rule. If the end of the path is closer than $L$, aim at the end. If the robot is too far off for the circle to reach the path, aim at the nearest point.
+- `+` takes the larger answer, the later crossing.
+- `-1` means this piece gives no point.
+
+If the path's end is closer than $L$, aim at the end. If the circle can't reach the path, aim at the nearest point.
 
 ## Choosing the look-ahead
 
 | Too short | Too long |
 | --- | --- |
 | Wiggles across the path | Cuts corners |
-| Reacts to every bit of noise | Slow to come back after a push |
+| Reacts to every bit of noise | Slow to return after a push |
 
-Start with about one robot length. Many versions make it grow with speed.
+Start with about one robot length. Many versions grow it with speed.
 
 ## Common mistakes
 
-- **It jumps to a later part of the path** where the path crosses itself. Only search a little ahead of the last point.
-- **It circles the end point.** Slow down near the end and stop within a tolerance.
-- **It never arrives exactly on the line.** Pure pursuit isn't built for that. [Following a path by its error](/library/follow-a-path) is more accurate.
+- **It jumps ahead where the path crosses itself.** Only search a little past the last point.
+- **It circles the end.** Slow down near it and stop within a tolerance.
+- **It never sits exactly on the line.** That's pure pursuit. [Following by error](/library/follow-a-path) is more accurate.
 
 ## Sources
 
