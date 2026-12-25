@@ -3,7 +3,7 @@
   "center-of-mass": "Center of gravity", "tipping-when-braking": "Tipping", "weight-budget": "Weight budget", "wheel-weights": "Wheel weight",
   "gear-ratios": "Gear ratios", "traction": "Traction", "slip-or-stall": "Slip or stall", "belts-chains-gears": "Belts and chains", "skipping-belts": "Skipping belts", "bearings-and-shafts": "Bearings", "slipping-hubs": "Set screws",
   "materials": "Materials", "bending-parts": "Bending parts", "printed-parts": "3D printing", "loose-bolts": "Loose screws", "cad-habits": "CAD habits",
-  "lifts": "Lift rigging", "binding-slides": "Slide binding", "falling-lift": "Falling lift", "arms": "Arm torque", "counterbalance": "Counterbalance", "bouncing-arm": "Arm bounce", "intakes": "Intakes",
+  "lifts": "Lift rigging", "binding-slides": "Slide binding", "falling-lift": "Falling lift", "arms": "Arm torque", "counterbalance": "Counter springs", "bouncing-arm": "Arm bounce", "intakes": "Intakes",
   "motor-curve": "Motor curve", "current-and-stalls": "Stalls and jams", "servos": "Servos",
   "battery-sag": "Battery sag", "wiring-and-static": "Wiring and static", "wire-management": "Cable management",
   "encoders": "Encoders", "imu": "IMU", "potentiometers-and-absolute-encoders": "Absolute encoders", "optical-odometry": "Optical odometry",
