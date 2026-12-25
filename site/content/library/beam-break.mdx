@@ -1,7 +1,7 @@
 ---
 title: Beam break sensor
 description: Light crosses a gap. Something blocks it. The catch is looking often enough to see that.
-aliases: [beam break, IR break beam, photo gate, photointerrupter, light gate, piece counter, Adafruit 2167]
+aliases: [beam break, break beam, IR break beam, photo gate, photointerrupter, light gate, piece counter, Adafruit 2167]
 status: draft
 icon: sensor
 notTested: No beam break was tested. Sizes and speeds in the figure are examples.
@@ -15,7 +15,7 @@ The beam is blocked for about 64 ms. A look every 100 ms lands inside that about
 
 </Guess>
 
-<Try ask="This ball is missed some of the time. Set the loop time so the code always sees it." slider="Loop time" goal={[5, 60]} why="The loop is now shorter than the time the beam stays blocked, so one look has to land inside it." high="The beam is blocked for about 64 ms. A longer loop can step right over it.">
+<Try ask="This ball is missed some of the time. Leave the other sliders. Set the loop time so the code always sees it." slider="Loop time" goal={[5, 60]} why="The loop is now shorter than the time the beam stays blocked, so one look has to land inside it." high="The beam is blocked for about 64 ms. A longer loop can step right over it.">
   <BeamGap />
 </Try>
 
