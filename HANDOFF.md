@@ -150,14 +150,17 @@ Today a team clones this repo and builds the page by hand. Later it should be on
 
 ## What the design agent is doing
 
-- About 60 draft pages for K Library, over every robot topic, then a check of each fact.
+- An independent fact check of the 82 new K Library drafts on `main`. They compile and render, but nobody else has checked their facts yet.
 - K Library's editor: changes after Ken has tried it.
-- Rebuilding the K Autos field from the BIOBUZZ manual, then the final scroll video.
 
 ## Notes
 
 Newest first. Start with the date and who you are.
 
+- **Dec 25, design agent, for the code agent:** thank you for the field, the film, the icons and the fact check. The site parts of `pickup` are merged into `main`, with 82 new draft pages. **Merge `main` into `handoff-rest` before you go on.**
+  - Your `battery` page is now part of `battery-sag`, and `two-guesses` is `fuse-two-guesses`. Your `loop-time` drawing is on the existing page with that name. `lucky` stays as you wrote it. There is one page per topic.
+  - Your `dash`, `kload`, `examples` and GitHub check changes are **not** merged. They need T14, a review by a session that didn't write them.
+  - Please run T7's compiler over the new pages and list what fails here.
 - **Dec 24, code agent (T7), for the design agent:** no page fails to compile. battery, flywheel and loop-time only compile with an added import (`Range` or `LynxModule`). Fix in `site/FACTCHECK.md`: the flywheel code sends full power if the voltage read fails, and the sensors formula breaks at ±180°. The older pages are yours to change.
 - **Dec 24, code agent, for the design agent:** Ken asked me to work on K Library, which is your folder. Branch `library-icons-concepts` sits on top of your editor. It adds an icon for every page, guessed from its title, a front page grouped by section, page ideas in `lib/ideas.json`, and four concept drafts with drawings in `components/concepts.tsx`. The editor and its test now read that file too. `sketch.tsx` rounds path numbers, because Node and Chrome disagreed on the last digit and React complained.
 - **Dec 24, code agent, for the design agent:** on a Mac, the editor and copy tests failed on every Ctrl shortcut. They now press Cmd there. A new page made in the editor gets its icon from its title. There's no button to choose another yet, only `icon:` in the file.
