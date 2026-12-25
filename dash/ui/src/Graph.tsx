@@ -61,9 +61,11 @@ function YMenu({ y, range, pick, close }: { y: Y; range: Range; pick: (y: Y) => 
 }
 
 export function Graph({ id: panel, signals, onChange, moves }: { id: string; signals: string[]; onChange: (s: string[]) => void; moves: Moves }) {
-  useStore();
-  const box = useRef<HTMLDivElement>(null), rubber = useRef<HTMLDivElement>(null), plot = useRef<uPlot | null>(null), data = useRef<uPlot.AlignedData | null>(null);
-  const [cursor, setCursor] = useState<number | null>(null), [hidden, setHidden] = useState<string[]>([]), [, redraw] = useState(0);
+  const box = useRef<HTMLDivElement>(null);
+  // Coming back changes its size, which draws it again.
+  useStore(() => box.current?.isConnected ?? true);
+  const rubber = useRef<HTMLDivElement>(null), plot = useRef<uPlot | null>(null), data = useRef<uPlot.AlignedData | null>(null);
+  const [cursor, setCursor] = useState<number | null>(null), [hidden, setHidden] = useState<string[]>([]), [turn, redraw] = useState(0), drawn = useRef<{ b: number; as: unknown[] } | null>(null);
   const id = signals.join('|'), key = id + S.ghost;
   const [y, setY] = useState<Y>(() => saved()[id] ?? { mode: 'auto' });
   /** `hand` is a zoom made by hand. It wins until you double click, and is never saved. */
@@ -175,7 +177,12 @@ export function Graph({ id: panel, signals, onChange, moves }: { id: string; sig
 
   useEffect(() => {
     const u = plot.current; if (!u) return; const A = axis.current;
-    const [a, b] = now(), src = source(), from = Math.max(0, find(src.t, a * 1000) - 1), to = Math.min(src.t.length, find(src.t, b * 1000) + 1), T = src.t.slice(from, to);
+    const [a, b] = now();
+    // Samples arrive faster than a long stretch of time moves. Less than a pixel can't be seen, so it isn't drawn. Anything else that changed is.
+    const as = [y, hidden, A.hand, view.live, view.span, zero(), S.phase, S.t, S.marks.length, S.ghost, u, u.width, u.height, turn], p = drawn.current;
+    if (view.live && p && b > p.b && (b - p.b) * u.bbox.width < view.span && as.every((v, i) => v === p.as[i])) return;
+    drawn.current = { b, as };
+    const src = source(), from = Math.max(0, find(src.t, a * 1000) - 1), to = Math.min(src.t.length, find(src.t, b * 1000) + 1), T = src.t.slice(from, to);
     const cols = signals.map(n => src.cols.get(n)?.slice(from, to) ?? T.map(() => undefined)), old = S.ghost == null ? [] : signals.map(n => ghost(n, T));
     let lo = Infinity, hi = -Infinity, newest: number | null = null;
     [...cols, ...old].forEach((c, k) => { const n = signals[k % signals.length]; if (hidden.includes(n)) return; for (const v of c) if (v != null) { if (v < lo) lo = v; if (v > hi) hi = v; }

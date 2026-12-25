@@ -25,6 +25,7 @@ final class Telemetry {
         Set<String> now = new HashSet<>();
         for (String line : lines) {
             if (line == null || line.trim().isEmpty()) continue;
+            line = Line.hide(line); // Hide secrets before extracting numbers for graphs and recordings.
             List<String> items = new ArrayList<>();
             StringBuilder start = new StringBuilder();
             for (String part : itemSep.isEmpty() ? new String[] {line} : line.split(Pattern.quote(itemSep))) {

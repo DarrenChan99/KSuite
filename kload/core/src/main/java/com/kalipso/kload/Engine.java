@@ -126,7 +126,7 @@ public final class Engine {
         if (b.build <= state.highest) {
             throw new Refused("build " + b.build + " is not newer than " + state.highest + ". Deploy again");
         }
-        note("checked " + brief(b.id) + ": signature, file hashes, libraries and build number " + b.build + " are fine, " + raw.length / 1024 + " KB");
+        note("checked " + brief(b.id) + ": signature, file hashes, libraries and build number " + b.build + " are fine, " + raw.length + " bytes");
         String staged = STAGING + "/" + b.id;
         String kept = BUNDLES + "/" + b.id;
         try {

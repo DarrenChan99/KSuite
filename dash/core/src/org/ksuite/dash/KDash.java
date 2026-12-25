@@ -207,7 +207,18 @@ public final class KDash {
 
     public interface FileSource { java.io.InputStream open(String path) throws IOException; }
 
-    public static synchronized void stop() { if (I.server != null) { I.server.close(); I.server = null; } }
+    private static Runnable stopCamera;
+    /** The Android adapter registers its worker only while the server is up. */
+    public static synchronized boolean onCameraStop(Runnable stop) {
+        if (I.server == null) return false;
+        stopCamera = stop;
+        return true;
+    }
+
+    public static synchronized void stop() {
+        if (stopCamera != null) { stopCamera.run(); stopCamera = null; }
+        if (I.server != null) { I.server.close(); I.server = null; }
+    }
     public static int port() { return I.server.port(); }
 
     /** Off means no server: nothing leaves the robot. Use it at events. Recording to the robot's own disk is separate. */
@@ -390,9 +401,11 @@ public final class KDash {
     /** The log lines up to a moment, then the samples. Returns where the next line is. */
     private int send(Server to, List<Line> said, int at, long until, List<Frame> frames) {
         int end = at;
+        boolean heard = to.anyone();
         List<Object> l = new ArrayList<>();
-        for (; end < said.size() && said.get(end).t <= until; end++) { l.add(said.get(end).json()); logs.add(said.get(end)); if (logs.size() > LOGS) logs.poll(); }
+        for (; end < said.size() && said.get(end).t <= until; end++) { if (heard) l.add(said.get(end).json()); logs.add(said.get(end)); if (logs.size() > LOGS) logs.poll(); }
         if (!l.isEmpty()) to.sendAll(Json.write(Json.obj("k", "logs", "l", l)));
+        if (!heard) frames.clear();
         if (frames.isEmpty()) return end;
         StringBuilder b = new StringBuilder("{\"k\":\"s\",\"f\":[");
         for (int i = 0; i < frames.size(); i++) { if (i > 0) b.append(','); frames.get(i).write(b); }

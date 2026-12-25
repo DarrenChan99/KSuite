@@ -12,6 +12,7 @@ import { Signals, Tune, Runs, Logs, Agent } from './panels';
 import { TILES, tileViews } from './tiles';
 import { Menu } from './bits';
 import { Help, useKeys, STOP } from './keys';
+import { CopyToAgent } from './Copy';
 
 const GraphPanel = (p: IDockviewPanelProps<{ signals: string[] }>) => {
   return <Graph id={p.api.id} signals={p.params.signals ?? []} onChange={s => put(p.api.id, s)} moves={{ others: () => graphs().filter(g => g.id !== p.api.id), move: (n, to) => { if (to) addTo(to, n); else addGraph([n], { referencePanel: p.api.id, direction: 'right' }); leave(p.api.id, n); } }} />;
@@ -47,6 +48,7 @@ const TOOLS: Record<Tool, { side: 'left' | 'right' | 'bottom'; name: string; ico
 };
 const SIZE = { left: { usual: 280, least: 210, most: () => 560 }, right: { usual: 320, least: 210, most: () => 560 }, bottom: { usual: 200, least: 110, most: () => innerHeight * 0.6 } };
 type Sides = { left: Tool | null; right: Tool | null; bottom: Tool | null; w: { left: number; right: number; bottom: number } };
+const save = (key: string, value: unknown) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* Keep the layout in memory when storage is full. */ } };
 const load = <T,>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k)!) ?? d; } catch { return d; } };
 
 /**
@@ -62,8 +64,10 @@ function Slow(p: React.ComponentProps<'button'>) {
 function App() {
   useStore();
   const small = innerWidth < 900;
+  // With several robots or servers open, the tab says which one this is.
+  useEffect(() => { if (S.robot && !isInside) document.title = `${S.robot} · ${isDemo ? 'K Dash' : `${location.host} · K Dash`}`; }, [S.robot]);
   const [sides, setSides] = useState<Sides>(() => isDemo || small ? { left: small ? null : 'tune', right: innerWidth > 1150 ? 'agent' : null, bottom: null, w: { left: 270, right: 300, bottom: 200 } } : load(SIDES, { left: 'tune', right: 'agent', bottom: null, w: { left: 280, right: 320, bottom: 200 } }));
-  useEffect(() => { if (!isDemo) localStorage.setItem(SIDES, JSON.stringify(sides)); }, [sides]);
+  useEffect(() => { if (!isDemo) save(SIDES, sides); }, [sides]);
   const addTile = (id: string) => { const p = dock?.getPanel(id); if (p) p.api.setActive(); else dock?.addPanel({ id, component: id, title: TILES[id].name, position: innerWidth > 760 && dock.panels.length ? { direction: 'right' } : undefined }); };
   const [adding, setAdding] = useState<{ x: number; y: number } | null>(null);
   const recent = useRef<Tool | null>(null), [snap, setSnap] = useState<Tool | null>(null), [help, setHelp] = useState(false), bar = useRef<HTMLElement>(null);
@@ -102,6 +106,7 @@ function App() {
       <span className="sp" />
       <button className="btn ghosty" aria-label="Add" aria-haspopup="menu" aria-expanded={!!adding} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setAdding({ x: r.right - 180, y: r.bottom + 4 }); }}><Plus size={15} /><span>Add</span></button>
       {adding && <Menu x={adding.x} y={adding.y} name="Add to the grid" close={() => setAdding(null)} items={[{ label: 'Graph', icon: <LineChart size={15} />, run: () => addGraph([]) }, ...Object.entries(TILES).map(([id, { name, icon: I }]) => ({ label: name, icon: <I size={15} />, run: () => addTile(id) }))]} />}
+      <CopyToAgent />
     </header>
     <div className="mid">{stripe('left')}{tool('left')}
       <main><div className="dock"><DockviewReact className="dockview-theme-k" components={views} onReady={e => {
@@ -113,7 +118,7 @@ function App() {
           const b = e.api.addPanel({ id: 'g2', component: 'graph', title: 'error', params: { signals: ['flywheel/error'] }, position: { referencePanel: a, direction: 'below' } });
           if (innerWidth > 760) e.api.addPanel({ id: 'g3', component: 'graph', title: 'power', params: { signals: ['flywheel/power'] }, position: { referencePanel: b, direction: 'right' } });
         }
-        if (!isDemo) e.api.onDidLayoutChange(() => localStorage.setItem(LAYOUT, JSON.stringify(e.api.toJSON())));
+        if (!isDemo) e.api.onDidLayoutChange(() => save(LAYOUT, e.api.toJSON()));
       }} /></div>{tool('bottom')}</main>
       {tool('right')}{stripe('right')}</div>
     <footer className="status"><span className={'link ' + S.link}>{S.link === 'live' ? S.robot : S.link === 'lost' ? 'Lost the robot. Trying again every second.' : 'Looking for the robot'}</span>{isDemo && <span>Physics from one real Kalipso wheel. The ball dip is invented.</span>}<span className="sp" /><span className={S.battery != null && S.battery < 11 ? 'low' : ''}>{S.battery == null ? '' : `${S.battery.toFixed(2)} V`}</span><button className="ic keys" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)" onClick={() => setHelp(true)}><Keyboard size={15} strokeWidth={1.6} /></button></footer>

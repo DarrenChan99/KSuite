@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useRef, useSyncExternalStore } from 'react';
 import { startDemo } from './demo';
 import { brief } from './prompt';
 import * as keep from './keep';
@@ -37,7 +37,7 @@ export const S = {
   marks: [] as Mark[], runs: [] as Run[], ghost: null as number | null, runStart: null as number | null,
   /** The part of the log that belongs to the current run, or the last one. It starts at Init and ends just after Stop. */
   logFrom: 0, logTo: Infinity,
-  chat: [] as Msg[], code: sessionStorage.getItem('k-code') || '', toast: '', act: null as Act | null, canSave: true,
+  chat: [] as Msg[], code: sessionStorage.getItem('k-code') || '', toast: '', act: null as Act | null, canSave: true, /** Times the run was copied for an agent. */ copied: 0,
 };
 export type Act = { label: string; run: () => void };
 let version = 0, dirty = false, seen = true;
@@ -46,7 +46,9 @@ const subs = new Set<() => void>();
 export function changed() { if (dirty || !seen) return; dirty = true; requestAnimationFrame(() => { dirty = false; version++; subs.forEach(f => f()); }); }
 // Inside another page and scrolled out of sight, drawing would only slow that page down.
 if (isInside) new IntersectionObserver(l => { seen = l.at(-1)!.isIntersecting; changed(); }).observe(document.documentElement);
-export const useStore = () => useSyncExternalStore(f => (subs.add(f), () => subs.delete(f)), () => version);
+const listen = (f: () => void) => (subs.add(f), () => { subs.delete(f); });
+/** `here` says whether this part is on the page. While it isn't, as in a hidden tab, new samples cost it nothing. */
+export const useStore = (here?: () => boolean) => { const drawn = useRef(-1); return useSyncExternalStore(listen, () => here && !here() ? drawn.current : drawn.current = version); };
 
 let send: (m: object) => boolean = () => false;
 /** For a panel with messages of its own. */
@@ -55,7 +57,8 @@ export const cmd = {
   op: (c: 'init' | 'start' | 'stop', name = '') => send({ k: 'op', cmd: c, name }),
   /** `by` joins the many small changes of one drag into one undo. `say` shows a message with an Undo button. */
   set: (id: string, value: Val, how: { by?: number; say?: boolean; /** The typed text this came from. */ draft?: string } = {}) => change({ kind: 'new', id, to: value, ...how }),
-  chat: (text: string) => { S.chat.push({ from: 'you', text }); send({ k: 'chat', code: S.code, text, context: brief() }); changed(); },
+  /** False if it never left this page. Then it isn't shown as asked either. */
+  chat: (text: string) => { const m: Msg = { from: 'you', text }; S.chat.push(m); const ok = send({ k: 'chat', code: S.code, text, context: brief() }); if (!ok) S.chat = S.chat.filter(x => x !== m); changed(); return ok; },
 };
 
 let toastTimer = 0;
@@ -161,10 +164,12 @@ function heard(f: (number | null)[][]) { const l = f.at(-1); if (l && now) { now
 /** Is this the same robot, not restarted since? Either it still has the last sample this page saw, or its clock reads what it should. */
 function known(m: any) {
   if (!now || now.robot !== m.robot || !m.f.length) return false;
-  const t = m.f.at(-1)[0], old = m.f.find((f: number[]) => f[0] === now!.at);
-  return !!old && JSON.stringify(old) === now.last || Math.abs(Date.now() - t - now.epoch) < 3000;
+  const t = m.f.at(-1)[0], { at, last } = now;
+  return m.f.some((f: number[]) => f[0] === at && JSON.stringify(f) === last) || Math.abs(Date.now() - t - now.epoch) < 3000;
 }
 
+/** Is this run from before the robot last restarted? Then the log on the robot isn't about it. */
+export const earlier = (r: Run) => !!now && Math.abs(r.wall - r.t0 - now.epoch) > 3000;
 /** A run that was cut off by a reload or a lost link, and is in fact still going: join the two parts. */
 function rejoin() {
   if (S.phase !== 'running' || S.runStart == null || !now) return;
@@ -254,7 +259,8 @@ export function receive(m: any) {
     note();
   } else if (m.k === 'const') {
     const c = S.constants.find(c => c.id === m.id);
-    for (const p of S.chat) if (p.from === 'propose' && p.sent && !p.done && p.id === m.id) p.done = 'applied';
+    // Another value means someone else changed it, so the suggestion is open again.
+    for (const p of S.chat) if (p.from === 'propose' && p.sent && !p.done && p.id === m.id) { if (!c || alike(c, c.type === 'int' && typeof p.to === 'number' ? Math.round(p.to) : p.to, m.value)) p.done = 'applied'; else p.sent = false; }
     const from = c?.value, i = c && !m.code ? sent.findIndex(p => p.id === m.id && alike(c, p.to, m.value)) : -1, mine = m.code ? undefined : sent[i];
     sent = sent.filter((p, k) => k !== i && Date.now() - p.at < 30000); settle();
     if (c && c.value !== m.value) { if (!m.code) S.marks.push({ t: m.t, text: `${c.name} ${show(m.value)}` }); c.value = m.value; }
@@ -280,7 +286,7 @@ export function connect() {
   // Pulled cables and lost Wi-Fi don't close the connection, they just go quiet. The robot sends its state every second.
   let lastly = 0; const opened = Date.now(), watch = setInterval(() => { if (Date.now() - (lastly || opened) > (lastly ? 5000 : 20000)) gone(); }, 1000);
   ws.onmessage = e => { lastly = Date.now(); receive(JSON.parse(e.data)); };
-  const gone = ws.onclose = () => { clearInterval(watch); ws.onmessage = ws.onclose = null; ws.close(); endRun(true); sent.forEach(bounced); sent = []; later = []; S.link = 'lost'; S.phase = 'stopped'; changed(); setTimeout(connect, 1000); };
+  const gone = ws.onclose = () => { clearInterval(watch); ws.onmessage = ws.onclose = null; ws.close(); endRun(true); sent.forEach(bounced); sent = []; for (const p of S.chat) if (p.from === 'propose' && !p.done) p.sent = false; later = []; S.link = 'lost'; S.phase = 'stopped'; changed(); setTimeout(connect, 1000); };
 }
 
 /** Short, for reading. Whole numbers stay whole. */

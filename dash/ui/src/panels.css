@@ -45,4 +45,8 @@ kbd{font:12px var(--font);min-width:24px;height:23px;padding:0 6px;display:inlin
 .inside:not(.using) :is(.scroll,.logs,.dv-tabs-container){overflow:hidden}.inside :is(.plot,.nm.drag){touch-action:pan-y}
 .inside *{overscroll-behavior:auto!important}/* the tab row keeps the wheel to itself otherwise */
 /* The agent stands on the top edge of the ask box. Row 20 of its 24 rows is that edge. */
-.ask{position:relative;margin-top:42px}.guy{position:absolute;right:0;bottom:calc(100% - 11px);display:flex;align-items:flex-end;gap:2px;pointer-events:none;color:var(--accent);font-size:12.5px}.guy span{padding-bottom:15px}.guy canvas{width:72px;height:72px;flex:none}
+:is(.ask,.perch){position:relative}.ask{margin-top:42px}.perch{height:0;width:100%;margin-top:58px}.perch .guy{bottom:-12px}.guy{position:absolute;right:0;max-width:100%;bottom:calc(100% - 11px);display:flex;align-items:flex-end;gap:2px;pointer-events:none;color:var(--accent);font-size:12.5px}.guy span{padding-bottom:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.guy canvas{width:72px;height:72px;flex:none}
+/* The agent's own words are for reading, so they get a book font. Yours and the buttons stay in Geist. */
+.m.agent,.prop .why{font:16px/1.55 "Source Serif",Georgia,serif;color:var(--text)}.m.agent code,.prop .why code{font-size:13px;background:var(--panel);border-radius:4px;padding:1px 4px}.m.agent b,.prop .why b{font:inherit;font-weight:650;color:inherit}
+.m.you{font-size:14.5px}.ask textarea{font-size:14.5px;line-height:1.45}.chat{gap:14px}
+.ask.alone{flex-direction:column;align-items:stretch}.ask.alone .btn{align-self:flex-end}

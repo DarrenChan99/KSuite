@@ -66,6 +66,12 @@ public class LogTest {
                     "--cache", tmp.getRoot() + "/cache", "--wait", "3"));
         }
         cmd.addAll(Arrays.asList("--adb", System.getProperty("fake.adb")));
+        if (mode.equals("hang")) {
+            // A background check can inherit an ignored SIGINT. Give this JVM the same
+            // signal handling as a foreground command. exec keeps the pid we interrupt.
+            cmd.addAll(0, Arrays.asList("python3", "-c", "import os, signal, sys; "
+                    + "signal.signal(signal.SIGINT, signal.SIG_DFL); os.execv(sys.argv[1], sys.argv[1:])"));
+        }
         ProcessBuilder b = new ProcessBuilder(cmd).redirectErrorStream(true).redirectOutput(new File(tmp.getRoot(), "screen"));
         b.environment().put("FAKE_ROOT", robot.shared.toString());
         b.environment().put("FAKE_MODE", mode);
@@ -121,6 +127,9 @@ public class LogTest {
                 "done  swap and health check", "RESULT exit 0. Running on the robot: " + robot.loaded.substring(0, 12),
                 "| ", "received " + robot.loaded.substring(0, 12), "signature, file hashes, libraries", "loaded in", "confirmed",
                 "robot clock minus laptop clock: ", "ssid=<hidden> password: <hidden>", "FATAL EXCEPTION: K Load", "at ~/x");
+        String size = Files.size(robot.root.resolve("private/bundles").resolve(robot.loaded)) + " bytes";
+        has(screen(), "sending " + size);
+        has(s, "sending " + size, "are fine, " + size);
         assertFalse(s, s.contains("someone else") || s.contains("not about us"));
         // The next run copies only what is new.
         assertEquals(0, finish(run("ok")));
@@ -157,7 +166,7 @@ public class LogTest {
         for (int i = 0; i < 400 && !(Files.exists(home.resolve(".kload/logs")) && !logs().isEmpty()
                 && new String(Files.readAllBytes(logs().get(0)), Bytes.UTF8).contains("start push")); i++) Thread.sleep(50);
         assertEquals(0, new ProcessBuilder("kill", "-INT", String.valueOf(p.pid())).start().waitFor());
-        assertTrue(finish(p) != 0);
+        assertEquals(130, finish(p));
         String s = new String(Files.readAllBytes(logs().get(0)), Bytes.UTF8);
         has(s, "start push", "RESULT stopped before it finished");
     }

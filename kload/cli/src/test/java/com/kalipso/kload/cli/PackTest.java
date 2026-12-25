@@ -82,6 +82,20 @@ public class PackTest {
         assertEquals("every class is done again", all, Pack.lastDexed);
     }
 
+    @Test
+    public void movingAJarFromBootToCompileClasspathInvalidatesDex() throws Exception {
+        Assume.assumeTrue("no D8 given", System.getProperty("d8.jar") != null);
+        Path d8 = Path.of(System.getProperty("d8.jar")), android = Path.of(System.getProperty("android.jar"));
+        Path cache = tmp.newFolder().toPath(), classes = compile(OLD), lib = tmp.newFile("lib.jar").toPath();
+        try (ZipOutputStream z = new ZipOutputStream(Files.newOutputStream(lib))) {
+            z.putNextEntry(new ZipEntry("version.txt"));
+            z.write(1);
+        }
+        Pack.dex(d8, Arrays.asList(android, lib), Collections.emptyList(), Collections.singleton(classes), TEAM, cache);
+        Pack.dex(d8, Collections.singleton(android), Collections.singleton(lib), Collections.singleton(classes), TEAM, cache);
+        assertEquals("D8 treats --lib and --classpath differently", 1, Pack.lastDexed);
+    }
+
     private static String drive(int speed) {
         return "package " + TEAM + "; public class Drive { public static int speed = " + speed
                 + "; Runnable r = () -> System.out.println(speed); static class In { int x; } }";

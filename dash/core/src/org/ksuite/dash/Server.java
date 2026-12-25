@@ -138,6 +138,9 @@ final class Server implements Closeable {
         return b.toString();
     }
 
+    /** Is there anyone to send to? Writing text for nobody is work the robot doesn't need. */
+    boolean anyone() { for (Client c : clients) if (c.ready) return true; return false; }
+
     /** To every page and agent that already got its first message. The rest will find this in theirs. */
     void sendAll(String text) { byte[] d = null; for (Client c : clients) if (c.ready) c.add(d != null ? d : (d = text(text))); }
 

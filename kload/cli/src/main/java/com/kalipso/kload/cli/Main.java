@@ -3,6 +3,7 @@ package com.kalipso.kload.cli;
 import com.kalipso.kload.Bytes;
 import com.kalipso.kload.Keys;
 import java.io.File;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.GeneralSecurityException;
@@ -55,7 +56,7 @@ public final class Main {
             System.err.println(e.getMessage() + "\n\n" + HELP);
             return 2;
         } catch (Exception e) {
-            System.err.println("kload: " + e.getMessage());
+            System.err.println("kload: " + (e instanceof AccessDeniedException ? "no permission for " : "") + e.getMessage());
             return 1;
         }
     }

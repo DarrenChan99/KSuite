@@ -89,7 +89,7 @@ public final class Deploy {
         try {
             tmp.toFile().deleteOnExit(); // For Ctrl-C.
             Files.write(tmp, raw);
-            say("sending " + raw.length / 1024 + " KB");
+            say("sending " + raw.length + " bytes");
             step = log.start("push");
             Adb.Result push = adb.push(pushSeconds, tmp.toString(), upload);
             log.done("push", step, "exit " + push.code);

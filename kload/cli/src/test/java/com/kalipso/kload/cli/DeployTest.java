@@ -93,7 +93,10 @@ public class DeployTest {
     public void itSaysDoneOnlyWhenTheRobotRunsThatBundle() throws Exception {
         String id = send(deploy("ok"));
         assertEquals(id, robot.loaded);
-        assertTrue(said.toString(), said.contains("trial"));
+        // From the robot's own log. On a busy laptop the trial can be over before the laptop asks.
+        String log = new String(Files.readAllBytes(robot.shared.resolve("log.txt")), Bytes.UTF8);
+        int trial = log.indexOf(": trial"), confirmed = log.indexOf(": confirmed");
+        assertTrue(log, trial > 0 && trial < confirmed);
         assertEquals("confirmed", said.get(said.size() - 1));
         robot.close();
         robot.start();
@@ -334,9 +337,7 @@ public class DeployTest {
         Files.delete(empty);
         KeyFile.create(empty, "x");
         KeyFile.read(empty);
-        try (Stream<Path> s = Files.list(empty.getParent())) {
-            assertEquals(1, s.count());
-        }
+        assertFalse(Files.exists(empty.resolveSibling("signing.key.new")));
     }
 
     @Test

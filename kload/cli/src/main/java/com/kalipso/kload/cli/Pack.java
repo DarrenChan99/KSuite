@@ -67,6 +67,18 @@ public final class Pack {
         return Bytes.hex(d.digest());
     }
 
+    // The local dex cache can miss when a tool jar is repacked. Hash its bytes without
+    // unpacking every class. The installed app fingerprint still compares jar contents.
+    private static String toolHash(Path p) throws IOException {
+        if (Files.isDirectory(p)) return fingerprint(Collections.singleton(p));
+        MessageDigest d = Bytes.newSha256();
+        try (InputStream in = Files.newInputStream(p)) {
+            byte[] buffer = new byte[65536];
+            for (int n; (n = in.read(buffer)) != -1;) d.update(buffer, 0, n);
+        }
+        return Bytes.hex(d.digest());
+    }
+
     private static String jar(Path p) throws IOException {
         TreeMap<String, String> inside = new TreeMap<>();
         try (ZipFile z = new ZipFile(p.toFile())) {
@@ -156,12 +168,14 @@ public final class Pack {
             // From Java 11 on, the dex of one class can depend on its neighbours. Don't reuse any then.
             java8 &= data.length > 7 && data[7] <= 52;
         }
-        List<Path> tools = new ArrayList<>(android);
+        StringBuilder tools = new StringBuilder("d8 ").append(toolHash(d8Jar));
+        for (Path p : android) tools.append(" lib ").append(toolHash(p));
         // AGP puts the team's own Kotlin output on the classpath. It changes with every edit, so it must
         // not count here, or nothing would ever be reused.
-        for (Path p : classpath) if (!classDirs.contains(p)) tools.add(p);
-        tools.add(d8Jar);
-        String setup = "setup " + fingerprint(tools);
+        for (Path p : classpath) {
+            if (!classDirs.contains(p) && Files.exists(p)) tools.append(" cp ").append(fingerprint(Collections.singleton(p)));
+        }
+        String setup = "setup " + Bytes.sha256(tools.toString().getBytes(Bytes.UTF8));
         Path index = cache.resolve("index");
         Map<String, String> old = new HashMap<>();
         if (java8 && Files.exists(index)) {

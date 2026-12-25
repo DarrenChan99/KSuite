@@ -22,11 +22,13 @@ K Dash takes eight open pages and agents at once. Close one.
 
 ## The build stops with "Build the page first"
 
-```bash title="Build the page"
-(cd ksuite/dash/ui && npm install && npm run build)
+The built page is missing from your copy. Get it back from Git.
+
+```bash title="In the K Suite folder"
+git checkout -- .
 ```
 
-It makes the files that Gradle copies into your app. Then build again.
+This also throws away your own changes in that folder.
 
 ## The build stops with "cannot find symbol" for KDash or KTune
 

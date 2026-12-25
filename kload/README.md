@@ -20,7 +20,7 @@ The first build makes a key pair for that laptop. The private half stays in `~/.
 
 - **Why not one key for the team?** It would have to be in the repo or in a chat, and then anyone who reads it can sign code for your robot.
 - **"This robot does not trust this laptop yet"** means the last full install came from a laptop that didn't have your line. Pull, press Run once, and commit.
-- **Lost laptop?** Delete its line and do a full install. Until that install, the robot still trusts it.
+- **Lost laptop?** Put `#` in front of its line in `kload.keys` and do a full install. Until that install, the robot still trusts it. Don't delete the line: a git merge can bring a deleted line back.
 
 ## What it reloads
 
@@ -63,6 +63,12 @@ The model checks the design, not the Java. The tests cover the Java, but tests c
 ## Speed
 
 Kalipso's 396 files on a busy 4-core cloud machine, whole Gradle command, Gradle already running, pretend robot: **7.4 to 8.1 s after a one-file edit (5 runs), 6.8 s for a first send with nothing to compile**. That leaves out Wi-Fi and the hub's own work. On a real robot, new code is usable once the command says `trial`. The command then waits 10 more seconds to see that the app stays up.
+
+On a Mac laptop, we sent a small sample app to a pretend robot. We timed five edits before the change and five after, then took the middle time for each step. The whole send took **4.8 s before and 3.3 s after**. Turning classes into robot code took **1.60 s before and 0.88 s after**. The Mac was less busy in the second set, so we don't know how much of the gain came from the change.
+
+## Memory
+
+We ran the real K Load engine on desktop Java 21 with signed bundles. Each load added 5 MiB of static data. After 200 loads, memory use went from **6.9 to 7.0 MiB** when the code cleaned up after itself. When it left a thread and a listener behind each time, memory use went from **6.9 to 1,002.4 MiB**. All 200 old copies were still in memory. Neither the speed tests nor the memory test ran on a real Control Hub.
 
 ## Not tested
 

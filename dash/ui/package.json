@@ -4,12 +4,13 @@
   "description": "",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -p . && vite build"
+    "build": "node licenses.mjs && tsc -p . && vite build"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@fontsource-variable/source-serif-4": "^5.3.2",
     "dockview-react": "^8.11.1",
     "geist": "^1.10.0",
     "lucide-react": "^1.96.0",

@@ -1,7 +1,7 @@
 // Uses the graphs the way a hand would, in a real browser with the built-in demo. Needs Playwright.
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module'; import http from 'node:http'; import { readFileSync, existsSync } from 'node:fs'; import assert from 'node:assert';
-const { chromium } = createRequire(import.meta.url)('playwright'), root = fileURLToPath(new URL('../ui/dist/', import.meta.url));
+const { chromium } = createRequire(import.meta.url)('playwright'), root = process.env.KDASH_UI ? process.env.KDASH_UI.replace(/\/?$/, '/') : fileURLToPath(new URL('../ui/dist/', import.meta.url));
 const srv = http.createServer((q, r) => { const f = root + (q.url.split('?')[0] === '/' ? 'index.html' : q.url.split('?')[0].slice(1)); if (!existsSync(f)) return r.writeHead(404).end(); r.writeHead(200, { 'content-type': f.endsWith('js') ? 'text/javascript' : f.endsWith('css') ? 'text/css' : f.endsWith('svg') ? 'image/svg+xml' : f.endsWith('html') ? 'text/html' : 'font/woff2' }).end(readFileSync(f)); }).listen(18006);
 const b = await chromium.launch(); let n = 0; const errors = [];
 const open = async (o = {}) => { const p = await b.newPage({ viewport: { width: 1440, height: 900 }, ...o }); p.on('pageerror', e => errors.push(String(e))); await p.goto('http://localhost:18006/?demo'); await p.waitForTimeout(3500); return p; };
@@ -26,6 +26,12 @@ const until = async f => { for (let i = 0; i < 100 && !await f(); i++) await wai
 await ok('keys: minus zooms out, space pauses, 0 resets', async () => { await g.locator('.plot').focus(); const s = await span(); await p.keyboard.press('-'); await until(async () => await span() > s); await p.keyboard.press('Space'); await until(async () => !await live()); await p.keyboard.press('0'); await until(live); });
 await ok('paused stays still while new data comes in', async () => { await g.getByRole('button', { name: 'Pause' }).click(); await p.mouse.move(5, 5); await wait(400); const c = g.locator('canvas'), x = await c.evaluate(e => e.toDataURL()); await wait(1200); assert.equal(await c.evaluate(e => e.toDataURL()), x); await reset(); });
 await ok('the buttons stay on one row in a small graph', async () => { await p.setViewportSize({ width: 1180, height: 800 }); const s = p.locator('.graph').nth(1); await s.getByRole('button', { name: 'Pause' }).click(); await wait(200); assert.ok((await s.locator('.ghead').boundingBox()).height < 44); assert.ok(await s.getByRole('button', { name: 'Add a signal' }).locator('svg').isVisible()); });
+await ok('three minutes on screen still moves, and a graph in a hidden tab has caught up when you come back', async () => {
+  await p.setViewportSize({ width: 1440, height: 900 }); await reset(); await g.getByLabel('Time shown').selectOption('180'); await p.mouse.move(5, 5); await wait(500);
+  const see = () => p.evaluate(() => { const c = document.querySelector('.graph .key .name')?.textContent.includes('target') && document.querySelector('.graph canvas'); return c && c.width ? c.toDataURL() : ''; }), a = await see(); assert.ok(a); await until(async () => await see() !== a);
+  await g.getByLabel('Time shown').selectOption('15'); await wait(300); const was = await see(), tabs = p.locator('.dv-tab'); await tabs.filter({ hasText: 'target, speed' }).click(); await p.getByRole('button', { name: 'Add', exact: true }).click(); await p.getByRole('menuitem', { name: 'Graph' }).click(); await until(async () => await p.locator('.graph .key', { hasText: 'target' }).count() === 0);
+  await wait(500); await tabs.filter({ hasText: 'target, speed' }).click(); await until(async () => { const s = await see(); return s && s !== was; }); const back = await see(); await until(async () => await see() !== back);
+});
 await p.close(); p = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); g = p.locator('.graph').first();
 await ok('phone: two fingers zoom, the page does not', async () => {
   const r = await box(), c = await p.context().newCDPSession(p), at = d => [{ x: r.x + r.width / 2 - d, y: r.y + 80, id: 1 }, { x: r.x + r.width / 2 + d, y: r.y + 80, id: 2 }], s = await span(), send = (type, touchPoints) => c.send('Input.dispatchTouchEvent', { type, touchPoints });

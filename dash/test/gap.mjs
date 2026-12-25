@@ -27,4 +27,10 @@ try {
   state('stopped', 43100);
   assert.ok(S.runs[0].t[0] >= 40000 && S.runs[0].cols.get('speed')[0] !== null, 'the saved run holds none of the stopped time');
   console.log('ok  stopped time is a break, and Compare lines up from Start');
+  // A clock mismatch forces reconnect to use the last sample, even if another had the same time.
+  receive({ k: 's', f: [[43000, 0, 29]] });
+  S.marks.push({ t: 43000, text: 'kept' });
+  receive({ k: 'hello', robot: 'r', names: ['speed'], ops: [], constants: [], logs: [],
+    f: [[43000, 0, 1], [43000, 0, 29], [53000, 0, 2]] });
+  assert.equal(S.marks.length, 1, 'reconnect matches the second sample in a millisecond');
 } finally { await server.close(); }
