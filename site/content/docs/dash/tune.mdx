@@ -1,0 +1,62 @@
+---
+title: Tune a constant
+description: Change a number while the OpMode runs, then copy the good one back into your code.
+aliases: ["@Config", "@KTune", "@Configurable", kP, kS, kV, unsaved, amber, green dot]
+tested: Simulated robot. Not on a hub.
+---
+
+## Make a constant tunable
+
+```java title="A class of constants"
+import org.ksuite.dash.KTune;
+
+@KTune
+public class Flywheel {
+    public static double kS = 0, kV = 0;
+}
+```
+
+- `@KTune` tells K Dash to show this class in the **Tune** panel.
+- A field needs to be `public static` and not `final`.
+
+Already using `@Config` from FTC Dashboard, or `@Configurable` from Panels? Skip this. K Dash reads both.
+
+```java title="This works too"
+import com.acmerobotics.dashboard.config.Config;
+
+@Config
+public class Arm {
+    public static double kG = 0;
+}
+```
+
+Nothing else changes: your code keeps reading `Arm.kG`.
+
+## Change it
+
+Open **Tune**. **This OpMode** lists what the running OpMode uses. **All** lists everything.
+
+<Clip src="/docs/dash/tune.webm" poster="/docs/dash/tune.jpg" alt="Typing 0.176 into kS. The row turns amber with the word unsaved, then Enter saves it and the speed line rises to the target.">
+Typed, then saved. Watch the speed line move after Enter.
+</Clip>
+
+| You see | It means |
+| --- | --- |
+| Amber, **unsaved** | You typed it. The robot still has the old value. Press **Enter** or **Save** |
+| Green dot | The robot has this value. Your code does not |
+
+The **+** and **−** buttons, switches, lists and dragging a name save at once.
+
+You can type math, such as `1/80`. **Ctrl+Z** (**⌘Z** on a Mac) undoes a change.
+
+## Keep the value
+
+A saved value lives only in the running app. **It is lost when the app restarts.**
+
+Press **Copy as Java** at the bottom of Tune, then paste the lines into your class. They look like this:
+
+```text title="What Copy as Java gives you"
+Flywheel.kS = 0.176; // was 0.0
+```
+
+Take the number after `=` and put it in the field's declaration. `was` is what your code still says.

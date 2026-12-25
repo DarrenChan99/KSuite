@@ -1,0 +1,60 @@
+---
+title: Install K Load
+description: One line in Gradle, one key per laptop, one normal install.
+tested: The Gradle file built a small FTC app and a real project on a laptop. Nothing was installed on a hub.
+---
+
+<Note>K Load has never run on a hub. Read [what it can do](/docs/kload/), then do the [first run](/docs/kload/first-time/) with the robot on blocks.</Note>
+
+## 1. Get K Suite
+
+```bash title="In your robot project's folder (the one with gradlew)"
+git clone https://github.com/DarrenChan99/ksuite
+```
+
+Then add the line `ksuite/` to your project's `.gitignore`. Every laptop that builds the app needs this clone.
+
+## 2. Add it to Gradle
+
+```groovy title="Bottom of TeamCode/build.gradle"
+apply from: '../ksuite/kload/kload.gradle'
+```
+
+Change the path if you cloned K Suite somewhere else. Keep `org.gradle.configuration-cache` off in `gradle.properties`: with it on, even a normal build fails.
+
+## 3. Make this laptop's key
+
+```bash title="Once on each laptop, each with its own name"
+./gradlew kloadKey -Pkload.laptop=pit-laptop-1
+```
+
+The key proves to the robot that code came from your team. The private half is saved in `~/.kload`. Never share or commit it.
+
+The command prints one line that starts with your laptop's name. Put that line in `TeamCode/src/main/assets/kload.keys`, one line per laptop. Make the `assets` folder if it isn't there. These lines are public, so commit them.
+
+## 4. Do one normal install
+
+Press Run in Android Studio. From now on, `./gradlew kload` sends your code.
+
+## Moving from Sloth
+
+Only one of the two can be installed. In `TeamCode/build.gradle`:
+
+- Delete the `buildscript` block with `dev.frozenmilk:Load`.
+- Delete `apply plugin: 'dev.frozenmilk.sinister.sloth.load'`.
+- Delete `dev.frozenmilk.sinister:Sloth`.
+- Change `com.acmerobotics.slothboard:dashboard` to the normal `com.acmerobotics.dashboard:dashboard:0.5.1`.
+
+Then follow the steps above.
+
+## Sending a different package
+
+```properties title="gradle.properties"
+kload.hot=org.firstinspires.ftc.teamcode
+```
+
+This is the default. Change it if your team's code lives elsewhere, then do a full install.
+
+## Next
+
+[First time on a hub](/docs/kload/first-time/).

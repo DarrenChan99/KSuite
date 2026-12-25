@@ -1,0 +1,47 @@
+---
+title: Send your first signal
+description: Two lines of code put a number from your robot on a graph.
+tested: The calls were run on the simulated robot. Not on a hub.
+---
+
+A **signal** is a number with a name, sent once per loop.
+
+## Add the import
+
+```java title="Top of your OpMode file"
+import org.ksuite.dash.KDash;
+```
+
+This lets the file use `KDash`.
+
+## Send the number
+
+```java title="Inside your loop"
+KDash.put("flywheel/speed", motor.getVelocity());
+KDash.update();
+```
+
+- `put` records one number. The part before the `/` is the group, so related signals sit together. `motor` is your own motor.
+- `update` closes the loop's sample. Call it **once** per loop, after all your `put` lines.
+
+Don't put a changing number inside a name, such as `"ball " + count`. K Dash stops making new signals at 1,000.
+
+## Graph it
+
+Run the OpMode. Open **Signals** on the left and click `speed`. A new graph appears.
+
+<Clip src="/docs/dash/add-signal.webm" poster="/docs/dash/add-signal.jpg" alt="Dragging a signal from the Signals panel onto a graph, where it joins the other lines.">
+Drag a signal onto a graph to add it to that graph. Simulated robot.
+</Clip>
+
+## Already using telemetry?
+
+Once K Dash is [installed](/docs/dash/install/), numbers in your `telemetry.addData` lines show up as signals named `telemetry/...` with no code changes.
+
+They arrive at the Driver Station's pace, about 4 samples a second unless your OpMode changes it. Use `KDash.put` when you need every loop.
+
+```java title="Turn the telemetry signals off"
+KDash.showTelemetry(false);
+```
+
+Your Driver Station shows the same lines either way.

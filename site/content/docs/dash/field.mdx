@@ -1,0 +1,32 @@
+---
+title: See the robot on the field
+description: Send your position and watch it drive on a drawing of the field.
+aliases: [pose, odometry, heading, position]
+tested: Simulated robot. Its driving is invented.
+---
+
+## Send the position
+
+```java title="Once per loop"
+double x = 0, y = 0, heading = 0;
+KDash.pose(x, y, heading);
+KDash.update();
+```
+
+- Replace the three zeros with the values from your odometry.
+- `x` and `y` are **meters** from the middle of the field. `heading` is in **radians**, counterclockwise.
+- On the drawing, `+x` points up and `+y` points left.
+
+If your library gives inches, multiply by 0.0254.
+
+## Open the field
+
+Press **Field** at the top right.
+
+<Shot src="/docs/dash/field.jpg" alt="A top view of the field with a square robot, an arrow showing its heading, and a blue trail behind it.">
+The arrow is the heading. The blue line is where it has been.
+</Shot>
+
+The drawing is 3.66 m square with no game pieces on it.
+
+**How you know it worked:** push the robot forward by hand. The square should move the way the arrow points. If it moves sideways, `x` and `y` are swapped. If it moves 39 times too far, you are sending inches.

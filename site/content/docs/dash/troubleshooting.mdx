@@ -1,0 +1,102 @@
+---
+title: When K Dash doesn't work
+description: Find what you see, then do what it says.
+aliases: [error, broken, not loading, lost the robot, no signals]
+tested: Messages were read from the code. Most causes were not reproduced on a hub.
+---
+
+## The page won't open
+
+- Is the laptop on the robot's Wi-Fi? The address is `http://192.168.43.1:8003`.
+- On USB, run `adb forward tcp:8003 tcp:8003` first and use `http://localhost:8003`.
+- Open `http://192.168.43.1:8080/k`. If it says K Dash is off, [turn it on](/docs/dash/matches/).
+- If that page doesn't load either, the robot app isn't running or was installed without K Dash. Check the [install](/docs/dash/install/) steps.
+
+## It says "Looking for the robot" or "Lost the robot"
+
+The page tries again every second. Check the Wi-Fi or the cable, and that the robot app is running. You don't need to reload.
+
+## One more laptop only says "Looking for the robot"
+
+K Dash takes eight open pages at once. Close one.
+
+## The build stops with "Build the page first"
+
+```bash title="Build the page"
+(cd ksuite/dash/ui && npm install && npm run build)
+```
+
+It makes the files that Gradle copies into your app. Then build again.
+
+## The build stops with "cannot find symbol" for KDash or KTune
+
+The import line is missing at the top of that file.
+
+```java title="The two imports"
+import org.ksuite.dash.KDash;
+import org.ksuite.dash.KTune;
+```
+
+The first is for signals, the second for `@KTune`.
+
+## The build stops with "Unsupported class file major version"
+
+Your Java is too new for your project's Gradle. Point `JAVA_HOME` at JDK 17.
+
+## No signals appear
+
+- Is the OpMode running?
+- Does the loop call `KDash.update()` once, after the `put` lines?
+
+## Telemetry numbers are missing
+
+A line needs the form `caption : value`, which `addData` makes. Numbers inside words, such as `motor2`, are only logged. A comma used as a decimal point splits a number in two.
+
+## The graph is jagged or slow
+
+Telemetry signals come about 4 times a second. Use [`KDash.put`](/docs/dash/first-signal/) for every loop.
+
+## A constant is missing from Tune
+
+- Is the class marked `@KTune`, `@Config` or `@Configurable`?
+- Is the field `public static`, and not `final`?
+- Look under **All**, not only **This OpMode**.
+- Arrays longer than 64 and fields that were `null` at app start are left out.
+- After a [K Load](/docs/kload/) send, the **This OpMode** list stays as it was until a full install.
+
+## "Two constants are both called ..."
+
+Two classes with the same name are tunable. Give one its own name.
+
+```java title="Name a group"
+import org.ksuite.dash.KTune;
+
+@KTune("LeftArm")
+public class Arm {
+    public static double kG = 0;
+}
+```
+
+The panel now shows this class as `LeftArm`.
+
+## A value I saved went back
+
+Saved values are lost when the app restarts. Put them in your code with [Copy as Java](/docs/dash/tune/).
+
+## A spike I saw is gone after reloading
+
+The hub keeps the last 30 seconds in full and thins older samples, so a very short spike can be missing.
+
+## My runs are gone
+
+Runs live in the browser that saw them. A private window, or another laptop, has its own. If the panel says the browser can't store runs, save each one as CSV before closing.
+
+## Something else
+
+Save the app's own messages and [open an issue](https://github.com/DarrenChan99/ksuite/issues).
+
+```bash title="K Dash's errors and app crashes only"
+adb logcat -d -s KDash:V AndroidRuntime:E > kdash.txt
+```
+
+**Never post the full log.** It can hold your robot's Wi-Fi password. Read even this shorter file first.
