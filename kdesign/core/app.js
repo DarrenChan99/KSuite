@@ -109,7 +109,8 @@ nodesBox.addEventListener('keydown', e => {
   e.preventDefault();
   let to;
   if (!current.parent) to = i < 0 ? kids[Math.round({ ArrowUp: 0, ArrowRight: .25, ArrowDown: .5, ArrowLeft: .75 }[e.key] * n) % n] : kids[(i + (next ? 1 : n - 1)) % n];
-  else if (i >= 0) to = e.key === 'ArrowLeft' ? current.id : e.key === 'ArrowRight' ? id : kids[(i + (next ? 1 : n - 1)) % n];
+  else if (i >= 0 && e.key === 'ArrowRight') return e.target.click();
+  else if (i >= 0) to = e.key === 'ArrowLeft' ? current.id : kids[(i + (next ? 1 : n - 1)) % n];
   else if (id === current.id) to = e.key === 'ArrowLeft' ? current.parent.id : e.key === 'ArrowUp' ? kids[0] : e.key === 'ArrowDown' ? kids[n - 1] : kids[n >> 1];
   else to = current.id;   // on the way-back node
   const best = shown.get(to);
@@ -169,12 +170,11 @@ function figure(n) {
 /* One slider drives every figure given. It plays by itself until touched. */
 function driver(figs, label, rest, opts = {}) {
   const input = el('input'); input.type = 'range'; input.min = 0; input.max = 1; input.step = .001; input.value = rest; input.setAttribute('aria-label', label);
-  let playing = !reduced.matches && !opts.hold, phase = Math.acos(1 - 2 * rest) / Math.PI, clock = 0;
+  let playing = !reduced.matches, phase = Math.acos(1 - 2 * rest) / Math.PI, clock = 0;
   const drawAll = () => figs.forEach(f => f.draw(+input.value, { ...opts, t: clock }));
   const play = btn('btn small', '', () => set(!playing));
   const set = v => { playing = v; play.textContent = v ? 'Pause' : 'Play'; phase = Math.acos(1 - 2 * input.value) / Math.PI; };
   input.oninput = () => { set(false); drawAll(); };
-  if (opts.hold) input.value = 0;
   set(playing); drawAll();
   const timed = figs.some(f => KD_TIMED.includes(f.id));
   players.push((dt, now) => {
@@ -182,7 +182,7 @@ function driver(figs, label, rest, opts = {}) {
     if (timed && !reduced.matches) clock = now;
     if (playing || (timed && !reduced.matches)) drawAll();
   });
-  return { box: el('div', 'drive', el('label', null, el('span', null, label), input), play), start: () => set(!reduced.matches), draw: drawAll };
+  return { box: el('div', 'drive', el('label', null, el('span', null, label), input), play), draw: drawAll };
 }
 const figFor = n => Object.assign(figure(n), { id: n.scene });
 
@@ -227,6 +227,8 @@ const view = $('#view');
 const guessed = (n, k) => !n.team && n.ours?.split(' ').includes(k) ? el('span', 'guess', 'our guess') : null;
 const head = (n, key, text, cls = '') => el('h2', cls, text, guessed(n, key));
 const bullets = (n, key, text, cls) => n[key]?.length ? el('section', null, head(n, key, text, cls), el('ul', null, ...n[key].map(x => el('li', null, x)))) : null;
+/* Longer reading stays shut until asked for. */
+const fold = (title, ...kids) => el('details', 'more', el('summary', null, title), ...kids);
 const link = (href, text) => { const a = el('a', null, text); a.href = href; if (href.startsWith('http')) { a.target = '_blank'; a.rel = 'noopener'; } return a; };
 const libLinks = slugs => el('ul', 'lib', ...slugs.map(s => { const name = s.replace(/-/g, ' '); return el('li', null, location.protocol === 'file:' ? `${name} (on the K Suite site, /library/${s})` : link('/library/' + s, name)); }));
 function component(n) {
@@ -241,13 +243,15 @@ function component(n) {
   const h1 = el('h1', null, n.name); h1.tabIndex = -1;
   const body = el('article', null,
     h1, el('p', 'lead', n.what, guessed(n, 'what')), n.team ? el('p', 'sym', 'Added by your team in team/team.js.') : null,
-    n.how ? el('section', null, head(n, 'how', 'How it works'), el('p', null, n.how)) : null,
     n.eq ? el('section', null, head(n, 'eq', 'The one equation'), math(n.eq), symbols(n.sym)) : null,
     tryIt(n),
-    bullets(n, 'gain', 'What you gain', 'good'), bullets(n, 'pay', 'What you pay', 'watch'), bullets(n, 'breaks', 'How it breaks, and what to check', 'bad'), bullets(n, 'parts', 'Parts it needs', ''),
-    n.ex?.length ? el('section', null, el('h2', null, 'Seen on'), el('ul', null, ...n.ex.map(([who, what]) => el('li', null, `${who}: ${what}`)))) : el('section', null, el('h2', null, 'Seen on'), el('p', 'sym', 'No example robot we can point to yet.')),
+    bullets(n, 'breaks', 'How it breaks, and what to check', 'bad'),
     el('section', null, el('h2', null, 'Sources'), n.src?.length ? el('ul', 'src', ...n.src.map(k => el('li', null, sources[k] ? link(sources[k][1], sources[k][0]) : k))) : el('p', 'sym', 'None. All of this is our guess.')),
-    n.lib?.length ? el('section', null, el('h2', null, 'The physics, in K Library'), libLinks(n.lib)) : null);
+    fold('More: how it works, trade-offs, parts, examples',
+      n.how ? el('section', null, head(n, 'how', 'How it works'), el('p', null, n.how)) : null,
+      bullets(n, 'gain', 'What you gain', 'good'), bullets(n, 'pay', 'What you pay', 'watch'), bullets(n, 'parts', 'Parts it needs', ''),
+      el('section', null, el('h2', null, 'Seen on'), n.ex?.length ? el('ul', null, ...n.ex.map(([who, what]) => el('li', null, `${who}: ${what}`))) : el('p', 'sym', 'No example robot we can point to yet.')),
+      n.lib?.length ? el('section', null, el('h2', null, 'The physics, in K Library'), libLinks(n.lib)) : null));
   view.replaceChildren(el('div', 'part', left, body));
 }
 
@@ -265,19 +269,12 @@ function compare(ids) {
   chips.querySelectorAll('.x').forEach((b, i) => b.setAttribute('aria-label', 'Remove ' + ns[i].name));
   if (ns.length < 2) return view.replaceChildren(el('div', 'cmp', h1, el('p', 'lead', 'Pick two or three.'), chips));
 
-  const figs = ns.map(figFor), p = D.predict.find(q => q.ids.every(i => ids.includes(i)));
+  const figs = ns.map(figFor);
   const lifts = figs.filter(f => ['cont', 'casc'].includes(f.id)).length > 1;
   const lead = figs.find(f => f.scene);
-  const d = lead ? driver(figs.filter(f => f.scene), lifts ? 'Motor turns' : 'Move them together', p ? 0 : lead.scene[1], { sameDrive: true, hold: !!p }) : null;
+  const d = lead ? driver(figs.filter(f => f.scene), lifts ? 'Motor turns' : 'Move them together', lead.scene[1], { sameDrive: true }) : null;
   const stage_ = el('div', 'figs', ...ns.map((n, i) => el('figure', 'mech', el('h2', null, n.name), figs[i].svg, el('figcaption', null, n.see), figs[i].read)));
   stage_.style.setProperty('--n', ns.length);
-  let ask = null;
-  if (p) {
-    const say = el('p', 'say'); say.setAttribute('aria-live', 'polite');
-    ask = el('div', 'predict', el('p', null, 'Guess first: ' + p.ask), el('div', 'presets', ...p.options.map(o => btn('btn small', byId[o].name, e => {
-      say.className = 'say ' + (o === p.answer ? 'good' : 'bad'); say.textContent = `${o === p.answer ? 'Yes.' : 'Not that one.'} ${p.why}`; d.start();
-    }))), say);
-  }
   /* One set of sliders for every part that can be calculated, so only the design differs. A way with no calculator is left out of the table. */
   const can = ns.filter(n => KD_CALC[n.calc]), without = ns.filter(n => !KD_CALC[n.calc]);
   let numbers = null;
@@ -295,8 +292,8 @@ function compare(ids) {
   }
   const factRows = [['The equation', n => math(n.eq)], ['What you gain', n => ul(n, 'gain')], ['What you pay', n => ul(n, 'pay')], ['How it breaks', n => ul(n, 'breaks')], ['Parts it needs', n => ul(n, 'parts')]];
   const ul = (n, k) => el('div', null, el('ul', null, ...(n[k] || []).map(x => el('li', null, x))), guessed(n, k));
-  view.replaceChildren(el('div', 'cmp', h1, chips, el('p', 'sym', 'No winner here. Each one is right for some robot.' + (lifts ? ' Both lifts get the same motor and spool.' : '')), ask, d?.box, stage_, numbers,
-    el('section', null, el('h2', null, 'What differs'), table(ns, factRows.map(([l, f]) => [l, ns.map(f)])))));
+  view.replaceChildren(el('div', 'cmp', h1, chips, el('p', 'sym', 'No winner here. Each one is right for some robot.' + (lifts ? ' Both lifts get the same motor and spool.' : '')), d?.box, stage_, numbers,
+    fold('What differs, in words', table(ns, factRows.map(([l, f]) => [l, ns.map(f)])))));
 }
 function table(ns, rows) {
   const t = el('table'), head = el('tr', null, el('td'), ...ns.map(n => { const th = el('th', null, n.name); th.scope = 'col'; return th; }));

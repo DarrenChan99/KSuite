@@ -45,9 +45,8 @@ ok('every component has its words, drawing, equation and library links');
 const hit = q => leaves.filter(x => q.split(' ').every(t => `${x.name} ${x.aka || ''}`.toLowerCase().includes(t))).map(x => x.id);
 assert.deepEqual(hit('reverse stringing'), ['cont']);
 ok('a search for "reverse stringing" finds continuous stringing');
-for (const p of D.predict) assert.ok(p.ids.every(i => ids.includes(i)) && p.ids.includes(p.answer) && p.why, 'bad guess-first question');
 for (const t of TEAM.nodes || []) assert.ok(t.id && t.name && nodes.some(x => x.id === t.parent && x.kids), 'team/team.js: a node needs id, name and the id of a branch as parent');
-ok('guess-first questions and team nodes');
+ok('team nodes');
 
 /* ---------- drawings ---------- */
 for (const x of leaves) for (let u = 0; u <= 1.0001; u += .05) for (const sameDrive of [false, true]) {

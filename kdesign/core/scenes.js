@@ -65,7 +65,7 @@ function lift(rig, back) {
       r.push(['Return spool gives out', times((back === 'cascade' ? y[1] : y[2]) / S) + ' one stage travel'], ['Its size vs the extend spool', f(ratio, ratio < 1 ? 1 : 0) + '×']);
     }
     s += text(sx(105), 282, 'base') + text(sx(128), 282, '1') + text(sx(152), 282, '2');
-    if (back) s += text(330, 24, 'extend string', 'lbl ext', 'end') + text(330, 42, back === 'elastic' ? 'surgical tubing' : 'return string', 'lbl ret', 'end');
+    if (back) s += text(396, 24, 'extend string', 'lbl ext', 'end') + text(396, 42, back === 'elastic' ? 'surgical tubing' : 'return string', 'lbl ret', 'end');
     return { s, r };
   }];
 }
@@ -430,10 +430,11 @@ const coil = ['Carriage height', .5, u => {
 }];
 const reel = ['Carriage height', .5, u => {
   /* reel at the base of the slide (as Game Manual 0 mounts it): its string holds the bottom of the wire's loop down */
-  const top = 190 - u * 135, fixed = [70, 250], hub = [150, 238], end = [217, top], len = 265, d = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
-  let lo = 60, hi = 215; for (let i = 0; i < 24; i++) { const y = (lo + hi) / 2, t = [hub[0], y]; if (d(fixed, t) + d(t, end) > len) lo = y; else hi = y; }
-  const tie = [hub[0], hi], upper = hang(tie, end, len - d(fixed, tie), [1, 0], [-1, 0]);
-  return { s: line([[30, 262], [370, 262]], 's') + rect(230, 20, 12, 242, 's') + rect(217, top - 14, 44, 28, 'm') + spoke(hub[0], hub[1], 18, u * 9, 'm') + run([[hub[0], hub[1] - 18], tie], 'ext') + run([fixed, tie], 'ret') + run(upper, 'ret') + circle(tie[0], tie[1], 4, 'p') + circle(fixed[0], fixed[1], 5, 's'), r: [['Reel string', tie[1] < 205 ? 'pulled out' : 'wound in'], ['Wire', 'its slack is held by the slide']] };
+  const top = 190 - u * 135, fixed = [100, 250], hub = [180, 238], end = [217, top], len = 230, d = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  /* lowest the wire lets the reel pull it */
+  let lo = 60, hi = 212; for (let i = 0; i < 24; i++) { const y = (lo + hi) / 2, t = [hub[0], y]; if (d(fixed, t) + d(t, end) > len) hi = y; else lo = y; }
+  const tie = [hub[0], lo], upper = hang(tie, end, len - d(fixed, tie), [1, 0], [-1, 0]);
+  return { s: line([[30, 262], [370, 262]], 's') + rect(230, 20, 12, 242, 's') + rect(217, top - 14, 44, 28, 'm') + spoke(hub[0], hub[1], 18, u * 9, 'm') + run([[hub[0], hub[1] - 18], tie], 'ext') + run([fixed, tie], 'ret') + run(upper, 'ret') + circle(tie[0], tie[1], 4, 'p') + circle(fixed[0], fixed[1], 5, 's'), r: [['Reel string', tie[1] < 208 ? 'pulled out by the wire' : 'wound in'], ['Wire', 'its slack is held by the slide']] };
 }];
 const strain = ['Yank on the cable', .5, u => {
   const k = Math.sin(u * Math.PI) * 34;
@@ -473,7 +474,7 @@ const TAGS = {
   gears: [[90, 240, 'small', 'watch'], [222, 278, 'big']], belts: [[80, 100, 'small', 'watch'], [290, 50, 'big']], chainDrive: [[80, 100, 'small', 'watch'], [290, 50, 'big']], planet: [[200, 154, ''], [52, 40, 'ring, still'], [348, 40, 'sun, driven', 'watch'], [56, 280, 'arms: carrier']], worm: [[330, 70, 'worm', 'watch'], [70, 200, 'wheel']], servoGear: [[240, 70, 'output', 'watch']],
   channel: [[210, 100, 'channel', 'watch']], extBeam: [[210, 100, 'extrusion', 'watch']], plates: [], standoff: [[248, 140, 'standoff', 'watch']], hubs: [], fasteners: [],
   odoEnc: [], odoTwo: [[320, 250, 'amber parts: pods', 'watch']], odoThree: [[320, 250, 'amber parts: pods', 'watch']],
-  cableChain: [[300, 40, 'slide'], [100, 130, 'e-chain', 'watch']], coil: [[120, 120, 'coil cord', 'watch'], [290, 40, 'slide']], reel: [[64, 280, 'wire', 'watch'], [176, 282, 'badge reel'], [290, 40, 'slide']], strain: [], guide: [[105, 76, 'guide tube'], [300, 130, 'moving part', 'watch']], loop: [[60, 76, 'fixed'], [200, 230, 'loose wire', 'watch']], chainArm: [[60, 170, 'short chain', 'watch'], [330, 100, 'arm']], chainTurret: [[350, 40, 'moving end', 'watch'], [52, 150, 'fixed end']], chainSide: [[300, 254, 'flat floor'], [200, 254, 'fixed end']],
+  cableChain: [[300, 40, 'slide'], [100, 130, 'e-chain', 'watch']], coil: [[120, 120, 'coil cord', 'watch'], [290, 40, 'slide']], reel: [[94, 280, 'wire', 'watch'], [190, 282, 'badge reel'], [290, 40, 'slide']], strain: [], guide: [[105, 76, 'guide tube'], [300, 130, 'moving part', 'watch']], loop: [[60, 76, 'fixed'], [200, 230, 'loose wire', 'watch']], chainArm: [[60, 170, 'short chain', 'watch'], [330, 100, 'arm']], chainTurret: [[350, 40, 'moving end', 'watch'], [52, 150, 'fixed end']], chainSide: [[300, 254, 'flat floor'], [200, 254, 'fixed end']],
 };
 for (const id in KD_SCENES) {
   const draw = KD_SCENES[id][2], tags = (TAGS[id] || (id.startsWith('ret') ? [[68, 256, 'spools']] : [])).filter(t => t && t[2]);

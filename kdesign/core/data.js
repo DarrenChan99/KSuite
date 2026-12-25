@@ -498,14 +498,5 @@ const cables = N('cables', 'Cable management', 'Getting wires to moving parts wi
       breaks: ['Tug every plug before a match.', 'Look for rubbed insulation at edges.'], parts: ['Zip or hook and loop ties', 'USB retention mount', 'Labels', 'Tape on extension joints'],
       src: ['wire'], ex: [['FTC 731 Wannabee Strange', 'wiring example, pictured in Game Manual 0']], lib: ['wiring-and-static', 'match-checklist'], ours: 'eq' })])]);
 
-/* Shown in Compare: guess first, then watch. */
-const predict = [
-  { ids: ['cont', 'casc'], ask: 'Same motor, same spool. Whose top gets up first?', options: ['cont', 'casc'], answer: 'casc', why: 'Cascade moves the top twice the string taken in. It pays with about twice the tension.' },
-  { ids: ['onewheel', 'twowheel'], ask: 'Same rim speed. Which throws the ball faster?', options: ['onewheel', 'twowheel'], answer: 'twowheel', why: 'Two wheels push both sides forward. One wheel rolls the ball along a still hood, so the centre gets about half.' },
-  { ids: ['channel', 'extframe'], ask: 'Same length, same load. Which end sags more?', options: ['channel', 'extframe'], answer: 'extframe', why: 'The small section has a much smaller second moment of area.' },
-  { ids: ['pivot', 'fourbar'], ask: 'Which keeps the tray level?', options: ['pivot', 'fourbar'], answer: 'fourbar', why: 'The parallelogram keeps the end parallel to the post.' },
-  { ids: ['gears', 'tbelts'], ask: 'Which turns the big wheel the same way as the small one?', options: ['gears', 'tbelts'], answer: 'tbelts', why: 'Touching teeth reverse direction. A loop carries it round.' },
-];
-
-globalThis.KD_DATA = { version: '1.0.0', sources, predict, tree: { id: 'robot', name: 'Robot', blurb: 'Pick a subsystem.', guess: true, kids: [slides, arms, drivetrain, cables, intake, transfer, shooter, turret, power, structure, odometry] } };
+globalThis.KD_DATA = { version: '1.0.0', sources, tree: { id: 'robot', name: 'Robot', blurb: 'Pick a subsystem.', guess: true, kids: [slides, arms, drivetrain, cables, intake, transfer, shooter, turret, power, structure, odometry] } };
 })();
