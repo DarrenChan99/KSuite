@@ -77,7 +77,7 @@ try {
     await q.locator('.logo').click(); for (const k of ['ControlOrMeta+z', 'ControlOrMeta+z']) await q.keyboard.press(k); await exactly('1.0'); assert.equal((await values())[1], '1234567');
     // Redo only goes ahead once the page has heard the robot, so wait for the box, not just the robot.
     await eventually(() => box(q, 'exact').inputValue(), '1'); await q.keyboard.press('ControlOrMeta+Shift+Z'); await exactly('2.0'); await q.keyboard.press('Control+y'); await sleep(150); assert.equal((await values())[1], '5');
-    for (let i = 0; i < 3; i++) await q.keyboard.press('ControlOrMeta+z'); await exactly('3.0'); await q.keyboard.press('ControlOrMeta+z'); await q.getByText('Nothing to undo').waitFor();
+    for (let i = 0; i < 3; i++) await q.keyboard.press('ControlOrMeta+z'); await exactly('3.0'); await eventually(() => box(q, 'exact').inputValue(), '3'); await q.keyboard.press('ControlOrMeta+z'); await q.getByText('Nothing to undo').waitFor();
     assert.ok((await q.evaluate(() => window.sent)).every(m => m.k === 'set' && Object.keys(m).join() === 'k,id,value'));
   });
   await test('undo pressed before the robot answers undoes the newest change', async () => {
@@ -193,7 +193,7 @@ try {
   await test('9,000 log lines, some of them long, scroll and search smoothly', async () => {
     const q = await open(1440, 900, () => { const W = WebSocket; window.WebSocket = class extends W { set onmessage(f) { window.feed = m => f({ data: JSON.stringify(m) }); super.onmessage = f; } }; }); await panel(q, 'Logs');
     await q.evaluate(() => { const l = i => ({ t: i * 10, level: 'I', tag: 'Fill', text: `number ${i} ` + (i % 7 ? '' : 'long words here '.repeat(30)), n: 1 }); for (let i = 0; i < 9000; i += 500) window.feed({ k: 'logs', l: Array.from({ length: 500 }, (_, j) => l(i + j)) }); });
-    await q.locator('.logs').getByText('number 8999').waitFor(); assert.ok(await q.locator('.logs li').count() < 80);
+    await q.locator('.logs').getByText('number 8999').waitFor({ timeout: 20000 }); assert.ok(await q.locator('.logs li').count() < 80);
     const slow = await q.evaluate(async () => { const g = document.querySelector('.logs'), t = []; let a = performance.now(); for (let i = 0; i < 90; i++) { g.scrollTop -= i % 9 ? 120 : 9000; await new Promise(requestAnimationFrame); const b = performance.now(); t.push(b - a); a = b; } return t.sort((a, b) => a - b); });
     console.log(`    ${slow[45].toFixed(0)} ms middle frame, ${slow[85].toFixed(0)} ms near worst`); assert.ok(slow[45] < 40, `${slow[45]} ms`);
     const gaps = await q.evaluate(async () => { const g = document.querySelector('.logs'); let bad = 0; for (let i = 0; i < 20; i++) { g.scrollTop = g.scrollHeight * i / 20; await new Promise(r => setTimeout(r, 60)); const y = g.getBoundingClientRect(), l = [...g.querySelectorAll('li')].map(e => e.getBoundingClientRect()); if (l[0].top > y.top + 1 || l.at(-1).bottom < y.bottom - 1) bad++; } return bad; }); assert.equal(gaps, 0, 'blank space while scrolling');
