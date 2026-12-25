@@ -1,12 +1,20 @@
 ---
-title: "Know how hard your robot can push"
+title: "Traction: why it gets pushed around"
 description: "Past a point the wheels spin, and more motor changes nothing."
+aliases: [ "grip", "friction", "wheel slip", "wheels spin", "defense", "pushed" ]
 icon: wheel
 status: draft
-notTested: "The numbers are sums for a made-up 12 kg robot. The grip of 1.0 is a guess to show the method."
+notTested: "The order of causes is our judgment. The numbers are sums for a made-up 12 kg robot. The grip of 1.0 is a guess to show the method."
 ---
 
-How hard can your robot push, and why does it get shoved aside? The floor does the pushing, and it can only push so hard before the wheels slip.
+**Symptom:** the robot gets shoved aside, or its wheels spin without moving it.
+
+| Likely cause, check in this order | Quick test |
+| --- | --- |
+| Dirty wheels | Wipe them and pull test again. |
+| A wheel not touching | Slide paper under each wheel on a flat table. |
+| Pushed on the weak side | Mecanum gives way sideways. Turn to face the push. |
+| Motors stall before wheels spin | Wheels stay still in a wall push. See [drivetrain torque](/library/slip-or-stall). |
 
 <Guess ask="Two robots have the same wheels and every wheel driven. One weighs 9 kg, the other 15 kg. They push nose to nose. Who wins?" options={["The one with more motor power", "The 15 kg one", "Neither, it's a tie"]} answer={1}>
 
@@ -50,11 +58,6 @@ A push test against a wall reads close to $\mu m g$, and the wheels spin before 
 - A push high up can tip you, the same way [braking](/library/tipping-when-braking) does.
 
 <Write about="the time your robot got pushed around" />
-
-## Common mistakes
-
-- **Gearing down when the wheels already slip.** You only lose speed.
-- **Trusting encoders while slipping.** Driven wheels count distance the robot never went.
 
 ## Read next
 

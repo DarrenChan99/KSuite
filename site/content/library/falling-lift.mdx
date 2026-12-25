@@ -1,12 +1,20 @@
 ---
-title: "A lift that falls"
+title: "Lift falls or will not hold"
 description: "A motor lets go when the power does. A spring or a high ratio changes what happens next."
+aliases: [ "lift drops", "lift sags", "backdrive", "backdriving", "holding torque", "BRAKE" ]
 icon: arm
 status: draft
-notTested: "The sink speed is a model with no friction and an ideal shorted motor. Nothing was timed."
+notTested: "The order of causes is our judgment. The sink speed is a model with no friction and an ideal shorted motor. Nothing was timed."
 ---
 
-Why does the lift sink when you stop? Holding still takes torque, and only a powered motor gives all of it.
+**Symptom:** the lift drops or sinks when the motor stops or the power goes.
+
+| Likely cause, check in this order | Quick test |
+| --- | --- |
+| Zero power behavior not set to BRAKE | Read the setting. It slows the fall, it does not hold. |
+| Nothing holds it at zero power | Watch telemetry: power goes to 0 and the height falls. |
+| Too little gear ratio, no spring | Holding draws a large share of stall current. |
+| String or hub slipping | The height falls but the encoder does not change. See [hubs](/library/slipping-hubs). |
 
 <Guess ask="The motor is set to BRAKE and the power to 0. A loaded lift on a 19.2:1 gearbox:" options={["Stays exactly where it is", "Sinks slowly", "Drops as if nothing held it"]} answer={1}>
 
@@ -42,17 +50,11 @@ Power off, hang a luggage scale on the top stage and read the force it takes to 
 
 Holding draws little current at any height, and the motor stays cool after a two minute hold.
 
-## Common mistakes
-
-- **Trusting BRAKE to hold.**
-- **Working under a raised lift.** Rest it on a block first.
-- **A spring you can't take off safely.** It is loaded even with the robot off.
-
 <Write about="how your lift holds itself" />
 
 ## Read next
 
-[Gravity feedforward](/library/gravity), [current and stalls](/library/current-and-stalls).
+[Counterbalance](/library/counterbalance), [Gravity feedforward](/library/gravity), [current and stalls](/library/current-and-stalls).
 
 ## Sources
 

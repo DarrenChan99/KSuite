@@ -1,12 +1,19 @@
 ---
-title: "Shafts, set screws and hubs that slip"
+title: "Set screw slipping: shafts and hubs"
 description: "A small shaft turns a modest torque into a large force. Give it a flat or a clamp."
+aliases: [ "grub screw", "wheel spins on shaft", "D shaft", "clamping hub", "loose wheel", "hex shaft" ]
 icon: gear
 status: draft
-notTested: "No hub was tested. What a given set screw or clamp holds is unknown here."
+notTested: "The order of causes is our judgment. No hub was tested. What a given set screw or clamp holds is unknown here."
 ---
 
-Why does the wheel stop while the motor keeps turning? The torque has to cross from shaft to hub, and on a small shaft that is a big force.
+**Symptom:** the motor turns but the wheel or arm does not, or the encoder and the mechanism disagree.
+
+| Likely cause, check in this order | Quick test |
+| --- | --- |
+| Set screw loose | Try to turn the hub on the shaft by hand. |
+| Screw not on the flat | Look at where the screw sits. |
+| Round shaft, friction only | Draw a line across shaft and hub, run it, look. |
 
 <Guess ask="4 N m goes through an 8 mm shaft. What force must the joint hold at the shaft's surface?" options={["About 10 N", "About 100 N", "About 1,000 N"]} answer={2}>
 
@@ -41,12 +48,6 @@ Draw one line across shaft and hub with a marker. Run the mechanism hard, power 
 ## How you know it worked
 
 The line stays whole after many reversals, which are harder on a joint than steady running.
-
-## Common mistakes
-
-- **Set screw on the round side of a D shaft.**
-- **Blaming odometry or the PID.** A slipping hub makes the encoder lie.
-- **Letting it rock.** Slack wears the flat round.
 
 <Write about="a slip you took a day to find" />
 

@@ -1,12 +1,19 @@
 ---
-title: "Plates and tubes that bend or snap"
+title: "Bending: plates and tubes that fold or snap"
 description: "The same metal can be ten times stiffer or more, depending on its shape."
+aliases: [ "bent bracket", "flex", "stiffness", "second moment of area", "stress", "snapped" ]
 icon: block
 status: draft
-notTested: "Sums for small bends in a plain bar. Holes, twisting and hits are left out."
+notTested: "The order of causes is our judgment. Sums for small bends in a plain bar. Holes, twisting and hits are left out."
 ---
 
-Why did that bracket fold? Bending stretches one face and squeezes the other, and material near the middle does almost nothing.
+**Symptom:** a bracket or plate is bent, cracked or visibly flexing.
+
+| Likely cause, check in this order | Quick test |
+| --- | --- |
+| Load on the thin direction | Push on it by hand each way and watch. |
+| Unsupported length too long | Hold the middle and push again. |
+| Sharp corner or hole at the root | Look for a crack or a white line there. |
 
 <Guess ask="A 30 by 3 mm strip is loaded flat. You turn it on edge. It gets how much stiffer?" options={["10 times", "100 times", "Not at all, same metal"]} answer={1}>
 
@@ -39,12 +46,6 @@ Clamp the part, hang a known weight, measure the drop, then take the weight off.
 ## How you know it worked
 
 It springs back fully after twice the load you expect in a match.
-
-## Common mistakes
-
-- **Thickening a plate instead of adding a flange or standoff.**
-- **A sharp inside corner.** Cracks start there.
-- **Loading a plate sideways.** Box it with standoffs or a second plate.
 
 ## Read next
 

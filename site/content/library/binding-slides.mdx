@@ -1,12 +1,20 @@
 ---
-title: "A lift that binds or racks"
+title: "Slide binding and racking"
 description: "An off-center pull presses the bearings sideways. Spread them out or center the pull."
+aliases: [ "lift jams", "slides stick", "racks", "crooked lift", "friction", "one side higher" ]
 icon: arm
 status: draft
-notTested: "A two-bearing model. The friction number 0.2 is a guess."
+notTested: "The order of causes is our judgment. A two-bearing model. The friction number 0.2 is a guess."
 ---
 
-Why does the slide stick, or jam when you pull harder? Look for a force that is off to one side of the rail.
+**Symptom:** the lift sticks, jams, or one side gets ahead.
+
+| Likely cause, check in this order | Quick test |
+| --- | --- |
+| Rails not parallel | Power off, move it by hand. A tight spot at one height is this. |
+| Pull off to one side | Pull by hand at the middle, then at one end. Compare. |
+| Uneven string tension | Pluck both strings. They should feel alike. |
+| Stages overlap too little | Does it only bind near the top? |
 
 <Guess ask="A carriage jams when you push it from 200 mm off the rail. You push twice as hard. What happens?" options={["It breaks free", "It still jams", "It moves at half speed"]} answer={1}>
 
@@ -45,11 +53,6 @@ Friction is about the same at every height, and pulling from one end barely chan
 2. Keep more overlap between stages, so the bearings are farther apart.
 3. Make the two rails parallel. Loosen, run it through its travel, then tighten.
 4. Tension both strings alike, with a spring in the run if you can.
-
-## Common mistakes
-
-- **Adding motor power.** It bends parts and strips gears.
-- **Fingers in the slide.** Power off before you touch it.
 
 <Write about="the slide that jammed and what freed it" />
 

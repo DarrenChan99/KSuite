@@ -1,12 +1,20 @@
 ---
-title: "3D prints that split"
+title: "3D print breaks along the layers"
 description: "Layers are the weak joint. Turn the part so the pull runs along them."
+aliases: [ "layer adhesion", "delamination", "PLA", "PETG", "print orientation", "cracked print" ]
 icon: block
 status: draft
-notTested: "Numbers from one study of one PLA. Your printer, plastic and settings will differ."
+notTested: "The order of causes is our judgment. Numbers from one study of one PLA. Your printer, plastic and settings will differ."
 ---
 
-Why did the printed part snap clean across? It split between two layers, which is where a print is weakest.
+**Symptom:** a printed part snapped clean, along a flat face.
+
+| Likely cause, check in this order | Quick test |
+| --- | --- |
+| Layers across the load | The broken face follows the layer lines. |
+| Too few walls | Look at the broken face. A thin skin around empty space is this. |
+| Screw hole near an edge | The crack runs from the hole. |
+| Heat | PLA left in a hot car goes soft and bends. |
 
 <Guess ask="A printed strap will be pulled along its length. Print it:" options={["Standing up, it looks neater", "Lying flat", "It makes no difference"]} answer={1}>
 
@@ -42,11 +50,6 @@ The part holds several times its real load on the bench.
 - Add walls before infill, and round inside corners.
 - Keep screw holes away from edges, and put a washer under the head.
 - Where loads come from several directions, use metal or bolt two prints at right angles.
-
-## Common mistakes
-
-- **Printing a hook or gear tooth upright.**
-- **PLA near heat.** It softens in a hot car. PETG takes more.
 
 <Write about="a print that broke and how you turned it" />
 

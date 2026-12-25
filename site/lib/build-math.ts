@@ -69,3 +69,8 @@ export const shaftForce = (torque: number, mm: number) => torque / (mm / 2000);
 export const wrapAngle = (D: number, d: number, C: number) => 180 - 2 * Math.asin((D - d) / 2 / C) * 180 / Math.PI;
 /** Teeth of the small pulley inside the belt. */
 export const inMesh = (teeth: number, angle: number) => teeth * angle / 360;
+
+/** Torque left for the motor with a level arm, when a spring cancels a share of the empty arm's weight. */
+export const springLeft = (arm: number, piece: number, L: number, share: number) => G * L * (arm + piece - share * arm);
+/** Cable chain length with the fixed end at the middle of the travel: half the travel plus a half circle of radius R. */
+export const chainLength = (travel: number, R: number) => travel / 2 + Math.PI * R;

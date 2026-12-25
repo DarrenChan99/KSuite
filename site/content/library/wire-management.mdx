@@ -1,0 +1,63 @@
+---
+title: "Cable management: wires that pull, pinch or snag"
+description: "Give moving wires a planned path, a bend that is not too tight and just enough slack."
+aliases: [ "wires", "e-chain", "drag chain", "cable carrier", "service loop", "bend radius", "unplugs", "disconnects", "snagged wire" ]
+icon: board
+status: draft
+notTested: "A geometry sum. No cable was flexed or tested."
+---
+
+**Symptom:** a sensor or motor cuts out in some positions, or a wire is caught, stretched or frayed.
+
+| Likely cause, check in this order | Quick test |
+| --- | --- |
+| Connector being pulled | Move the mechanism by hand, power off, and watch each plug. |
+| Loop too short at one end of travel | Run through the full travel by hand. Any wire going tight is this. |
+| Loose slack that catches | Look for wire near gears, strings and other robots. |
+| Broken inside, at a sharp bend | Wiggle the bend while watching the reading, mechanism not powered to move. |
+
+<Guess ask="A slide moves 600 mm and the cable's fixed end is at the middle of the travel. About how long is the drag chain?" options={["600 mm", "1,200 mm", "300 mm plus the bend"]} answer={2}>
+
+The moving end drags the loop along, so the loop itself moves half as far. Add the length of the bend.
+
+</Guess>
+
+<Auto moves={{ "Slide position": [0, 600] }}>
+  <CableChain />
+</Auto>
+
+## The math
+
+$$
+L = \frac{S}{2} + K \qquad K \approx \pi R
+$$
+
+$L$ is the chain length, $S$ the travel and $R$ the bend radius, all in mm. $K$ is the extra for the bend, from the maker's table. $\pi R$ is just the length of a half circle. This is for a fixed end at the middle of the travel. Take $R$ no smaller than the cable's and the chain's datasheets allow.
+
+## Do it
+
+- Hold each wire an inch or two from its connector and leave a little slack on the connector side.
+- Where a joint turns, leave a **service loop**: extra wire in a bundle that can open and close.
+- For long slides, use a cable carrier or a coil cord. Sleeve wire that runs past gears.
+
+## Measure it yourself
+
+Power off, move every mechanism to both ends by hand, and look at each plug and loop.
+
+## How you know it worked
+
+Telemetry never drops while someone moves each joint through its travel by hand, and after a week nothing is rubbed.
+
+## Full designs
+
+[K Design](/k-design/) for the mechanisms themselves.
+
+## Read next
+
+[Wiring and static](/library/wiring-and-static), [match checklist](/library/match-checklist).
+
+## Sources
+
+- [Robot wiring guide](https://ftc-docs.firstinspires.org/en/latest/robot_building/wiring_guide/wiring-guide.html), FTC Docs: strain relief, service loops, sleeves
+- [Rigging](https://gm0.org/en/latest/docs/common-mechanisms/linear-motion-guide/rigging.html), Game Manual 0: cable carriers and coil cords
+- [Chain length calculation](https://igus.co.uk/info/energy-chains-designing-calculation), igus

@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { PLA, armHz, armStiffness, bend, brakeFall, breaks, fromScales, gripPush, holdTorque, inMesh, jamShare, jointGrip, leftSwing, liftedHeight, motorPush, preload, section, shaftForce, slipRatio, startAccel, tipAccel, wheelLoads, wrapAngle, yawTorque, G } from '@/lib/build-math';
+import { PLA, armHz, armStiffness, bend, brakeFall, breaks, chainLength, springLeft, fromScales, gripPush, holdTorque, inMesh, jamShare, jointGrip, leftSwing, liftedHeight, motorPush, preload, section, shaftForce, slipRatio, startAccel, tipAccel, wheelLoads, wrapAngle, yawTorque, G } from '@/lib/build-math';
 import { MOTOR } from '@/lib/code-math';
 import { Arrow, Axes, Box, Circle, Curve, Figure, Label, Line, Pick, Slide, useAxes, useWidth, INK, DIM, BLUE, AMBER, GREEN, CORAL } from './sketch';
 
@@ -13,29 +13,29 @@ const Bar = ({ x, y, w, share, color, name }: { x: number; y: number; w: number;
 
 /** Braking with the lift up. */
 export function BrakeTip() {
-  const { ref, w, phone } = useWidth(), [z, setZ] = useState(300), [a, setA] = useState(4), h = liftedHeight(12, 0.12, 2, z / 1000), max = tipAccel(0.17, h), over = a > max;
-  const k = phone ? 0.2 : 0.24, x = w / 2, y = 244, b = 170 * k * 1.4, cg = y - h * 1000 * k, lean = over ? Math.min(14, (a - max) * 4) : 0, top = y - 40 - z * k;
-  return <Figure svg={ref} w={w} h={282} label="A robot braking with its lift raised. It tips forward about the front wheels when braking harder than g times b over h" controls={<><Slide name="Lift height" value={z} set={setZ} min={100} max={800} step={20} unit=" mm" /><Slide name="Braking" value={a} set={setA} min={0} max={9} step={0.1} unit=" m/s²" digits={1} /></>}
-    note={<>The balance point is <b>{(h * 1000).toFixed(0)} mm</b> up, so wheels lift above <b>{max.toFixed(1)} m/s²</b>. {over ? <b>This braking tips it.</b> : 'This braking is safe.'} Example robot: 12 kg with its balance point 120 mm up, plus 2 kg on the lift, wheels 170 mm each side.</>}>
+  const { ref, w, phone } = useWidth(), [z, setZ] = useState(400), [a, setA] = useState(5), h = liftedHeight(10, 0.15, 4, z / 1000), max = tipAccel(0.15, h), over = a > max;
+  const k = phone ? 0.21 : 0.26, x = w / 2, y = 290, b = 150 * k * 1.6, cg = y - h * 1000 * k, lean = over ? Math.min(14, (a - max) * 4) : 0, top = y - 40 - z * k;
+  return <Figure svg={ref} w={w} h={328} label="A robot braking with its lift raised. It tips forward about the front wheels when braking harder than g times b over h" controls={<><Slide name="Lift height" value={z} set={setZ} min={100} max={900} step={20} unit=" mm" /><Slide name="Braking" value={a} set={setA} min={0} max={9} step={0.1} unit=" m/s²" digits={1} /></>}
+    note={<>The balance point is <b>{(h * 1000).toFixed(0)} mm</b> up, so wheels lift above <b>{max.toFixed(1)} m/s²</b>. {over ? <b>This braking tips it.</b> : 'This braking is safe.'} Example robot: 10 kg with its balance point 150 mm up, plus 4 kg on the lift, wheels 150 mm each side.</>}>
     <Floor y={y} w={w} />
     <g transform={`rotate(${lean} ${x + b} ${y})`}>
       <Box x={x - b - 6} y={y - 40} w={2 * b + 12} h={22} fill={FILL} />{[-b, b].map(o => <Circle key={o} x={x + o} y={y - 14} r={14} fill="#1f1f1f" />)}
       <Line p={[[x - 10, y - 40], [x - 10, top]]} width={5} rough={0.3} /><Box x={x - 8} y={top - 14} w={54} h={24} fill="#303030" /><Label x={x + 54} y={top + 4} anchor="start" size={16}>lift load</Label>
-      <Circle x={x} y={cg} r={7} fill={AMBER} stroke={AMBER} /><Label x={x - 16} y={cg + 5} anchor="end" size={16} color={AMBER}>balance point</Label>
+      <Circle x={x} y={cg} r={7} fill={AMBER} stroke={AMBER} /><Line p={[[x - b - 14, cg], [x - 9, cg]]} stroke={DIM} dash="4 5" rough={0.3} /><Label x={x - b - 18} y={cg + 5} anchor="end" size={16} color={AMBER}>{phone ? 'weight' : 'balance point'}</Label>
     </g>
-    <Arrow a={[x - b - (phone ? 6 : 40), y - 120]} b={[x - b - (phone ? 6 : 40) + 12 + a * 7, y - 120]} stroke={BLUE} width={3} /><Label x={x - b - (phone ? 6 : 40)} y={y - 134} anchor="start" size={16} color={BLUE}>weight keeps going</Label>
+    <Arrow a={[x - b - (phone ? 6 : 40), y - 210]} b={[x - b - (phone ? 6 : 40) + 12 + a * 7, y - 210]} stroke={BLUE} width={3} /><Label x={x - b - (phone ? 6 : 40)} y={y - 224} anchor="start" size={16} color={BLUE}>weight keeps going</Label>
     <Circle x={x + b} y={y} r={5} fill={over ? CORAL : GREEN} stroke={over ? CORAL : GREEN} /><Label x={x} y={y + 30} size={16} color={over ? CORAL : GREEN}>{over ? 'tipping over the front wheels' : 'all four wheels down'}</Label>
   </Figure>;
 }
 
 /** What extra mass costs. */
 export function WeightCost() {
-  const { ref, w, phone } = useWidth(), [m, setM] = useState(12), a = useAxes(6, 20, 0, 12, w, 310), push = motorPush(4, MOTOR.torque, 19.2, 0.048), mu = 0.9, acc = (kg: number) => startAccel(push / 2, mu, kg), now = acc(m), joules = m * 1.5 ** 2 / 2;
-  return <Figure svg={ref} w={w} h={310} label="Starting acceleration against robot mass. It is flat while grip limits and falls once the motors limit" controls={<Slide name="Robot mass" value={m} set={setM} min={6} max={20} step={0.5} unit=" kg" digits={1} />}
-    note={<>At {m} kg: <b>{now.toFixed(1)} m/s²</b>, and <b>{joules.toFixed(0)} J</b> of motion to make and then throw away each time it reaches 1.5 m/s. Example: grip 0.9, and the motors held to half their stall push, {(push / 2).toFixed(0)} N.</>}>
-    <Axes a={a} xs={[6, 10, 14, 18]} ys={[0, 4, 8, 12]} xl="robot mass (kg)" yl={phone ? 'm/s²' : 'starting acceleration (m/s²)'} />
-    <Curve p={range(6, 20, 80).map(kg => [a.X(kg), a.Y(acc(kg))])} /><circle cx={a.X(m)} cy={a.Y(now)} r={7} fill={AMBER} />
-    <Label x={a.X(6.3)} y={a.Y(mu * G) + 28} anchor="start" size={16} color={SOFT}>grip sets it</Label><Label x={a.R} y={a.Y(acc(17)) - 16} anchor="end" size={16} color={SOFT}>motors set it</Label>
+  const { ref, w, phone } = useWidth(), [m, setM] = useState(12), a = useAxes(6, 24, 0, 12, w, 310), push = motorPush(4, MOTOR.torque, 19.2, 0.048), mu = 1.1, acc = (kg: number) => startAccel(push / 2, mu, kg), now = acc(m), joules = m * 1.5 ** 2 / 2;
+  return <Figure svg={ref} w={w} h={310} label="Starting acceleration against robot mass. It is flat while grip limits and falls once the motors limit" controls={<Slide name="Robot mass" value={m} set={setM} min={6} max={24} step={0.5} unit=" kg" digits={1} />}
+    note={<>At {m} kg: <b>{now.toFixed(1)} m/s²</b>, and <b>{joules.toFixed(0)} J</b> of motion to make and then throw away each time it reaches 1.5 m/s. Example: grip 1.1, and the motors held to half their stall push, {(push / 2).toFixed(0)} N.</>}>
+    <Axes a={a} xs={[6, 10, 14, 18, 22]} ys={[0, 4, 8, 12]} xl="robot mass (kg)" yl={phone ? 'm/s²' : 'starting acceleration (m/s²)'} />
+    <Curve p={range(6, 24, 90).map(kg => [a.X(kg), a.Y(acc(kg))])} /><circle cx={a.X(m)} cy={a.Y(now)} r={7} fill={AMBER} />
+    <Label x={a.X(6.3)} y={a.Y(mu * G) + 28} anchor="start" size={16} color={SOFT}>grip sets it</Label><Label x={a.R} y={a.Y(4)} anchor="end" size={16} color={SOFT}>motors set it</Label>
   </Figure>;
 }
 
@@ -73,7 +73,7 @@ export function SlideBind() {
     <Line p={[[x, 8], [x, 254]]} width={6} rough={0.3} stroke={DIM} /><Box x={x - 14} y={top} w={28} h={bot - top} fill="#303030" /><Line p={[[x + 14, 130], [px, 130]]} width={4} rough={0.3} />
     <Arrow a={[px, 218]} b={[px, 138]} stroke={jam ? CORAL : GREEN} width={3.4} /><Label x={px} y={238} size={16} color={jam ? CORAL : GREEN}>push</Label>
     <Arrow a={[x + 58, top]} b={[x + 16, top]} stroke={CORAL} /><Arrow a={[x - 58, bot]} b={[x - 16, bot]} stroke={CORAL} />
-    <Label x={x - 26} y={top + 4} anchor="end" size={16} color={CORAL}>pressed</Label><Label x={x + 26} y={bot + 20} anchor="start" size={16} color={CORAL}>pressed</Label>
+    <Label x={x - 26} y={top + 4} anchor="end" size={16} color={CORAL}>pressed</Label><Label x={x - 26} y={bot + 22} anchor="end" size={16} color={CORAL}>pressed</Label>
     {!phone && <Label x={w - 20} y={40} anchor="end" size={16} color={SOFT}>bearings far apart: less pressing</Label>}
   </Figure>;
 }
@@ -84,7 +84,7 @@ export function LiftHold() {
   return <Figure svg={ref} w={w} h={230} label="A lift load hanging from a spool, with a spring helping. Bars show the holding torque" controls={<><Slide name="Spring pull" value={help} set={setH} min={0} max={45} step={1} unit=" N" /><Slide name="Gear ratio" value={ratio} set={setR} min={5} max={60} step={0.1} unit=":1" digits={1} /></>}
     note={<>{down ? <>Power off with BRAKE, it sinks at about <b>{(v * 1000).toFixed(0)} mm/s</b> in this model, with no friction.</> : up ? <>The spring <b>beats the weight</b>. Power off, the lift rises.</> : <>Balanced: the motor holds <b>almost nothing</b>.</>} 3 kg on a 40 mm spool, one motor.</>}>
     <Circle x={x} y={46} r={22} fill={FILL} /><Line p={[[x + 22, 46], [x + 22, 140]]} /><Box x={x - 4} y={140} w={52} h={44} fill="#303030" /><Label x={x + 22} y={168} size={16}>3 kg</Label>
-    <Arrow a={[x + 22, 188]} b={[x + 22, 218]} stroke={CORAL} width={3} />{help > 0 && <Arrow a={[x + 62, 162]} b={[x + 62, 162 - help * 2.4]} stroke={GREEN} width={3} />}{help > 0 && <Label x={x + 62} y={180} size={16} color={GREEN} anchor="start">spring</Label>}
+    <Arrow a={[x + 22, 188]} b={[x + 22, 218]} stroke={AMBER} width={3} />{help > 0 && <Arrow a={[x + 62, 162]} b={[x + 62, 162 - help * 2.4]} stroke={GREEN} width={3} />}{help > 0 && <Label x={x + 62} y={180} size={16} color={GREEN} anchor="start">spring</Label>}
     <Bar x={bx} y={70} w={bw} share={share * 2} color={share > 0.25 ? CORAL : BLUE} name={`holding: ${(share * 100).toFixed(0)}% of stall`} />
     <Line p={[[bx + bw / 2, 64], [bx + bw / 2, 100]]} stroke={AMBER} dash="4 4" rough={0.3} /><Label x={bx + bw / 2} y={118} size={15} color={AMBER}>25% of stall</Label>
   </Figure>;
@@ -105,12 +105,12 @@ const SHAPES = ['flat', 'edge', 'tube'] as const;
 /** The same metal in three shapes. */
 export function BeamShapes() {
   const { ref, w, phone } = useWidth(), [i, setI] = useState(0), [F, setF] = useState(20), s = section(SHAPES[i]), r = bend(F, 200, 70000, s), x0 = phone ? 24 : 70, len = w - x0 - (phone ? 110 : 210), drop = Math.min(80, r.drop * 8), y = 70, k = 3, ex = w - (phone ? 46 : 90);
-  return <Figure svg={ref} w={w} h={216} label="A bar held at one end with a load at the other, drawn as a flat strip, a strip on edge and a square tube" controls={<><Pick label="Shape" of={['flat strip', 'on edge', 'square tube']} at={i} set={setI} /><Slide name="Load" value={F} set={setF} min={5} max={60} step={1} unit=" N" /></>}
+  return <Figure svg={ref} w={w} h={244} label="A bar held at one end with a load at the other, drawn as a flat strip, a strip on edge and a square tube" controls={<><Pick label="Shape" of={['flat strip', 'on edge', 'square tube']} at={i} set={setI} /><Slide name="Load" value={F} set={setF} min={5} max={60} step={1} unit=" N" /></>}
     note={<>The end moves <b>{r.drop.toFixed(r.drop < 1 ? 2 : 1)} mm</b> and the worst stress is <b>{r.stress.toFixed(0)} MPa</b>. 200 mm of aluminum, about {s.area} mm² of metal in each shape. Small bends are drawn bigger.</>}>
     <Box x={x0 - 18} y={y - 40} w={20} h={80} fill="#303030" /><Line p={[[x0, y], [x0 + len, y]]} stroke={DIM} dash="6 7" /><Curve p={range(0, 1, 40).map(t => [x0 + t * len, y + drop * t * t * (3 - t) / 2] as P)} width={Math.max(4, s.tall / 2)} />
     <Arrow a={[x0 + len, y + drop - 52]} b={[x0 + len, y + drop - 12]} stroke={AMBER} /><Label x={x0 + len + 8} y={y + drop - 30} anchor="start" size={16} color={AMBER}>load</Label>
-    {i === 2 ? <><Box x={ex - s.wide * k / 2} y={158 - s.tall * k / 2} w={s.wide * k} h={s.tall * k} fill="#22303a" stroke={BLUE} /><Box x={ex - 13.5 * k / 2} y={158 - 13.5 * k / 2} w={13.5 * k} h={13.5 * k} fill="#1f1f1f" stroke={BLUE} /></> : <Box x={ex - s.wide * k / 2} y={158 - s.tall * k / 2} w={s.wide * k} h={s.tall * k} fill="#22303a" stroke={BLUE} />}
-    <Label x={ex - 56} y={164} anchor="end" size={16} color={SOFT}>cut end</Label>
+    {i === 2 ? <><Box x={ex - s.wide * k / 2} y={192 - s.tall * k / 2} w={s.wide * k} h={s.tall * k} fill="#22303a" stroke={BLUE} /><Box x={ex - 13.5 * k / 2} y={192 - 13.5 * k / 2} w={13.5 * k} h={13.5 * k} fill="#1f1f1f" stroke={BLUE} /></> : <Box x={ex - s.wide * k / 2} y={192 - s.tall * k / 2} w={s.wide * k} h={s.tall * k} fill="#22303a" stroke={BLUE} />}
+    <Label x={ex - 56} y={198} anchor="end" size={16} color={SOFT}>cut end</Label>
   </Figure>;
 }
 
@@ -145,9 +145,9 @@ export function HubForce() {
   return <Figure svg={ref} w={w} h={phone ? 290 : 228} label="A shaft seen end on inside a hub. The force at its surface is the torque divided by the radius" controls={<><Slide name="Shaft across" value={mm} set={setD} min={5} max={12} step={0.5} unit=" mm" digits={1} /><Slide name="Torque" value={t} set={setT} min={0.2} max={4} step={0.1} unit=" N·m" digits={1} /></>}
     note={<>The joint between shaft and hub has to carry <b>{F.toFixed(0)} N</b> at the shaft&apos;s surface, the weight of about {(F / G).toFixed(0)} kg.</>}>
     <Circle x={c} y={y} r={74} fill="#242424" /><Circle x={c} y={y} r={r} fill="#303030" stroke={BLUE} /><Box x={c - 9} y={y - 76} w={18} h={Math.max(14, 76 - r)} fill="#555" />
-    <Label x={c + 24} y={y - 82} anchor="start" size={16}>set screw</Label><Arrow a={[c, y - r]} b={[c + 14 + F / 14, y - r]} stroke={CORAL} width={3} />
-    <Label x={c} y={y + 100} size={16} color={CORAL}>force at the surface</Label>
-    <Bar x={phone ? 20 : 370} y={phone ? 262 : 104} w={phone ? w - 40 : 270} share={F / 1600} color={CORAL} name={`${F.toFixed(0)} N`} />
+    <Label x={c + 24} y={y - 82} anchor="start" size={16}>set screw</Label><Arrow a={[c, y - r]} b={[c + 14 + F / 14, y - r]} stroke={AMBER} width={3} />
+    <Label x={c} y={y + 100} size={16} color={AMBER}>force at the surface</Label>
+    <Bar x={phone ? 20 : 370} y={phone ? 262 : 104} w={phone ? w - 40 : 270} share={F / 1600} color={AMBER} name={`${F.toFixed(0)} N`} />
   </Figure>;
 }
 
@@ -159,7 +159,7 @@ export function BeltWrap() {
     note={<>The belt wraps <b>{angle.toFixed(0)}°</b>, so <b>{mesh.toFixed(1)} teeth</b> are in mesh. {few ? <b>Under 6: it can jump or shear.</b> : 'Six or more.'} 5 mm pitch, 72 teeth on the big pulley.</>}>
     <Circle x={x1} y={y} r={d * k / 2} fill="#242424" stroke={few ? CORAL : GREEN} /><Circle x={x2} y={y} r={D * k / 2} fill="#242424" />
     <Line p={[pt(x1, d * k / 2, -1), pt(x2, D * k / 2, -1)]} stroke={BLUE} width={3} rough={0.3} /><Line p={[pt(x1, d * k / 2, 1), pt(x2, D * k / 2, 1)]} stroke={BLUE} width={3} rough={0.3} />
-    <Label x={x1} y={y + d * k / 2 + 26} size={16} color={few ? CORAL : GREEN}>{mesh.toFixed(1)} teeth</Label>
+    <Label x={Math.max(4, x1 - 34)} y={y + d * k / 2 + 40} anchor="start" size={16} color={few ? CORAL : GREEN}>{mesh.toFixed(1)} teeth</Label>
   </Figure>;
 }
 
@@ -174,3 +174,25 @@ export function TwoScales() {
   </Figure>;
 }
 
+
+/** How much of an arm's weight a spring takes away. */
+export function SpringShare() {
+  const { ref, w, phone } = useWidth(), [pct, setP] = useState(80), a = useAxes(0, 130, -2, 6, w, 310), empty = (p: number) => springLeft(1.2, 0, 0.4, p / 100), full = (p: number) => springLeft(1.2, 0.3, 0.4, p / 100), line = (f: (p: number) => number) => [[a.X(0), a.Y(f(0))], [a.X(130), a.Y(f(130))]] as P[];
+  return <Figure svg={ref} w={w} h={310} label="Torque left for the motor against how much weight the spring cancels, empty and holding a game piece. Below zero the spring wins" controls={<Slide name="Weight cancelled" value={pct} set={setP} min={0} max={130} step={1} unit="%" />}
+    note={<>Empty, the motor holds <b>{empty(pct).toFixed(1)} N·m</b>. With the piece, <b>{full(pct).toFixed(1)} N·m</b>. {empty(pct) < -0.05 ? <b>The spring lifts the empty arm.</b> : ''} Example: 1.2 kg arm, 0.3 kg piece, both 0.4 m out. The shaded band, where slack can flip it, is a drawing, not a number.</>}>
+    <rect x={a.L} y={a.Y(0.5)} width={a.R - a.L} height={a.Y(-0.5) - a.Y(0.5)} fill={CORAL} opacity={0.13} /><Axes a={a} xs={[0, 25, 50, 75, 100, 125]} ys={[-2, 0, 2, 4, 6]} xl="weight cancelled (%)" yl={phone ? 'N·m' : 'torque left for the motor (N·m)'} />
+    <Curve p={line(empty)} /><Curve p={line(full)} color={GREEN} /><circle cx={a.X(pct)} cy={a.Y(empty(pct))} r={7} fill={BLUE} /><circle cx={a.X(pct)} cy={a.Y(full(pct))} r={7} fill={GREEN} />
+    <Label x={a.X(48)} y={a.Y(full(48)) - 12} anchor="start" size={16} color={GREEN}>holding a piece</Label><Label x={a.X(48)} y={a.Y(empty(48)) + 26} anchor="end" size={16} color={BLUE}>empty</Label><Label x={a.L + 8} y={a.Y(-1.2)} anchor="start" size={16} color={CORAL}>below zero: the spring wins</Label>
+  </Figure>;
+}
+
+/** A drag chain following a slide. */
+export function CableChain() {
+  const { ref, w, phone } = useWidth(), [x, setX] = useState(150), R = 40, S = 600, L = chainLength(S, R), bendAt = (L - Math.PI * R + S / 2 + x) / 2, k = (w - (phone ? 56 : 120)) / (S + 60), X = (mm: number) => (phone ? 20 : 50) + mm * k, top = 60, low = top + (phone ? 56 : 80), r = (low - top) / 2;
+  return <Figure svg={ref} w={w} h={low + 60} label="A cable chain with a fixed end in the middle of the travel and a moving end. The bend moves half as far as the slide" controls={<Slide name="Slide position" value={x} set={setX} min={0} max={600} step={10} unit=" mm" />}
+    note={<>The slide is at {x} mm and the bend is at <b>{bendAt.toFixed(0)} mm</b>. Chain length stays <b>{L.toFixed(0)} mm</b> for {S} mm of travel and a {R} mm bend radius.</>}>
+    <path d={`M${X(S / 2)} ${low}H${X(bendAt)}A${r} ${r} 0 0 0 ${X(bendAt)} ${top}H${X(x)}`} fill="none" stroke={BLUE} strokeWidth={9} strokeLinecap="round" strokeDasharray="10 3" />
+    <Box x={X(x) - 18} y={top - 20} w={36} h={30} fill="#303030" /><Box x={X(S / 2) - 18} y={low - 8} w={36} h={30} fill={FILL} />
+    <Label x={X(x)} y={top - 30} size={16}>moving end</Label><Label x={X(S / 2)} y={low + 44} size={16} color={SOFT}>fixed end</Label>
+  </Figure>;
+}

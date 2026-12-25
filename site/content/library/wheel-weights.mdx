@@ -1,12 +1,19 @@
 ---
-title: "Weight on each wheel"
+title: "Strafe drift: weight on each wheel"
 description: "An off-center robot grips unevenly and twists when it strafes."
+aliases: [ "mecanum drift", "curves when strafing", "veers", "weight distribution", "crooked" ]
 icon: wheel
 status: draft
-notTested: "The wheel loads assume an even split, and a real four-wheel robot can differ. Nothing was measured."
+notTested: "The order of causes is our judgment. The wheel loads assume an even split, and a real four-wheel robot can differ. Nothing was measured."
 ---
 
-Why does your mecanum robot curve when it should strafe straight? One cause is a balance point away from the middle.
+**Symptom:** a strafe curves, or ends pointing a different way.
+
+| Likely cause, check in this order | Quick test |
+| --- | --- |
+| A wheel not spinning freely or set up wrong | Wheels off the floor, spin each by hand. Seen from above the rollers make an X. |
+| A wheel barely touching | On a flat table, try to slide paper under each wheel. |
+| Balance point off center | A scale under each wheel. |
 
 <Guess ask="All four wheels push sideways equally. The balance point is forward of the middle. What happens?" options={["It strafes straight", "It turns as it goes", "It tips over"]} answer={1}>
 
@@ -43,11 +50,6 @@ The wheel loads are close to equal and the end heading of a strafe changes less 
 ## Fix it
 
 Move the battery or hubs toward the light side. Check that all four wheels touch a flat table. Then hold the heading with the [IMU](/library/heading), which hides what is left.
-
-## Common mistakes
-
-- **Blaming code first.** Check that the wheels spin freely and the rollers make an X seen from above.
-- **Balancing with the lift down only.**
 
 <Write about="what made your robot drift" />
 

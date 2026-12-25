@@ -1,12 +1,20 @@
 ---
-title: "Current, stalls and heat"
+title: "Stall current: jams and hot motors"
 description: "A stalled motor turns all its power into heat. Notice it and let go."
+aliases: [ "amps", "motor hot", "overheating", "fuse blows", "jam", "brownout" ]
 icon: bolt
 status: draft
-notTested: "The curve is a model. We have not measured motor temperature or a safe stall time."
+notTested: "The order of causes is our judgment. The curve is a model. We have not measured motor temperature or a safe stall time."
 ---
 
-Why is that motor hot? When a motor can't turn, it draws the most current and does no work, so all of it becomes heat.
+**Symptom:** a motor is hot, the fuse blows, or a mechanism stops while the motor strains.
+
+| Likely cause, check in this order | Quick test |
+| --- | --- |
+| Something jammed or past a hard stop | Power off, move it by hand through its whole travel. |
+| Holding against gravity | Read the current while it waits. High while still is this. |
+| Gear ratio too low | High current on every normal move. |
+| Friction or binding | Current differs from one height to another. |
 
 <Guess ask="About how much heat does one stalled 12 V drive motor make, at 11 A?" options={["About 13 W", "About 130 W", "None, it isn't moving"]} answer={1}>
 
@@ -36,11 +44,15 @@ How long a motor survives a stall is unknown: no maker figure we opened gives on
 
 The timing is three lines, run every loop:
 
-```java
+```java title="Act only on a current that stays high"
 if (!intake.isOverCurrent()) sinceNormal.reset();
 if (sinceNormal.seconds() > 0.3) jammed = true;
 if (gamepad2.bWasPressed()) jammed = false;
 ```
+
+- The first line restarts the timer whenever current is under your limit, which you set once with `setCurrentAlert`.
+- The second says jammed after 0.3 s above it. Change 0.3 so a normal start never trips it.
+- The third lets the driver try again. Give the motor zero power while `jammed` is true.
 
 Reading current costs one hub command each time. `isOverCurrent` comes with a [bulk read](/library/loop-time).
 
@@ -51,12 +63,6 @@ A blocked mechanism lets go by itself, and normal starts never trip it. Test bot
 ## What to do when it trips
 
 Stop, and stay stopped until the driver asks again, or reverse briefly and retry a set number of times with a [state machine](/library/state-machines). Don't restart just because current is normal again: with the motor off it always is. **Switch off before you reach in.**
-
-## Common mistakes
-
-- **Holding a lift near stall.** Use a higher [gear ratio](/library/gear-ratios) or a [spring](/library/falling-lift).
-- **A target past a hard stop.** The motor pushes all match. Move the target back a little.
-- **Watching one motor.** The fuse feels the total.
 
 <Write about="a mechanism that kept stalling, and what fixed it" />
 

@@ -1,12 +1,19 @@
 ---
-title: "It tips when the lift is up"
+title: "Tipping when braking with the lift up"
 description: "Raise the lift and the same stop that was safe tips the robot. Limit braking by height."
+aliases: [ "tippy", "nose dive", "wheelie", "CoG", "CG", "rocks when stopping", "falls over" ]
 icon: block
 status: draft
-notTested: "An example robot in a sum. No robot was braked or tipped for this page."
+notTested: "The order of causes is our judgment. An example robot in a sum. No robot was braked or tipped for this page."
 ---
 
-Why does the robot nose over when it stops with the lift up? Braking makes a turning effect about the front wheels, and it grows with the height of the balance point.
+**Symptom:** the robot rocks or nose dives when it stops or reverses with the lift up.
+
+| Likely cause, check in this order | Quick test |
+| --- | --- |
+| Stops too hard for that height | Raise the lift on a still robot, then stop gently. No rocking means it was the braking. |
+| Heavy things high up | Compare the [balance point](/library/center-of-mass) with the lift up and down. |
+| Wheels too close together | Measure from the balance point to the front and back wheels. |
 
 <Guess ask="The balance point goes twice as high. How hard can you now brake?" options={["The same, weight didn't change", "A quarter as hard", "Half as hard"]} answer={2}>
 
@@ -47,11 +54,6 @@ Your hardest stop with the lift up stays well under $a_\text{tip}$, and no wheel
 - Move heavy things down, or spread the wheels.
 
 <Write about="the stop that nearly tipped your robot" />
-
-## Common mistakes
-
-- **Limiting speed, not acceleration.** A sudden stop from a slow speed still tips it.
-- **Forgetting reverse.** Letting go of the stick and pushing it backward brake harder than you think.
 
 ## Read next
 
