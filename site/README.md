@@ -21,6 +21,31 @@ It opens the editor in your browser. Click and type, as in GitBook.
 
 The same files can be edited by hand. If one changes while it's open in the editor, you're asked which version to keep.
 
+## Questions and moving figures
+
+All three go in a page's `.mdx`. Leave a blank line around the figure or the explanation.
+
+```mdx
+<Guess ask="A question?" options={["One", "Two"]} answer={1} hints={["What picking One gets wrong", ""]}>
+
+The explanation.
+
+</Guess>
+
+<Auto moves={{ "Loop time": [8, 95] }}>
+  <LoopGap />
+</Auto>
+
+<Try ask="Set the loop time so the robot moves under 2 cm between looks." slider="Loop time" goal={[5, 13]} why="1.5 m/s for 13 ms is 1.95 cm." high="The robot goes further than 2 cm before it looks again.">
+  <LoopGap />
+</Try>
+```
+
+- **Guess** asks before it tells. Keep the opening tag on one line.
+- **Auto** plays the figure's sliders until the reader touches it. Without `moves` it redraws a still figure piece by piece.
+- **Try** is answered on the figure: the reader sets one slider and presses Check. `slider` is the slider's exact name, `goal` the range that is right in the slider's own units. Work the range out, don't eyeball it. Don't put it inside `Auto`.
+- `npm run check` fails on a slider name the figure doesn't have, or an answer number past the options.
+
 ## What readers can do
 
 - **Copy an equation** as LaTeX or as a picture, and a diagram as a picture. Selecting text copies the LaTeX of any equation in it.
