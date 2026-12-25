@@ -1,2 +1,5 @@
-/** Draws one moment of the agent on a 24 x 24 grid. `s` is seconds since the action began. */
-export function frame(id: string, t: number, s: number, color: string, look: number[], px: (x: number, y: number, w: number, h: number, color: string) => void): void;
+/** Written from design/helpers/agent/agent.js, where each part is explained. */
+export type Player = { set(act: string): void; fx(moment: string): void; stop(): void; paints: number };
+export type Body = { set(act: string): void; fx(moment: string): void; stop(): void; readonly act: string; readonly mode: string };
+export function play(canvas: HTMLCanvasElement, color: () => string, fit: () => [size: number, block: number, offset: number] | null, act?: string): Player;
+export function loose(player: Player, room: () => { left: number; right: number; up: number }): Body;

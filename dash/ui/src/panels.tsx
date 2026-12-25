@@ -7,6 +7,8 @@ import { color, dragSignal } from './Graph';
 import { copy, Empty, Find, useMenu, type Item } from './bits';
 import { plus, step, stride } from './calc';
 import { Guy } from './Guy';
+import { Connect } from './Connect';
+import { give } from './Copy';
 export { copy } from './bits';
 export { Runs } from './Runs';
 export { Logs } from './Logs';
@@ -77,18 +79,18 @@ export function Tune() {
     {ed.length > 0 && <footer className="mod"><p><i className="dot" />{ed.length} on the robot but not in your code. Lost when the robot restarts.</p><button className="btn" onClick={java}><Copy size={14} />Copy as Java</button></footer>}</>;
 }
 
-const SETUP = 'claude mcp add k-dash -- node dash/agent/server.mjs';
+/** Agents write **bold** and `code`. Everything else stays as it was written. */
+const rich = (t: string) => t.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/).map((x, i) => i % 2 ? x[0] === '`' ? <code key={i}>{x.slice(1, -1)}</code> : <b key={i}>{x.slice(2, -2)}</b> : x);
 export function Agent() {
   useStore(); const [text, setText] = useState(''), box = useRef<HTMLDivElement>(null);
   useEffect(() => { box.current?.scrollTo(0, 1e9); }, [S.chat.length]);
-  const ask = (t: string) => { if (t.trim()) { cmd.chat(t.trim()); setText(''); } };
-  const need = !isDemo && S.agent && !S.code;
+  const ask = (t: string) => !!t.trim() && cmd.chat(t.trim()), submit = () => { if (alone) give(text); else if (ask(text)) setText(''); };
+  const need = !isDemo && S.agent && !S.code, alone = !S.agent || need;
   return <><div className="scroll chat" ref={box}>
-      {!S.agent && <div className="setup"><h3>Use your own agent</h3><p>Run this once on your laptop, in this repo. Then start Claude Code and say "wait for K Dash questions".</p><button className="cmd" onClick={() => copy(SETUP, 'Copied')}><code>{SETUP}</code><Copy size={14} /></button><p>Your laptop needs internet too. Plug into the hub by USB so your Wi-Fi stays free.</p><p>No agent? Nothing else in K Dash needs one.</p></div>}
-      {need && <form className="setup" onSubmit={e => { e.preventDefault(); S.code = new FormData(e.currentTarget).get('c') as string; sessionStorage.setItem('k-code', S.code); changed(); }}><h3>Type the code from your agent</h3><p>Ask it: "what is the K Dash code?" This stops anyone else on the robot's Wi-Fi from talking to it.</p><input name="c" required inputMode="numeric" pattern="\d{6}" placeholder="6 digits" autoComplete="off" /><button className="btn main">Connect</button></form>}
+      {(need || !S.agent && !S.chat.length) && <Connect code={need} />}
       {S.agent && !need && !S.chat.length && <div className="setup"><h3>{isDemo ? 'Scripted example' : 'Agent connected'}</h3><p>It can read signals, constants and logs. It can suggest a change, but only you can apply it. It can't start the robot.</p>{!isDemo && <p>No answer? Tell it "check K Dash". Waiting doesn't use tokens.</p>}<button className="btn" onClick={() => ask('Why does the speed settle below the target?')}>Why does the speed settle below the target?</button></div>}
-      {S.chat.map((m, i) => m.from === 'propose' ? <div className="prop" key={i}><p>{m.why}</p><div><code>{m.id}</code><span>{exact(m.old)}</span><b>{exact(m.to)}</b></div>{m.done ? <em>{m.done === 'applied' ? <><Check size={14} />Applied</> : 'Dismissed'}</em> : <div><button className="btn main" onClick={() => { m.sent = S.link === 'live'; cmd.set(m.id, m.to, { say: true }); changed(); }}>Apply</button><button className="btn" onClick={() => { m.done = 'dismissed'; changed(); }}>Dismiss</button></div>}</div>
-        : <p key={i} className={'m ' + m.from}>{m.from === 'read' ? `Read ${m.text}` : m.text}</p>)}
+      {S.chat.map((m, i) => m.from === 'propose' ? <div className="prop" key={i}><p className="why">{rich(m.why)}</p><div><code>{m.id}</code><span>{exact(m.old)}</span><b>{exact(m.to)}</b></div>{m.done ? <div><em>{m.done === 'applied' ? <><Check size={14} />Applied</> : 'Dismissed'}</em>{m.done === 'applied' && !alone && !S.chat.slice(i).some(x => x.from === 'you') && <button className="btn" onClick={() => ask(`I applied ${m.id} = ${exact(m.to)}. Did it help?`)}>Did it help?</button>}</div> : <div><button className="btn main" onClick={() => { m.sent = S.link === 'live'; cmd.set(m.id, m.to, { say: true }); changed(); }}>Apply</button><button className="btn" onClick={() => { m.done = 'dismissed'; changed(); }}>Dismiss</button></div>}</div>
+        : <p key={i} className={'m ' + m.from}>{m.from === 'read' ? `Read ${m.text}` : m.from === 'agent' ? rich(m.text) : m.text}</p>)}
     </div>
-    {S.agent && !need && <form className="ask" onSubmit={e => { e.preventDefault(); ask(text); }}><Guy typing={!!text.trim()} /><textarea rows={2} aria-label="Ask about this run" placeholder="Ask about this run" value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(text); } }} /><button className="ic" aria-label="Send" disabled={!text.trim()}><Send size={16} /></button></form>}</>;
+    <form className={'ask' + (alone ? ' alone' : '')} onSubmit={e => { e.preventDefault(); submit(); }}>{!need && <Guy typing={!!text.trim()} />}<textarea rows={2} aria-label="Ask about this run" placeholder="Ask about this run" value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } }} />{alone ? <button className="btn"><Copy size={14} />Copy with this question</button> : <button className="ic" aria-label="Send" disabled={!text.trim()}><Send size={16} /></button>}</form></>;
 }

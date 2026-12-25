@@ -30,16 +30,23 @@ Your telemetry shows up as `telemetry/...` signals. It reads what goes to the Dr
 
 [Camera](../site/content/docs/dash/camera.mdx) and [Limelight](../site/content/docs/dash/limelight.mdx) panels. In the simulator the picture is drawn and the Limelight is a stand-in (`sim/.../FakeLimelight.java`). **No real camera or Limelight has been tried.** Pictures go over plain HTTP from the same port (`core/.../Media.java`), one at a time, newest only.
 
-## Connect your agent
+## Ask an agent
 
-Run these in the `ksuite` folder. The first line is needed once.
+Without MCP: press **Copy to agent** at the top right and paste it into any agent. To add a question, type it in the Agent panel and copy from there. The run's constants, signals and log go with it.
+
+## Connect your agent with MCP
+
+Any agent that takes MCP servers works. In the Agent panel press **Or chat right here**, pick yours, and follow the three steps. K Dash remembers your pick in that browser. It never sees or saves your account.
+
+The first step is one command, once per laptop, in the `dash` folder:
 
 ```bash
-(cd dash/agent && npm install)
-claude mcp add k-dash -- node "$PWD/dash/agent/server.mjs"
+node agent/connect.mjs claude   # or codex, or other
 ```
 
-Ask it for the K Dash code, type that into the Agent panel, then tell it to wait for K Dash questions. Waiting is one long call, so it doesn't use tokens. After 25 quiet minutes it stops. Say "check K Dash" to start again.
+`other` prints what to paste into any other app. Then start your agent and say "Show me the K Dash code, then wait for my questions", and type the code into the panel. The agent looks for the robot over USB first, then on the robot's Wi-Fi.
+
+Waiting is one long call, so it doesn't use tokens. After 25 quiet minutes it stops. Say "check K Dash" to start again.
 
 Interrupted your agent? A question it took and never answered comes back once when it waits again. Two agents can be connected at the same time. Each has its own code, and the code you type picks the one you ask.
 

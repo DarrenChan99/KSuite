@@ -82,6 +82,20 @@ public class PackTest {
         assertEquals("every class is done again", all, Pack.lastDexed);
     }
 
+    @Test
+    public void movingAJarFromBootToCompileClasspathInvalidatesDex() throws Exception {
+        Assume.assumeTrue("no D8 given", System.getProperty("d8.jar") != null);
+        Path d8 = Path.of(System.getProperty("d8.jar")), android = Path.of(System.getProperty("android.jar"));
+        Path cache = tmp.newFolder().toPath(), classes = compile(OLD), lib = tmp.newFile("lib.jar").toPath();
+        try (ZipOutputStream z = new ZipOutputStream(Files.newOutputStream(lib))) {
+            z.putNextEntry(new ZipEntry("version.txt"));
+            z.write(1);
+        }
+        Pack.dex(d8, Arrays.asList(android, lib), Collections.emptyList(), Collections.singleton(classes), TEAM, cache);
+        Pack.dex(d8, Collections.singleton(android), Collections.singleton(lib), Collections.singleton(classes), TEAM, cache);
+        assertEquals("D8 treats --lib and --classpath differently", 1, Pack.lastDexed);
+    }
+
     private static String drive(int speed) {
         return "package " + TEAM + "; public class Drive { public static int speed = " + speed
                 + "; Runnable r = () -> System.out.println(speed); static class In { int x; } }";
@@ -120,6 +134,98 @@ public class PackTest {
         assertArrayEquals(clean, pack(two, cache));
         Files.delete(cache.resolve(TEAM.replace('.', '/') + "/Drive.dex"));
         assertArrayEquals(clean, pack(two, cache));
+    }
+
+    /** A power cut can leave half a line. That must cost a slower pack, not every pack from then on. */
+    @Test
+    public void aCutOffListOfTheCacheIsNotFatal() throws Exception {
+        Assume.assumeTrue("no D8 given", System.getProperty("d8.jar") != null);
+        Path cache = tmp.newFolder().toPath(), classes = compile(drive(1), OLD);
+        byte[] clean = pack(classes, cache);
+        byte[] index = Files.readAllBytes(cache.resolve("index"));
+        int secondLine = new String(index, "UTF-8").indexOf('\n') + 1;
+        Files.write(cache.resolve("index"), Arrays.copyOf(index, secondLine + 30));
+        assertArrayEquals(clean, pack(classes, cache));
+    }
+
+    /**
+     * Stands in for D8's jar, then runs the real D8. If "hold" is next to the jar, the first run waits
+     * until "go" is there. If "new.class" is there, it is put where the text in "target" says before D8 reads anything.
+     */
+    private Path slowD8() throws Exception {
+        Path at = tmp.newFolder().toPath(), jar = at.resolve("slow.jar");
+        Path classes = compile("package com.android.tools.r8; import java.nio.file.*; public class D8 { public static void main(String[] a) throws Exception {"
+                + "Path at = Paths.get(D8.class.getProtectionDomain().getCodeSource().getLocation().toURI()).getParent();"
+                + "if (a[0].startsWith(\"@\")) a = Files.readAllLines(Paths.get(a[0].substring(1))).toArray(new String[0]);"
+                + "if (Files.deleteIfExists(at.resolve(\"hold\"))) {"
+                + "  Runtime.getRuntime().addShutdownHook(new Thread(() -> { try { Files.createFile(at.resolve(\"ended\")); } catch (java.io.IOException e) { } }));"
+                + "  Files.createFile(at.resolve(\"held\"));"
+                + "  for (int i = 0; i < 1800 && !Files.exists(at.resolve(\"go\")); i++) Thread.sleep(50);"
+                + "}"
+                + "if (Files.exists(at.resolve(\"new.class\"))) Files.move(at.resolve(\"new.class\"), Paths.get(new String(Files.readAllBytes(at.resolve(\"target\")), \"UTF-8\")), StandardCopyOption.REPLACE_EXISTING);"
+                + "ClassLoader real = new java.net.URLClassLoader(new java.net.URL[]{Paths.get(new String(Files.readAllBytes(at.resolve(\"real\")), \"UTF-8\")).toUri().toURL()}, ClassLoader.getSystemClassLoader().getParent());"
+                + "real.loadClass(\"com.android.tools.r8.D8\").getMethod(\"main\", String[].class).invoke(null, (Object) a); } }");
+        Files.write(at.resolve("real"), Path.of(System.getProperty("d8.jar")).toAbsolutePath().toString().getBytes("UTF-8"));
+        try (ZipOutputStream z = new ZipOutputStream(Files.newOutputStream(jar))) {
+            try (java.util.stream.Stream<Path> all = Files.walk(classes)) {
+                for (Path f : (Iterable<Path>) all.filter(Files::isRegularFile)::iterator) {
+                    z.putNextEntry(new ZipEntry(classes.relativize(f).toString().replace('\\', '/')));
+                    z.write(Files.readAllBytes(f));
+                }
+            }
+        }
+        return jar;
+    }
+
+    private static byte[] packWith(Path d8, Path classes, Path cache) throws Exception {
+        return Pack.dex(d8, Collections.singleton(Path.of(System.getProperty("android.jar"))), Collections.emptyList(),
+                Collections.singleton(classes), TEAM, cache);
+    }
+
+    /** K Load in its own process, so that the test can stop it. args: D8, classes, cache. */
+    public static final class Alone {
+        public static void main(String[] a) throws Exception {
+            packWith(Path.of(a[0]), Path.of(a[1]), Path.of(a[2]));
+        }
+    }
+
+    private static void await(Path f) throws Exception {
+        for (int i = 0; i < 1200 && !Files.exists(f); i++) Thread.sleep(50);
+        assertTrue("no " + f.getFileName(), Files.exists(f));
+    }
+
+    /** Stopping K Load does not stop the D8 it started. */
+    @Test
+    public void theD8OfAStoppedRunCantChangeALaterOne() throws Exception {
+        Assume.assumeTrue("no D8 given", System.getProperty("d8.jar") != null);
+        Path d8 = slowD8(), at = d8.getParent(), cache = tmp.newFolder().toPath();
+        Path one = compile(drive(1), OLD), two = compile(drive(2), OLD);
+        Files.createFile(at.resolve("hold"));
+        Process first = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "-Dandroid.jar=" + System.getProperty("android.jar"),
+                "-cp", System.getProperty("java.class.path"), Alone.class.getName(), d8.toString(), one.toString(), cache.toString()).inheritIO().start();
+        await(at.resolve("held"));
+        first.destroyForcibly().waitFor();
+        byte[] clean = packWith(d8, two, cache);
+        Files.createFile(at.resolve("go"));
+        await(at.resolve("ended"));
+        assertArrayEquals("the old D8 changed what is sent next", clean, packWith(d8, two, cache));
+    }
+
+    /** Android Studio can compile again while a send is packing. */
+    @Test
+    public void aClassThatChangesWhileD8StartsIsNotKeptUnderItsOldHash() throws Exception {
+        Assume.assumeTrue("no D8 given", System.getProperty("d8.jar") != null);
+        Path d8 = slowD8(), at = d8.getParent(), cache = tmp.newFolder().toPath();
+        String drive = TEAM.replace('.', '/') + "/Drive.class";
+        Path classes = compile(drive(1), OLD), two = compile(drive(2), OLD), one = compile(drive(1), OLD);
+        byte[] clean = packWith(d8, one, tmp.newFolder().toPath());
+        Files.write(at.resolve("target"), classes.resolve(drive).toString().getBytes("UTF-8"));
+        Files.copy(two.resolve(drive), at.resolve("new.class"));
+        packWith(d8, classes, cache);
+        assertFalse("the class was swapped", Files.exists(at.resolve("new.class")));
+        // The person takes the edit back.
+        Files.copy(one.resolve(drive), classes.resolve(drive), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        assertArrayEquals("the old hash now stands for the other version", clean, packWith(d8, classes, cache));
     }
 
     private static final String DRIVER_MARK = "package com.qualcomm.robotcore.hardware.configuration.annotations; "

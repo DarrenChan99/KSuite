@@ -16,28 +16,44 @@ import org.ksuite.dash.KDash;
  */
 public final class KDashCamera {
     private static volatile CameraStreamSource source;
-    private static Thread thread;
+    private static volatile Thread thread;
 
-    /** null stops asking. The thread then only sleeps. */
-    public static synchronized void show(CameraStreamSource from) {
-        source = from;
-        if (from == null || thread != null) return;
-        thread = new Thread(KDashCamera::run, "k-dash camera");
-        thread.setDaemon(true);
-        thread.setPriority(Thread.MIN_PRIORITY);
-        thread.start();
+    /** null stops both workers. Share the server lock so shutdown cannot race a new camera. */
+    public static void show(CameraStreamSource from) {
+        synchronized (KDash.class) {
+            if (from == null) {
+                source = null;
+                if (thread != null) thread.interrupt();
+                thread = null;
+                return;
+            }
+            if (!KDash.onCameraStop(() -> show(null))) return;
+            source = from;
+            if (thread != null) return;
+            thread = new Thread(KDashCamera::run, "k-dash camera");
+            thread.setDaemon(true);
+            thread.setPriority(Thread.MIN_PRIORITY);
+            thread.start();
+        }
     }
 
     /** Asks for a picture only while a page wants one, one at a time, and makes the JPEG on this class's own thread. */
     private static void run() {
         ExecutorService encode = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "k-dash jpeg"); t.setDaemon(true); t.setPriority(Thread.MIN_PRIORITY); return t; });
-        while (true) try {
+        // The SDK can dispatch an outstanding request after shutdown.
+        Executor dispatch = task -> { try { encode.execute(task); } catch (RejectedExecutionException stopped) { } };
+        try { read(dispatch); } finally { encode.shutdownNow(); }
+    }
+
+    private static void read(Executor encode) {
+        Thread owner = Thread.currentThread();
+        while (thread == owner) try {
             CameraStreamSource s = source;
             if (s == null || !KDash.cameraWanted()) { Thread.sleep(200); continue; }
             long began = System.nanoTime();
             final CountDownLatch done = new CountDownLatch(1);
             s.getFrameBitmap(Continuation.create(encode, (Consumer<Bitmap>) frame -> {
-                try { send(frame); }
+                try { if (thread == owner && source == s) send(frame); }
                 // An error here must not close the robot app.
                 catch (Throwable e) { Log.w("KDash", "camera picture", e); }
                 finally { done.countDown(); }

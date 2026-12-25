@@ -73,6 +73,8 @@ public final class DiskFs implements Fs {
 
     @Override
     public void syncDir(String dir) throws IOException {
+        // Windows can't open a folder to sync it. Only the pretend robot runs there, never a real one.
+        if (System.getProperty("os.name").startsWith("Windows")) return;
         try (FileChannel c = FileChannel.open(at(dir), StandardOpenOption.READ)) {
             c.force(true);
         }

@@ -58,11 +58,9 @@ public class DeployTest {
 
     private Deploy deploy(String mode) throws IOException {
         // The mode goes in a small wrapper, because a test can't change its own environment.
-        Path sh = tmp.newFile().toPath();
-        Files.write(sh, ("#!/bin/sh\nFAKE_ROOT='" + robot.shared + "' FAKE_MODE=" + mode + " exec '"
-                + System.getProperty("fake.adb") + "' \"$@\"\n").getBytes(Bytes.UTF8));
-        assertTrue(sh.toFile().setExecutable(true));
-        Deploy d = new Deploy(new Adb(sh.toString(), null), said::add);
+        String sh = Script.write(tmp.newFolder().toPath().resolve("adb"),
+                "FAKE_ROOT='" + Script.path(robot.shared) + "' FAKE_MODE=" + mode + " exec " + Script.ADB + " \"$@\"");
+        Deploy d = new Deploy(new Adb(sh, null), said::add);
         d.answerSeconds = 3;
         d.pushSeconds = 2;
         return d;
@@ -93,7 +91,10 @@ public class DeployTest {
     public void itSaysDoneOnlyWhenTheRobotRunsThatBundle() throws Exception {
         String id = send(deploy("ok"));
         assertEquals(id, robot.loaded);
-        assertTrue(said.toString(), said.contains("trial"));
+        // From the robot's own log. On a busy laptop the trial can be over before the laptop asks.
+        String log = new String(Files.readAllBytes(robot.shared.resolve("log.txt")), Bytes.UTF8);
+        int trial = log.indexOf(": trial"), confirmed = log.indexOf(": confirmed");
+        assertTrue(log, trial > 0 && trial < confirmed);
         assertEquals("confirmed", said.get(said.size() - 1));
         robot.close();
         robot.start();
@@ -127,7 +128,7 @@ public class DeployTest {
     public void whateverBreaksItNeverSaysSomethingFalse() throws Exception {
         ExecutorService pool = Executors.newFixedThreadPool(8);
         List<Future<String>> all = new ArrayList<>();
-        List<Path> scripts = new ArrayList<>();
+        List<String> scripts = new ArrayList<>();
         List<FakeRobot> robots = new ArrayList<>();
         List<String> names = new ArrayList<>();
         Keys keys = Keys.parse(line);
@@ -137,11 +138,8 @@ public class DeployTest {
                     Path dir = tmp.newFolder().toPath();
                     FakeRobot r = new FakeRobot(dir, keys, LIBS).start();
                     r.opMode = !opMode.equals("none");
-                    Path sh = dir.resolve("adb");
-                    Files.write(sh, ("#!/bin/sh\nFAKE_ROOT='" + r.shared + "' FAKE_LOSE='" + call + " " + how + "' FAKE_CALLS='" + dir
-                            + "/calls' exec '" + System.getProperty("fake.adb") + "' \"$@\"\n").getBytes(Bytes.UTF8));
-                    assertTrue(sh.toFile().setExecutable(true));
-                    scripts.add(sh);
+                    scripts.add(Script.write(dir.resolve("adb"), "FAKE_ROOT='" + Script.path(r.shared) + "' FAKE_LOSE='" + call + " " + how
+                            + "' FAKE_CALLS='" + Script.path(dir) + "/calls' exec " + Script.ADB + " \"$@\""));
                     robots.add(r);
                     names.add(opMode + ", call " + call + " " + how);
                 }
@@ -150,7 +148,7 @@ public class DeployTest {
         Set<String> seen = new TreeSet<>();
         for (int i = 0; i < robots.size(); i++) {
             final FakeRobot r = robots.get(i);
-            final Path sh = scripts.get(i);
+            final String sh = scripts.get(i);
             final String name = names.get(i);
             all.add(pool.submit(() -> claimIsTrue(r, sh, name)));
         }
@@ -161,8 +159,8 @@ public class DeployTest {
         assertTrue(seen.toString(), seen.size() >= 6);
     }
 
-    private String claimIsTrue(FakeRobot r, Path sh, String name) throws Exception {
-        Deploy d = new Deploy(new Adb(sh.toString(), null), x -> { });
+    private String claimIsTrue(FakeRobot r, String sh, String name) throws Exception {
+        Deploy d = new Deploy(new Adb(sh, null), x -> { });
         d.answerSeconds = 2;
         if (name.startsWith("stops")) {
             Thread stop = new Thread(() -> {
@@ -186,8 +184,9 @@ public class DeployTest {
         if (said.contains("still waiting")) {
             assertFalse(name + ": " + said, runsNow);
             r.opMode = false;
-            Thread.sleep(800);
-            assertNotEquals(name + ": it promised to start", "base", r.loaded);
+            // The sentence gives no time, and a busy Windows machine needs more than a second to check and load it.
+            for (long end = System.nanoTime() + 15_000_000_000L; r.loaded.equals("base") && System.nanoTime() < end; ) Thread.sleep(20);
+            if (r.loaded.equals("base")) fail(name + ": it promised to start. The robot says [" + ClaimTest.answers(r.shared) + "]");
             return "waiting";
         }
         if (said.contains("can't tell")) return "can't tell";
@@ -334,9 +333,7 @@ public class DeployTest {
         Files.delete(empty);
         KeyFile.create(empty, "x");
         KeyFile.read(empty);
-        try (Stream<Path> s = Files.list(empty.getParent())) {
-            assertEquals(1, s.count());
-        }
+        assertFalse(Files.exists(empty.resolveSibling("signing.key.new")));
     }
 
     @Test

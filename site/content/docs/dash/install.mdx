@@ -4,9 +4,9 @@ description: Add it to your robot project once. Then every install of your app i
 tested: The Gradle steps built a real robot project. Nothing was installed on a hub.
 ---
 
-You need your robot project (the folder with `gradlew`), Git, Node with npm, and internet for the first build.
+You need your robot project (the folder with `gradlew`), Git, and internet for the first build.
 
-Every laptop that builds your robot app needs steps 1 and 2.
+Every laptop that builds your robot app needs step 1.
 
 ## 1. Get K Suite
 
@@ -22,15 +22,7 @@ ksuite/
 
 It keeps K Suite out of your team's own repository.
 
-## 2. Build the page
-
-```bash title="Build the dashboard page once"
-(cd ksuite/dash/ui && npm install && npm run build)
-```
-
-The brackets mean your terminal stays in your project's folder afterwards. Run this again after you update K Suite.
-
-## 3. Tell Gradle about it
+## 2. Tell Gradle about it
 
 ```groovy title="Bottom of TeamCode/build.gradle"
 apply from: '../ksuite/dash/kdash.gradle'
@@ -38,13 +30,13 @@ apply from: '../ksuite/dash/kdash.gradle'
 
 The path points from `TeamCode` to where you cloned K Suite. Change it if you put it somewhere else.
 
-## 4. Install the app
+## 3. Install the app
 
 Press Run in Android Studio, as usual.
 
 If the build stops with `Unsupported class file major version`, your Java is too new for your project's Gradle. Point `JAVA_HOME` at JDK 17 and build again.
 
-## 5. Open the page
+## 4. Open the page
 
 | How you are connected | Address |
 | --- | --- |
@@ -61,7 +53,7 @@ It passes the hub's port 8003 to your laptop, so your Wi-Fi stays free for the i
 
 The first time on a real hub, follow the [first run checklist](https://github.com/DarrenChan99/ksuite/blob/main/dash/FIRST-RUN.md), with the robot on blocks. Nobody has done it yet.
 
-Starting a new project? [The quickstart](https://github.com/DarrenChan99/ksuite/tree/main/examples/quickstart) does steps 1 to 3 for you.
+Starting a new project? [The quickstart](https://github.com/DarrenChan99/ksuite/tree/main/examples/quickstart) does steps 1 and 2 for you.
 
 ## Next
 

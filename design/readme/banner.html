@@ -1,0 +1,90 @@
+<!doctype html><meta charset="utf-8"><title>Banner scenes</title>
+<style>body{margin:0}</style>
+<script type="importmap">{"imports":{"three":"/dash/ui/node_modules/three/build/three.module.js","three/":"/dash/ui/node_modules/three/"}}</script>
+<script type="module">
+// The 3D pictures in the KDash and KLoad banners. node design/readme/banner.mjs renders them.
+import * as T from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+const C = { lav: '#b7a5ff', deep: '#6f5bd6', ink: '#17151f', slab: '#3a3a42', slab2: '#2b2b31', steel: '#c3c7cf', white: '#f1eefb', amber: '#f5b83d', box: '#c98f5e', boxTop: '#dda874', green: '#5fd39a', port: '#15151a' };
+const mat = (c, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: .62, metalness: .02, ...o });
+const put = (g, m, x = 0, y = 0, z = 0) => { const o = new T.Mesh(g, typeof m === 'string' ? mat(m) : m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; return o; };
+const block = (w, h, d, c, x, y, z, r = .06) => put(new RoundedBoxGeometry(w, h, d, 4, Math.min(r, w / 2.01, h / 2.01, d / 2.01)), c, x, y, z);
+
+/** The little agent, one unit per pixel of his sprite: body 8 x 6, four legs, two arms. Feet at y 0, facing +z. */
+function guy({ left = 0, right = 0, step = 0, look = 0 } = {}) {
+  const g = new T.Group(), b = new T.Group(); g.add(b);
+  b.add(block(8, 6, 4.2, C.lav, 0, 5, 0, .14));
+  for (const [i, x] of [-3.5, -1.5, 1.5, 3.5].entries()) for (const z of [1.2, -1.2]) { const up = (i + (z > 0 ? 1 : 0)) % 2 ? step : 0; b.add(block(1, 2.2 - up, 1.4, C.lav, x, 1.1 + up / 2 + up / 2, z + (up ? .5 : -step * .3), .1)); }
+  b.add(block(2, 2, 2, C.lav, -5, 4.7 + left, .3, .12), block(2, 2, 2, C.lav, 5, 4.7 + right, .3, .12));
+  for (const x of [-2.5, 2.5]) b.add(block(1, 1.25, .3, C.ink, x + look, 6.3, 2.05, .04));
+  return g;
+}
+/** A line graph as a standing ribbon. Built face by face, because a filled outline goes wrong where the line drops. */
+function ribbon(pts, color, z, depth = 1.1, thick = .34) {
+  const at = pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return { p, n: [-(b[1] - a[1]) / l, (b[0] - a[0]) / l] }; }), pos = [], nor = [], h = thick / 2;
+  const v = (q, side, f, n) => { pos.push(q.p[0] + q.n[0] * h * side, q.p[1] + q.n[1] * h * side, z + (f ? depth : 0)); nor.push(...n); };
+  const quad = (A, B, C, D) => { for (const q of [A, B, C, A, C, D]) v(...q); };
+  for (let i = 1; i < at.length; i++) { const a = at[i - 1], b = at[i], up = q => [...q.n, 0], dn = q => [-q.n[0], -q.n[1], 0];
+    quad([a, 1, 1, up(a)], [b, 1, 1, up(b)], [b, 1, 0, up(b)], [a, 1, 0, up(a)]); quad([a, -1, 0, dn(a)], [b, -1, 0, dn(b)], [b, -1, 1, dn(b)], [a, -1, 1, dn(a)]);
+    quad([a, -1, 1, [0, 0, 1]], [b, -1, 1, [0, 0, 1]], [b, 1, 1, [0, 0, 1]], [a, 1, 1, [0, 0, 1]]); quad([a, 1, 0, [0, 0, -1]], [b, 1, 0, [0, 0, -1]], [b, -1, 0, [0, 0, -1]], [a, -1, 0, [0, 0, -1]]); }
+  const e = at.at(-1), f = at[0]; quad([e, -1, 1, [1, 0, 0]], [e, -1, 0, [1, 0, 0]], [e, 1, 0, [1, 0, 0]], [e, 1, 1, [1, 0, 0]]); quad([f, -1, 0, [-1, 0, 0]], [f, -1, 1, [-1, 0, 0]], [f, 1, 1, [-1, 0, 0]], [f, 1, 0, [-1, 0, 0]]);
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); return put(g, mat(color, { roughness: .5, side: T.DoubleSide }));
+}
+/** Spin up to a target, with a dip each time a ball goes through. An illustration, not a measurement. */
+function wheel(target, lag, dips) { const out = []; let v = 0; for (let i = 0; i <= 260; i++) { const t = i / 260; v += (target - v) * lag; for (const d of dips) if (t >= d && t < d + .016) v -= target * .085; out.push([-15 + t * 30, .7 + v]); } return out; }
+
+function dash() {
+  const g = new T.Group();
+  g.add(block(36, 1.4, 21, C.slab, 0, -.7, 0, .7), block(33.6, .2, 18.6, C.slab2, 0, .02, 0, .1));
+  for (let x = -14; x <= 14; x += 4) g.add(block(.09, .05, 11, '#4b4b55', x, .14, -3.4, .02));
+  for (let z = -8; z <= 2; z += 2.5) g.add(block(30, .05, .09, '#4b4b55', 0, .14, z, .02));
+  g.add(ribbon([[-15, 9.2], [15, 9.2]].flatMap((p, i, a) => i ? [p] : Array.from({ length: 30 }, (_, k) => [-15 + k, 9.2])), '#aaa5bd', -7.6, .5, .2));
+  g.add(ribbon(wheel(8.5, .055, [.5, .68, .86]), C.lav, -5.6, 1.5, .42));
+  g.add(ribbon(wheel(4.2, .11, [.5, .68, .86]).map(([x, y], i) => [x, y + .25 * Math.sin(i / 9)]), C.amber, -1.6, 1.1, .34));
+  // Tune: a slider, and he is moving it.
+  g.add(block(20, .5, 1, '#1a1a1f', 1.5, .3, 6.2, .24), block(10.4, .56, 1.06, C.deep, -3.3, .32, 6.2, .26));
+  g.add(put(new T.CylinderGeometry(1.35, 1.35, 1.5, 48), C.white, 2, .95, 6.2));
+  const a = guy({ left: -2.4, right: 2.6, look: -.5 }); a.scale.setScalar(.8); a.position.set(8, .12, 5.6); a.rotation.y = .3; g.add(a);
+  return g;
+}
+function crate(s = 1) { const b = new T.Group(); b.add(block(6, 5, 5, C.box, 0, 2.5, 0, .12), block(6.08, .5, 5.08, C.boxTop, 0, 4.8, 0, .1), block(1.7, 5.12, 5.12, C.white, 0, 2.54, 0, .06)); b.scale.setScalar(s); return b; }
+function load() {
+  const g = new T.Group();
+  // A hub, with ports and two lights. Not any one maker's.
+  const h = new T.Group(); h.add(block(13, 4.6, 15, C.slab, 0, 2.3, 0, .8), block(9.5, .3, 11.4, C.slab2, 0, 4.6, 0, .14));
+  for (let i = 0; i < 4; i++) h.add(block(.5, 1.5, 2.1, C.port, -6.45, 2.3, -4.8 + i * 3.2, .1));
+  for (let i = 0; i < 4; i++) h.add(block(1.9, 1.4, .5, C.port, -4.3 + i * 2.9, 2.3, 7.4, .1));
+  h.add(put(new T.CylinderGeometry(.55, .55, .3, 32), mat(C.green, { emissive: C.green, emissiveIntensity: .7 }), 3.2, 4.85, 4.2), put(new T.CylinderGeometry(.55, .55, .3, 32), mat(C.lav, { emissive: C.lav, emissiveIntensity: .5 }), 1.5, 4.85, 4.2));
+  // The slot the new code goes in.
+  h.add(block(5.4, .2, 4.6, C.port, -.6, 4.76, -1.4, .08)); h.position.set(12, 0, 0); g.add(h);
+  // The road there, one tile per send.
+  for (let i = 0; i < 6; i++) g.add(block(3.4, .5, 7.4, i < 4 ? C.deep : '#4a4a54', -14.6 + i * 3.8, -.25, 1.2, .16));
+  const a = guy({ left: 3.1, right: 3.1, step: .8, look: .5 }); a.rotation.y = .62; a.position.set(-3.6, 0, 1.2); a.scale.setScalar(.82); g.add(a);
+  const b = crate(1.02); b.rotation.y = .62; b.position.set(-3.6, 7, 1.2); g.add(b);
+  // The last code that worked stays behind, on its own plinth.
+  g.add(block(7, 1, 6.4, C.slab, -16.4, -.1, -6.4, .4)); const k = crate(.74); k.position.set(-16.4, .4, -6.4); k.rotation.y = .3; g.add(k);
+  const tick = new T.Shape(); [[-1.3, 0], [-.4, -.95], [1.5, 1.05], [1.1, 1.45], [-.4, -.1], [-.9, .42]].forEach((p, i) => i ? tick.lineTo(...p) : tick.moveTo(...p)); const t = put(new T.ExtrudeGeometry(tick, { depth: .35, bevelEnabled: false }), mat(C.green, { emissive: C.green, emissiveIntensity: .25 }), -16.4, 6.1, -6.4); t.rotation.y = .3; g.add(t);
+  return g;
+}
+window.shoot = async (name, W, H, N = 72) => {
+  const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(W, H); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = T.NoToneMapping;
+  const s = new T.Scene(), g = { dash, load }[name](); s.add(g); g.rotation.y = name === 'dash' ? -.5 : -.42;
+  const cam = new T.OrthographicCamera(); const dir = new T.Vector3(0, .62, 1).normalize(); cam.position.copy(dir.multiplyScalar(80)); cam.lookAt(0, 0, 0); cam.near = 1; cam.far = 200; cam.updateMatrixWorld();
+  // Fit what is really there.
+  g.updateMatrixWorld(true); const box = new T.Box3(); g.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position, v = new T.Vector3(); for (let i = 0; i < p.count; i += 3) box.expandByPoint(v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).applyMatrix4(cam.matrixWorldInverse)); });
+  const c = box.getCenter(new T.Vector3()), z = box.getSize(new T.Vector3()), k = Math.max(z.x / W, z.y / H) * 1.015 / 2; Object.assign(cam, { left: c.x - W * k, right: c.x + W * k, top: c.y + H * k, bottom: c.y - H * k }); cam.updateProjectionMatrix();
+  const sun = (i) => { const l = new T.DirectionalLight('#fff', i); l.castShadow = true; l.shadow.mapSize.set(2048, 2048); Object.assign(l.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 140 }); l.shadow.bias = -.0006; l.shadow.normalBias = .04; s.add(l, l.target); return l; };
+  const key = sun(2.35), sky = sun(1.6); s.add(new T.HemisphereLight('#e9e6ff', '#6a6478', .75));
+  // Many lights in turn, averaged. That is what makes the shadows soft.
+  const sum = new Float32Array(W * H * 4), px = new Uint8Array(W * H * 4), gl = r.getContext(), G = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < N; i++) {
+    const a = i * G, q = Math.sqrt((i + .5) / N); key.position.set(-24 + 7 * q * Math.cos(a), 34 + 5 * q * Math.sin(a), 42);
+    const y = Math.sqrt(1 - q * q * .96); sky.position.set(60 * q * Math.cos(a), 60 * y, 60 * q * Math.sin(a));
+    cam.setViewOffset(W, H, (i % 8) / 8 - .5, ((i * 3) % 8) / 8 - .5, W, H); r.render(s, cam); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); for (let j = 0; j < px.length; j++) sum[j] += px[j];
+  }
+  const o = document.createElement('canvas'); o.width = W; o.height = H; const x = o.getContext('2d'), im = x.createImageData(W, H);
+  for (let y = 0; y < H; y++) for (let i = 0; i < W; i++) { const f = ((H - 1 - y) * W + i) * 4, t = (y * W + i) * 4, al = sum[f + 3] / N; for (let q = 0; q < 3; q++) im.data[t + q] = al ? Math.min(255, sum[f + q] / N * 255 / al) : 0; im.data[t + 3] = al; }
+  x.putImageData(im, 0, 0); return o.toDataURL('image/png');
+};
+window.ready = true;
+</script>

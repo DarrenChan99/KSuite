@@ -1,0 +1,15 @@
+/* Connecting an agent: pick one, then three steps. */
+.setup>.btn{display:inline-flex;align-items:center;gap:7px}
+.picks{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
+.picks button{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--text-2);font-size:13px;text-align:left;transition:border-color .15s,background .15s,color .15s}
+.picks button:hover{background:var(--card);color:var(--text)}.picks [aria-pressed=true]{border-color:var(--accent-line);background:var(--accent-soft);color:var(--text)}
+.picks img{width:15px;height:15px;flex:none}.picks svg{flex:none}
+.steps{list-style:none;margin:6px 0 0;padding:0;width:100%}
+.steps li{display:grid;grid-template-columns:22px 1fr;gap:10px;position:relative;padding-bottom:16px}
+.steps li:not(:last-child)::before{content:"";position:absolute;left:10.5px;top:24px;bottom:2px;width:1px;background:var(--line)}
+.steps i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid var(--line-strong);font:500 12px/1 var(--font);color:var(--text)}
+.steps .done i{border-color:transparent;background:color-mix(in srgb,var(--done) 18%,transparent);color:var(--done)}
+.steps h4{margin:0;font-size:13.5px;font-weight:500;line-height:22px;color:var(--text)}.steps .done h4{color:var(--text-2)}
+.steps p{margin:4px 0 0;font-size:13px}.steps .cmd{margin-top:8px;width:100%}.steps .cmd span{flex:1;text-align:left;font-size:13px;color:var(--text)}.steps form{display:flex;flex-wrap:wrap;gap:8px}.steps form p{flex-basis:100%}
+.foot{display:flex;flex-wrap:wrap;gap:4px 16px}.plain{border:0;background:none;padding:4px 0;font-size:13px;color:var(--text-2);text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:4px}.plain:hover{color:var(--text)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

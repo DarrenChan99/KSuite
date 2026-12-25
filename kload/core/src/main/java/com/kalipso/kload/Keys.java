@@ -7,12 +7,15 @@ import java.security.PublicKey;
 import java.security.Signature;
 import java.security.interfaces.ECPublicKey;
 import java.security.spec.X509EncodedKeySpec;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The public keys a robot trusts, one laptop per line: {@code name hex-key}. Lines that start with
- * # are comments. Messages give line
+ * # are comments, and a key behind a # is shut out, also if another line still has it. Messages give line
  * numbers, not names, because they end up in logs. The file ships inside the installed app, so changing it takes a full install.
  */
 public final class Keys {
@@ -24,6 +27,9 @@ public final class Keys {
 
     public static Keys parse(String text) throws GeneralSecurityException {
         Keys out = new Keys();
+        // git keeps both sides of kload.keys, so a merge can bring a line back.
+        Set<String> shut = new HashSet<String>();
+        for (String raw : text.split("\n")) if (raw.trim().startsWith("#")) Collections.addAll(shut, raw.split("\\W+"));
         int number = 0;
         for (String raw : text.split("\n")) {
             number++;
@@ -31,6 +37,7 @@ public final class Keys {
             if (line.isEmpty() || line.startsWith("#")) continue;
             String[] parts = line.split("\\s+");
             if (parts.length != 2) throw new GeneralSecurityException("line " + number + " is not a name and a key");
+            if (shut.contains(parts[1])) continue;
             PublicKey key;
             try {
                 key = KeyFactory.getInstance("EC").generatePublic(new X509EncodedKeySpec(Bytes.unhex(parts[1])));
@@ -40,7 +47,8 @@ public final class Keys {
             if (!(key instanceof ECPublicKey) || !P256_ORDER.equals(((ECPublicKey) key).getParams().getOrder())) {
                 throw new GeneralSecurityException("the key on line " + number + " is not a P-256 key");
             }
-            if (out.keys.put(parts[0], key) != null) throw new GeneralSecurityException("line " + number + " uses a laptop name that an earlier line has");
+            PublicKey same = out.keys.put(parts[0], key);
+            if (same != null && !same.equals(key)) throw new GeneralSecurityException("line " + number + " uses a laptop name that an earlier line has");
         }
         return out;
     }

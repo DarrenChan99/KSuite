@@ -1,0 +1,3 @@
+/* Only the strip between the chat and the ask box takes the pointer, so he never covers text or a button. Rows 6 to 20 of 24, 3 pixels each. */
+.guy canvas{pointer-events:auto;clip-path:inset(18px 0 12px);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+@media(prefers-reduced-motion:reduce){.guy canvas{pointer-events:none}}

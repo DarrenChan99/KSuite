@@ -1,0 +1,5 @@
+The font files name their owners in more detail than the license files of their packages do. These lines are copied from the font files.
+
+Geist: Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font)
+Geist Mono: Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git)
+Source Serif 4: © 2014 - 2021 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name ‘Source’.

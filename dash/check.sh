@@ -19,7 +19,9 @@ node test/runs.mjs build/rec; rm -rf build/rec
 node test/logs.mjs
 node --no-warnings test/scale.mjs
 node test/gap.mjs
-if node -e "require('playwright')" 2>/dev/null; then node test/graph.mjs; node --no-warnings test/panels.mjs; node test/tiles.mjs; node --no-warnings test/field.mjs; node test/vision.mjs; else echo "SKIPPED: graph and panel tests. Install Playwright to run them."; fi
+node test/prompt.mjs
+node test/connect.mjs
+if node -e "require('playwright')" 2>/dev/null; then node test/graph.mjs; node --no-warnings test/panels.mjs; node test/tiles.mjs; node --no-warnings test/field.mjs; node test/vision.mjs; node test/storage.mjs; else echo "SKIPPED: graph and panel tests. Install Playwright to run them."; fi
 node test/test.mjs & bridge=$!
 node test/ui.mjs
 wait $bridge
@@ -32,4 +34,6 @@ if [ -n "$FTC_JARS" ]; then
   rm -rf build/sdk; mkdir -p build/sdk; cp="build/classes$sep$(find "$FTC_JARS" -name '*.jar' | tr '\n' "$sep")"
   javac -encoding utf-8 --release 8 -Xlint:-options -nowarn -d build/sdk -cp "$cp" test/sdk/*.java android/src/org/ksuite/dash/ftc/TelemetryTap.java
   java -cp "build/sdk$sep$cp" org.ksuite.dash.SdkRobot 2>/dev/null
+  javac -encoding utf-8 --release 8 -Xlint:-options -nowarn -d build/sdk -cp "$cp" test/android/*.java android/src/org/ksuite/dash/ftc/KDashCamera.java
+  java -cp "build/sdk$sep$cp" org.ksuite.dash.CameraTest 2>/dev/null
 else echo "SKIPPED: robot adapter compile. Set FTC_JARS to a folder with the SDK jars."; fi

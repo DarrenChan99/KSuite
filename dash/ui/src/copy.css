@@ -1,0 +1,22 @@
+/* Copy to agent, once the copy worked: the label rolls away, your run's own line flies left into the three agents,
+   they catch it one after the other, and "Copied" rolls in. Under a second, then it rests. The end state never needs the motion. */
+.k-copy{position:relative}
+.k-copy:active{scale:.97}.k-copy{transition:border-color .15s,background .15s,scale .12s ease-out}
+.k-copy em{position:relative}@media(min-width:901px){.k-copy em{display:grid}} /* Narrower, style.css hides the label. */
+.k-copy em>span{grid-area:1/1;transition:opacity .16s ease-out,translate .22s var(--ease)}
+.k-copy em>span+span{opacity:0;translate:0 9px}
+.k-copy.did em>span:first-child{opacity:0;translate:0 -9px}
+.k-copy.did em>span+span{opacity:1;translate:0;transition-delay:.42s}
+.k-copy em svg{position:absolute;left:-20px;right:-26px;top:50%;height:24px;width:calc(100% + 46px);translate:0 -50%;overflow:visible;pointer-events:none}
+.k-copy polyline{fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-dasharray:.42 2;stroke-dashoffset:-1.05;opacity:0;animation:k-fly .5s cubic-bezier(.4,.15,.7,.75) .03s}
+@keyframes k-fly{0%{stroke-dashoffset:.42;opacity:1}100%{stroke-dashoffset:-1.05;opacity:1}}
+.k-copy .who{position:relative;z-index:1}
+.k-copy.did .who span{animation:k-catch .42s var(--ease) both}
+.k-copy.did .who span:nth-child(3){animation-delay:.36s}.k-copy.did .who span:nth-child(2){animation-delay:.43s}.k-copy.did .who span:nth-child(1){animation-delay:.5s}
+@keyframes k-catch{0%{translate:0;border-color:#343434}30%{translate:-3px -1px;scale:1.16;border-color:var(--accent);background:var(--accent-soft)}100%{translate:0;scale:1;border-color:#343434}}
+.k-copy .who i{position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1.5px;background:var(--accent);opacity:0;pointer-events:none;animation:k-bit .52s cubic-bezier(.15,.7,.4,1) .46s}
+.k-copy .who i:nth-of-type(3n){background:#efeaff}.k-copy .who i:nth-of-type(3n+1){background:var(--done)}
+@keyframes k-bit{0%{translate:0;opacity:1}65%{opacity:1}100%{translate:var(--x) var(--y);opacity:0}}
+.k-copy .cp{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.k-copy .cp g{transition:opacity .14s}.k-copy .tick{stroke:var(--done);stroke-width:2.4;stroke-dasharray:1;stroke-dashoffset:1;opacity:0;transition:opacity .12s}
+.k-copy.did .cp g{opacity:0}.k-copy.did .tick{opacity:1;stroke-dashoffset:0;transition:stroke-dashoffset .24s ease-out .5s,opacity .01s .5s}

@@ -14,6 +14,7 @@ export function startDemo(out: (m: any) => void) {
   let op = '', phase = 'stopped', t = 0, began = 0, volts = 12.9, load = 0, n = 0, talked = false, said = -1e9;
   let speed = 0, shot = 0, x = 1.2, y = -1.2, h = 0, w = 0, v = 0, at = 0;
   const P = [[1.2, 1.2], [-1.2, 1.2], [-1.2, -1.2], [1.2, -1.2]];
+  const recent: number[] = [], off = () => [...recent].sort((a, b) => a - b)[recent.length >> 1];
   const g = () => (Math.random() + Math.random() + Math.random() - 1.5) * 0.16;
   const state = () => out({ k: 'state', op, phase, battery: volts, agent: true });
   const log = (tag: string, text: string) => out({ k: 'logs', l: [{ t, level: 'I', tag, text, n: 1 }] });
@@ -27,7 +28,7 @@ export function startDemo(out: (m: any) => void) {
       const p = Math.max(0, Math.min(1, num('Flywheel.kS') + num('Flywheel.kV') * target + num('Flywheel.kP') * (target - seen)));
       speed = Math.max(0, speed + (p * volts / 12 - (speed > 0.01 ? 0.17607 : Math.min(0.17607, p)) - 0.01246 * speed) / 0.02177 * dt);
       const s = Math.floor((t - began) / 6000); if (s > shot) { shot = s; speed *= 0.86; log('Shooter', `ball ${s} at ${seen.toFixed(1)} RPS`); }
-      put('flywheel/target', target); put('flywheel/speed', seen); put('flywheel/error', target - seen); put('flywheel/power', p); load = p;
+      put('flywheel/target', target); put('flywheel/speed', seen); put('flywheel/error', target - seen); recent.push(Math.abs(target - seen)); if (recent.length > 250) recent.shift(); put('flywheel/power', p); load = p;
     } else if (phase === 'running') {
       const dx = P[at][0] - x, dy = P[at][1] - y, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx) - h, e = Math.atan2(Math.sin(a), Math.cos(a));
       w += (num('Drive.heading.kP') * e - num('Drive.heading.kD') * w - w) * Math.min(1, dt / 0.15);
@@ -65,6 +66,11 @@ export function startDemo(out: (m: any) => void) {
       setTimeout(() => out({ k: 'reading', what: 'flywheel/error and flywheel/power, last 10 seconds' }), 500);
       setTimeout(() => out({ k: 'reply', text: 'The wheel settles below its target, and kS is 0. Friction is never paid for, so kP has to leave an error to make up for it.' }), 1500);
       setTimeout(() => out({ k: 'propose', n: 1, id: 'Flywheel.kS', from: C['Flywheel.kS'], to: 0.176, why: 'Kalipso measured 0.176 for this wheel.' }), 2200);
+    } else if (m.k === 'chat' && /^I applied Flywheel\.kS/.test(m.text)) {
+      // Measured in this pretend wheel, not written down. The median skips the short ball dips.
+      recent.length = 0;
+      setTimeout(() => out({ k: 'reading', what: 'flywheel/error, last 5 seconds' }), 500);
+      setTimeout(() => out({ k: 'reply', text: phase === 'running' && recent.length ? `The wheel now sits ${off().toFixed(1)} RPS from its target. That is the middle value of the last 5 seconds.` : 'The wheel is not running, so I can\'t tell. Press Init and Start, then ask again.' }), 5500);
     } else if (m.k === 'chat') setTimeout(() => out({ k: 'reply', text: 'This is a scripted example, so I only know one answer. On your robot, this is your own agent.' }), 500);
   };
 }

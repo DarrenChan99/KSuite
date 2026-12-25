@@ -7,9 +7,9 @@ export async function copy(text: string, said: string) {
   try { await navigator.clipboard.writeText(text); }
   catch { // The hub's page isn't https, so browsers hide the clipboard. This older way still works.
     const back = document.activeElement as HTMLElement | null, a = document.createElement('textarea'); a.value = text; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); back?.focus();
-    if (!ok) return toast('Your browser blocked copying');
+    if (!ok) { toast('Your browser blocked copying'); return false; }
   }
-  toast(said);
+  toast(said); return true;
 }
 
 export const Empty = ({ children }: { children: React.ReactNode }) => <p className="empty">{children}</p>;

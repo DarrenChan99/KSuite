@@ -26,7 +26,7 @@ public class Main {
             public void init(String n) { op = n.equals("Flywheel Tuner") ? new FlywheelOp() : new DriveOp(); set(n, "init"); }
             public void start() { if (phase.equals("init")) { began = System.nanoTime(); set(name, "running"); } }
             public void stop() { set(name, "stopped"); op = null; }
-        }, "Simulated robot", port, p -> { File f = new File(web, p); return f.isFile() ? new FileInputStream(f) : null; });
+        }, a.length > 2 ? a[2] : "Simulated robot", port, p -> { File f = new File(web, p); return f.isFile() ? new FileInputStream(f) : null; });
         Scan s = new Scan();
         s.dir(new File(Main.class.getProtectionDomain().getCodeSource().getLocation().toURI()));
         KDash.uses(s.result());

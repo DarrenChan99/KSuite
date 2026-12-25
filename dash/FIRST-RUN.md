@@ -8,7 +8,7 @@ You need a Control Hub, the Driver Station, one laptop (two for step 6), a USB c
 
 ## Set up
 
-1. On the laptop, in this repo, build the page: `cd dash/ui && npm install && npm run build`
+1. On the laptop, get the newest version of this repo: `git pull`. The page is already built
 2. Add this to the bottom of your `TeamCode/build.gradle`. Change the path to where this repo is:
 
 ```groovy
