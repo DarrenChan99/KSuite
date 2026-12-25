@@ -19,6 +19,7 @@ const docs = defineDocs({
       date: z.string().optional(),
       notTested: z.string().optional(),
       stillFails: z.string().optional(),
+      aliases: z.array(z.string()).default([]),
     }),
     postprocess: { includeProcessedMarkdown: true },
   },

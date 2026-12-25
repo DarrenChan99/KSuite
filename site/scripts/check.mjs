@@ -23,6 +23,14 @@ for (const i of ideas) if (!(i.icon in icons)) bad.push(`ideas.json, ${i.title}:
 const listed = JSON.parse(readFileSync(new URL('meta.json', dir), 'utf8')).pages, names = readdirSync(dir).filter(f => f.endsWith('.mdx')).map(f => f.slice(0, -4));
 for (const n of names) if (!listed.includes(n)) bad.push(`${n}.mdx: add it to content/library/meta.json, under a topic`);
 for (const [i, p] of listed.entries()) { if (listed.indexOf(p) !== i) bad.push(`meta.json: ${p} is listed twice`); if (!p.startsWith('---') && !names.includes(p)) bad.push(`meta.json: there is no page called ${p}`); }
+// Search finds a page by the other things people call it. A name on two pages sends half of them to the wrong one, so it needs a reason here.
+const SHARED = {}, named = new Map();
+for (const n of names) {
+  if (n === 'index') continue;
+  const list = readFileSync(new URL(`${n}.mdx`, dir), 'utf8').split('\n---')[0].match(/^aliases:\s*\[(.*)\]\s*$/m)?.[1].split(',').map(a => a.trim().replace(/^["']|["']$/g, '').toLowerCase()).filter(Boolean);
+  if (!list?.length) bad.push(`${n}.mdx: add aliases: [words someone would type to find it]`);
+  for (const a of list ?? []) { if (named.has(a) && named.get(a) !== n && !(a in SHARED)) bad.push(`${n}.mdx: "${a}" is already a name for ${named.get(a)}. Keep it on one, or give the reason in SHARED in check.mjs`); named.set(a, n); }
+}
 // An Aim must name a slider its figure has. A question must have its answer among its options, and a figure that plays by itself must have the sliders it names.
 const parts = new URL('../components/', import.meta.url), drawn = readdirSync(parts).filter(f => /^(figures.*|concepts|labs)\.tsx$/.test(f)).map(f => readFileSync(new URL(f, parts), 'utf8')).join('').split(/^export function /m);
 const sliders = fig => [...(drawn.find(d => d.startsWith(`${fig}(`)) ?? '').matchAll(/<Slide name=(?:"([^"]+)"|\{'([^']+)'\})/g)].map(m => m[1] ?? m[2]);

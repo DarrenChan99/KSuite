@@ -7,6 +7,7 @@ import * as diagrams from './diagrams';
 import { Icon, type IconName } from './icons';
 import { Auto } from './learn';
 import { Mark } from './mark';
+import { openOn } from './search';
 
 export type Leaf = { url: string; title?: string; desc?: string; draft: boolean; fig?: string; moves: Record<string, [number, number]>; ask?: string };
 export type Topic = { name: string; icon: IconName; groups: { name: string; pages: Leaf[] }[] };
@@ -29,7 +30,8 @@ export function Outline({ topics, children }: { topics: Topic[]; children?: Reac
   const Fig = at?.fig ? (diagrams as unknown as Record<string, () => ReactNode>)[at.fig] : undefined;
   return <div className="lib-map not-prose" ref={box}>
     <header><h1><Mark of="library" />K Library</h1><Link href="/">K Suite</Link>
-      <button type="button" className="find" onClick={() => setOpenSearch(true)}><Search aria-hidden />Search {all.length} pages<kbd>⌘ K</kbd></button></header>
+      <div className="ways">{([['fix', 'Fix a problem'], ['learn', 'Learn an idea']] as const).map(([way, name]) => <button type="button" key={way} onClick={() => { openOn(way); setOpenSearch(true); }}>{name}</button>)}</div>
+      <button type="button" className="find" onClick={() => { openOn('fix'); setOpenSearch(true); }}><Search aria-hidden />A problem or an idea<kbd>⌘ K</kbd></button></header>
     <div className="cols"><div className="topics">{topics.map(t => { const n = t.groups.reduce((s, g) => s + g.pages.length, 0);
       return <details key={t.name} open={open === t.name}><summary onClick={e => toggle(e, t)} onPointerEnter={e => e.pointerType === 'mouse' && show(t.groups.flatMap(g => g.pages).find(p => p.fig))}>
         <Icon name={t.icon} /><b>{t.name}</b><span>{t.groups.map(g => g.name).filter(Boolean).join(' · ')}</span><i>{n}</i><ChevronRight aria-hidden /></summary>

@@ -12,6 +12,8 @@ writeFileSync(file, `---
 title: ${JSON.stringify(title)}
 description: ${JSON.stringify(idea?.asks ?? 'One sentence that says what this solves.')}
 icon: ${idea?.icon ?? guessIcon(title)}
+# Words someone would type to find this page: short forms, slang, other names, common misspellings.
+aliases: [${JSON.stringify(title.toLowerCase())}]
 status: draft
 # testedOn:
 # date:
