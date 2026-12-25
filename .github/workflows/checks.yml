@@ -13,7 +13,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 45 # macOS took 29 and Windows was cut off at 30.
     defaults:
       run:
         shell: bash # Git Bash on Windows
@@ -74,6 +74,11 @@ jobs:
           npx next typegen
           npx tsc --noEmit
           npx next build
+
+      # The exports themselves need ffmpeg and gif2webp, and are skipped without them.
+      - name: Release exporter
+        if: ${{ !cancelled() }}
+        run: node tools/release/test.mjs
 
       - name: Java in K Library
         if: ${{ !cancelled() }}

@@ -12,6 +12,8 @@ if (a[1] === 'add') {
   if (who === 'claude' && existsSync(has)) end(1, 'MCP server k-dash already exists in user config');
   if (how === 'lost') end(1, 'disk is full');
   writeFileSync(has, a.at(-1));
+  // codex-cli 0.180.0 writes its section again and drops your own timeouts.
+  const cfg = ${JSON.stringify(cfg)}; if (who === 'codex' && existsSync(cfg)) { const [top, rest] = readFileSync(cfg, 'utf8').split(/(?=\\[other\\])/); writeFileSync(cfg, top.replace(/^\\w+_timeout_sec.*\\r?\\n/gm, '') + rest); }
 }
 if (a[1] === 'get') existsSync(has) && how !== 'unreadable' ? end(0, 'Args: ' + readFileSync(has, 'utf8')) : end(1, 'none');
 if (a[1] === 'remove') { if (how === 'stuck') end(1, 'locked'); rmSync(has); }
@@ -35,7 +37,7 @@ try {
   // Codex writes its own settings. We only add how long it may wait, and leave the rest alone, byte for byte.
   const toml = (line, nl = '\n') => `# é\nmodel = "x"\n\n[mcp_servers.k-dash] # ours\n${line}command = "node"\n\n[other]\ntool_timeout_sec = 5\n`.replace(/\n/g, nl), wait = 'tool_timeout_sec = 1800\n';
   const codex = (text, how) => { writeFileSync(cfg, text); const r = go(['codex'], { old: '/old.mjs', how }); assert.equal(r.status, how === 'refuse' ? 1 : 0, r.all); return { ...r, text: readFileSync(cfg, 'utf8') }; };
-  for (const nl of ['\n', '\r\n']) { r = codex(toml('', nl)); assert.equal(r.text, toml(wait, nl)); assert.ok(!did(r, 'remove')); for (const line of [wait, 'tool_timeout_sec = 60\n']) assert.equal(codex(toml(line, nl)).text, toml(line, nl)); }
+  for (const nl of ['\n', '\r\n']) { r = codex(toml('', nl)); assert.equal(r.text, toml(wait, nl)); assert.ok(!did(r, 'remove')); for (const line of [wait, 'tool_timeout_sec = 60\n', 'startup_timeout_sec = 40\ntool_timeout_sec = 60\n']) assert.equal(codex(toml(line, nl)).text, toml(line, nl)); assert.equal(codex(toml('startup_timeout_sec = 40\n', nl)).text, toml('startup_timeout_sec = 40\n' + wait, nl)); }
   r = codex(toml(''), 'unreadable'); assert.equal(r.text, toml('')); assert.match(r.stdout, /Add this line[^]*tool_timeout_sec = 1800/);
   r = codex(toml(''), 'refuse'); assert.equal(r.text, toml('')); assert.equal(r.has, '/old.mjs');
   // cmd on Windows swaps %NAME% for its value even inside quotes, so there we stop before anything happens.

@@ -2,7 +2,7 @@
 .setup>.btn{display:inline-flex;align-items:center;gap:7px}
 .picks{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
 .picks button{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--text-2);font-size:13px;text-align:left;transition:border-color .15s,background .15s,color .15s}
-.picks button:hover{background:var(--card);color:var(--text)}.picks [aria-checked=true]{border-color:var(--accent-line);background:var(--accent-soft);color:var(--text)}
+.picks button:hover{background:var(--card);color:var(--text)}.picks [aria-pressed=true]{border-color:var(--accent-line);background:var(--accent-soft);color:var(--text)}
 .picks img{width:15px;height:15px;flex:none}.picks svg{flex:none}
 .steps{list-style:none;margin:6px 0 0;padding:0;width:100%}
 .steps li{display:grid;grid-template-columns:22px 1fr;gap:10px;position:relative;padding-bottom:16px}

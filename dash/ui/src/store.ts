@@ -292,7 +292,10 @@ export function connect() {
 /** Short, for reading. Whole numbers stay whole. */
 export const show = (v: Val | null | undefined) => typeof v === 'number' ? String(Number.isInteger(v) && Math.abs(v) < 1e10 ? v : +v.toPrecision(5)) : String(v ?? '–');
 export const exact = (v: unknown) => typeof v === 'string' ? v : JSON.stringify(v) ?? 'nothing';
-export const last = (name: string) => { const c = S.cols.get(name); if (!c) return null; for (let i = c.length - 1; i >= Math.max(0, c.length - 100); i--) if (c[i] != null) return c[i]; return null; };
+/** The newest value, unless it is over 100 samples old. `end` looks from an earlier sample instead. */
+export const last = (name: string, end = Infinity) => { const c = S.cols.get(name); if (!c) return null; end = Math.min(end, c.length); for (let i = end - 1; i >= Math.max(0, end - 100); i--) if (c[i] != null) return c[i]; return null; };
+/** The same, but after Stop it stays what it was at Stop: the battery is still sent then, and would push it out. Stop leaves a null in every column (see gap). */
+export const held = (name: string) => { const v = last(name); if (v != null || S.phase === 'running') return v; const stop = S.cols.get(name)?.lastIndexOf(null) ?? -1; return stop < 0 ? null : last(name, stop); };
 export const used = (c: Constant) => !!S.op && !!S.uses[S.op]?.includes(c.owner);
 /** Every digit, for a box you type in. */
 export const full = (v: Val | null | undefined) => v == null ? '' : String(v);
