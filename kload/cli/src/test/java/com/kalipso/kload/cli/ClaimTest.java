@@ -83,7 +83,7 @@ public class ClaimTest {
             r.opMode = false;
             // The sentence gives no time, and a busy Windows machine needs more than a second to check and load it.
             for (long end = System.nanoTime() + 15_000_000_000L; r.loaded.equals("base") && System.nanoTime() < end; ) Thread.sleep(20);
-            return r.loaded.equals("base") ? "NO OPMODE RUNS AND IT NEVER STARTED, the robot says [" + answers(r) + "]: " + said : null;
+            return r.loaded.equals("base") ? "NO OPMODE RUNS AND IT NEVER STARTED, the robot says [" + answers(r.root.resolve("shared")) + "]: " + said : null;
         }
         if (said.contains("can't tell") || said.contains("After a restart it may run")) return null;
         if (said.contains("Your new code started")) return now ? null : said;
@@ -94,9 +94,9 @@ public class ClaimTest {
         return r.loaded.equals("base") ? null : "it runs after a restart: " + said;
     }
     /** What the robot last wrote for the laptop, so a failure says why. */
-    static String answers(Robot r) throws IOException {
+    static String answers(Path shared) throws IOException {
         StringBuilder b = new StringBuilder();
-        try (java.util.stream.Stream<Path> s = Files.list(r.root.resolve("shared/answers"))) { for (Path p : (Iterable<Path>) s::iterator) b.append(new String(Files.readAllBytes(p), "UTF-8").replace('\n', ' ')); }
+        try (java.util.stream.Stream<Path> s = Files.list(shared.resolve("answers"))) { for (Path p : (Iterable<Path>) s::iterator) b.append(new String(Files.readAllBytes(p), "UTF-8").replace('\n', ' ')); }
         return b.toString();
     }
     final Set<String> kinds = Collections.synchronizedSet(new TreeSet<>());

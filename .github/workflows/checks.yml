@@ -13,7 +13,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 45 # macOS took 29 and Windows was cut off at 30.
     defaults:
       run:
         shell: bash # Git Bash on Windows

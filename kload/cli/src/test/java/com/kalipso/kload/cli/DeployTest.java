@@ -184,8 +184,9 @@ public class DeployTest {
         if (said.contains("still waiting")) {
             assertFalse(name + ": " + said, runsNow);
             r.opMode = false;
-            Thread.sleep(800);
-            assertNotEquals(name + ": it promised to start", "base", r.loaded);
+            // The sentence gives no time, and a busy Windows machine needs more than a second to check and load it.
+            for (long end = System.nanoTime() + 15_000_000_000L; r.loaded.equals("base") && System.nanoTime() < end; ) Thread.sleep(20);
+            if (r.loaded.equals("base")) fail(name + ": it promised to start. The robot says [" + ClaimTest.answers(r.shared) + "]");
             return "waiting";
         }
         if (said.contains("can't tell")) return "can't tell";
