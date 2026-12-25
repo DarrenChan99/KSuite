@@ -32,7 +32,7 @@ let chromium;
 try { ({ chromium } = createRequire(import.meta.url)('playwright')); } catch { console.log('SKIPPED: field panel test. Install Playwright to run it.'); process.exit(0); }
 const UI = fileURLToPath(new URL('../ui/dist', import.meta.url)), SHOTS = process.env.SHOTS;
 const server = createServer(async (q, a) => {
-  const path = new URL(q.url, 'http://x').pathname;
+  const path = new URL(q.url, 'http://x').pathname.replace(/^\/dash-demo/, '');
   if (path === '/wrap') return a.writeHead(200, { 'content-type': 'text/html' }).end('<body style="margin:0;height:3000px"><iframe src="/index.html?demo" style="width:1000px;height:600px;border:0"></iframe>');
   try { const body = await readFile(UI + (path === '/' ? '/index.html' : path)); a.writeHead(200, { 'content-type': { js: 'text/javascript', css: 'text/css', html: 'text/html', svg: 'image/svg+xml' }[path.split('.').pop()] ?? 'text/html' }).end(body); } catch { a.writeHead(404).end(); }
 });
@@ -135,6 +135,37 @@ await test('inside another page the wheel scrolls that page, until you click in 
   await p.locator('iframe').evaluate(e => e.contentDocument.documentElement.classList.remove('using'));
   await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await p.mouse.wheel(0, 200); await sleep(500);
   assert.ok(await p.evaluate(() => scrollY) > 0, 'the page did not scroll');
+});
+/** A robot that says exactly what this test tells it to. */
+const fake = async (init, path = '/index.html') => {
+  let ws, t = 0;
+  const p = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage(); p.setDefaultTimeout(4000); p.on('pageerror', e => errors.push(String(e))); if (init) await p.addInitScript(init);
+  await p.routeWebSocket(/.*/, s => { ws = s; s.send(JSON.stringify({ k: 'hello', robot: 'Told', names: ['pose/x', 'pose/y', 'pose/heading'], ops: [], constants: [], logs: [], f: [] })); });
+  await p.goto(url + path);
+  p.pose = async (x, y, h) => { ws.send(JSON.stringify({ k: 's', f: [[t += 20, 0, x, 1, y, ...(h == null ? [] : [2, h])]] })); await sleep(250); };
+  return p;
+};
+/** How much of the arrow's and the bumper's blue is around the robot's middle. */
+const front = async p => { const c = p.locator('.fview canvas'), png = (await c.screenshot()).toString('base64'); return c.evaluate(async (c, png) => { const i = new Image(); i.src = 'data:image/png;base64,' + png; await i.decode(); const g = Object.assign(document.createElement('canvas'), { width: i.width, height: i.height }).getContext('2d'); g.drawImage(i, 0, 0); const [x, y] = c.dataset.robot.split(',').map(Number), d = g.getImageData(x - 40, y - 40, 80, 80).data; let n = 0; for (let k = 0; k < d.length; k += 4) if (d[k] < 140 && d[k + 2] > 100 && d[k + 2] - d[k] > 80) n++; return n; }, png); };
+await test('no heading means no arrow, and a robot far off the field is said to be', async () => {
+  const p = await fake(); await add(p); await p.pose(1, -1); assert.equal(await front(p), 0, 'an arrow with no heading');
+  await p.pose(1, -1, 0); assert.ok(await front(p) > 50, 'no arrow with a heading'); assert.equal(await p.getByText('off the field').count(), 0);
+  await p.pose(48, 24, 0); await p.getByText('off the field').waitFor();
+  assert.deepEqual(errors, []);
+});
+await test('the Robot box closes with Escape and a click outside, and the keyboard goes back to its button', async () => {
+  const p = await fake(); await add(p); const button = p.getByRole('button', { name: 'Robot', exact: true }), focused = () => button.evaluate(b => b === document.activeElement);
+  for (const shut of [() => p.keyboard.press('Escape'), () => p.mouse.click(5, 895)]) {
+    await button.click(); await box(p, 'width').fill('0.5'); await box(p, 'width').press('Enter'); await shut(); await sleep(100);
+    assert.equal(await p.locator('.fmenu').count(), 0); assert.ok(await focused(), 'focus did not go back');
+  }
+});
+await test('a browser whose storage is full keeps the page, Stop button and all', async () => {
+  const p = await fake(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k.startsWith('k-dash-field')) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); }; });
+  await add(p); await view(p, '3D'); await p.locator('.fview canvas[data-view="3d"]').waitFor(); assert.equal(await p.locator('.top').count(), 1); assert.deepEqual(errors, []);
+});
+await test('the website copy under /dash-demo/ runs the pretend robot without ?demo', async () => {
+  const p = await open(1440, 900, undefined, '/dash-demo/index.html'); await p.getByText('Simulated robot').waitFor();
 });
 await browser.close(); server.close();
 process.exit(failed ? 1 : 0);

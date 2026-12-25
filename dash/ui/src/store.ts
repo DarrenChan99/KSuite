@@ -20,7 +20,7 @@ export type Num = number | null | undefined;
 const keepRows = () => Math.max(12000, Math.min(60000, Math.floor(6e6 / (S.cols.size + 1))));
 const q = new URLSearchParams(location.search);
 /** A page served over https can't open a plain ws:// link to a robot, so a hosted copy always runs the simulated one. */
-export const isDemo = q.has('demo') || location.protocol === 'https:';
+export const isDemo = q.has('demo') || location.protocol === 'https:' || location.pathname.includes('/dash-demo/');
 /** Shown inside another page, like the K Suite front page. That page keeps its scroll wheel. */
 export const isInside = window.parent !== window;
 

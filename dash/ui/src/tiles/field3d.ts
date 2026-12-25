@@ -16,10 +16,10 @@ function robot() {
   const root = new THREE.Group(), plain = new THREE.Group(), own = new THREE.Group(); root.add(plain, own);
   const mat = (color: string, p: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, ...p });
   const body = mat('#d6d6d6'), dark = mat('#111214'), front = mat('#7cc8ff', { emissive: '#1d4660' });
-  const box = (m: THREE.Material, w: number, h: number, d: number, x: number, y: number, z: number) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); plain.add(o); };
+  const box = (m: THREE.Material, w: number, h: number, d: number, x: number, y: number, z: number) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); plain.add(o); return o; };
   box(body, 0.66, 0.34, 0.94, 0, 0.27, 0);
   for (const x of [-0.42, 0.42]) for (const z of [-0.3, 0.3]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.15, 20), dark); w.rotation.z = Math.PI / 2; w.position.set(x, 0.19, z); plain.add(w); }
-  box(front, 0.8, 0.14, 0.09, 0, 0.3, 0.5);
+  const bumper = box(front, 0.8, 0.14, 0.09, 0, 0.3, 0.5);
   // Drawn over everything, so the HIVE and the FLOWERS never hide where the robot is or which way it faces.
   const over = (color: string, opacity: number) => new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
   const flat = (m: THREE.Material, s: THREE.Shape, order: number, to: THREE.Object3D) => { const o = new THREE.Mesh(new THREE.ShapeGeometry(s), m); o.rotation.x = Math.PI / 2; o.position.y = 0.46; o.renderOrder = order; to.add(o); return o; };
@@ -27,7 +27,7 @@ function robot() {
   const rim = square(0.5, new THREE.Shape()) as THREE.Shape; rim.holes.push(square(0.44, new THREE.Path()));
   flat(over('#ffffff', 0.16), square(0.5, new THREE.Shape()) as THREE.Shape, 10, plain); const edge = flat(over('#ffffff', 1), rim, 11, root);
   const arrow = new THREE.Shape(); arrow.moveTo(0, 0.38); arrow.lineTo(0.26, -0.04); arrow.lineTo(0.09, -0.04); arrow.lineTo(0.09, -0.3); arrow.lineTo(-0.09, -0.3); arrow.lineTo(-0.09, -0.04); arrow.lineTo(-0.26, -0.04); arrow.closePath();
-  flat(over('#0b4f7d', 1), arrow, 12, plain);
+  const head = flat(over('#0b4f7d', 1), arrow, 12, plain);
   // Their own picture lies flat just above the tiles: it is a picture, not a shape. Its top is the front.
   const face = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false });
   const top = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).rotateY(Math.PI), face); top.renderOrder = 10; own.add(top);
@@ -39,7 +39,7 @@ function robot() {
     if (image) { face.map = new THREE.Texture(image); face.map.colorSpace = THREE.SRGBColorSpace; face.map.anisotropy = 4; face.map.needsUpdate = true; } face.needsUpdate = true;
   };
   wear(null);
-  return { root, face, wear };
+  return { root, face, wear, front(known: boolean) { bumper.visible = head.visible = known; } };
 }
 
 /** Throws when there is no WebGL. `lost` is called if the browser takes it away later. */
@@ -95,7 +95,7 @@ export function create3d(el: HTMLElement, moved: () => void, lost: () => void): 
     show(p: Picture) {
       const segs = (s: number[]) => { const out: number[] = []; for (let i = 0; i < s.length; i += 4) out.push(s[i], 0, s[i + 1], s[i + 2], 0, s[i + 3]); return out; };
       if (!pic || pic.trail !== p.trail) lay(trail, segs(p.trail)); if (!pic || pic.ghost !== p.ghost) lay(ghost, segs(p.ghost)); pic = p;
-      bot.visible = !!p.robot; if (p.robot) { bot.position.set(p.robot[0], 0, p.robot[1]); bot.rotation.y = p.robot[2]; bot.scale.set(p.width * 10, Math.min(p.width, p.length) * 10, p.length * 10); } robo.wear(p.image);
+      bot.visible = !!p.robot; if (p.robot) { bot.position.set(p.robot[0], 0, p.robot[1]); bot.rotation.y = p.robot[2] ?? 0; bot.scale.set(p.width * 10, Math.min(p.width, p.length) * 10, p.length * 10); } const known = p.robot?.[2] != null; robo.wear(known ? p.image : null); robo.front(known);
       target.visible = !!p.target; if (p.target) target.position.set(p.target[0], 0.14, p.target[1]);
       draw();
     },
