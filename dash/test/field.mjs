@@ -110,6 +110,11 @@ await test('your own picture: the right way round, kept here only, a bad file sa
   assert.equal(await p.evaluate(() => localStorage.getItem('k-dash-field-picture')), null); assert.equal(await p.getByRole('button', { name: 'Remove picture' }).count(), 0);
   assert.deepEqual(elsewhere, []); assert.deepEqual(errors, []);
 });
+await test('the robot stays on the field after Stop', async () => {
+  const p = await open(); await add(p); await drive(p); await sleep(1500); await p.getByRole('button', { name: 'Stop' }).click(); await sleep(300);
+  const read = () => p.locator('.fread b').allInnerTexts(), was = await read(); assert.ok(was.every(v => /\d/.test(v)), String(was));
+  await sleep(4000); assert.deepEqual(await read(), was); assert.deepEqual(errors, []);
+});
 await test('a run you compare with shows as a second path, and goes when you hide it', async () => {
   const p = await open(); await add(p); await drive(p); await sleep(2500); await p.getByRole('button', { name: 'Stop' }).click(); await p.locator('.stripe').getByRole('button', { name: 'Runs' }).click(); await sleep(500);
   const picture = async () => (await p.locator('.fview canvas').screenshot()).toString('base64'), plain = await picture();
@@ -140,8 +145,10 @@ await test('inside another page the wheel scrolls that page, until you click in 
 const fake = async (init, path = '/index.html') => {
   let ws, t = 0;
   const p = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage(); p.setDefaultTimeout(4000); p.on('pageerror', e => errors.push(String(e))); if (init) await p.addInitScript(init);
-  await p.routeWebSocket(/.*/, s => { ws = s; s.send(JSON.stringify({ k: 'hello', robot: 'Told', names: ['pose/x', 'pose/y', 'pose/heading'], ops: [], constants: [], logs: [], f: [] })); });
+  await p.routeWebSocket(/.*/, s => { ws = s; s.send(JSON.stringify({ k: 'hello', robot: 'Told', names: ['pose/x', 'pose/y', 'pose/heading', 'robot/battery'], ops: [], constants: [], logs: [], f: [] })); });
   await p.goto(url + path);
+  p.phase = async phase => { ws.send(JSON.stringify({ k: 'state', op: 'Told', phase, t, battery: 12, agent: false })); await sleep(250); };
+  p.battery = async n => { ws.send(JSON.stringify({ k: 's', f: Array.from({ length: n }, () => [t += 20, 3, 12]) })); await sleep(250); };
   p.pose = async (x, y, h) => { ws.send(JSON.stringify({ k: 's', f: [[t += 20, 0, x, 1, y, ...(h == null ? [] : [2, h])]] })); await sleep(250); };
   return p;
 };
@@ -151,6 +158,15 @@ await test('no heading means no arrow, and a robot far off the field is said to 
   const p = await fake(); await add(p); await p.pose(1, -1); assert.equal(await front(p), 0, 'an arrow with no heading');
   await p.pose(1, -1, 0); assert.ok(await front(p) > 50, 'no arrow with a heading'); assert.equal(await p.getByText('off the field').count(), 0);
   await p.pose(48, 24, 0); await p.getByText('off the field').waitFor();
+  assert.deepEqual(errors, []);
+});
+await test('after Stop the field keeps what it showed at Stop, and nothing older', async () => {
+  const p = await fake(), x = () => p.locator('.fread b').first().innerText(); await add(p);
+  await p.phase('running'); await p.pose(1, -1, 0); const was = await x(); assert.match(was, /\d/);
+  await p.phase('stopped'); await p.battery(300); assert.equal(await x(), was, 'the robot went away after Stop');
+  await p.phase('init'); await p.pose(0.5, 0, 0); const live = await x(); assert.notEqual(live, was, 'a pose sent in init does not show');
+  // This run never says where the robot is, so nobody knows any more.
+  await p.phase('running'); await p.battery(300); assert.doesNotMatch(await x(), /\d/); await p.phase('stopped'); await p.battery(300); assert.doesNotMatch(await x(), /\d/, 'an old position came back');
   assert.deepEqual(errors, []);
 });
 await test('the Robot box closes with Escape and a click outside, and the keyboard goes back to its button', async () => {

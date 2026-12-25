@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { S, useStore, last, isDemo, type Num } from '../store';
+import { S, useStore, held, isDemo, type Num } from '../store';
 import { toFtc, toScene, type Sys } from './fieldmap';
 import { createFlat, type Drawing, type Picture, type View } from './fieldview';
 import { create3d } from './field3d';
@@ -69,7 +69,7 @@ export default function Field() {
     return () => { ro.disconnect(); drawing.current = null; d.dispose(); };
   }, [flat, place]);
 
-  const x = last('pose/x'), y = last('pose/y'), h = last('pose/heading'), tx = last('pose/targetX'), ty = last('pose/targetY');
+  const x = held('pose/x'), y = held('pose/y'), h = held('pose/heading'), tx = held('pose/targetX'), ty = held('pose/targetY');
   const at = x != null && y != null ? toFtc(o.sys, { x, y, h: h ?? 0 }) : null;
   const run = S.ghost == null ? undefined : S.runs.find(r => r.n === S.ghost);
   // A saved run does not change, and can be long.
