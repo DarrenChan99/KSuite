@@ -10,7 +10,7 @@ const s = ({ c = 'currentColor', w = 2.6, dash }: S) => ({ stroke: c, width: w, 
 /** A line through points: "x y x y". */
 const L = ({ p, ...o }: { p: string } & S) => { const n = p.split(' ').map(Number); return <Line p={Array.from({ length: n.length / 2 }, (_, i): Pt => [n[2 * i], n[2 * i + 1]])} {...s(o)} />; };
 const P = ({ d, ...o }: { d: string } & S) => <Path d={d} {...s(o)} />;
-const B = ({ x, y, w: bw, h, t, ...o }: { x: number; y: number; w: number; h: number; t?: number } & S) => <Box x={x} y={y} w={bw} h={h} {...s({ ...o, w: t })} />;
+const B = ({ x, y, w, h, c }: { x: number; y: number; w: number; h: number; c?: string }) => <Box x={x} y={y} w={w} h={h} {...s({ c })} />;
 const C = ({ x, y, r, ...o }: { x: number; y: number; r: number } & S) => <Circle x={x} y={y} r={r} {...s(o)} />;
 const D = ({ x, y, r = 2.6, c = 'currentColor' }: { x: number; y: number; r?: number; c?: string }) => <circle cx={x} cy={y} r={r} fill={c} />;
 
@@ -22,17 +22,17 @@ export const PAGE_ART: Record<string, ReactNode> = {
   words: <><B x={6} y={6} w={30} h={36} /><L p="36 11 43 11 43 18 36 18" /><L p="36 22 43 22 43 29 36 29" c={AMBER} /><L p="13 16 29 16" w={3.6} /><L p="13 25 29 25" /><L p="13 33 24 33" /></>,
   // Weight and balance
   'center-of-mass': <><B x={6} y={22} w={36} h={12} /><C x={13} y={38} r={5} /><C x={35} y={38} r={5} /><C x={24} y={14} r={8} c={AMBER} /><L p="16 14 32 14" c={AMBER} /><L p="24 6 24 22" c={AMBER} /><L p="24 24 24 43" c={AMBER} dash="2 5" /></>,
-  'tipping-when-braking': <><L p="3 43 45 43" /><L p="8 26 33 35" w={3.4} /><C x={33} y={36} r={6} /><C x={10} y={28} r={5} /><L p="28 33 37 7" /><B x={33} y={4} w={11} h={8} c={CORAL} /><P d="M18 9Q25 8 28 14" c={CORAL} /><L p="23 14 28 14 29 9" c={CORAL} /></>,
+  'tipping-when-braking': <><L p="3 43 45 43" /><P d="M9 24L32 29L29 39L6 34Z" /><C x={31} y={37} r={5} /><C x={8} y={33} r={5} /><L p="24 27 33 8" w={3.4} /><B x={31} y={3} w={12} h={9} c={CORAL} /><P d="M38 18Q44 22 44 30" c={CORAL} /><L p="40 27 44 31 46 25" c={CORAL} /></>,
   'weight-budget': <><P d="M14 18H34L42 42H6Z" /><C x={24} y={11} r={7} /><L p="16 31 32 31" c={AMBER} /></>,
   'wheel-weights': <><B x={13} y={10} w={22} h={28} /><B x={4} y={7} w={7} h={13} /><B x={37} y={7} w={7} h={13} /><B x={4} y={28} w={7} h={13} /><B x={37} y={28} w={7} h={13} c={AMBER} /><D x={28} y={31} r={4.5} c={AMBER} /></>,
   // Torque, grip and gears
   'gear-ratios': <><C x={15} y={30} r={10} />{[0, 1, 2, 3, 4, 5].map(k => <L key={k} p={spoke(15, 30, 10, 14, k / 6)} w={3.4} />)}<D x={15} y={30} /><C x={35} y={16} r={6} c={AMBER} />{[0, 1, 2, 3, 4].map(k => <L key={k} p={spoke(35, 16, 6, 10, k / 5 + 0.04)} c={AMBER} w={3.4} />)}</>,
-  traction: <><C x={16} y={24} r={13} /><D x={16} y={24} /><B x={31} y={13} w={13} h={24} /><L p="3 39 45 39" /><L p="24 45 6 45" c={BLUE} /><L p="11 42 6 45" c={BLUE} /></>,
+  traction: <><C x={16} y={24} r={13} /><D x={16} y={24} /><B x={31} y={13} w={13} h={24} /><L p="3 39 45 39" /><L p="28 45 6 45" c={BLUE} w={3} /><L p="11 41 6 45 11 48" c={BLUE} w={3} /></>,
   'slip-or-stall': <><C x={28} y={23} r={13} /><D x={28} y={23} /><L p="6 40 45 40" /><P d="M11 14Q6 23 11 32" c={CORAL} /><P d="M5 17Q2 23 5 29" c={CORAL} /><L p="10 45 16 40" c={CORAL} /><L p="20 45 26 40" c={CORAL} /></>,
   'belts-chains-gears': <><C x={14} y={24} r={10} /><C x={38} y={24} r={5} /><D x={14} y={24} /><D x={38} y={24} /><P d="M13 10L39 15C47 17 47 31 39 33L13 38C-1 37 -1 11 13 10Z" c={AMBER} /></>,
-  'skipping-belts': <><P d="M5 43C8 29 40 29 43 43" /><L p="11 34 7 27" w={3.4} /><L p="24 31 24 24" w={3.4} /><L p="37 34 41 27" w={3.4} /><P d="M3 20C14 20 16 8 24 8S34 20 45 20" c={CORAL} w={3.2} /><L p="13 17 16 22" c={CORAL} /><L p="24 9 24 15" c={CORAL} /><L p="35 17 32 22" c={CORAL} /></>,
+  'skipping-belts': <><L p="3 43 7 43 10 34 16 34 19 43 23 43 26 34 32 34 35 43 39 43 42 34 45 34" /><L p="3 20 7 20 10 27 15 27 18 20 23 20 26 27 31 27 34 20 45 20" c={CORAL} w={3} /><P d="M13 13Q21 2 29 11" c={CORAL} /><L p="23 11 29 11 30 5" c={CORAL} /></>,
   'bearings-and-shafts': <><C x={24} y={24} r={19} /><C x={24} y={24} r={8} />{[0, 1, 2, 3, 4, 5].map(k => <D key={k} x={Math.round(24 + 13.5 * Math.cos(k * Math.PI / 3))} y={Math.round(24 + 13.5 * Math.sin(k * Math.PI / 3))} r={3.4} />)}</>,
-  'slipping-hubs': <><C x={24} y={29} r={15} /><P d="M19 23H29C34 27 33 37 24 37S14 27 19 23Z" /><B x={20} y={3} w={8} h={17} c={AMBER} /><L p="20 8 28 8" c={AMBER} /><L p="20 13 28 13" c={AMBER} /></>,
+  'slipping-hubs': <><C x={24} y={30} r={15} /><P d="M18 25H30C34 30 32 38 24 38S14 30 18 25Z" /><L p="20 4 20 19 24 24 28 19 28 4 20 4" c={AMBER} /><L p="24 4 24 11" c={AMBER} /></>,
   // Structure and materials
   materials: <><P d="M5 6H19V11H14V25H19V30H5V25H10V11H5Z" /><B x={26} y={7} w={18} h={18} /><B x={31} y={12} w={8} h={8} /><C x={14} y={39} r={6} /><L p="26 39 44 39" w={5} /></>,
   'bending-parts': <><L p="6 6 6 42" w={3.6} /><L p="7 17 42 17" dash="3 5" /><P d="M7 17C22 17 33 21 42 31" w={4} /><L p="42 34 42 45" c={CORAL} /><L p="38 41 42 45 46 41" c={CORAL} /></>,
@@ -104,11 +104,11 @@ export const PAGE_ART: Record<string, ReactNode> = {
   // Drivetrains
   mecanum: <><B x={3} y={4} w={11} h={17} /><B x={34} y={4} w={11} h={17} /><B x={3} y={27} w={11} h={17} /><B x={34} y={27} w={11} h={17} /><L p="5 8 12 17" /><L p="43 8 36 17" /><L p="5 40 12 31" /><L p="43 40 36 31" /><L p="18 24 31 24" c={AMBER} w={3.2} /><L p="26 19 31 24 26 29" c={AMBER} w={3.2} /></>,
   'field-centric': <><B x={4} y={4} w={40} h={40} /><P d="M10 31L22 24L29 36L17 43Z" /><L p="33 36 33 11" c={AMBER} w={3.2} /><L p="28 17 33 11 38 17" c={AMBER} w={3.2} /></>,
-  'tank-drive': <><B x={5} y={19} w={9} h={25} /><B x={27} y={19} w={9} h={25} /><L p="14 32 27 32" /><P d="M16 14C20 4 34 4 41 15" c={AMBER} /><L p="34 15 41 16 43 8" c={AMBER} /></>,
+  'tank-drive': <><B x={4} y={17} w={11} h={28} /><B x={28} y={17} w={11} h={28} />{[24, 31, 38].map(y => <g key={y}><L p={`5 ${y} 14 ${y}`} /><L p={`29 ${y} 38 ${y}`} /></g>)}<L p="15 31 28 31" /><P d="M16 11C22 2 35 2 42 12" c={AMBER} /><L p="35 12 42 12 43 5" c={AMBER} /></>,
   swerve: <><B x={18} y={13} w={12} h={22} /><L p="18 20 30 20" /><L p="18 28 30 28" /><P d="M40 14C49 33 32 48 17 42" c={AMBER} /><L p="21 37 16 42 22 46" c={AMBER} /><P d="M8 34C-1 15 16 0 31 6" c={AMBER} /><L p="27 11 32 6 26 2" c={AMBER} /></>,
   // Where you are
   coordinates: <><L p="8 41 8 7" /><L p="4 13 8 7 12 13" /><L p="8 41 43 41" /><L p="37 37 43 41 37 45" /><L p="9 17 30 17 30 40" dash="3 5" /><D x={30} y={17} c={AMBER} r={5} /></>,
-  odometry: <><D x={7} y={39} r={4} /><P d="M7 39C20 37 32 29 40 8" dash="3 5" /><P d="M7 39C24 40 37 36 43 29" c={CORAL} /><L p="41 14 43 23" c={CORAL} /><L p="39 19 43 23 46 17" c={CORAL} /></>,
+  odometry: <><D x={7} y={40} r={4} /><P d="M7 40C20 38 32 28 38 9" dash="3 5" /><P d="M7 40C22 42 36 38 42 24" c={CORAL} w={3.2} /><L p="34 27 42 24 44 33" c={CORAL} w={3.2} /></>,
   'dead-wheels': <><B x={3} y={9} w={42} h={11} /><L p="13 20 13 28" /><L p="35 20 35 28" /><C x={13} y={34} r={7} c={AMBER} /><C x={35} y={34} r={7} c={AMBER} /><D x={13} y={34} c={AMBER} /><D x={35} y={34} c={AMBER} /><L p="3 43 45 43" /></>,
   'pose-exponential': <><P d="M8 39C8 18 22 7 40 8" c={GREEN} w={3.2} /><L p="8 39 40 8" dash="3 5" /><D x={8} y={39} r={4} /><D x={40} y={8} r={4} /></>,
   heading: <><C x={24} y={25} r={18} /><L p="24 3 24 11" w={3.4} /><L p="24 25 34 36" c={AMBER} w={3.4} /><L p="24 25 14 36" dash="3 4" /><D x={24} y={25} r={3.4} /></>,
@@ -126,16 +126,16 @@ export const PAGE_ART: Record<string, ReactNode> = {
   'path-around-things': <><B x={16} y={17} w={16} h={16} c={CORAL} /><D x={6} y={39} r={4} /><P d="M6 39C3 5 24 2 42 12" /><L p="36 5 42 12 33 15" /></>,
   'pick-a-library': <><L p="3 43 45 43" /><B x={7} y={9} w={9} h={33} /><B x={18} y={15} w={9} h={27} c={AMBER} /><P d="M29 14L37 11L45 39L37 42Z" /></>,
   // Following it
-  'pure-pursuit': <><P d="M3 39C20 39 26 9 45 9" /><C x={13} y={35} r={18} dash="3 5" /><B x={8} y={30} w={10} h={10} /><D x={27} y={23} c={AMBER} r={5} /></>,
+  'pure-pursuit': <><P d="M3 24C20 24 30 9 45 9" /><C x={17} y={31} r={14} dash="3 5" /><B x={12} y={26} w={10} h={10} /><D x={26} y={17} c={AMBER} r={5.5} /></>,
   'follow-a-path': <><L p="3 37 45 37" w={3.2} /><P d="M10 7H24V20H10Z" /><L p="17 22 17 34" c={CORAL} w={3.2} /><L p="12 29 17 34 22 29" c={CORAL} w={3.2} /><L p="26 13 43 13" /><L p="37 8 43 13 37 18" /></>,
-  'slow-down-in-time': <><L p="42 5 42 43" w={4.4} /><L p="3 34 38 34" /><L p="6 34 6 29" w={3.4} /><L p="14 34 14 29" w={3.4} /><P d="M6 9C24 9 34 14 37 28" c={AMBER} w={3.2} /><L p="6 43 37 43" /></>,
-  turns: <><B x={10} y={21} w={22} h={22} /><L p="21 32 21 25" w={3.4} /><P d="M21 11C34 6 45 18 41 33" c={AMBER} w={3.2} /><L p="35 29 41 34 45 27" c={AMBER} w={3.2} /></>,
+  'slow-down-in-time': <><L p="42 5 42 43" w={4.4} /><B x={9} y={15} w={16} h={14} /><L p="2 18 4 18" /><L p="2 26 4 26" /><L p="26 37 39 37" c={AMBER} w={3} /><L p="26 32 26 42" c={AMBER} w={3} /><L p="39 32 39 42" c={AMBER} w={3} /><L p="3 46 42 46" /></>,
+  turns: <><B x={12} y={20} w={18} h={23} /><L p="6 23 6 40" w={4} /><L p="36 23 36 40" w={4} /><L p="15 30 21 24 27 30" /><P d="M13 11C24 2 39 6 43 20" c={AMBER} w={3.2} /><L p="36 16 43 21 46 13" c={AMBER} w={3.2} /></>,
   // Autonomous
   'plan-an-auto': <><B x={3} y={28} w={42} h={13} /><L p="16 29 16 40" /><L p="27 29 27 40" /><L p="39 27 39 6" c={AMBER} /><P d="M39 6L23 11L39 17" c={AMBER} /></>,
   'recover-when-it-fails': <><P d="M5 40H16C24 40 24 14 34 14" /><L p="34 8 43 20" c={CORAL} w={3.6} /><L p="43 8 34 20" c={CORAL} w={3.6} /><L p="16 40 41 40" /><L p="35 34 42 40 35 46" /></>,
   'reliable-autos': <><L p="4 14 8 18 15 8" /><L p="19 14 23 18 30 8" /><L p="34 14 38 18 45 8" /><L p="4 36 8 40 15 30" /><L p="20 30 29 40" c={CORAL} w={3.2} /><L p="29 30 20 40" c={CORAL} w={3.2} /><L p="34 36 38 40 45 30" /></>,
   // The camera
-  'camera-model': <><L p="5 8 5 25" w={3.6} /><L p="42 26 42 43" w={3.6} /><L p="6 9 41 41" c={BLUE} /><L p="6 24 41 27" c={BLUE} /><L p="24 4 24 21" /><L p="24 30 24 44" /></>,
+  'camera-model': <><D x={5} y={24} r={4} /><L p="5 24 42 6" w={1.6} /><L p="5 24 42 42" w={1.6} /><L p="20 11 20 37" c={BLUE} w={3.4} /><L p="42 42 42 8" w={3.4} /><L p="37 13 42 7 47 13" w={3.4} /></>,
   'camera-calibration': <><P d="M10 8L40 4L44 42L4 38Z" /><L p="20 7 18 39" /><L p="30 5 31 41" /><L p="8 18 41 16" /><L p="6 28 43 29" /><D x={14} y={13} r={4} /><D x={25} y={23} r={4} /><D x={36} y={35} r={4} /><D x={36} y={11} r={4} /><D x={13} y={33} r={4} /></>,
   'pick-a-camera': <><C x={13} y={18} r={10} /><C x={13} y={18} r={3.4} /><L p="13 29 13 39" /><L p="6 41 20 41" /><B x={27} y={20} w={18} h={21} c={AMBER} /><C x={36} y={30} r={5} c={AMBER} /></>,
   'camera-delay': <><B x={3} y={19} w={28} h={22} /><C x={17} y={30} r={6.5} /><L p="9 19 12 13 21 13 24 19" /><C x={36} y={13} r={10} c={AMBER} /><L p="36 7 36 13 41 15" c={AMBER} /></>,
@@ -148,9 +148,9 @@ export const PAGE_ART: Record<string, ReactNode> = {
   'ball-flight': <><P d="M4 42C14 -4 32 -4 44 42" dash="3 5" /><P d="M4 42C10 14 27 5 34 28" /><C x={34} y={32} r={6} c={AMBER} /><L p="3 45 45 45" /></>,
   'shot-table': <><B x={5} y={7} w={38} h={34} /><L p="6 18 42 18" /><L p="24 8 24 40" /><L p="10 29 19 29" c={AMBER} w={4} /><L p="29 29 38 29" c={AMBER} w={4} /></>,
   // The shooter
-  flywheel: <><C x={17} y={30} r={14} /><D x={17} y={30} r={3.4} /><L p="17 30 17 18" /><L p="17 30 7 36" /><L p="17 30 27 36" /><C x={33} y={12} r={8} c={AMBER} /><L p="42 6 46 4" /><L p="43 13 47 12" /></>,
-  'shot-recovery': <><L p="3 14 45 14" c={AMBER} dash="4 5" /><P d="M3 15H9L13 36C17 18 20 15 25 15L29 36C33 18 37 15 45 15" w={3.2} /></>,
-  'turret-aim': <><C x={19} y={29} r={14} /><L p="19 29 39 9" w={5} /><D x={19} y={29} r={4} /><P d="M38 22C49 36 34 50 24 45" c={AMBER} /><L p="30 41 24 45 30 48" c={AMBER} /></>,
+  flywheel: <><C x={17} y={30} r={14} /><D x={17} y={30} r={3.4} /><L p="17 30 17 18" /><L p="17 30 7 36" /><L p="17 30 27 36" /><C x={32} y={13} r={8} c={AMBER} /><L p="41 7 45 4" /><L p="42 14 46 13" /></>,
+  'shot-recovery': <><L p="4 5 4 43 45 43" /><L p="5 21 45 21" c={AMBER} dash="4 5" /><P d="M6 21H13L18 36C25 36 27 21 35 21H44" w={3.2} /><C x={24} y={10} r={6.5} /></>,
+  'turret-aim': <><C x={19} y={27} r={14} /><L p="19 27 39 7" w={5} /><D x={19} y={27} r={4} /><P d="M38 21C46 33 37 46 24 45" c={AMBER} /><L p="29 41 24 45 30 47" c={AMBER} /></>,
   'shoot-while-moving': <><B x={13} y={29} w={21} h={9} /><C x={17} y={41} r={4} /><C x={30} y={41} r={4} /><L p="2 30 8 30" /><L p="2 38 8 38" /><P d="M25 28C25 12 30 6 36 9" dash="3 5" /><C x={39} y={13} r={6} c={AMBER} /></>,
   // Honest testing
   'five-checks': <><L p="10 9 10 39" /><L p="19 9 19 39" /><L p="28 9 28 39" /><L p="37 9 37 39" /><L p="3 34 45 13" c={GREEN} w={3.4} /></>,
