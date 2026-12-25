@@ -46,8 +46,24 @@ The explanation.
 - **Try** is answered on the figure: the reader sets one slider and presses Check. `slider` is the slider's exact name, `goal` the range that is right in the slider's own units. Work the range out, don't eyeball it. Don't put it inside `Auto`.
 - `npm run check` fails on a slider name the figure doesn't have, or an answer number past the options.
 
+## Drawing kit
+
+In `components/sketch.tsx`. For a figure that plays over time, not only with sliders:
+
+```tsx
+const { ref, w } = useWidth(), clock = useClock(ref, 4, 2);   // loops 0 to 4 s; rests at 2 with reduced motion
+return <Figure svg={ref} w={w} h={240} label="…" controls={<><PlayPause clock={clock} /><Slide name="Time" value={clock.t} set={clock.set} min={0} max={4} step={0.05} unit=" s" digits={1} /></>}>
+  <Tags w={w} h={240} at={[{ x, y, text: 'where it is', color: REAL }, { x: gx, y, text: 'target', color: TARGET }]} />
+</Figure>;
+```
+
+- **Colors** mean the same everywhere: `REAL` blue, `TARGET` amber, `GOOD` green, `WRONG` coral.
+- **Tags** puts each name next to its spot and moves it if it would cover another. Keep to about four.
+- **useClock** plays only while on screen. Call `clock.stop()` when the reader drags something. A clocked figure needs no `<Auto>`.
+
 ## What readers can do
 
+- **Find a page** by problem ("my lift falls down") or by idea (SOTM). Every page has `aliases:`, the words people type. Problems and their causes are in `lib/problems.mjs`, and `scripts/search.test.mjs` holds search to real queries.
 - **Copy an equation** as LaTeX or as a picture, and a diagram as a picture. Selecting text copies the LaTeX of any equation in it.
 - **How it was tested** is a section at the end of each page, with a link under the title. Leave a line empty and it isn't shown.
 
@@ -60,7 +76,7 @@ The explanation.
 
 - **Finish a page:** set `status: ready`. The build stops if a gap or its proof is missing.
 - **Public build:** `PUBLIC=1 npm run build` leaves out every draft. With no ready pages, the site says the library isn't open yet.
-- **Method, not finished code.** A page helps a team work it out: predict, measure, know if it worked. The check lists drafts with more than six lines of Java, and stops one from being marked ready.
+- **Snippets, not programs.** One idea in each, 8 lines at most, a title in the fence (```` ```java title="Read the speed" ````), then a few words on what it does. The check warns about drafts and stops a ready page.
 - **Page icons** are picked from the words in the title. To choose another, add `icon: camera` at the top of the file. Names are in `lib/icons.json`, drawings in `components/icons.tsx`.
 - **Topics** are headings in `content/library/meta.json`: `---[key]Topic---` with an icon, `---Subtopic---` without. A new page has to be listed under one, or the check fails. The files stay flat, so moving a page between topics never changes its address.
 - **Page ideas** are in `lib/ideas.json`. They are folded away at the bottom of the front page of the draft site and never in the public build. `npm run page "Learn from the last run"` starts one with its icon and question filled in, then add it to `content/library/meta.json`.

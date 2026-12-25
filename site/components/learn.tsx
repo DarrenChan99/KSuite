@@ -8,17 +8,19 @@ const NONE = {};
  *  With sliders: <Auto moves={{ 'Loop time': [8, 95] }}><LoopGap /></Auto> moves them.
  *  Without: <Auto><OpModeLife /></Auto> draws the figure again piece by piece, in the order it was drawn. */
 export function Auto({ moves, children }: { moves?: Record<string, [number, number]>; children: ReactNode }) {
-  const [on, set] = useState(true), [still, setStill] = useState(false), box = useRef<HTMLDivElement>(null), run = on && !still;
+  const [on, set] = useState(true), [still, setStill] = useState(false), [clocked, setClocked] = useState(false), box = useRef<HTMLDivElement>(null), run = on && !still && !clocked;
+  // A figure with its own clock already plays and has its own button.
+  useEffect(() => setClocked(!!box.current?.querySelector('[data-clock]')), []);
   useEffect(() => { if (matchMedia('(prefers-reduced-motion: reduce)').matches) setStill(true); }, []);
   useEffect(() => {
-    const svg = box.current?.querySelector('.fig > svg'); if (moves || !run || !svg) return;
+    const svg = box.current?.querySelector('.fig > svg'); if (moves || !run || !svg || box.current!.querySelector('[data-clock]')) return;
     const parts = [...svg.children], a = parts.map((el, i) => { const from = i / parts.length * 0.55; return el.animate([{ opacity: 0.08 }, { opacity: 0.08, offset: from }, { opacity: 1, offset: from + 0.05 }, { opacity: 1, offset: 0.97 }, { opacity: 0.08 }], { duration: 8000, iterations: Infinity }); });
     const seen = new IntersectionObserver(e => a.forEach(x => e.at(-1)!.isIntersecting ? x.play() : x.pause())); seen.observe(svg);
     return () => { seen.disconnect(); a.forEach(x => x.cancel()); };
   }, [run, !moves]);
   const stop = (e: { target: EventTarget }) => { if (on && (e.target as Element).closest(moves ? 'input, .fig button, .grip' : '.fig')) set(false); };
   return <div className="auto" ref={box} onPointerDownCapture={stop} onKeyDownCapture={stop}><Play.Provider value={run && moves ? moves : NONE}>{children}</Play.Provider>
-    {!still && <button type="button" className="auto-btn" onClick={() => set(!on)}>{on ? <Pause aria-hidden /> : <Go aria-hidden />}{on ? 'Pause' : 'Play'}</button>}</div>;
+    {!still && !clocked && <button type="button" className="auto-btn" onClick={() => set(!on)}>{on ? <Pause aria-hidden /> : <Go aria-hidden />}{on ? 'Pause' : 'Play'}</button>}</div>;
 }
 
 /** Ask before telling. The reader picks, then sees why. `hints` says what each wrong answer got wrong, in the same order as options:
