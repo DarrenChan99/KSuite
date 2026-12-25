@@ -71,7 +71,7 @@ export function Home({ pages, model }: { pages: string[]; model: boolean }) {
   }, []);
   return <main className={'home' + (no3d ? ' no3d' : '')}>
     <div className="stage" ref={stage} id="top">
-      <div className="navhold"><nav className="nav"><a href="#top" className="mark"><Mark of="suite" size={19} />K Suite</a><span><a href="#tools">Tools</a><a href="#autos">Autos</a><a href="#load">Load</a><a href="#dash">Dash</a></span>{open ? <Link href="/library">Library</Link> : <a href="#library">Library</a>}</nav></div>
+      <div className="navhold"><nav className="nav"><a href="#top" className="mark"><Mark of="suite" size={19} />K Suite</a><span><a href="#tools">Tools</a><a href="#autos">Autos</a><a href="#load">Load</a><a href="#dash">Dash</a></span><div className="ends">{open ? <Link href="/library">Library</Link> : <a href="#library">Library</a>}<Link href="/docs">Guides</Link></div></nav></div>
       <div className="pin"><canvas ref={canvas} aria-hidden="true" /></div>
       <div className="opening-wrap"><Opening open={open} /></div>
       <Chapter id="tools" hate="I hate CADing the same pulley again" name="K Tools" status="Works in Fusion. Its newest features still need a test there." extra={<p className="read"><b><span ref={teeth}>20</span> teeth</b><b><span ref={dia}>31.83</span> mm pitch diameter</b></p>} link={<a className="more" href="https://github.com/DarrenChan99/KTools">Get it on GitHub</a>}>Thirteen buttons for the parts you draw over and over. Type the numbers, check the preview, press OK.</Chapter>

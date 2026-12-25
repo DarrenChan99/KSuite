@@ -38,3 +38,5 @@ html:has(.home){scroll-behavior:smooth;scroll-padding-top:0}
 @media(max-width:600px){.answer li{grid-template-columns:1fr;gap:3px}}
 /* Two long names don't fit side by side on a narrow card, so the second slider moves to its own row. */
 .wall .controls .slide{max-width:none;flex:1 1 max-content}.wall .slide input{width:70px}
+
+.nav .ends { display: flex; gap: 22px; }
