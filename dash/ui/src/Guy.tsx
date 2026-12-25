@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { S, isDemo, type Msg } from './store';
 import { loose, play, type Body } from './guy-frames.js';
 import './guy.css';
@@ -19,7 +19,8 @@ export function Guy({ typing = false }: { typing?: boolean }) {
   const m = S.chat.at(-1), n = S.chat.length, all = applied(), yes = all.length, seen = useRef({ n, yes, all, missed: false }), body = useRef<Body>(null);
   const missed = m?.from === 'agent' && MISSED.test(m.text);
   // Things that happen once, such as an answer coming in, show for a moment.
-  useEffect(() => {
+  // Before the browser draws. In a later redraw he stands idle first, and on a busy page that redraw can be late.
+  useLayoutEffect(() => {
     const was = seen.current, sure = yes > was.yes && all.some(p => !was.all.includes(p) && landed(p)); seen.current = { n, yes, all, missed }; setSlow(false);
     const more = n > was.n, now = sure ? 'done' : more && (m?.from === 'error' || m?.from === 'agent' && REFUSED.test(m.text)) ? 'stuck' : more && m?.from === 'agent' && !missed ? 'answering' : ''; setBrief(now);
     if (sure) body.current?.fx('applied'); else if (was.missed && more && S.agent && (m?.from === 'read' || m?.from === 'propose' || now === 'answering')) body.current?.fx('joined');
