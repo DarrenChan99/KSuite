@@ -1,0 +1,31 @@
+---
+title: What K Dash is
+description: A live dashboard in your browser, served by the robot. Graphs, tuning, logs and saved runs.
+tested: Simulated robot only. K Dash has not run on a Control Hub.
+---
+
+<Shot src="/docs/dash/overview.jpg" alt="K Dash in a browser. On the left the Tune panel with flywheel constants, in the middle three live graphs of target, speed, error and power.">
+The real page, running against the simulated robot. The wheel settles below its target because `kS` is 0.
+</Shot>
+
+K Dash is a web page that your robot serves. You open it on a laptop that can reach the robot. Nothing to install on the laptop except a browser.
+
+- **Graphs** in the middle. Any number your code sends becomes a line.
+- **Tune** on the left. Change a constant while the OpMode runs.
+- **Logs** at the bottom, without opening Android Studio.
+- **Runs** on the right. Each run is kept so you can compare it with the next one.
+- **Field** shows where your code thinks the robot is.
+
+There is also an optional panel for an AI agent. Nothing else needs it.
+
+## Try it without a robot
+
+[Open the demo](/dash-demo/index.html?demo). It is the same page with a pretend robot inside it. Its wheel uses numbers measured on one of Kalipso's flywheels. The dip when a ball goes through is invented.
+
+## Before you use it at an event
+
+K Dash has to be off in matches. See [Turn it off for matches](/docs/dash/matches/).
+
+## Next
+
+[Install K Dash](/docs/dash/install/).

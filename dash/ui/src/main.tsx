@@ -9,7 +9,6 @@ import './style.css';
 import { S, useStore, connect, cmd, isDemo, isInside, hush, linger } from './store';
 import { Graph, DRAG, dragged } from './Graph';
 import { Signals, Tune, Runs, Logs, Agent, Field } from './panels';
-import { CopyToAgent } from './Copy';
 import { Help, useKeys, STOP } from './keys';
 
 const GraphPanel = (p: IDockviewPanelProps<{ signals: string[] }>) => {
@@ -99,7 +98,6 @@ function App() {
       <span className={'phase ' + S.phase}>{S.phase === 'running' ? 'Running' : S.phase === 'init' ? 'Ready' : 'Stopped'}</span>
       <span className="sp" />
       <button className="btn ghosty" onClick={() => addGraph([])}><LineChart size={15} /><span>Graph</span></button><button className="btn ghosty" onClick={addField}><MapIcon size={15} /><span>Field</span></button>
-      <CopyToAgent />
     </header>
     <div className="mid">{stripe('left')}{tool('left')}
       <main><div className="dock"><DockviewReact className="dockview-theme-k" components={views} onReady={e => {

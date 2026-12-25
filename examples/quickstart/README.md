@@ -34,4 +34,4 @@ Put the robot on blocks the first time, and follow [`dash/FIRST-RUN.md`](../../d
 
 ## Use your own project instead
 
-Follow "Put it on your robot" in [`dash/README.md`](../../dash/README.md), then copy the Java files from `TeamCode/` here.
+Follow [Install K Dash](../../site/content/docs/dash/install.mdx), then copy the Java files from `TeamCode/` here.

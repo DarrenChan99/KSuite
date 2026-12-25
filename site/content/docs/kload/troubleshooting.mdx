@@ -1,0 +1,52 @@
+---
+title: When K Load doesn't work
+description: Find what you see, then do what it says.
+aliases: [error, not working, build fails]
+tested: Messages were read from the code. Nothing was tried on a hub.
+---
+
+For what `./gradlew kload` printed, see [What each message means](/docs/kload/messages/). This page is for everything else.
+
+## My change doesn't show on the robot
+
+- Did it say `Running on the robot`? If not, [read the message](/docs/kload/messages/).
+- Was the change outside team code? A library or asset needs a full install.
+- Is it in an `@OnCreate`, `@OnCreateEventLoop` or `@OpModeRegistrar` method? Those keep running from the last full install.
+
+## The build says "K Load and Sloth both swap team code"
+
+Remove Sloth. The steps are under [Install](/docs/kload/install/).
+
+## The build warns "K Load will be off on the robot"
+
+There is no `kload.keys` file.
+
+```bash title="Make a key"
+./gradlew kloadKey -Pkload.laptop=pit-laptop-1
+```
+
+Put the printed line in `TeamCode/src/main/assets/kload.keys`, then do a normal install.
+
+## "refusing to put a private key inside the git repo"
+
+Your home folder is itself a git repository. Add the line `.kload/` to its `.gitignore` and run the command again.
+
+## "already exists. I won't overwrite a key"
+
+This laptop already has a key. Its public line should already be in `kload.keys`.
+
+## "kload.keys is not usable"
+
+Each line is one laptop name, a space, and its key. Two lines can't use the same name.
+
+## Even a normal build fails
+
+Check `gradle.properties` for `org.gradle.configuration-cache` and turn it off.
+
+## "Unsupported class file major version"
+
+Your Java is too new for your project's Gradle. Point `JAVA_HOME` at JDK 17.
+
+## Deploys are off, or waiting code never starts
+
+Restart the robot. If the robot's storage can write files but not delete them, code can wait forever. This is a known weak spot.

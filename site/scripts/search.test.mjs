@@ -2,12 +2,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { buildIndex } from '../lib/search-index.mjs';
+import { buildIndex, guideIndex } from '../lib/search-index.mjs';
 import { searcher, order } from '../lib/search.mjs';
 import { PROBLEMS } from '../lib/problems.mjs';
 
 const { coming = [] } = JSON.parse(readFileSync(new URL('../content/library/meta.json', import.meta.url), 'utf8'));
-const docs = buildIndex(fileURLToPath(new URL('../content/library/', import.meta.url))), search = searcher(docs, PROBLEMS);
+const docs = [...buildIndex(fileURLToPath(new URL('../content/library/', import.meta.url))), ...guideIndex(fileURLToPath(new URL('../content/docs/', import.meta.url)))], search = searcher(docs, PROBLEMS);
 const FIRST = { SOTM: 'shoot-while-moving', 'shoot on the move': 'shoot-while-moving', PID: 'pid', IMU: 'imu', CoG: 'center-of-mass', TOF: 'distance-sensors', EKF: 'kalman', FF: 'feedforward', SysId: 'system-identification', fsm: 'state-machines', gyro: 'imu', kG: 'gravity|system-identification', strafe: 'mecanum', 'road runner': 'pick-a-library', 'pure pursuit': 'pure-pursuit', 'bulk reads': 'loop-time', 'dead wheels': 'dead-wheels', brownout: 'battery-sag', 'april tag': 'apriltags', 'limit switch': 'switches-and-beam-breaks|touch-sensor|magnetic-limit-switch', windup: 'saturation', portfolio: 'show-your-work', 'field centric': 'field-centric',
   // typos
   odometery: 'odometry', mecanam: 'mecanum', feedfoward: 'feedforward', 'kalmen filter': 'kalman', turet: 'turret-aim', encoder: 'encoders' };
@@ -22,3 +22,6 @@ for (const p of PROBLEMS) for (const [, , page] of p.causes) if (page && !coming
 assert.deepEqual(order(search('zzqx')), []);
 assert.equal(bad.length, 0, '\n' + bad.join('\n'));
 console.log(`ok  search: ${Object.keys(FIRST).length + Object.keys(TOP3).length} queries, ${PROBLEMS.length} problems`);
+
+// The tools' guides are in the same search.
+for (const [q, url] of Object.entries({ 'install k dash': '/docs/dash/install/', 'install k load': '/docs/kload/install/', 'tune a constant': '/docs/dash/tune/', 'k load messages': '/docs/kload/messages/' })) assert.ok(search(q).pages.slice(0, 3).some(p => p.url === url), `${q}: ${search(q).pages.slice(0, 3).map(p => p.url)}`);

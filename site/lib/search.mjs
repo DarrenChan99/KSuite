@@ -30,7 +30,7 @@ function hit(q, list, typing) {
 export function searcher(docs, problems) {
   const pages = docs.map(d => ({ d, title: words(d.title), alias: d.aliases.flatMap(words), head: d.heads.flatMap(words), desc: words(d.desc), body: d.words.split(' ').map(stem), names: d.aliases.map(plain) }));
   const known = problems.map(p => ({ p, says: [p.say, ...p.also].map(s => ({ s: plain(s), w: words(s) })) }));
-  const bySlug = new Map(docs.map(d => [d.url.split('/').filter(Boolean).pop(), d]));
+  const bySlug = new Map(docs.filter(d => d.url.startsWith('/library/')).map(d => [d.url.split('/').filter(Boolean).pop(), d]));
 
   return function search(/** @type {string} */ query) {
     const q = plain(query), qw = words(query).length ? words(query) : q.split(' ').filter(Boolean);

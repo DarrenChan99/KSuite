@@ -5,6 +5,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PAGES = HERE.parent.parent / "site/content/library"
+DOCS = HERE.parent.parent / "site/content/docs"
+# The docs call our own tools. K Dash's source, and the stand-in for FTC Dashboard's @Config that K Load's tests use.
+OURS = [HERE.parent.parent / "dash/core/src", HERE.parent.parent / "kload/android/src/test/java"]
 LIB = HERE / "build/lib"
 SDKS = ["11.0.0", "12.0.0"]  # 12.0.0 is the newest on Maven Central, checked 2026-12-24
 AARS = ["RobotCore", "Hardware", "FtcCommon", "RobotServer", "Vision"]
@@ -63,6 +66,7 @@ def index(jars):
             if simple not in best or (r, len(n)) < best[simple][0]:
                 best[simple] = ((r, len(n)), n[:-6].replace("/", "."))
     found.update({k: v[1] for k, v in best.items()})
+    found.update(KDash="org.ksuite.dash.KDash", KTune="org.ksuite.dash.KTune", Config="com.acmerobotics.dashboard.config.Config")
     return found
 
 
@@ -141,7 +145,7 @@ def javac(source, name, jars):
     with tempfile.TemporaryDirectory() as tmp:
         (Path(tmp) / name).write_text(source, encoding="utf-8")
         r = subprocess.run(["javac", "-J-Duser.language=en", "-encoding", "utf-8", "--release", "8", "-proc:none", "-Xlint:-options", "-Xlint:deprecation",
-                            "-classpath", os.pathsep.join(map(str, jars)), "-d", tmp, str(Path(tmp) / name)],
+                            "-classpath", os.pathsep.join(map(str, jars)), "-sourcepath", os.pathsep.join(map(str, OURS)), "-implicit:none", "-d", tmp, str(Path(tmp) / name)],
                            capture_output=True, text=True)
     found = []  # [line, "error" or "warning", message]
     for line in r.stderr.split("\n"):
@@ -218,14 +222,13 @@ def main():
     selftest()
     bad = 0
     for v in SDKS:
-        out, count = check(PAGES, v)
-        fails = sum(kind == "FAIL" for _, _, kind, _ in out)
-        bad += fails
-        print(f"\n== FTC SDK {v}: {count} java blocks, {fails} errors")
-        for page, line, kind, text in out:
-            print(f"{kind}  site/content/library/{page}:{line}  {text}")
-        if not count:
-            print("No Java in the library, so there is nothing to compile."); sys.exit(0)  # pages teach the method, so this is normal
+        for root in (PAGES, DOCS):
+            out, count = check(root, v)
+            fails = sum(kind == "FAIL" for _, _, kind, _ in out)
+            bad += fails
+            print(f"\n== FTC SDK {v}, {root.name}: {count} java blocks, {fails} errors")
+            for page, line, kind, text in out:
+                print(f"{kind}  site/content/{root.name}/{page}:{line}  {text}")
     print("\nALL COMPILE. Compiling is not the same as working on a robot." if not bad else "\nSOMETHING FAILED")
     sys.exit(1 if bad else 0)
 

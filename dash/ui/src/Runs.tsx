@@ -40,7 +40,7 @@ function Row({ r, leave }: { r: Run; leave: (row: HTMLElement) => void }) {
       <span>{r.op}, {((r.t.at(-1)! - r.t0) / 1000).toFixed(0)} s, {when(r.wall)}</span>
       {r.late && <span className="late">The page opened during this run, so its start may be off.</span>}
       {mod.length > 0 && <code>{mod.map(c => `${c.name} ${show(c.value)}`).join(', ')}</code>}
-      <div><button className="btn" aria-pressed={on} onClick={compare}><Layers size={14} />{on ? 'Hide' : 'Compare'}</button><button className="ic" title="Save as CSV" aria-label={`Save ${name} as CSV`} onClick={() => csv(r)}><Download size={15} /></button><button className="ic" title="Delete" aria-label={`Delete ${name}`} onClick={() => remove()}><Trash2 size={15} /></button></div>
+      <div><button className="btn" aria-pressed={on} onClick={compare}><Layers size={14} />{on ? 'Hide' : 'Compare'}</button><button className="btn" title="Save this run as a CSV file" aria-label={`Save ${name} as CSV`} onClick={() => csv(r)}><Download size={14} />Save</button><button className="ic" title="Delete" aria-label={`Delete ${name}`} onClick={() => remove()}><Trash2 size={15} /></button></div>
     </div></div>;
 }
 

@@ -1,0 +1,30 @@
+---
+title: Read the logs
+description: See your Log.d and RobotLog lines in the browser.
+aliases: [logcat, RobotLog, Log.d, match logs]
+tested: The panel on the simulated robot. Reading the hub's log was tested with a stand-in program, not on a hub.
+---
+
+Press **Logs** at the bottom left.
+
+K Dash reads your app's own Android log, so lines you already write show up with no change.
+
+```java title="Write a line"
+RobotLog.d("arm reached %d", motor.getCurrentPosition());
+```
+
+`%d` is replaced by the whole number after the comma. Don't write lines in every loop unless you need them.
+
+## Find a line
+
+- Type in **Search the log**.
+- Choose **Warnings and errors** or **Errors** in the list.
+- Tick **System lines** to see Android and FTC messages. They are hidden unless they report a problem.
+- Click a line to copy it.
+
+## Why some lines are missing
+
+- Lines that differ only in their numbers are thinned to about two a second, with a count such as `×40`.
+- Passwords and long keys are shown as `[hidden]`. This works by looking for words like "password", so it can't catch every secret. Read a log before you post it.
+
+The full, unthinned log stays on the hub in `/sdcard/FIRST/matchlogs`.

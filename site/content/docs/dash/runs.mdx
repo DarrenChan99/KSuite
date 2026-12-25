@@ -1,0 +1,43 @@
+---
+title: Save and compare runs
+description: Keep a run, lay it behind the next one, and record on the robot with no laptop.
+aliases: [csv, export, AdvantageScope, wpilog, recording, match graph]
+tested: Simulated robot. Recording was never tried on a hub, and AdvantageScope itself was not opened.
+---
+
+## In the browser
+
+When an OpMode stops, K Dash keeps the run. Open **Runs** on the right.
+
+<Shot src="/docs/dash/runs.jpg" alt="The Runs panel with two saved runs. One is being compared, drawn faintly behind the live graphs.">
+**Compare** draws a saved run faintly behind the live one, lined up from Start.
+</Shot>
+
+- **Compare** shows it. **Hide** takes it away.
+- **Save** downloads a CSV file: a `seconds` column, then one column per signal. A spreadsheet opens it.
+- Double click the name, or press **F2**, to rename it.
+- The bin deletes it. **Ctrl+Z** brings it back.
+
+The browser keeps the newest 12 runs for each robot name. They are in this browser on this laptop only. The online demo keeps them only until you close it.
+
+## On the robot, with no laptop
+
+Turn recording on, for example in your OpMode's init.
+
+```java title="Start recording"
+KDash.record(true);
+```
+
+It stays on until the app restarts, and works while K Dash is switched off. Signals, constants and OpMode changes are written. Log lines are not.
+
+Later, plug in USB and run this in the `ksuite` folder. It needs `adb`, which comes with Android Studio, on your PATH.
+
+```bash title="Get the runs off the hub"
+node dash/agent/runs.mjs pull
+```
+
+It copies them into `kdash-runs` and writes a `.csv` and a `.wpilog` for each. AdvantageScope is meant to open the `.wpilog`.
+
+The hub keeps at most 100 MB and deletes the oldest first.
+
+Read the current manual yourself before you record at an event.

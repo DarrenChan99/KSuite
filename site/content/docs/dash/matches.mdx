@@ -1,0 +1,27 @@
+---
+title: Turn it off for matches
+description: An OpMode called K Dash on/off closes it, and it stays closed after a restart.
+aliases: [R704, competition, inspection, disable]
+tested: The on/off OpMode compiles against the FTC SDK. It has not been run on a hub.
+---
+
+## Why
+
+The 2026-27 competition manual, rule R704.D (read in Team Update 15), bans extra streaming tools such as FTC Dashboard and Panels on the robot's Wi-Fi. K Dash is that kind of tool. R704.C also says programming laptops must be off the robot's Wi-Fi during matches.
+
+[Read the current manual](https://ftc-resources.firstinspires.org/ftc/game/cm-html) yourself. It changes during the season.
+
+## Turn it off
+
+1. On the Driver Station, choose the OpMode **K Dash on/off** and press **Init**.
+2. **Read the line before you press anything.** It is a switch, not an "off" button.
+3. If it says `K Dash is ON`, press **Start**. It should then say `K Dash is OFF`. Press Stop.
+4. If it already says `K Dash is OFF`, press Stop. Pressing Start would turn it **on**.
+
+**How you know it worked:** `http://192.168.43.1:8080/k` says that K Dash is off, and an open K Dash page says it lost the robot.
+
+[Recording](/docs/dash/runs/), if your code turned it on, carries on. It writes to the hub and sends nothing.
+
+## Turn it back on
+
+Run the same OpMode again and press Start when it says OFF.
