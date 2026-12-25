@@ -1,28 +1,14 @@
 import Link from 'next/link';
-import type { Node } from 'fumadocs-core/page-tree';
-import { TOPICS, iconFor, pageTree, shortFor, slugOf, source } from '@/lib/source';
+import { iconFor, shortFor, slugOf, source } from '@/lib/source';
 import ideas from '@/lib/ideas.json';
 import { Icon, type IconName } from './icons';
-import { Outline, type Leaf, type Topic } from './outline';
+import { RobotFront, type Leaf } from './robot-front';
 
-/** What the outline shows beside a page: its own figure, moving as it does on the page, and its question. Read from the page's text. */
-async function leaf(url: string): Promise<Leaf> {
-  const p = source.getPages().find(q => q.url === url)!, raw = await p.data.getText('raw');
-  const auto = /<Auto(?: moves=\{\{([\s\S]*?)\}\})?>\s*<(\w+)/.exec(raw);
-  const fig = auto?.[2] ?? [...raw.matchAll(/^\s*<([A-Z]\w+) \/>/gm)][0]?.[1];
-  const moves = Object.fromEntries([...(auto?.[1] ?? '').matchAll(/(["']?)([^"',:{}[\]]+)\1\s*:\s*\[\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\]/g)].map(m => [m[2].trim(), [+m[3], +m[4]] as [number, number]]));
-  return { url, short: shortFor(p)!, slug: slugOf(p), icon: iconFor(p), title: p.data.title, desc: p.data.description, draft: p.data.status === 'draft', fig, moves };
-}
-const leaves = (nodes: Node[]) => Promise.all(nodes.flatMap(n => n.type === 'page' && n.url !== '/library' && n.url !== '/library/' ? [leaf(n.url)] : []));
-
-/** The library's front page: topics, their subtopics, their pages, in meta.json's order. */
-export async function Pages() {
-  const topics: Topic[] = await Promise.all(pageTree().children.flatMap(t => t.type !== 'folder' ? [] : [(async () => ({
-    name: String(t.name), ...TOPICS[t.$id ?? ''] ?? { icon: 'page' as const, short: String(t.name) },
-    groups: [{ name: '', pages: await leaves(t.children) }, ...await Promise.all(t.children.flatMap(s => s.type !== 'folder' ? [] : [leaves(s.children).then(pages => ({ name: String(s.name), pages }))]))].filter(g => g.pages.length),
-  }))()]));
-  if (!topics.length) return <><p>No page is ready yet. A page goes up once it has been tested on a robot and a person has checked it.</p><p><Link href="/">Back to K Suite</Link></p></>;
-  return <Outline topics={topics}><Ideas /></Outline>;
+/** The library's front page. */
+export function Pages() {
+  const leaves: Record<string, Leaf> = Object.fromEntries(source.getPages().filter(p => p.slugs.length).map(p => [slugOf(p), { slug: slugOf(p), url: p.url, short: String(shortFor(p)), title: String(p.data.title), icon: iconFor(p) }]));
+  if (!Object.keys(leaves).length) return <><p>No page is ready yet. A page goes up once it has been tested on a robot and a person has checked it.</p><p><Link href="/">Back to K Suite</Link></p></>;
+  return <RobotFront leaves={leaves}><Ideas /></RobotFront>;
 }
 
 /** Pages nobody has written yet, from lib/ideas.json. Folded away, and the public build leaves them out. */

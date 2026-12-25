@@ -75,7 +75,8 @@ return <Figure svg={ref} w={w} h={240} label="…" controls={<><PlayPause clock=
 - **Snippets, not programs.** One idea in each, 8 lines at most, a title in the fence (```` ```java title="Read the speed" ````), then a few words on what it does. The check warns about drafts and stops a ready page.
 - **Page icons** are picked from the words in the title. To choose another, add `icon: camera` at the top of the file. Names are in `lib/icons.json`, drawings in `components/icons.tsx`.
 - **Topics** are headings in `content/library/meta.json`: `---[key]Topic---` with an icon, `---Subtopic---` without. A new page has to be listed under one, or the check fails. The files stay flat, so moving a page between topics never changes its address.
-- **Shape drafts** are at `/library/shapes/`: four other ways to find a page, and one page laid out in each. Where a page sits in them is in `lib/shapes.mjs`, and a new page needs a place in it or the check fails. They are never in the public build. Drop the losers once Ken picks.
+- **The front page is the robot.** Which part or idea holds a page is in `lib/parts.mjs`. A new page needs a place there, or the check fails.
+- **Fault pages open as branches.** A page that starts with a "Likely cause, check in this order | Quick test" table is one. `lib/faults.mjs` says where each cause is explained. If you change a cause in the table, change it there too: the check compares them.
 - **Page ideas** are in `lib/ideas.json`. They are folded away at the bottom of the front page of the draft site and never in the public build. `npm run page "Learn from the last run"` starts one with its icon and question filled in, then add it to `content/library/meta.json`.
 - **Diagrams** live in `components/figures.tsx` and `components/concepts.tsx`. A new one shows up in the `/` menu by itself.
 - **The sums behind them:** `lib/physics.ts`. `npm run check` works each one out a second way.
