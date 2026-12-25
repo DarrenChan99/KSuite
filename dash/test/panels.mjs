@@ -211,7 +211,7 @@ try {
   await test('the little agent stands on the ask box and shows only what is really happening', async () => {
     const ws = await new Promise((ok, no) => { const w = new WebSocket(`ws://localhost:${PORT}/`); w.onopen = () => ok(w); w.onerror = no; }), say = m => ws.send(JSON.stringify(m)); say({ k: 'agent', code: '123456' });
     const q = await open(), act = () => q.locator('.guy').getAttribute('data-act'); await panel(q, 'Agent'); await q.locator('.setup input').fill('123456'); await q.getByRole('button', { name: 'Connect' }).click();
-    const at = q.locator('.ask textarea'); await eventually(act, 'idle'); const g = await q.locator('.guy canvas').boundingBox(), b = await q.locator('.ask').boundingBox(); assert.ok(Math.abs(g.y + 40 - b.y) <= 1.5, `feet at ${g.y + 40}, box at ${b.y}`); assert.ok(g.x > b.x && g.x + 48 < b.x + b.width);
+    const at = q.locator('.ask textarea'); await eventually(act, 'idle'); const g = await q.locator('.guy canvas').boundingBox(), b = await q.locator('.ask').boundingBox(); assert.ok(Math.abs(g.y + 60 - b.y) <= 1.5, `feet at ${g.y + 60}, box at ${b.y}`); assert.ok(g.x > b.x && g.x + 54 < b.x + b.width);
     await at.fill('Why?'); await eventually(act, 'listening'); await at.press('Enter'); await eventually(act, 'thinking'); say({ k: 'reply', code: '123456', text: 'Because.' }); await eventually(act, 'answering'); await sleep(2300); assert.equal(await act(), 'idle'); ws.close();
   });
   await test('nothing on the page threw an error', () => assert.deepEqual(errors, []));

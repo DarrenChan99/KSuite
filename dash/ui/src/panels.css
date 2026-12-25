@@ -36,4 +36,4 @@ kbd{font:12px var(--font);min-width:24px;height:23px;padding:0 6px;display:inlin
 @media(pointer:coarse){.newest{min-height:40px}.kmenu button{padding-block:11px}}
 @media(max-width:500px){.bar .find{flex:1 0 100%;max-width:none}.bar select{flex:0 1 112px;width:112px}.bar .count{display:none}.logs li{flex-wrap:wrap;gap:0 8px;padding-block:2px}.logs li span,.logs li b{min-width:0}.logs li p{order:1;flex:1 0 100%}}
 /* The agent stands on the top edge of the ask box. Row 20 of its 24 rows is that edge. */
-.ask{position:relative;margin-top:36px}.guy{position:absolute;right:10px;bottom:calc(100% - 7px);display:flex;align-items:flex-end;gap:8px;pointer-events:none;color:var(--accent);font-size:12.5px}.guy span{padding-bottom:10px}.guy canvas{width:48px;height:48px;flex:none}
+.ask{position:relative;margin-top:42px}.guy{position:absolute;right:0;bottom:calc(100% - 11px);display:flex;align-items:flex-end;gap:2px;pointer-events:none;color:var(--accent);font-size:12.5px}.guy span{padding-bottom:15px}.guy canvas{width:72px;height:72px;flex:none}
