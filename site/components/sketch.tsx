@@ -1,10 +1,14 @@
 'use client';
 import { CopyFigure } from './copy';
+import { Pause, Play as Go } from 'lucide-react';
+import { place, type Tag } from '@/lib/labels';
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import rough from 'roughjs';
 
 /** Hand-drawn shapes in the Excalidraw look. The same seed gives the same wobble, so a drawing stays still while you drag. */
 export const INK = '#d6d6d6', DIM = '#7d7d7d', BLUE = '#7cc8ff', AMBER = '#f5b83d', GREEN = '#5fd39a', CORAL = '#ff8a6b';
+/** One meaning each, on every drawing: measured or real, the target or what to watch, good, wrong. */
+export const REAL = BLUE, TARGET = AMBER, GOOD = GREEN, WRONG = CORAL;
 type S = { stroke?: string; width?: number; fill?: string; dash?: string; seed?: number; rough?: number };
 const gen = rough.generator();
 const opts = (s: S) => ({ stroke: s.stroke ?? INK, strokeWidth: s.width ?? 1.8, roughness: s.rough ?? 0.9, bowing: 0.8, seed: s.seed ?? 7, fill: s.fill, fillStyle: 'solid' as const, preserveVertices: true });
@@ -21,6 +25,28 @@ export function Arrow({ a, b, ...s }: { a: [number, number]; b: [number, number]
   return <><Line p={[a, b]} {...s} /><Line p={[h(0.45), b, h(-0.45)]} {...s} dash={undefined} /></>;
 }
 export const Label = ({ x, y, children, color = INK, size = 18, anchor = 'middle' }: { x: number; y: number; children: ReactNode; color?: string; size?: number; anchor?: 'start' | 'middle' | 'end' }) => <text x={x} y={y} fill={color} fontSize={size} textAnchor={anchor} fontFamily="Excalifont, cursive">{children}</text>;
+
+/** Names next to the things they name, moved apart so none covers another. A name that had to go far gets a thin line back. About four at once is plenty.
+ *  <Tags w={w} h={300} at={[{ x, y, text: 'target', color: TARGET }]} /> */
+export function Tags({ at, w, h }: { at: (Tag & { color?: string })[]; w: number; h: number }) {
+  return <>{place(at, w, h).map((p, i) => <g key={i}>{p.far && <path d={`M${at[i].x} ${at[i].y}L${p.x} ${p.y - (p.y > at[i].y ? 14 : -5)}`} stroke={DIM} strokeWidth={1} />}<Label x={p.x} y={p.y} color={at[i].color} size={at[i].size ?? 17}>{at[i].text}</Label></g>)}</>;
+}
+
+/** Time for a figure that plays: `clock.t` runs from 0 to `seconds` and starts again, until the reader presses Pause or moves a time slider.
+ *  It only runs while on screen. With reduced motion it waits at `rest`, so choose a moment that shows the idea.
+ *  const clock = useClock(ref, 4, 2); ... controls={<><PlayPause clock={clock} /><Slide name="Time" value={clock.t} set={clock.set} min={0} max={4} step={0.05} unit=" s" digits={1} /></>} */
+export function useClock(ref: RefObject<Element | null>, seconds: number, rest = 0) {
+  const [t, show] = useState(rest), [playing, play] = useState(false), now = useRef(rest);
+  useEffect(() => { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) play(true); }, []);
+  useEffect(() => {
+    if (!playing) return; let raf = 0, last = 0;
+    const tick = (ms: number) => { raf = requestAnimationFrame(tick); if (last && ms - last < 32) return; now.current = (now.current + (last ? Math.min(50, ms - last) / 1000 : 0)) % seconds; last = ms; show(now.current); };
+    const o = new IntersectionObserver(e => { cancelAnimationFrame(raf); last = 0; if (e.at(-1)!.isIntersecting) raf = requestAnimationFrame(tick); }); o.observe(ref.current!);
+    return () => { o.disconnect(); cancelAnimationFrame(raf); };
+  }, [playing, seconds, ref]);
+  return { t, playing, stop: () => play(false), toggle: () => play(p => !p), set: (v: number) => { play(false); now.current = v; show(v); } };
+}
+export const PlayPause = ({ clock }: { clock: { playing: boolean; toggle: () => void } }) => <button type="button" className="btn play" data-clock="" onClick={clock.toggle}>{clock.playing ? <Pause aria-hidden /> : <Go aria-hidden />}{clock.playing ? 'Pause' : 'Play'}</button>;
 
 /** How wide to draw. Wide screens get the 680 drawing, scaled. Phones get a drawing made for their width, so the letters keep their size. */
 export function useWidth() {

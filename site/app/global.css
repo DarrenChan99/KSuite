@@ -6,7 +6,6 @@
 :root,.dark{--font:var(--font-geist-sans),system-ui,sans-serif;--mono:var(--font-geist-mono),ui-monospace,monospace;--font-sans:var(--font);--font-mono:var(--mono);
 --color-fd-background:#191919;--color-fd-foreground:#ededed;--color-fd-muted:#1f1f1f;--color-fd-muted-foreground:#a8a8a8;--color-fd-popover:#212121;--color-fd-popover-foreground:#ededed;--color-fd-card:#1f1f1f;--color-fd-card-foreground:#ededed;--color-fd-border:#303030;--color-fd-primary:#ededed;--color-fd-primary-foreground:#191919;--color-fd-secondary:#212121;--color-fd-secondary-foreground:#ededed;--color-fd-accent:#292929;--color-fd-accent-foreground:#ededed;--color-fd-ring:#c7b8ff}
 html{background:#191919;scrollbar-color:#3d3d3d transparent}body{overflow-x:clip}::selection{background:#4a4a4a}
-.k-copy{--h:40px;cursor:pointer;width:max-content;background:#0a0a0a;border:1px solid #2b2b2b}
 /* library */
 .lib-logo{font-weight:600;font-size:16px;letter-spacing:-.02em}#nd-sidebar{background:#191919}
 .lib-head{display:grid;gap:14px;padding-bottom:6px}.lib-head h1{font-size:clamp(30px,3.4vw,40px);font-weight:500;letter-spacing:-.035em;line-height:1.08}.lib-head p{font-size:19px;color:var(--text-2);line-height:1.5;max-width:52ch}.draft{display:inline-block;vertical-align:.45em;margin-left:14px;font-size:13px;letter-spacing:0;color:var(--you);background:#2f2818;border-radius:7px;padding:4px 9px}
@@ -62,7 +61,9 @@ html{background:#191919;scrollbar-color:#3d3d3d transparent}body{overflow-x:clip
 .prose table{border:1px solid var(--line-strong);border-radius:12px;background:none;font-size:15.5px;font-variant-numeric:tabular-nums;border-collapse:separate;border-spacing:0;overflow:hidden}
 .prose thead th{background:var(--raised);color:var(--text);font-weight:500}.prose :is(th,td){border:0;padding:10px 14px;background-clip:padding-box}.prose :is(tbody tr,thead) :is(th,td){border-inline:0}.prose tbody td{border-top:1px solid var(--line);background:none}.prose tbody td:first-child{color:var(--text)}.prose tbody td{color:var(--text-2)}
 /* code is as quiet as an equation */
-.prose figure.shiki{background:var(--panel);border:0;border-radius:14px}
+.prose figure.shiki{background:var(--panel);border:0;border-radius:14px;box-shadow:none}
+/* a titled snippet: the name of the one idea, a copy button, a hairline, the code */
+.prose figure.shiki>div:first-child:not(:only-child){border-bottom:1px solid var(--line);min-height:40px;padding-inline:16px 8px}.prose figure.shiki figcaption{font-size:14px;color:var(--text-2);margin:0}.prose figure.shiki figcaption~* button,.prose figure.shiki button{color:var(--text-3)}
 @media(max-width:700px){.prose table{font-size:14.5px}.prose :is(th,td){padding:9px 10px}.prose figure.shiki{font-size:12.5px}}
 /* two sliders a row, and a third one keeps its half instead of stretching across */
 @media(min-width:701px){.slide:not(:only-of-type){max-width:calc(50% - 13px)}}
@@ -77,10 +78,11 @@ html{background:#191919;scrollbar-color:#3d3d3d transparent}body{overflow-x:clip
 
 /* learn.tsx: a figure that runs by itself, and a question to answer before the explanation */
 .auto{position:relative}.auto .fig{padding-top:48px}.auto-btn{position:absolute;left:14px;top:12px;display:flex;align-items:center;gap:6px;height:30px;padding:0 11px 0 9px;border-radius:8px;background:#2a2a2a;color:var(--text-3);font-size:13px;cursor:pointer}.auto-btn svg{width:13px;height:13px}@media(hover:hover){.auto-btn:hover{color:#fff}}@media(pointer:coarse){.auto-btn{height:40px;top:6px}}
+.fig .btn.play{display:flex;align-items:center;gap:6px}.play svg{width:13px;height:13px}.fig .play svg{display:inline;width:13px}.auto:has([data-clock]) .fig{padding-top:20px}
 .peek .auto-btn{display:none}.peek .auto .fig{padding-top:16px}
 .guess{margin:26px 0;padding:4px 0 4px 18px;border-left:2px solid var(--line-strong)}.guess>p{font-size:19px;line-height:1.45;color:var(--text);margin:0 0 14px;text-wrap:pretty}.guess [role=group]{display:grid;gap:7px}
 .guess [role=group] button{display:flex;align-items:center;gap:12px;min-height:46px;padding:9px 14px 9px 10px;border:1px solid var(--line);border-radius:11px;background:var(--panel);text-align:left;font-size:16px;line-height:1.4;color:var(--text-2);cursor:pointer;transition:border-color .15s,transform .12s}.guess [role=group] button:active{transform:scale(.99)}@media(hover:hover){.guess [role=group] button:hover{border-color:var(--line-strong);color:var(--text)}}
-.guess button i{flex:none;display:grid;place-items:center;width:26px;height:26px;border:1px solid var(--line-strong);border-radius:50%;font:13px/1 var(--hand);font-style:normal;color:var(--text-3)}
+.guess button i{flex:none;display:grid;place-items:center;width:26px;height:26px;border:1px solid var(--line-strong);border-radius:50%;font:12.5px/1 var(--mono);font-style:normal;color:var(--text-3)}
 .guess [role=group] button[data-is=right]{border-color:var(--done);color:var(--text)}.guess button[data-is=right] i{border-color:var(--done);color:var(--done)}.guess [role=group] button[data-is=wrong]{border-color:#6b4438;color:var(--text-3)}.guess button[data-is=wrong] i{border-color:var(--stuck);color:var(--stuck)}
 .guess .why{margin-top:13px;font-size:16px;line-height:1.6;color:var(--text-2);animation:peek .25s var(--ease)}.guess .why b{font-weight:500;color:var(--text)}.guess .show{display:inline-block;margin-left:10px;min-height:32px;padding:0 4px;color:var(--text);text-decoration:underline;text-underline-offset:4px;text-decoration-color:#666;cursor:pointer}
 .try[data-hit]>.guess{border-left-color:var(--done)}.guess .check{min-height:40px;padding:0 18px;border:1px solid var(--line-strong);border-radius:10px;background:var(--raised);font-size:15px;color:var(--text);cursor:pointer}@media(pointer:coarse){.guess .check{min-height:44px}}

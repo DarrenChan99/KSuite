@@ -8,6 +8,12 @@ notTested: The steps are the usual method. The graph is a simulation with invent
 
 Tuning is an experiment. Change one number, run the same move, and look at the graph. If you change two numbers you won't know which one helped.
 
+<Guess ask="A level slide has 0.05 of power in friction, and kP is 2 per meter. With kP alone, how far short can it stop?" options={["Nowhere, it always arrives", "About 25 mm", "About 250 mm"]} answer={1}>
+
+It stops where the push equals friction: 2 times the error is 0.05, so the error is 0.025 m.
+
+</Guess>
+
 Try it here first. Raise kP until it goes past the target, then add kD.
 
 <TunePosition />
@@ -26,7 +32,7 @@ $$
 e_\text{left} \approx \frac{k_S}{k_P}
 $$
 
-In the simulation kS is 0.05. At a kP of 2 that leaves 0.05 ÷ 2 = 25 mm.
+$e_\text{left}$ is where it can stop, and $k_S$ is the power that friction takes. $t$ is time in seconds, and $k_I$ is power per meter-second.
 
 ## The steps
 
@@ -38,34 +44,52 @@ In the simulation kS is 0.05. At a kP of 2 that leaves 0.05 ÷ 2 = 25 mm.
 6. Still a small gap? Improve the feedforward. Add kI only if that isn't enough, with [a limit on it](/library/saturation).
 7. Test with a full and a low battery, loaded and empty, both directions.
 
-```java
-double lastPosition;
-final ElapsedTime loop = new ElapsedTime();
+For the D part, use the measured speed with a minus sign in place of the change in error. It brakes the same, and doesn't kick when the target jumps. Time each loop and divide by it.
 
-double pd(double target, double position) {
-    double dt = Math.max(loop.seconds(), 1e-3);
-    loop.reset();
-    double speed = (position - lastPosition) / dt;
-    lastPosition = position;
-    return kP * (target - position) - kD * speed;
+```java title="P on position, D on speed"
+double pd(double target, double position, double velocity) {
+    return kP * (target - position) - kD * velocity;
 }
+double kP, kD;
 ```
 
-This uses the measured speed in place of the change in error. It gives the same braking, and no kick when the target jumps. Set `lastPosition` once before you start.
+`velocity` is the measured speed, in the units of `position` per second. Start with `kD` at 0, and limit the output while you check the sign.
 
-## Speed loops are different
+## How you know it worked
+
+Before tuning, write down what good means: how close, and how soon. Then run the same move five times. Every run should meet it, with no buzzing while it holds. Measure the end with a ruler too, because the encoder can't see a slipping string.
+
+<Accordions>
+
+<Accordion title="Speed loops are different">
 
 A flywheel's speed usually needs only feedforward and kP. The book below says velocity loops typically don't need kD.
 
 <Write about="what you look at on the graph, and when you call it good enough" />
 
-## Common mistakes
+</Accordion>
+
+<Accordion title="Common mistakes">
 
 - **It swings no matter what.** Look for a slow loop or loose gears before lowering kP. Late readings make any loop swing.
 - **It was fine yesterday.** Compare the battery voltage first.
 - **It's good in one direction only.** Usually gravity that nobody added.
 
-## Sources
+</Accordion>
+
+</Accordions>
+
+## Read next
+
+[Measure your mechanism](/library/system-identification), [cascade](/library/cascade), [learn from the last run](/library/learn-from-the-last-run).
+
+<Accordions>
+
+<Accordion title="Sources">
 
 - [Controls Engineering in FRC, by Tyler Veness](https://file.tavsys.net/control/controls-engineering-in-frc.pdf), the sections on manual tuning and the derivative term.
 - [gm0: Control loops](https://gm0.org/en/latest/docs/software/concepts/control-loops.html)
+
+</Accordion>
+
+</Accordions>

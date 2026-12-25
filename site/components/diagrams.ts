@@ -8,3 +8,6 @@ export * from './figures-sensors';
 export * from './concepts';
 export * from './labs';
 export * from './learn';
+export * from './figures-learn';
+// "Show the working": folded away until the reader asks.
+export { Accordion, Accordions } from 'fumadocs-ui/components/accordion';

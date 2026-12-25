@@ -4,7 +4,6 @@ import { Pencil } from 'lucide-react';
 import { DocsBody, DocsPage } from 'fumadocs-ui/layouts/docs/page';
 import defaults from 'fumadocs-ui/mdx';
 import { iconFor, neighbours, source } from '@/lib/source';
-import { CopyToAgent } from '@/components/copy-to-agent';
 import * as diagrams from '@/components/diagrams';
 import { Icon } from '@/components/icons';
 import { Pages } from '@/components/shelf';
@@ -29,7 +28,7 @@ export default async function Page({ params }: P) {
   </DocsPage>;
   return <DocsPage toc={toc} tableOfContent={{ style: 'clerk' }} footer={{ items: neighbours(page.url) }}>
     <div className="lib-head"><Icon name={iconFor(page)} /><h1>{d.title}{d.status === 'draft' && <span className="draft">Draft</span>}</h1><p>{d.description}</p><Byline d={d} />
-      <div className="lib-do"><CopyToAgent url={`/llms.mdx${page.url}.md`} />{process.env.K_WRITE && <a className="lib-edit" href={`${process.env.K_WRITE}/#${page.slugs.join('/')}`}><Pencil />Edit</a>}</div></div>
+      <div className="lib-do">{process.env.K_WRITE && <a className="lib-edit" href={`${process.env.K_WRITE}/#${page.slugs.join('/')}`}><Pencil />Edit</a>}</div></div>
     <DocsBody><CopySelection /><Body components={{ ...defaults, ...diagrams, span, Write, Pages } as any} /></DocsBody>
     <Testing d={d} />
   </DocsPage>;

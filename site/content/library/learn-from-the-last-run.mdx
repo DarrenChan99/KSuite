@@ -1,0 +1,162 @@
+---
+title: "Iterative learning control (ILC)"
+description: "Learn from the last run: if a move misses the same way every time, the next run can fix it."
+aliases: ["ILC", "iterative learning", "learning from the last run", "repetitive error", "auto misses the same way", "run to run", "Q filter", "learning gain"]
+icon: repeat
+status: draft
+notTested: Nothing here was run on a robot. The drawing is a simulation with invented numbers.
+---
+
+Your auto drives the same move and misses the same way every time. Can the last run's miss correct the next one? Yes, for the part that repeats. The part that is new each time can't be learned.
+
+<Guess ask="A mechanism misses by the same amount every run, plus some random shake. It learns the whole of each miss, many times over. What is left?" options={["Nothing", "The random part, made bigger", "The repeating part"]} answer={1}>
+
+The repeating part is learned away. But each run also copies the last run's shake into the command, so you get two helpings of randomness. At a gain of 1 the random miss grows by the square root of 2, about 1.4 times.
+
+</Guess>
+
+<IlcRuns />
+
+Try it: set the look ahead to 0 and watch the runs get better, then worse.
+
+## The math
+
+Run $k$ sends the command $u_k(t)$ and misses by $e_k(t)$, wanted minus measured. After the run, build the next command:
+
+$$
+u_{k+1}(t) = Q\big[\,u_k(t) + \gamma\, e_k(t + \lambda)\,\big]
+$$
+
+$e_k$ is the miss on run $k$, $\gamma$ the gain (how much of it to believe), $\lambda$ the look ahead and $Q$ a smoothing filter. It works on the part that repeats, such as lag, drag and gravity, and not on slip, bumps or noise.
+
+<Accordions>
+
+<Accordion title="Show the working: each part of the rule">
+
+- $t$ is time into the run. $k$ counts runs.
+- $\gamma$ is the learning gain: how much of the miss to believe.
+- $\lambda$ is the look ahead, in seconds. A command acts late, so you correct it with the miss that came a moment **later**. You can, because the run is over and you have all of it.
+- $Q$ is a smoothing filter run over the finished command. It looks both ways in time, so it adds no lag.
+
+The gain stops the robot from chasing one noisy run. The filter stops it from learning fast wiggles, which are mostly noise or places where your idea of the mechanism is wrong.
+
+</Accordion>
+
+<Accordion title="Show the working: when it settles">
+
+Take the simplest mechanism, where the output is $p$ times the command. Put that into the rule and the miss becomes
+
+$$
+e_{k+1} = (1 - \gamma p)\,e_k \quad\Rightarrow\quad \text{shrinks when } |1 - \gamma p| < 1
+$$
+
+A real mechanism lags, so the test is made at every frequency $\omega$:
+
+$$
+\left| Q(e^{j\omega})\left(1 - \gamma\, e^{j\omega\lambda} P(e^{j\omega})\right) \right| < 1
+$$
+
+$P$ is how the mechanism answers a wiggle at that frequency (its size and delay), $j$ is $\sqrt{-1}$ and $\omega$ is in radians per sample. If this holds everywhere, each run's repeating miss is no bigger than the one before. If it fails, the miss can grow for many runs, even when the math says it would shrink again later.
+
+With noise of size $\sigma$ on each reading, and the simplest mechanism, the typical miss settles at
+
+$$
+\sigma\sqrt{\frac{2}{2 - \gamma p}}
+$$
+
+That is my own working, checked in this site's tests. A small gain learns slowly but adds little noise.
+
+</Accordion>
+
+<Accordion title="The update in code">
+
+Keep the table as a correction you add on top of your normal command. Then build the next one:
+
+```java title="Learn from the run you just drove"
+double[] learn(double[] table, double[] miss, int ahead, double gain) {
+    double[] next = table.clone();
+    for (int t = 0; t + ahead < table.length; t++) {
+        next[t] += gain * miss[t + ahead];
+        next[t] = Math.max(-0.1, Math.min(0.1, next[t]));
+    }
+    return next;
+}
+```
+
+`miss[t + ahead]` is the look ahead, in table steps: 3 is 60 ms at 20 ms a step. The last line in the loop caps the correction at 0.1 of full power. If the miss isn't in units of power, `gain` has to convert it.
+
+```java title="The filter Q"
+double[] smooth(double[] x) {
+    double[] y = x.clone();
+    for (int t = 1; t + 1 < x.length; t++)
+        y[t] = (x[t - 1] + 2 * x[t] + x[t + 1]) / 4;
+    return y;
+}
+```
+
+Run it on the new table before you drive it. Each step blends with its two neighbours, looking both ways, so nothing shifts in time. The drawing runs it twice.
+
+</Accordion>
+
+<Accordion title="What repeats, and how this differs from feedback">
+
+| Repeats, so it can be learned | Doesn't, so it can't |
+| --- | --- |
+| Lag and late response | Wheel slip on one tile |
+| Friction and gravity at the same place in the move | A bump from another robot |
+| A tight spot in a slide | Sensor noise |
+| Weight that is the same every time | A different starting spot |
+
+| | Feedback | Learning |
+| --- | --- | --- |
+| Acts | During the run | Between runs |
+| Uses | The miss right now | The whole last run |
+| Can act early | No | Yes |
+| Handles a surprise | Yes | No, and may copy it into the next run |
+
+Use both. Keep your [loop](/library/tune-pid) on, and let learning improve the command it starts from. A Stanford team did this on a race car driving lap after lap: the car learned its steering from earlier laps, on top of a normal controller.
+
+</Accordion>
+
+<Accordion title="When it makes things worse">
+
+- **Gain too high**, or the wrong look ahead. The runs ring harder each time.
+- **Mostly random error.** It only adds noise.
+- **A different start** or a different move. Last run's lesson no longer fits.
+- **The motor is already at full power.** The stored correction keeps growing and nothing changes.
+- **A run that hit something.** Throw it away. Don't learn from it.
+
+</Accordion>
+
+</Accordions>
+
+## Try it safely between runs
+
+1. Pick one fixed move in an empty space. Same start mark, charged battery.
+2. Store the correction as a table: one number for each 20 ms.
+3. After a run, stop. Work out the new table on a laptop or a spreadsheet, not during the run.
+4. Start with a gain near 0.3. That is a cautious guess, not a sourced number.
+5. Cap how much the table may add, for example 0.1 of full power. Don't raise any speed limit.
+6. A person checks the plot, then presses start.
+7. Keep the best table. If a run is worse than the one before it, go back.
+
+**How you know it worked:** the typical miss falls, stays down on runs you didn't learn from, and still falls after you move the robot away and set it down again.
+
+<Write about="which of your moves misses the same way every time" />
+
+## Read next
+
+[Measure your mechanism](/library/system-identification) first: a good model leaves less to learn.
+
+<Accordions>
+
+<Accordion title="Sources">
+
+- [Rogers, Chu, Moore, Oomen and Tan: Iterative learning control, a tutorial](https://repository.tudelft.nl/file/File_7a21b110-0053-427d-8418-b1b90d78222d), 2024. The update rule with Q, look ahead and the frequency test.
+- [Kevin Moore: Iterative learning control, an expository overview](https://people.mines.edu/kmoore/wp-content/uploads/sites/186/2022/03/survey.pdf), Colorado School of Mines
+- [Kapania and Gerdes, Stanford: Multiple-lap path tracking](https://arxiv.org/pdf/1902.00611)
+- Bristow, Tharayil and Alleyne, [A survey of iterative learning control](https://scholarsmine.mst.edu/mec_aereng_facwork/1328), IEEE Control Systems Magazine, 2006. Only the abstract was read: it surveys two decades of results on stability, performance, learning transients and robustness, with four popular design methods.
+
+</Accordion>
+
+</Accordions>
