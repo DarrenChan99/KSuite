@@ -104,6 +104,8 @@ The test loop does almost nothing. To learn what it costs your robot, add `KDash
 
 Now do the "off" row of step 8. Then run `K Dash on/off` again to turn it on, and check the page comes back.
 
+**11. Recording.** Add `KDash.record(true);` next to `KDash.showCost(true);` and install. Turn K Dash off (step 10). Run `Dash first run` for 30 seconds and press Stop. Plug in USB and run `node dash/agent/runs.mjs pull` in the K Suite folder. The `.csv` should be about 30 seconds long, with `test/number` and `test/wave`. Then run it again and pull the hub's power switch mid-run. After a restart, pull again: the second file should open and end within a second or so of the power going. Write down how much was missing.
+
 ## The log
 
 Plug in USB and run this on the laptop:
