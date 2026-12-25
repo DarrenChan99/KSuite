@@ -29,7 +29,7 @@ public class LogTest {
     public final TemporaryFolder tmp = new TemporaryFolder();
     private Path home, classes, key;
     private Keys keys;
-    private String libs, publicKey;
+    private String libs, publicKey, adb;
     private FakeRobot robot;
 
     @Before
@@ -47,6 +47,7 @@ public class LogTest {
                 "-d", classes.toString(), src.toString()));
         libs = Pack.fingerprint(Collections.singletonList(src), Collections.singletonList(classes), "org.team");
         robot = new FakeRobot(tmp.getRoot().toPath().resolve("robot"), keys, libs).start();
+        adb = Script.write(tmp.getRoot().toPath().resolve("adb"), "exec " + Script.ADB + " \"$@\"");
     }
 
     @After
@@ -65,18 +66,25 @@ public class LogTest {
                     "--d8", System.getProperty("d8.jar"), "--android", System.getProperty("android.jar"), "--classpath", classes.toString(),
                     "--cache", tmp.getRoot() + "/cache", "--wait", "3"));
         }
-        cmd.addAll(Arrays.asList("--adb", System.getProperty("fake.adb")));
-        if (mode.equals("hang")) {
+        cmd.addAll(Arrays.asList("--adb", adb));
+        if (mode.equals("hang") && Script.WINDOWS) {
+            cmd.addAll(0, Arrays.asList("python3", System.getProperty("ctrl.c"), stopNow().toString()));
+        } else if (mode.equals("hang")) {
             // A background check can inherit an ignored SIGINT. Give this JVM the same
             // signal handling as a foreground command. exec keeps the pid we interrupt.
             cmd.addAll(0, Arrays.asList("python3", "-c", "import os, signal, sys; "
                     + "signal.signal(signal.SIGINT, signal.SIG_DFL); os.execv(sys.argv[1], sys.argv[1:])"));
         }
         ProcessBuilder b = new ProcessBuilder(cmd).redirectErrorStream(true).redirectOutput(new File(tmp.getRoot(), "screen"));
-        b.environment().put("FAKE_ROOT", robot.shared.toString());
+        b.environment().put("FAKE_ROOT", Script.path(robot.shared));
         b.environment().put("FAKE_MODE", mode);
         for (int i = 1; i < more.length; i += 2) b.environment().put(more[i], more[i + 1]);
         return b.start();
+    }
+
+    /** On Windows, Ctrl-C is pressed when this file appears. */
+    private Path stopNow() {
+        return tmp.getRoot().toPath().resolve("stop-now");
     }
 
     private int finish(Process p) throws Exception {
@@ -156,7 +164,7 @@ public class LogTest {
 
     @Test
     public void unpluggedHalfWaySaysThatTheRobotSideIsMissing() throws Exception {
-        assertEquals(4, finish(run("ok", "deploy", "FAKE_LOSE", "4 before", "FAKE_CALLS", tmp.getRoot() + "/calls")));
+        assertEquals(4, finish(run("ok", "deploy", "FAKE_LOSE", "4 before", "FAKE_CALLS", Script.path(tmp.getRoot().toPath()) + "/calls")));
         has(log(), "device offline", "ROBOT LOG MISSING", "RESULT exit 4");
     }
 
@@ -165,7 +173,8 @@ public class LogTest {
         Process p = run("hang");
         for (int i = 0; i < 400 && !(Files.exists(home.resolve(".kload/logs")) && !logs().isEmpty()
                 && new String(Files.readAllBytes(logs().get(0)), Bytes.UTF8).contains("start push")); i++) Thread.sleep(50);
-        assertEquals(0, new ProcessBuilder("kill", "-INT", String.valueOf(p.pid())).start().waitFor());
+        if (Script.WINDOWS) Files.createFile(stopNow());
+        else assertEquals(0, new ProcessBuilder("kill", "-INT", String.valueOf(p.pid())).start().waitFor());
         assertEquals(130, finish(p));
         String s = new String(Files.readAllBytes(logs().get(0)), Bytes.UTF8);
         has(s, "start push", "RESULT stopped before it finished");

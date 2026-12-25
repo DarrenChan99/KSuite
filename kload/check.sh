@@ -68,9 +68,10 @@ core_tests &&
 java -Dkload.lives="${LIVES:-300}" -cp "$OUT/core$SEP$OUT/coret$SEP$JUNIT" com.kalipso.kload.AllTests || fail "engine"
 
 step "The laptop side, through a stand-in adb, with the real D8"
+if [ "$SEP" = ';' ]; then cc -municode -o "$OUT/launch.exe" cli/src/test/windows/launch.c || fail "no C compiler for the stand-in adb"; fi
 javac -encoding utf-8 -Xlint:all,-options --release 11 -cp "$OUT/core" -d "$OUT/cli" cli/src/main/java/com/kalipso/kload/cli/*.java &&
 javac -encoding utf-8 -Xlint:-options --release 11 -cp "$OUT/core$SEP$OUT/cli$SEP$JUNIT" -d "$OUT/clit" cli/src/test/java/com/kalipso/kload/cli/*.java &&
-units -Dfake.adb="$PWD/cli/src/test/fake-adb.sh" -Dd8.jar="$LIB/r8.jar" -Dandroid.jar="$LIB/sdk-12.0.0/RobotServer/assets/java/android.jar" \
+units -Dfake.adb="$(native "$PWD/cli/src/test/fake-adb.sh")" -Dlauncher="$OUT/launch.exe" -Dctrl.c="$(native "$PWD/cli/src/test/windows/ctrl_c.py")" -Dd8.jar="$LIB/r8.jar" -Dandroid.jar="$LIB/sdk-12.0.0/RobotServer/assets/java/android.jar" \
   -cp "$OUT/core$SEP$OUT/cli$SEP$OUT/clit$SEP$JUNIT" org.junit.runner.JUnitCore com.kalipso.kload.cli.DeployTest com.kalipso.kload.cli.PackTest com.kalipso.kload.cli.LogTest \
   com.kalipso.kload.cli.ClaimTest com.kalipso.kload.cli.LeakTest com.kalipso.kload.cli.SetupTest || fail "laptop side"
 
@@ -103,7 +104,7 @@ if ! echo "$CLASSES" | grep -q 'android/KLoad.class'; then fail "nothing to scan
 elif javap -c -p $CLASSES | grep -E "$NEW"; then fail "it uses Java that Android 7 lacks"; else echo "ok  no Java newer than Android 7"; fi
 
 step "kload.gradle, in a real Gradle build of a small FTC app"
-if [ -n "${ANDROID_HOME:-}" ] && [ -n "${GRADLE_HOME:-}" ]; then android/gradle-check.sh || fail "kload.gradle"
+if [ -n "${ANDROID_HOME:-}" ] && [ -n "${GRADLE_HOME:-}" ]; then LAUNCHER="$OUT/launch.exe" android/gradle-check.sh || fail "kload.gradle"
 elif [ -n "$FULL" ]; then fail "set ANDROID_HOME and GRADLE_HOME for this part"
 else echo "SKIPPED. Set ANDROID_HOME and GRADLE_HOME to run it"; fi
 

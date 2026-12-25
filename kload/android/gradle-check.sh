@@ -4,9 +4,11 @@
 # GRADLE_HOME (8.9 or newer 8.x), JDK 17 to 21, and the network the first time.
 # Usage: android/gradle-check.sh
 set -u
-KLOAD="$(cd "$(dirname "$0")/.." && pwd)"
+# Gradle and Java on Windows want D:/ paths.
+native() { if command -v cygpath >/dev/null; then cygpath -m "$1"; else echo "$1"; fi; }
+KLOAD="$(native "$(cd "$(dirname "$0")/.." && pwd)")"
 [ -n "${ANDROID_HOME:-}" ] && [ -n "${GRADLE_HOME:-}" ] || { echo "Set ANDROID_HOME and GRADLE_HOME"; exit 1; }
-W="$(mktemp -d)"; P="$W/project"; T="$P/TeamCode"
+W="$(native "$(mktemp -d)")"; P="$W/project"; T="$P/TeamCode"
 PKG=org/firstinspires/ftc/teamcode
 mkdir -p "$T/src/main/java/$PKG" "$T/src/main/assets" "$P/Lib/src/main" "$W/tool" "$W/robot"
 ROBOT=""
@@ -101,8 +103,11 @@ echo "$L0" > "$W/libs"
 java -cp "$W/tool" com.kalipso.kload.cli.FakeRobot "$W/robot" "$T/src/main/assets/kload.keys" "$W/libs" > "$W/robot.log" 2>&1 &
 ROBOT=$!
 for _ in $(seq 100); do grep -q ready "$W/robot.log" && break; sleep 0.1; done
-printf '#!/bin/sh\nFAKE_ROOT="%s" exec "%s" "$@"\n' "$W/robot/shared" "$KLOAD/cli/src/test/fake-adb.sh" > "$W/adb"; chmod +x "$W/adb"
-send() { gradle "$@" -Pkload.adb="$W/adb"; }
+ADB="$W/adb"
+# Windows can't start a script by its path. check.sh builds a small .exe that runs the .sh next to it.
+command -v cygpath >/dev/null && { cp "$LAUNCHER" "$W/adb.exe" || die "no launcher, run kload/check.sh instead"; ADB="$W/adb.sh"; }
+printf '#!/bin/sh\nFAKE_ROOT="%s" exec "%s" "$@"\n' "$W/robot/shared" "$KLOAD/cli/src/test/fake-adb.sh" > "$ADB"; chmod +x "$ADB"
+send() { gradle "$@" -Pkload.adb="${ADB%.sh}"; }
 send kload || die "gradlew kload"
 grep -q '^Running on the robot: ' "$W/out" || die "gradlew kload did not say it runs"
 LOG="$(ls "$P"/kload-logs/*.log | tail -1)"

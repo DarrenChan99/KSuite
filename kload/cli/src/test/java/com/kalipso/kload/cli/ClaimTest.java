@@ -60,18 +60,18 @@ public class ClaimTest {
         public void note(String m) { }
     }
 
-    Path adb(Robot r, String extra) throws Exception {
-        Path sh = r.root.resolve("adb" + System.nanoTime());
-        Files.write(sh, ("#!/bin/sh\nexport FAKE_ROOT='" + r.root.resolve("shared") + "' FAKE_MODE=ok\n" + extra + "\nexec '" + System.getProperty("fake.adb") + "' \"$@\"\n").getBytes("UTF-8"));
-        assertTrue(sh.toFile().setExecutable(true));
+    String adb(Robot r, String extra) throws Exception {
+        String sh = Script.write(r.root.resolve("adb" + System.nanoTime()),
+                "export FAKE_ROOT='" + Script.path(r.root.resolve("shared")) + "' FAKE_MODE=ok\n" + extra + "\nexec " + Script.ADB + " \"$@\"");
         // Linux refuses a script that another starting process still holds open. Not about K Load, so wait it out.
-        while (true) try { new ProcessBuilder(sh.toString(), "warmup").start().waitFor(); break; } catch (IOException busy) { Thread.sleep(20); }
+        for (int tries = 0; ; tries++) try { new ProcessBuilder(sh, "warmup").start().waitFor(); break; }
+        catch (IOException busy) { if (tries == 500) throw busy; Thread.sleep(20); }
         Files.deleteIfExists(r.root.resolve("calls")); return sh;
     }
 
     /** Null if what was said is true, otherwise the lie. */
-    String check(Robot r, Path adb, int seconds, long stopAfter) throws Exception {
-        Deploy d = new Deploy(new Adb(adb.toString(), null), x -> { }); d.answerSeconds = seconds; d.pushSeconds = 2;
+    String check(Robot r, String adb, int seconds, long stopAfter) throws Exception {
+        Deploy d = new Deploy(new Adb(adb, null), x -> { }); d.answerSeconds = seconds; d.pushSeconds = 2;
         if (stopAfter > 0) { Thread s = new Thread(() -> { try { Thread.sleep(stopAfter); } catch (InterruptedException e) { } r.opMode = false; }); s.setDaemon(true); s.start(); }
         String said;
         try { String id = d.run(LIBS, "", () -> Collections.singletonMap("code.jar", new byte[500]), key);
@@ -127,9 +127,9 @@ public class ClaimTest {
             jobs.add(() -> {
                 Robot r = new Robot(tmpDir()); r.start(); r.opMode = o > 0;
                 // kind 0: lost. 1: done, reply lost. 2: reply lost at once and the command arrives 1.2 s later.
-                String gap = "C='" + r.root + "/calls'; echo x >> $C; n=$(wc -l < $C)\nif [ $n -ge " + f + " ] && [ $n -lt " + (f + l) + " ]; then\n"
-                        + (k == 0 ? "" : k == 1 ? "'" + System.getProperty("fake.adb") + "' \"$@\" >/dev/null 2>&1\n"
-                        : "(sleep 1.2; '" + System.getProperty("fake.adb") + "' \"$@\") >/dev/null 2>&1 &\n") + "echo 'error: closed'; exit 1; fi";
+                String gap = "C='" + Script.path(r.root) + "/calls'; echo x >> $C; n=$(wc -l < $C)\nif [ $n -ge " + f + " ] && [ $n -lt " + (f + l) + " ]; then\n"
+                        + (k == 0 ? "" : k == 1 ? Script.ADB + " \"$@\" >/dev/null 2>&1\n"
+                        : "(sleep 1.2; " + Script.ADB + " \"$@\") >/dev/null 2>&1 &\n") + "echo 'error: closed'; exit 1; fi";
                 String lie = check(r, adb(r, gap), 2, o == 2 ? 900 : 0);
                 if (lie == null && k == 2) { Thread.sleep(1500); }
                 r.close(); return lie == null ? null : "[from " + f + " for " + l + " kind " + k + " opmode " + o + "] " + lie;
@@ -146,8 +146,8 @@ public class ClaimTest {
         Robot r = new Robot(tmpDir()); r.noIdle = true; r.start();
         Path flag = r.root.resolve("flag"), done = r.root.resolve("done"), t0 = r.root.resolve("t0");
         // Holds the first read of the answer that comes 1.8 s after the first one, until the app has restarted.
-        String hold = "case \"$*\" in *answers/*) now=$(perl -MTime::HiRes=time -e 'printf \"%d\",time*1000'); [ -f '" + t0 + "' ] || echo $now > '" + t0 + "'\n"
-                + "if [ $((now - $(cat '" + t0 + "'))) -ge 1800 ] && [ ! -f '" + done + "' ]; then : > '" + flag + "'; while [ ! -f '" + done + "' ]; do sleep 0.05; done; fi;; esac";
+        String hold = "case \"$*\" in *answers/*) now=$(perl -MTime::HiRes=time -e 'printf \"%d\",time*1000'); [ -f '" + Script.path(t0) + "' ] || echo $now > '" + Script.path(t0) + "'\n"
+                + "if [ $((now - $(cat '" + Script.path(t0) + "'))) -ge 1800 ] && [ ! -f '" + Script.path(done) + "' ]; then : > '" + Script.path(flag) + "'; while [ ! -f '" + Script.path(done) + "' ]; do sleep 0.05; done; fi;; esac";
         Thread restart = new Thread(() -> {
             try {
                 while (!Files.exists(flag)) Thread.sleep(10);
@@ -169,7 +169,7 @@ public class ClaimTest {
     /** A library changed, the person did the normal install, and runs kload before the new app has written its status. */
     @Test public void rightAfterAnInstallWithNewLibraries() throws Exception {
         Robot r = new Robot(tmpDir()); r.libs = Bytes.sha256("older libs".getBytes("UTF-8")); r.start(); r.close(); // the old app is gone, its status file stays
-        try { new Deploy(new Adb(adb(r, "").toString(), null), x -> { }).run(LIBS, "", () -> Collections.singletonMap("code.jar", new byte[5]), key); fail(); }
+        try { new Deploy(new Adb(adb(r, ""), null), x -> { }).run(LIBS, "", () -> Collections.singletonMap("code.jar", new byte[5]), key); fail(); }
         catch (Deploy.Stop e) { assertFalse("it was installed a moment ago: " + e.getMessage(), e.getMessage().contains("Do a normal install first")); }
     }
 
