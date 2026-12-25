@@ -1,60 +1,126 @@
-/* One check for K Design:  node kdesign/check.mjs
-   Loads the data, rules, drawings and engine the way the page does, without a browser. */
+/* node check.mjs : the data, the geometry, the calculators and the files. No packages, no browser. */
 import { readFileSync, existsSync } from 'node:fs';
-import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
 import vm from 'node:vm';
+import assert from 'node:assert/strict';
+
 const here = dirname(fileURLToPath(import.meta.url)), read = f => readFileSync(join(here, f), 'utf8');
-const box = vm.createContext({ console, structuredClone });
-for (const f of ['core/rough.js', 'core/data.js', 'core/examples.js', 'team/team.js', 'core/engine.js', 'core/ink.js', 'core/thumbs.js', 'core/robot.js']) vm.runInContext(read(f), box, { filename: f });
-const { KD_DATA: data, KD_TEAM: team, KD_ENGINE: make, KD_THUMB_IDS: drawn, KD_THUMB: thumb, KD_ROBOT: robot } = box;
-const E = make(data, team);
-let failed = 0, ran = 0;
-const ok = (cond, what) => { ran++; if (!cond) { failed++; console.log('FAIL', what); } };
+const ctx = vm.createContext({ console });
+for (const f of ['core/rough.js', 'core/data.js', 'team/team.js', 'core/tex.js', 'core/geom.js', 'core/ink.js', 'core/scenes.js', 'core/calc.js']) vm.runInContext(read(f), ctx, { filename: f });
+const { KD_DATA: D, KD_TEAM: TEAM, KD_TEX: TEX, KD_GEOM: G, KD_SCENES: S, KD_CALC: C, KD_PHYS: P } = vm.runInContext('globalThis', ctx);
+const near = (a, b, what, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol * Math.max(1, Math.abs(b)), `${what}: ${a} is not ${b}`);
+const plain = x => JSON.parse(JSON.stringify(x));   // drop the other realm's prototypes
+let n = 0; const ok = name => { n++; console.log('ok  ' + name); };
 
-const all = [];
-const walk = d => { all.push(d.id); for (const o of d.options) { all.push(o.id); o.sub.forEach(walk); } };
-data.sections.forEach(s => s.decisions.forEach(walk));
-ok(new Set(all).size === all.length, 'every decision and option has its own id');
-for (const [a, b, why] of [...E.clashes, ...E.goesWith]) ok(E.opt[a] && E.opt[b] && E.opt[a].d !== E.opt[b].d && why, `rule ${a} + ${b} joins two different decisions and says why`);
-for (const [a, b] of [...data.clashes, ...data.goesWith]) ok(E.opt[a] && E.opt[b], `rule ${a} + ${b} names real options`);
-for (const id in E.opt) { const o = E.opt[id]; ok(o.what && o.watch, `${id} has a description and a watch-out`); ok(o.team || drawn.includes(id), `${id} has a drawing`); ok(!/NaN|undefined/.test(thumb(id)), `${id} drawing has no bad numbers`); }
-for (const [id, list] of Object.entries(data.examples)) { ok(E.opt[id], `examples for ${id} belong to an option`); for (const x of list) ok(x.url.startsWith('https://') && x.label && x.shows, `example for ${id} has a link, a name and what it shows`); }
+/* ---------- the tree ---------- */
+const nodes = [], walk = (x, up) => { nodes.push({ ...x, up }); (x.kids || []).forEach(k => walk(k, x)); };
+walk(D.tree);
+const ids = nodes.map(x => x.id), leaves = nodes.filter(x => !x.kids);
+assert.equal(new Set(ids).size, ids.length, 'two nodes share an id');
+for (const must of ['slides', 'arms', 'drive', 'cables', 'intake', 'transfer', 'shooter', 'turret', 'power', 'structure', 'odometry']) assert.ok(D.tree.kids.some(k => k.id === must), 'missing subsystem ' + must);
+ok(`${nodes.length} nodes, ${leaves.length} components, ids unique`);
 
-for (const s of data.starts) {
-  const P = E.fromIds(s.picks);
-  ok(Object.values(P).length === s.picks.length, `start "${s.id}": every pick is real and reachable`);
-  ok(!E.conflicts(P).length && !E.over(P).length && !E.open(P).length, `start "${s.id}" is complete, clash free and inside the limits`);
+for (const [k, [title, url]] of Object.entries(D.sources)) assert.ok(title && /^https:\/\//.test(url), 'bad source ' + k);
+for (const x of nodes) {
+  for (const k of x.src || []) assert.ok(D.sources[k], `${x.id}: unknown source ${k}`);
+  assert.ok(x.src?.length || x.guess || x.ours, `${x.id}: no source and not marked as our guess`);
+  if (!x.kids && !x.src?.length) for (const part of ['what', 'how', 'gain', 'pay', 'breaks']) assert.ok(x.ours?.includes(part), `${x.id}: ${part} has no source and no "our guess"`);
+  assert.ok(!/kalipso|23346/i.test(JSON.stringify(x, (k, v) => k === 'up' ? undefined : v)), x.id + ': names our team');
 }
-/* The engine's rules, on cases that would matter to a builder. */
-const P = E.fromIds(['fly', 'claw']);
-ok(E.conflicts(P).some(c => c.a === 'fly' && c.b === 'claw'), 'a shooter with a claw is reported');
-ok(E.fill(P) === null, 'a clash is never filled around');
-ok(Object.keys(E.clean({ wheels: 'plate', out: 'arm' })).join() === 'out', 'a sub-pick is dropped when its parent is not picked');
-const full = E.fill({});
-ok(full && !E.open(full).length && !E.conflicts(full).length && !E.over(full).length, 'filling an empty robot gives a complete legal one');
-const big = E.fromIds(['swerve', 'ext', 'roll', 'slide', 'cas', 'hang']);
-ok(E.over(big).some(o => o.kind === 'motors' && o.used > o.limit), 'too many motors is reported');
-/* count() takes a shortcut for free decisions, so compare it with a plain walk. */
-const seed = E.fromIds(['fly', 'mec', 'one', 'comp', 'belt', 'stop']);
-let n = 0; const Q = {};
-const go = q => { if (!q.length) { n++; return; } const [d, ...rest] = q; for (const o of d.options) { if (seed[d.id] && seed[d.id] !== o.id) continue; Q[d.id] = o.id; if (!E.conflicts(Q).length) go([...o.sub, ...rest]); delete Q[d.id]; } };
-go(E.sections.flatMap(s => s.decisions));
-ok(E.count(seed) === n && n > 0, `count() matches a plain walk (${E.count(seed)} vs ${n})`);
+const used = new Set(nodes.flatMap(x => x.src || []));
+assert.deepEqual(Object.keys(D.sources).filter(k => !used.has(k)), [], 'sources nobody cites');
+ok('every node has a real source or says "our guess"');
 
-/* The robot draws for every option, alone and in a full build. */
-for (const id in E.opt) {
-  const by = { ...E.fromIds(data.starts[0].picks), ...E.fromIds([id]) };
-  const svg = robot(by, { label: x => x });
-  ok(svg.startsWith('<svg') && !/NaN|undefined/.test(svg), `robot draws with ${id}`);
+const lib = join(here, '../site/content/library');
+for (const x of leaves) {
+  for (const k of ['name', 'what', 'how', 'eq', 'sym', 'see', 'gain', 'pay', 'breaks', 'parts']) assert.ok(x[k]?.length, `${x.id}: no ${k}`);
+  assert.ok(S[x.scene], `${x.id}: no drawing "${x.scene}"`);
+  if (x.calc) assert.ok(C[x.calc], `${x.id}: no calculator "${x.calc}"`);
+  assert.deepEqual(plain(TEX.unknown(x.eq)), [], `${x.id}: unknown TeX`);
+  for (const slug of x.lib || []) if (existsSync(lib)) assert.ok(existsSync(join(lib, slug + '.mdx')), `${x.id}: no library page ${slug}`);
 }
-const team2 = make(data, { options: { out: [{ id: 'catapult', name: 'Catapult', motors: 1 }] }, clashes: [['catapult', 'turret', 'x']] });
-ok(team2.opt.catapult?.team && team2.conflicts(team2.fromIds(['catapult', 'turret'])).length === 1, 'team options and rules are merged in');
+ok('every component has its words, drawing, equation and library links');
 
-/* Copies of the shared look must not drift from design/. Skipped when this folder is hosted alone. */
-for (const f of ['tokens.css', 'k-copy.js']) if (existsSync(join(here, '../design', f))) ok(read('core/' + f) === read('../design/' + f), `core/${f} matches design/${f}`);
-for (const m of read('index.html').matchAll(/(?:src|href)="((?:core|team)\/[^"]+)"/g)) ok(existsSync(join(here, m[1])), `${m[1]} exists`);
-ok(Array.isArray(JSON.parse(read('robot.json')).picks), 'robot.json has a picks list');
+const hit = q => leaves.filter(x => q.split(' ').every(t => `${x.name} ${x.aka || ''}`.toLowerCase().includes(t))).map(x => x.id);
+assert.deepEqual(hit('reverse stringing'), ['cont']);
+ok('a search for "reverse stringing" finds continuous stringing');
+for (const p of D.predict) assert.ok(p.ids.every(i => ids.includes(i)) && p.ids.includes(p.answer) && p.why, 'bad guess-first question');
+for (const t of TEAM.nodes || []) assert.ok(t.id && t.name && nodes.some(x => x.id === t.parent && x.kids), 'team/team.js: a node needs id, name and the id of a branch as parent');
+ok('guess-first questions and team nodes');
 
-console.log(failed ? `${failed} of ${ran} checks failed` : `All ${ran} checks passed. ${E.count({}).toLocaleString('en-US')} builds fit the clash rules.`);
-process.exit(failed ? 1 : 0);
+/* ---------- drawings ---------- */
+for (const x of leaves) for (let u = 0; u <= 1.0001; u += .05) for (const sameDrive of [false, true]) {
+  const out = S[x.scene][2](Math.min(u, 1), { sameDrive, t: u * 3 });
+  assert.ok(!/NaN|undefined|Infinity/.test(out.s + JSON.stringify(out.r)), `${x.scene} at ${u.toFixed(2)} draws nonsense`);
+}
+ok('every drawing renders over its whole slider');
+
+/* ---------- geometry ---------- */
+const { S: T, N } = G;
+for (const rig of ['cont', 'casc']) {
+  const name = rig === 'casc' ? 'cascade' : 'continuous';
+  const total = u => { const { y, d } = G.lift(name, u); return G.extendStrings(name, y).map(p => G.length(p)).map((len, i) => len + (i === 0 ? d : 0)); };
+  const start = plain(total(0));
+  for (let u = 0; u <= 1; u += .02) total(u).forEach((len, i) => near(len, start[i], `${name} string ${i + 1} stretched at ${u.toFixed(2)}`));
+}
+ok('no drawn lift string changes length');
+for (let u = .05; u <= 1; u += .05) {
+  const c = G.lift('cascade', u), k = G.lift('continuous', u);
+  near(c.y[2], 2 * c.y[1], 'cascade: the second stage climbs twice the first'); near(c.y[2], 2 * c.d, 'cascade: top is twice the string');
+  near(k.y[2], k.d, 'continuous: top rises by the string taken in');
+  assert.ok(k.y[1] === 0 || Math.abs(k.y[2] - k.y[1] - T) < 1e-9, 'continuous: top stage moves first');
+}
+near(G.lift('cascade', 1).y[2], N * T, 'full height');
+ok('stage ratios: cascade and continuous');
+/* A return string is safe only if what one spool gives out matches what the carriage does. */
+for (let u = 0; u <= 1; u += .05) {
+  const casc = G.lift('cascade', u).y;
+  const [, b] = G.returnStrings('cascade', casc);
+  near(G.length(b), G.length(G.returnStrings('cascade', G.lift('cascade', 0).y)[1]), 'cascade return: the second string keeps its length');
+  near(G.length(G.returnStrings('string', casc)[0]), casc[2], 'string return: gives out the top height');
+}
+ok('return strings');
+near(G.meshed(90, 12, 36), -30, '12:36 gear'); const pl = G.planetary(360, 12, 12); near(pl.ring, 36, 'planetary ring = sun + 2 planets'); near(pl.carrier, 90, 'planetary 4:1');
+near(G.virtualBar(1, 1, 1), 0, '1:1 chain keeps the tray level');
+near(G.diffWrist(30, 30, 1, 1).roll, 0, 'differential: same way is pure tilt'); near(G.diffWrist(30, -30, 1, 1).pitch, 0, 'differential: opposite is pure twist');
+for (const h of [70, 150, 240]) { const c = G.chain(h); near((c.hf - c.bend) + (h - c.bend) + Math.PI * c.r, 250, 'e-chain keeps its length'); }
+ok('gears, planetary, virtual four-bar, differential, e-chain');
+
+/* ---------- calculators ---------- */
+for (const [id, c] of Object.entries(C)) {
+  const base = Object.fromEntries(c.inputs.map(i => [i.key, i.value]));
+  for (const i of c.inputs) assert.ok(i.value >= i.min && i.value <= i.max, `${id}.${i.key}: default outside its slider`);
+  for (const v of [base, ...c.inputs.flatMap(i => [{ ...base, [i.key]: i.min }, { ...base, [i.key]: i.max }])]) {
+    const out = c.run(v);
+    assert.ok(!/NaN|undefined/.test(JSON.stringify(out)), `${id} gives nonsense at ${JSON.stringify(v)}`);
+    for (const eq of out.eq) assert.deepEqual(plain(TEX.unknown(eq)), [], `${id}: unknown TeX`);
+  }
+}
+ok('every calculator works at the ends of every slider');
+/* Work in must equal height energy out: integrate the string tension over the string taken in. */
+for (const rig of ['cascade', 'cont']) {
+  const v = { load: .7, stage: .3, stages: 3, stroke: .25 }, H = v.stages * v.stroke, steps = 3000;
+  let work = 0; for (let i = 0; i < steps; i++) work += P.tension(rig, H * (i + .5) / steps, v) * H / steps / (rig === 'cascade' ? v.stages : 1);
+  const heights = [1, 2, 3].map(k => k * v.stroke);   // stage k ends k strokes up, however it is strung
+  const energy = P.g * (heights.reduce((s, h) => s + v.stage * h, 0) + v.load * H);
+  near(work, energy, rig + ' lift: work in is not energy out', 1e-3);
+}
+ok('both lifts conserve energy');
+{ const v = { load: .5, L: .3, am: .3, a: .1, b: .12, l0: 0 }; v.k = P.g * v.L * (v.load + v.am / 2) / (v.a * v.b);
+  for (const a of [-20, 0, 45, 80]) near(P.springTorque(a, v), P.g * Math.cos(a * Math.PI / 180) * v.L * (v.load + v.am / 2), 'zero length spring balances the arm at ' + a); }
+near(P.screwTorque(100, .008, .007, 0), 100 * .008 / (2 * Math.PI), 'frictionless screw');
+near(P.chainLength(500, 30, 15, 0), 250 + Math.PI * 30 + 30, 'e-chain length');
+assert.ok(P.chainLength(500, 30, 15, 80) > P.chainLength(500, 30, 15, 0));
+near(P.omega(0), 312 * 2 * Math.PI / 60, 'free speed'); near(P.amps(P.MOTOR.stall), 9.2, 'stall current');
+ok('spring balance, screw, e-chain and motor model');
+
+/* ---------- files ---------- */
+const html = read('index.html');
+for (const [, ref] of html.matchAll(/(?:src|href)="((?:core|team)\/[^"]+)"/g)) assert.ok(existsSync(join(here, ref)), 'index.html points at a missing file: ' + ref);
+assert.ok(!/(src|href)="(https?:|\/)/.test(html), 'index.html must work by double-click: relative files only');
+for (const f of ['index.html', 'core/app.js', 'core/data.js', 'core/style.css']) assert.ok(!/copy to agent|k-copy/i.test(read(f)), f + ': Copy to agent is gone');
+if (existsSync(join(here, '../design/tokens.css'))) assert.equal(read('core/tokens.css'), read('../design/tokens.css'), 'run sh design/sync.sh');
+JSON.parse(read('robot.json'));
+ok('files');
+console.log(`\n${n} checks passed`);

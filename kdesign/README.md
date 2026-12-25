@@ -1,47 +1,36 @@
-# K Design: choose your robot
+# K Design
 
-A map of the ways to build an FTC robot. Press parts, see a sketch of the robot they make, and see what clashes. Open a section for moving drawings of each choice and links to real robots.
+The parts of an FTC robot as a tree: Robot in the middle, then subsystems, then the questions inside each, then the ways to answer them. Open a component to see it move, read what you gain and pay, put in your own numbers, and set two or three side by side. It never picks for you.
 
-## What it does not do yet
+Double-click `index.html`. It also works hosted on its own at `/k-design/`. No build, no network, no packages.
 
-- **No builder has checked it.** Every clash rule, watch-out, effort rating and motor or servo count is our guess from general FTC knowledge.
-- **No match data.** It never says which robot is best.
-- The robot is a sketch, not CAD, and not to scale.
-- Some choices have no real example linked (star wheels, elevator, stopper and others). The two-sided intake link is a concept that was never built.
-- Limits come from the 2025-26 manual (8 motors, 10 servos). Check the current one.
-- Game pieces are drawn as one generic ball.
-- Tested in Playwright's headless Chromium only. Not in Safari, Firefox or on a real phone.
+## Using it
+- Click or press Enter to open. Arrow keys move through the tree. Esc or Backspace goes up, Home goes to Robot, `/` searches.
+- Every place has its own address: `index.html#casc`, `index.html#compare=cont,casc`.
+- Drawings play by themselves until you touch the slider. With "reduce motion" on, they wait.
+- "Reverse stringing" means continuous stringing here, and search finds it.
 
-## Open it
+## Folders
+| Path | What | Who changes it |
+|---|---|---|
+| `core/data.js` | the tree, the words, the sources | us |
+| `core/scenes.js` | the drawings | us |
+| `core/geom.js` | mechanism math the drawings use | us |
+| `core/calc.js` | "try your numbers" math | us |
+| `core/app.js`, `style.css`, `tex.js`, `ink.js` | the page | us |
+| `team/team.js` | your components, sources and starting numbers | you; updates never overwrite it |
+| `robot.json` | facts about your robot, read when hosted: `{"load": 0.8, "mass": 13}` | you |
 
-Double-click `index.html`. It needs no server and nothing from the internet (the example links do).
+Slider names for `values` and `robot.json` are the `key` fields in `core/calc.js`.
 
-To host it, upload this whole `kdesign/` folder to any static host.
+## Trust
+- Each component lists the pages it came from. Fields marked **our guess** have no source behind them. A component with no sources says so.
+- Calculator defaults are examples. Motor figures are goBILDA's for the 5203 19.2:1, servo figures REV's. Friction and grip numbers are guesses: replace them with measurements.
+- The calculators are simple statics and a straight line motor model. Nothing here has been tested on a robot.
 
-## Check it
+## Check
+`node check.mjs` tests the data, that lift strings keep their length, stage and gear ratios, that both lifts conserve energy, every calculator at the ends of every slider, and the files. It does not open a browser.
 
-    node kdesign/check.mjs
+Physics and how to test it live in K Library; components link to `/library/<page>`.
 
-It loads the data, rules, drawings and engine without a browser. It does not test the page's layout, and it does not open the links.
-
-## Make it yours
-
-| Where | What | Updates |
-| --- | --- | --- |
-| `team/team.js` | Your own parts, clashes, pairings, links and limits | Never overwritten |
-| `robot.json` | Your robot's picks. Read when the page is hosted; use **Open** when it is a local file | Never overwritten |
-| `core/` | The choices, rules, drawings and page | Updated by us |
-
-A part you add in `team/team.js` shows up on the map and counts in clashes and budgets. It gets a plain box drawing.
-
-**Copy to agent** copies your picks, clashes, budget, settings and the version. No names or file paths.
-
-## Files
-
-`core/data.js` choices and rules. `core/examples.js` links and sources. `core/engine.js` clashes, counting and filling. `core/app.js` the page. `core/robot.js` the robot sketch. `core/thumbs.js` the small drawings.
-
-`core/tokens.css` and `core/k-copy.js` are copies of `design/`, so this folder can be hosted alone. The check fails if they drift.
-
-## Credits
-
-[Rough.js](https://roughjs.com) (MIT) for the hand-drawn lines. Geist (OFL). Excalifont (OFL), from Excalidraw. Agent logos from `@lobehub/icons-static-svg` (MIT); the marks belong to their owners.
+`core/rough.js` is [Rough.js](https://roughjs.com) (MIT, `core/LICENSE-roughjs.txt`). Fonts are in `core/fonts/`.

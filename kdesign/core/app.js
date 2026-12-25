@@ -1,403 +1,357 @@
-/* The page: a map that branches, section views with moving drawings, and the robot your picks make. */
+/* The page: a tree around "Robot", one component at a time, or two or three side by side. The address bar holds where you are. */
 (() => {
-const data = KD_DATA, E = KD_ENGINE(data, KD_TEAM);
-const $ = s => document.querySelector(s), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const stage = $('#stage'), wires = $('#wires'), view = $('#view'), side = $('#side'), bot = $('#bot'), sheet = $('#sheet');
-const reduced = matchMedia('(prefers-reduced-motion: reduce)'), narrow = matchMedia('(max-width: 899px)');
-const SHORT = { grab: 'Picks up itself', cam: 'Camera' };
-const name = id => E.opt[id].name, lower = id => name(id).toLowerCase();
+const D = KD_DATA, TEAM = globalThis.KD_TEAM || {};
+const $ = s => document.querySelector(s);
+/* el('p', 'cls', child, child) */
+const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter(k => k != null && k !== false)); return e; };
+const btn = (cls, text, on) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = on; return b; };
+const reduced = matchMedia('(prefers-reduced-motion: reduce)'), narrow = matchMedia('(max-width: 759px)');
 
-let picks = {}, at = 'map', look = null, before = {}, undo = null, say = '';
-
-/* ---- state in the address bar and in this browser ---- */
-const ids = () => E.decs.filter(d => picks[d.id]).map(d => picks[d.id]);
-const save = () => {
-  const h = new URLSearchParams(); if (at !== 'map') h.set('v', at); if (ids().length) h.set('p', ids().join('.'));
-  history.replaceState(null, '', h.size ? '#' + h : location.pathname + location.search);
-  try { localStorage.setItem('kdesign', JSON.stringify(ids())); } catch {}
-};
-const load = () => {
-  const h = new URLSearchParams(location.hash.slice(1));
-  at = E.sections.some(s => s.id === h.get('v')) ? h.get('v') : 'map';
-  look = E.opt[h.get('o')] ? h.get('o') : null;
-  if (h.has('p') || h.has('v')) picks = E.fromIds((h.get('p') || '').split('.'));
-  else try { picks = E.fromIds(JSON.parse(localStorage.getItem('kdesign') || '[]')); } catch { picks = {}; }
-  return h.has('p') || ids().length > 0;
-};
-
-/* ---- changing picks ---- */
-function toggle(id) {
-  const o = E.opt[id];
-  if (E.has(picks, id)) delete picks[o.d.id];
-  else for (let x = o; x; x = x.d.parent) picks[x.d.id] = x.id;   // a sub-choice brings its parent with it
-  picks = E.clean(picks); look = id; undo = null; say = '';
-  draw();
+/* ---------- data, with the team's own nodes added ---------- */
+const byId = {};
+const index = (n, parent) => { n.parent = parent; byId[n.id] = n; (n.kids || []).forEach(k => index(k, n)); };
+index(D.tree, null);
+for (const t of TEAM.nodes || []) {
+  const p = byId[t.parent]; if (!p || !p.kids || byId[t.id] || !t.id || !t.name) continue;
+  const n = { gain: [], pay: [], breaks: [], parts: [], src: [], ex: [], lib: [], ...t, blurb: t.what || t.blurb || '', team: true };
+  p.kids.push(n); index(n, p);
 }
-function replaceAll(next, message) { undo = { ...picks }; picks = E.clean(next); look = null; say = message; draw(); }
+const sources = { ...D.sources, ...TEAM.sources };
+const isLeaf = n => !n.kids, path = n => n ? [...path(n.parent), n] : [];
+const all = Object.values(byId), leaves = all.filter(isLeaf);
+const home = n => path(n)[1] || n;              // the subsystem it belongs to
 
-/* ---- nodes ---- */
-const nodes = {};
-function node(id, kind, parent) {
-  const b = el(kind === 'dec' || kind === 'root' ? 'div' : 'button', 'node ' + kind);
-  b.dataset.id = id; if (b.tagName === 'BUTTON') b.type = 'button';
-  stage.append(b);
-  return nodes[id] = { id, kind, parent, el: b, now: null };
+/* ---------- where we are ---------- */
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h.startsWith('compare=')) return { cmp: [...new Set(h.slice(8).split(','))].filter(i => byId[i] && isLeaf(byId[i])).slice(0, 3) };
+  return { node: byId[h] || D.tree };
 }
-function build() {
-  node('root', 'root').el.textContent = 'Robot';
-  const dec = (d, parentId) => {
-    const n = node(d.id, 'dec', parentId); n.el.innerHTML = '<b></b><small></small>'; n.el.children[0].textContent = d.name; n.el.children[1].textContent = d.ask;
-    for (const o of d.options) {
-      const m = node(o.id, 'opt', d.id);
-      m.el.innerHTML = '<span class="pic"></span><span class="name"></span><span class="state"></span>';
-      m.el.children[1].textContent = o.name;
-      m.el.onclick = () => toggle(o.id);
-      m.el.onpointerenter = m.el.onfocus = () => { if (!narrow.matches && look !== o.id) { look = o.id; renderSide(); } };
-      o.sub.forEach(s => dec(s, o.id));
+const go = id => { const h = id === 'robot' ? '' : '#' + id; if (location.hash === h) render(); else if (h) location.hash = h; else { history.pushState(null, '', location.pathname + location.search); render(); } };
+
+/* ---------- animation clock: one loop for every moving drawing ---------- */
+let players = [], last = 0;
+function tick(now) {
+  const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
+  for (const p of players) p(dt, now / 1000);
+  requestAnimationFrame(tick);
+}
+
+/* ---------- the tree, wide screens ---------- */
+const stage = $('#stage'), links = $('#links'), nodesBox = $('#nodes');
+const shown = new Map();   // id -> { b, x, y, o, from, to, leaving }
+let anim = 0, current = D.tree;
+const seedOf = id => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7) + 1;
+const gen = rough.generator();
+function places(focus) {
+  const w = stage.clientWidth, h = stage.clientHeight, cx = w / 2, cy = h / 2, out = new Map(), kids = focus.kids || [], n = kids.length;
+  const rx = Math.min(w / 2 - 130, 470), ry = Math.min(h / 2 - 50, 300);
+  out.set(focus.id, { x: cx, y: cy, o: 1, role: 'centre' });
+  const P = (deg, o, role) => ({ x: cx + rx * Math.cos(deg * Math.PI / 180), y: cy + ry * Math.sin(deg * Math.PI / 180), o, role });
+  if (!focus.parent) kids.forEach((k, i) => out.set(k.id, P(-90 + i * 360 / n, 1, 'child')));
+  else {
+    out.set(focus.parent.id, { ...P(180, 1, 'back'), x: Math.max(100, cx - rx) });
+    const span = Math.min(290, Math.max(90, (n - 1) * 46));
+    kids.forEach((k, i) => out.set(k.id, P(n < 2 ? 0 : -span / 2 + i * span / (n - 1), 1, 'child')));
+  }
+  return out;
+}
+function drawTree(focus, instant) {
+  const to = places(focus), came = shown.get(focus.id), origin = came ? { x: came.x, y: came.y } : { x: stage.clientWidth / 2, y: stage.clientHeight / 2 };
+  for (const [id, t] of to) {
+    const n = byId[id]; let s = shown.get(id);
+    if (!s) {
+      const b = btn('node', null, () => { const f = current; go(id === f.id && f.parent ? f.parent.id : id); });
+      b.dataset.id = id; nodesBox.append(b);
+      s = { b, x: origin.x, y: origin.y, o: 0 }; shown.set(id, s);
     }
-  };
-  for (const s of E.sections) {
-    const n = node(s.id, 'sec', 'root'); n.el.innerHTML = '<b></b><small></small>'; n.el.children[0].textContent = s.name;
-    n.el.onclick = () => go(at === s.id ? 'map' : s.id);
-    s.decisions.forEach(d => dec(d, s.id));
+    s.from = { x: s.x, y: s.y, o: s.o }; s.to = t; s.leaving = false;
+    s.b.className = `node ${t.role}${isLeaf(n) ? ' leaf' : ''}${n.team ? ' team' : ''}`;
+    s.b.replaceChildren(t.role === 'back' ? el('span', 'arrow', '‹ ') : '', n.name);
+    if (t.role === 'centre' && n.parent) s.b.title = 'Back to ' + n.parent.name; else s.b.title = t.role === 'child' ? n.blurb : '';
+    s.b.setAttribute('aria-label', n.name + (t.role === 'centre' ? ', open' : t.role === 'back' ? ', go back' : isLeaf(n) ? ', component' : `, ${n.kids.length} branches`));
+    s.b.tabIndex = t.role === 'centre' ? 0 : -1;
   }
-}
-function go(to) {
-  if (document.body.classList.contains('big')) $('#big').click();
-  at = to; look = null; draw(); view.scrollTo({ top: 0, behavior: reduced.matches ? 'auto' : 'smooth' });
-  if (narrow.matches) { const t = $('#tabs').getBoundingClientRect().top; if (t < 0) scrollBy(0, t); }
-}
-
-/* ---- layouts. Each returns { pos: {id:[x,y,w,h]}, edges: [[from,to,type]], w, h } ---- */
-const LEFT = ['drive', 'intake', 'hold'];
-function mapWide(short) {
-  const pos = {}, edges = [], row = short ? 26 : 30, step = short ? 30 : 35;
-  const cols = { sec: [46, 108], dec: [166, 60], opt: [236, 128], sub: [376, 132] }, half = 508;
-  const place = (id, sideSign, col, y, h) => { const [x, w] = cols[col]; pos[id] = [sideSign > 0 ? half + x : half - x - w, y, w, h]; };
-  const link = (a, b, s) => edges.push([a, b, s > 0 ? 'right' : 'left']);
-  const tall = {};
-  for (const [s, list] of [[-1, E.sections.filter(x => LEFT.includes(x.id))], [1, E.sections.filter(x => !LEFT.includes(x.id))]]) {
-    let y = 0; const mine = [];
-    for (const sec of list) {
-      const dmid = [];
-      for (const d of sec.decisions) {
-        const omid = [];
-        for (const o of d.options) {
-          const subs = o.sub.flatMap(x => x.options.map(so => [x, so]));
-          let mid;
-          if (subs.length) {
-            const y0 = y;
-            for (const [sd, so] of subs) { place(so.id, s, 'sub', y, row); mine.push(so.id); link(o.id, so.id, s); y += step; }
-            mid = (y0 + y - step) / 2;
-          } else { mid = y; y += step; }
-          place(o.id, s, 'opt', mid, row); mine.push(o.id); omid.push(mid); link(d.id, o.id, s);
-        }
-        const mid = (omid[0] + omid.at(-1)) / 2;
-        place(d.id, s, 'dec', mid, row); mine.push(d.id); dmid.push(mid); link(sec.id, d.id, s); y += 9;
-      }
-      place(sec.id, s, 'sec', (dmid[0] + dmid.at(-1)) / 2 - 10, 50); mine.push(sec.id); link('root', sec.id, s); y += 18;
+  /* Siblings and their branches fold back toward the node they hang from. */
+  for (const [id, s] of shown) if (!to.has(id)) {
+    let a = byId[id].parent; while (a && !to.has(a.id)) a = a.parent;
+    s.from = { x: s.x, y: s.y, o: s.o }; s.to = { ...(to.get((a || focus).id)), o: 0, role: 'gone' }; s.leaving = true; s.b.tabIndex = -1; s.b.setAttribute('aria-hidden', 'true');
+  }
+  for (const [id] of to) shown.get(id).b.removeAttribute('aria-hidden');
+  $('#blurb').textContent = focus.blurb; $('#blurb').style.opacity = 0;
+  const id = ++anim, start = performance.now(), dur = instant || reduced.matches ? 0 : 520;
+  const step = now => {
+    if (id !== anim) return;
+    const q = dur ? Math.min(1, (now - start) / dur) : 1, e = 1 - (1 - q) ** 3; let lines = '';
+    for (const [nid, s] of shown) {
+      s.x = s.from.x + (s.to.x - s.from.x) * e; s.y = s.from.y + (s.to.y - s.from.y) * e; s.o = s.from.o + (s.to.o - s.from.o) * e;
+      s.b.style.transform = `translate(${s.x}px,${s.y}px) translate(-50%,-50%)`; s.b.style.opacity = s.o;
+      if (q === 1 && s.leaving) { s.b.remove(); shown.delete(nid); }
     }
-    tall[s] = { h: y - 27, mine };
-  }
-  const h = Math.max(tall[-1].h, tall[1].h);
-  for (const [s, t] of Object.entries(tall)) {
-    const secs = t.mine.filter(id => nodes[id].kind === 'sec'), spare = h - t.h, gapBy = Math.min(46, spare / (secs.length - 1 || 1)), top = (spare - gapBy * (secs.length - 1)) / 2;
-    let i = -1; const owner = id => { while (nodes[id].kind !== 'sec') id = nodes[id].parent; return secs.indexOf(id); };
-    for (const id of t.mine) pos[id][1] += top + gapBy * owner(id);
-  }
-  pos.root = [half - 40, h / 2 - 20, 80, 40];
-  return { pos, edges, w: half * 2, h };
-}
-function mapNarrow(W) {
-  const pos = {}, edges = []; let y = 0; const cw = (W - 30 - 8) / 2;
-  for (const s of E.sections) {
-    pos[s.id] = [0, y, W, 54]; y += 62;
-    const dec = d => {
-      pos[d.id] = [30, y, W - 30, 22]; edges.push([s.id, d.id, 'spine']); y += 26;
-      d.options.forEach((o, i) => { pos[o.id] = [30 + (i % 2) * (cw + 8), y + Math.floor(i / 2) * 50, cw, 44]; });
-      y += Math.ceil(d.options.length / 2) * 50 + 8;
-      d.options.forEach(o => o.sub.forEach(dec));
-    };
-    s.decisions.forEach(dec); y += 14;
-  }
-  return { pos, edges, w: W, h: y };
-}
-function focus(W) {
-  const s = E.sections.find(x => x.id === at), pos = {}, edges = [], phone = narrow.matches;
-  const gap = phone ? 10 : 14, per = phone ? 2 : 5, indent = phone ? 24 : 40, between = gap * 2;
-  const inRow = r => r.reduce((n, d) => n + d.options.length, 0);
-  // decisions share a row when their options fit across it
-  const pack = list => phone ? list.map(d => [d]) : list.reduce((rows, d) => { const last = rows.at(-1); if (last && inRow(last) + d.options.length <= per) last.push(d); else rows.push([d]); return rows; }, []);
-  const follow = row => pack(row.flatMap(d => d.options.filter(o => picks[d.id] === o.id).flatMap(o => o.sub))).flatMap(r => [r, ...follow(r)]);
-  const all = pack(s.decisions).flatMap(r => [r, ...follow(r)]);
-  const room = r => (r.length - 1) * between;
-  const cw = Math.min(phone ? 999 : 208, ...all.map(r => { const n = Math.min(per, inRow(r)); return (W - indent - gap * (n - r.length) - room(r)) / Math.max(n, phone ? 2 : 4); }));
-  const ch = Math.round(cw * (phone ? .56 : .62)) + (phone ? 56 : 62);
-  const width = r => r.reduce((w, d) => { const c = Math.min(per, d.options.length); return w + c * cw + (c - 1) * gap; }, 0) + room(r);
-  const block = indent + Math.max(...all.map(width)), x0 = Math.max(0, (W - block) / 2);
-  pos[s.id] = [x0, 0, phone ? W : 190, 54]; let y = 54 + 26;
-  for (const r of all) {
-    let x = x0 + indent, tallest = 0;
-    for (const d of r) {
-      const n = d.options.length, cols = Math.min(per, n), w = cols * cw + (cols - 1) * gap;
-      pos[d.id] = [x, y, w, 42];
-      edges.push(phone ? [s.id, d.id, 'spine'] : d.parent ? [d.parent.id, d.id, 'sub'] : [s.id, d.id, 'trunk']);
-      d.options.forEach((o, i) => { pos[o.id] = [x + (i % per) * (cw + gap), y + 56 + Math.floor(i / per) * (ch + gap), cw, ch]; edges.push([d.id, o.id, i < per ? 'fan' : 'none']); });
-      tallest = Math.max(tallest, 56 + Math.ceil(n / per) * (ch + gap) - gap);
-      x += w + between;
+    const c = shown.get(focus.id);
+    for (const [nid, s] of shown) {
+      if (nid === focus.id) continue;
+      const mx = (c.x + s.x) / 2, my = (c.y + s.y) / 2, d = `M${c.x} ${c.y}Q${mx} ${my + (s.x > c.x ? -14 : 14)} ${s.x} ${s.y}`;
+      lines += gen.toPaths(gen.path(d, { seed: seedOf(nid), roughness: .5, bowing: .6, stroke: '#000' })).map(p => `<path class="link ${s.to.role === 'back' ? 'back' : ''}" style="opacity:${s.o}" d="${p.d}"/>`).join('');
     }
-    y += tallest + 36;
-  }
-  return { pos, edges, w: W, h: y - 24 };
-}
-
-/* ---- moving between layouts ---- */
-let layout, scale = 1, frame = 0;
-const ease = t => 1 - Math.pow(1 - t, 3.2);
-function arrange() {
-  const pad = narrow.matches ? 14 : 24, W = view.clientWidth - pad * 2, H = view.clientHeight - pad * 2;
-  const mode = at !== 'map' ? 'focus' : narrow.matches ? 'list' : 'map';
-  layout = mode === 'focus' ? focus(W) : mode === 'list' ? mapNarrow(W) : mapWide(H < 860);
-  stage.dataset.mode = mode;
-  // on a short screen the map scrolls before its words get smaller than 86%
-  const to = mode === 'map' ? Math.max(Math.min(1.18, W / layout.w, H / layout.h), Math.min(.86, W / layout.w)) : 1;
-  const tx = pad + Math.max(0, (W - layout.w * to) / 2), ty = pad + (narrow.matches ? 0 : Math.max(0, (H - layout.h * to) / (mode === 'map' ? 2 : 3)));
-  const target = {}, sprout = {};
-  for (const n of Object.values(nodes)) {
-    const p = layout.pos[n.id];
-    n.el.classList.toggle('card', mode === 'focus' && n.kind === 'opt' && !!p);
-    if (mode === 'focus' && n.kind === 'opt' && p && !n.el.firstChild.firstChild) n.el.firstChild.innerHTML = KD_THUMB(n.id);
-    n.el.inert = !p;
-    if (!p) { target[n.id] = n.now ? [...n.now.slice(0, 4), 0] : [layout.w / 2, layout.h / 2, 100, 30, 0]; continue; }
-    target[n.id] = [...p, 1];
-    // a branch that was not showing grows out of its parent
-    if (!n.now || n.now[4] < .05) { let a = n.parent; while (a && !layout.pos[a]) a = nodes[a].parent; const q = layout.pos[a]; sprout[n.id] = q ? [q[0] + q[2] / 2 - p[2] * .2, q[1] + q[3] / 2 - p[3] * .2, p[2] * .4, p[3] * .4, 0] : [p[0], p[1] + 8, p[2], p[3], 0]; }
-  }
-  view.style.setProperty('--h', Math.ceil(ty + layout.h * to + pad) + 'px');
-  const from = {}, fromView = [stage._x ?? tx, stage._y ?? ty, scale];
-  for (const n of Object.values(nodes)) from[n.id] = sprout[n.id] || n.now || target[n.id];
-  const moving = Object.values(nodes).some(n => from[n.id].some((v, i) => Math.abs(v - target[n.id][i]) > .5));
-  const dur = reduced.matches || !moving || !stage._x ? 0 : 560, start = performance.now(), delay = { sec: 0, root: 0, dec: 70, opt: 130 };
-  cancelAnimationFrame(frame);
-  const step = time => {
-    let done = true;
-    for (const n of Object.values(nodes)) {
-      const t = dur ? Math.min(1, Math.max(0, (time - start - delay[n.kind]) / dur)) : 1, k = ease(t); if (t < 1) done = false;
-      // leaving nodes are gone in the first third, so two layouts never pile up
-      const c = n.now = from[n.id].map((v, i) => v + (target[n.id][i] - v) * (i === 4 ? Math.min(1, k * (target[n.id][4] ? 1.15 : 2.2)) : k));
-      const s = n.el.style;
-      s.transform = `translate(${c[0]}px,${c[1]}px)`; s.width = c[2] + 'px'; s.height = c[3] + 'px'; s.opacity = c[4]; s.visibility = c[4] < .02 ? 'hidden' : '';
-    }
-    const k = ease(dur ? Math.min(1, Math.max(0, (time - start) / dur)) : 1);
-    scale = fromView[2] + (to - fromView[2]) * k; stage._x = fromView[0] + (tx - fromView[0]) * k; stage._y = fromView[1] + (ty - fromView[1]) * k;
-    stage.style.transform = `translate(${stage._x}px,${stage._y}px) scale(${scale})`;
-    wire();
-    wires.style.opacity = dur && !done ? Math.pow(k, 6) : 1;   // branches arrive once the cards have
-    if (!done) frame = requestAnimationFrame(step);
+    links.innerHTML = lines;
+    const bl = $('#blurb'); bl.style.left = c.x + 'px'; bl.style.top = c.y + c.b.offsetHeight / 2 + 8 + 'px'; bl.style.opacity = focus.parent ? e : 0;
+    if (q < 1) requestAnimationFrame(step);
   };
   step(start);
 }
-/* A path through the corner points with rounded turns. */
-function elbow(...pts) {
-  let d = `M${pts[0]}`;
-  for (let i = 1; i < pts.length - 1; i++) {
-    const [a, b, c] = [pts[i - 1], pts[i], pts[i + 1]], cut = q => { const len = Math.hypot(q[0] - b[0], q[1] - b[1]), r = Math.min(8, len / 2); return len ? [b[0] + (q[0] - b[0]) / len * r, b[1] + (q[1] - b[1]) / len * r] : b; };
-    d += `L${cut(a)}Q${b} ${cut(c)}`;
-  }
-  return d + `L${pts.at(-1)}`;
-}
-/* The branches, redrawn from where the nodes are right now. */
-function wire() {
-  const paths = { '': '', on: '', bad: '' };
-  for (const [a, b, type] of layout.edges) {
-    const p = nodes[a].now, q = nodes[b].now; if (type === 'none' || q[4] < .3 || p[4] < .3) continue;
-    let d;
-    if (type === 'right' || type === 'left') {
-      const r = type === 'right', x1 = r ? p[0] + p[2] : p[0], x2 = r ? q[0] : q[0] + q[2], y1 = p[1] + p[3] / 2, y2 = q[1] + q[3] / 2, m = (x1 + x2) / 2;
-      d = `M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}`;
-    } else if (type === 'spine') {
-      const x = p[0] + 12, y2 = q[1] + q[3] / 2;
-      d = elbow([x, p[1] + p[3]], [x, y2], [q[0] - 5, y2]);
-    } else if (type === 'fan') {
-      const x1 = p[0] + 16, x2 = q[0] + q[2] / 2, mid = q[1] - 8;
-      d = elbow([x1, p[1] + p[3]], [x1, mid], [x2, mid], [x2, q[1]]);
-    } else {
-      const x1 = type === 'trunk' ? p[0] + (narrow.matches ? 10 : 18) : p[0] + p[2] / 2, x2 = q[0] + 16, mid = q[1] - 12;
-      d = elbow([x1, p[1] + p[3]], [x1, mid], [x2, mid], [x2, q[1] - 2]);
-    }
-    const kind = nodes[b].kind, lit = kind === 'opt' ? E.has(picks, b) : kind === 'dec' ? !!picks[b] && E.active(E.dec[b], picks) : E.sections.find(s => s.id === b)?.decisions.some(x => picks[x.id]);
-    const bad = kind === 'opt' && lit && E.against(b, picks).length;
-    paths[bad ? 'bad' : lit ? 'on' : ''] += d;
-  }
-  for (const p of wires.children) p.setAttribute('d', paths[p.dataset.k]);
-}
-
-/* ---- what the nodes say ---- */
-function label() {
-  const bad = new Set(E.conflicts(picks).flatMap(c => [c.a, c.b]));
-  for (const s of E.sections) {
-    const mine = E.decs.filter(d => d.section === s && E.active(d, picks)), got = mine.map(d => picks[d.id]).filter(Boolean);
-    const b = nodes[s.id].el, clash = got.some(i => bad.has(i)), full = got.length === mine.length;
-    b.children[1].textContent = clash ? 'Has a clash' : `${got.length} of ${mine.length} picked`;
-    b.classList.toggle('clash', clash); b.classList.toggle('full', full); b.setAttribute('aria-label', `${s.name}. ${b.children[1].textContent}. ${at === s.id ? 'Back to the whole map' : 'Open'}`);
-    const t = $(`#tabs [data-v="${s.id}"]`); t.classList.toggle('clash', clash); t.classList.toggle('full', full && !clash); t.setAttribute('aria-label', `${s.name}, ${clash ? 'has a clash' : full ? 'done' : 'not done'}`);
-  }
-  for (const t of document.querySelectorAll('#tabs button')) t.setAttribute('aria-current', t.dataset.v === at ? 'page' : 'false');
-  for (const d of E.decs) nodes[d.id].el.classList.toggle('idle', !E.active(d, picks));
-  for (const id in E.opt) {
-    const o = E.opt[id], b = nodes[id].el, on = E.has(picks, id), against = E.against(id, picks), idle = !E.active(o.d, picks);
-    b.classList.toggle('on', on); b.classList.toggle('clash', on && against.length > 0); b.classList.toggle('blocked', !on && against.length > 0); b.classList.toggle('idle', idle && !against.length);
-    b.setAttribute('aria-pressed', on);
-    const state = against.length ? `Clashes with ${lower(against[0].other)}` : on ? 'Picked' : o.sub.length ? `Then ${o.sub.length === 1 ? 'one more choice' : o.sub.length + ' more choices'}` : ['No extra work', 'Easier build', 'More work', 'Hard build'][o.effort] || '';
-    b.children[2].textContent = state;
-    b.setAttribute('aria-label', `${o.name}. ${state}.${idle ? ` Part of ${o.d.parent.name}.` : ''}`);
-  }
-}
-
-/* ---- the robot ---- */
-function renderBot() {
-  const by = Object.fromEntries(E.decs.filter(d => picks[d.id] && E.active(d, picks)).map(d => [d.id, picks[d.id]]));
-  const changed = new Set([...new Set([...Object.keys(by), ...Object.keys(before)])].filter(k => by[k] !== before[k]));
-  const first = !Object.keys(before).length && changed.size > 3; before = by;
-  const clash = new Set(E.conflicts(picks).flatMap(c => [E.opt[c.a].d.section.id, E.opt[c.b].d.section.id]));
-  const words = id => SHORT[id] ? SHORT[id] : E.opt[id] ? name(id) : ({ turret: 'Turret', hang: 'Hang' })[id];
-  bot.innerHTML = KD_ROBOT(by, { focus: at === 'map' ? null : at, clash, changed: first ? new Set() : changed, label: words });
-  const svg = bot.firstChild; svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', ids().length ? 'Sketch of your robot: ' + ids().map(name).join(', ') : 'An empty robot frame. Pick parts to fill it in.');
-  svg.querySelectorAll('[data-s]').forEach(g => g.onclick = () => go(g.dataset.s));
-  $('#empty').hidden = ids().length > 0;
-}
-
-/* ---- the side column ---- */
-const link = (url, text) => { const a = el('a', null, text); a.href = url; a.target = '_blank'; a.rel = 'noopener'; return a; };
-const examples = id => [...(data.examples[id] || []), ...(KD_TEAM.examples?.[id] || [])];
-function detail(id) {
-  const o = E.opt[id], box = el('section', 'detail');
-  const head = el('div', 'dhead'); head.innerHTML = KD_THUMB(id);
-  const h = el('div'); h.append(el('small', null, `${o.d.section.name} · ${o.d.name}`), el('h2', null, o.name)); head.append(h); box.append(head);
-  box.append(el('p', 'what', o.what));
-  const dl = el('dl'), row = (k, v, cls) => { dl.append(el('dt', cls, k), el('dd', cls, v)); };
-  row('Watch out', o.watch);
-  row('Effort', ['None added', 'Low', 'Medium', 'High'][o.effort] || 'Unknown');
-  row('Adds', [o.motors && `${o.motors} motor${o.motors > 1 ? 's' : ''}`, o.servos && `${o.servos} servo${o.servos > 1 ? 's' : ''}`].filter(Boolean).join(', ') || 'No motors or servos');
-  for (const [a, b, why] of E.goesWith) if (a === id || b === id) row('Pairs with ' + lower(a === id ? b : a), why);
-  for (const c of E.against(id, picks)) row('Clashes with ' + lower(c.other), c.why, 'bad');
-  box.append(dl, el('p', 'guess', o.team ? 'Added by your team.' : 'Our guess from general FTC knowledge, not match data. Have a builder check it.'));
-  const ex = el('div', 'examples'); ex.append(el('h3', null, 'See a real one'));
-  const list = examples(id);
-  if (list.length) for (const x of list) { const li = el('p'); li.append(link(x.url, x.label)); if (x.shows) li.append(el('small', null, x.shows)); ex.append(li); }
-  else ex.append(el('p', 'guess', 'No public example linked yet.'));
-  box.append(ex);
-  if (narrow.matches) { const b = el('button', 'btn', E.has(picks, id) ? 'Remove' : 'Pick this'); b.type = 'button'; b.onclick = () => toggle(id); box.append(b); }
-  return box;
-}
-function summary() {
-  const box = el('section', 'summary'); box.setAttribute('aria-label', 'Does it fit together');
-  const clashes = E.conflicts(picks), over = E.over(picks), open = E.open(picks), n = ids().length;
-  const verdict = el('h2', clashes.length || over.length ? 'bad' : null, clashes.length || over.length ? (clashes.length + over.length === 1 ? 'One thing clashes' : `${clashes.length + over.length} things clash`) : !n ? 'Nothing picked yet' : open.length ? 'No clashes so far' : 'It fits together');
-  box.append(verdict);
-  if (!n) box.append(el('p', 'what', 'Press any part on the map to add it. Open a section to compare moving drawings.'));
-  for (const c of clashes) {
-    const d = el('div', 'clashrow'); d.append(el('b', null, `${name(c.a)} + ${lower(c.b)}`), el('p', null, c.why + ' (our guess)'));
-    const act = el('div'); for (const id of [c.a, c.b]) { const b = el('button', 'btn small', 'Remove ' + lower(id)); b.type = 'button'; b.onclick = () => toggle(id); act.append(b); }
-    d.append(act); box.append(d);
-  }
-  for (const o of over) { const d = el('div', 'clashrow'); d.append(el('b', null, `Too many ${o.kind}`), el('p', null, `About ${o.used}, and the limit is ${o.limit}. Uses them: ${E.picked(picks).filter(x => x[o.kind]).map(x => `${lower(x.id)} ${x[o.kind]}`).join(', ')}.`)); box.append(d); }
-  const budget = E.budget(picks), meters = el('div', 'meters');
-  for (const kind of ['motors', 'servos']) {
-    const used = budget[kind], max = E.limits[kind], m = el('div', 'meter' + (used > max ? ' bad' : ''));
-    m.append(el('span', null, kind === 'motors' ? 'Motors' : 'Servos'), el('output', null, `${used} of ${max}`));
-    const bar = el('i'); for (let i = 0; i < Math.max(max, used); i++) bar.append(el('s', i < used ? i < max ? 'used' : 'over' : ''));
-    m.append(bar); meters.append(m);
-  }
-  box.append(meters);
-  const src = el('p', 'guess'); src.append('Counts per part are our guess. Limits: ', link(data.limitSource || '#', '2025-26 game manual'), '. Check this season’s.'); box.append(src);
-  if (open.length && !clashes.length) { const fits = E.count(picks), line = el('p', 'fits'); line.append(el('b', null, fits.toLocaleString('en-US')), fits === 1 ? ' build still fits our clash rules.' : ' builds still fit our clash rules.'); box.append(line); }
-  const acts = el('div', 'acts');
-  if (open.length && !clashes.length) {
-    const b = el('button', 'btn main', n ? 'Fill in the rest' : 'Fill in a simple one'); b.type = 'button'; b.id = 'fill';
-    b.onclick = () => { const next = E.fill(picks); if (next) replaceAll(next, `Filled ${Object.keys(next).length - n} choices with the lowest-effort parts that fit.`); else { say = 'Nothing fits within the limits. Drop a part and try again.'; renderSide(); } };
-    acts.append(b);
-  }
-  if (undo) { const b = el('button', 'btn', 'Undo'); b.type = 'button'; b.onclick = () => { picks = undo; undo = null; say = ''; draw(); }; acts.append(b); }
-  if (n) { const b = el('button', 'btn quiet', 'Start over'); b.type = 'button'; b.onclick = () => replaceAll({}, 'Cleared.'); acts.append(b); }
-  box.append(acts);
-  if (say) box.append(el('p', 'guess', say));
-  return box;
-}
-function starts() {
-  const box = el('section', 'starts'); box.append(el('h2', null, 'Start from a kind of robot'));
-  for (const s of data.starts) {
-    const b = el('button', 'start'); b.type = 'button'; b.append(el('b', null, s.name), el('small', null, s.blurb));
-    b.onclick = () => { at = 'map'; replaceAll(E.fromIds(s.picks), `Loaded “${s.name}”. Change anything.`); side.scrollTop = 0; };
-    const item = el('div', 'startrow'); item.append(b); if (s.real) item.append(link(s.real.url, s.real.label)); box.append(item);
-  }
-  return box;
-}
-function robotFile() {
-  const box = el('section', 'file'); box.append(el('h2', null, 'Your robot file'), el('p', 'guess', 'Save your picks as robot.json, or open one.'));
-  const acts = el('div', 'acts'), save_ = el('button', 'btn', 'Save robot.json'), open = el('button', 'btn', 'Open'), input = el('input');
-  save_.type = open.type = 'button'; input.type = 'file'; input.accept = '.json,application/json'; input.hidden = true;
-  save_.onclick = () => { const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ picks: ids() }, null, 2) + '\n'], { type: 'application/json' })); a.download = 'robot.json'; a.click(); URL.revokeObjectURL(a.href); };
-  open.onclick = () => input.click();
-  input.onchange = async () => { try { const j = JSON.parse(await input.files[0].text()); if (!Array.isArray(j.picks)) throw 0; replaceAll(E.fromIds(j.picks), 'Opened your robot file.'); } catch { say = 'That file is not a K Design robot.json.'; renderSide(); } };
-  acts.append(save_, open, input); box.append(acts); return box;
-}
-function renderSide() {
-  const phone = narrow.matches, keep = side.contains(document.activeElement) ? document.activeElement.textContent : null;
-  side.replaceChildren(...(look && !phone ? [detail(look), summary()] : [summary()]), starts(), robotFile(), about());
-  if (look !== side._look) side.scrollTop = 0; side._look = look;
-  if (keep) [...side.querySelectorAll('button')].find(b => b.textContent === keep)?.focus();
-  sheet.replaceChildren(); sheet.hidden = !(phone && look);
-  if (phone && look) { const x = el('button', 'btn quiet close', 'Close'); x.type = 'button'; x.onclick = () => { look = null; renderSide(); }; sheet.append(x, detail(look)); }
-  renderPeek();
-  $('#live').textContent = `${E.conflicts(picks).length} clashes. ${ids().length} parts picked. ${say}`;
-}
-function about() {
-  const box = el('footer'); const p = el('p');
-  p.append('K Design is part of K Suite, by Kalipso Robotics 23346. The sketches are ideas, not CAD. Not affiliated with FIRST.');
-  box.append(p);
-  if (data.sources.length) { const d = el('details'); d.append(el('summary', null, 'Sources')); for (const s of data.sources) { const q = el('p'); q.append(link(s.url, s.label)); if (s.says) q.append(el('small', null, s.says)); d.append(q); } box.append(d); }
-  return box;
-}
-
-/* On a phone the verdict is far below, so a small bar keeps it in view. */
-function renderPeek() {
-  const bad = E.conflicts(picks).length + E.over(picks).length, b = E.budget(picks), n = ids().length;
-  const bar = $('#peek'); bar.hidden = !narrow.matches || !n || !!look;
-  bar.className = bad ? 'bad' : ''; bar.textContent = `${bad ? (bad === 1 ? '1 clash' : bad + ' clashes') : 'No clashes'} · ${b.motors}/${E.limits.motors} motors · ${b.servos}/${E.limits.servos} servos`;
-}
-$('#peek').onclick = () => side.firstElementChild.scrollIntoView({ behavior: reduced.matches ? 'auto' : 'smooth', block: 'center' });
-$('#big').onclick = () => { const on = document.body.classList.toggle('big'); $('#big').textContent = on ? 'Back to the map' : 'Look closer'; if (!on) arrange(); };
-function draw() { label(); arrange(); renderBot(); renderSide(); save(); }
-
-/* ---- what Copy to agent packs: picks and facts, no names and no paths ---- */
-function pack() {
-  const c = E.conflicts(picks), b = E.budget(picks);
-  return ['# FTC robot idea from K Design ' + data.version, 'These are design choices, not measured results. Effort, watch-outs, clash rules and motor/servo counts are guesses that need a builder to check them.', '',
-    '## Picks', ...E.decs.filter(d => E.active(d, picks)).map(d => `- ${d.section.name} / ${d.name}: ${picks[d.id] ? `${name(picks[d.id])}. Watch out: ${E.opt[picks[d.id]].watch}` : 'NOT DECIDED'}`), '',
-    '## Clashes', ...(c.length ? c.map(x => `- ${name(x.a)} + ${name(x.b)}: ${x.why}`) : ['- none under these rules']), '',
-    `## Budget (guess)`, `- motors ${b.motors} of ${E.limits.motors}, servos ${b.servos} of ${E.limits.servos}`, '',
-    '## Settings', `- team additions: ${Object.keys(KD_TEAM).length ? Object.keys(KD_TEAM).join(', ') : 'none'}`, `- picks as robot.json: ${JSON.stringify({ picks: ids() })}`, '',
-    '## Task', 'Check the clash rules that apply to this robot, list its three riskiest parts and give the cheapest test for each. Say "unknown" where there is no source.'].join('\n');
-}
-
-/* ---- start ---- */
-for (const s of [{ id: 'map', name: 'Whole map' }, ...E.sections]) { const b = el('button', null, s.name); b.type = 'button'; b.dataset.v = s.id; b.onclick = () => go(s.id); $('#tabs').append(b); }
-for (const k of ['', 'on', 'bad']) { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.dataset.k = k; if (k) p.setAttribute('class', k); wires.append(p); }
-build(); const had = load(); kCopy($('#copy'), pack); draw();
-document.fonts?.ready.then(arrange);
-let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { arrange(); renderSide(); }, 80); });
-addEventListener('hashchange', () => { load(); draw(); });
-addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (document.body.classList.contains('big')) $('#big').click(); else if (look && narrow.matches) { look = null; renderSide(); } else if (at !== 'map') { const was = at; go('map'); nodes[was].el.focus({ preventScroll: true }); } return; }
-  const dir = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key], from = document.activeElement?.closest?.('#stage .node');
-  if (!dir || !from) return;
+/* Arrow keys jump to the nearest node in that direction. */
+nodesBox.addEventListener('keydown', e => {
+  const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  const here = shown.get(e.target.dataset.id);
+  if (!dir || !here) return;
   e.preventDefault();
-  const mid = id => { const c = nodes[id].now; return [c[0] + c[2] / 2, c[1] + c[3] / 2]; }, a = mid(from.dataset.id);
-  let best, score = Infinity;
-  for (const id in layout.pos) { if (nodes[id].el.tagName !== 'BUTTON' || id === from.dataset.id) continue; const b = mid(id), along = (b[0] - a[0]) * dir[0] + (b[1] - a[1]) * dir[1], off = Math.abs((b[0] - a[0]) * dir[1]) + Math.abs((b[1] - a[1]) * dir[0]); if (along > 4 && along + off * 2.5 < score) { score = along + off * 2.5; best = id; } }
-  if (best) nodes[best].el.focus();
+  let best = null, bs = Infinity;
+  for (const s of shown.values()) {
+    const dx = s.to.x - here.to.x, dy = s.to.y - here.to.y, along = dx * dir[0] + dy * dir[1], side = Math.abs(dx * dir[1] - dy * dir[0]);
+    if (s === here || s.leaving || along < 8) continue;
+    if (along + side * 2 < bs) { bs = along + side * 2; best = s; }
+  }
+  if (best) { here.b.tabIndex = -1; best.b.tabIndex = 0; best.b.focus(); }
 });
-if (!had && location.protocol.startsWith('http')) fetch('robot.json').then(r => r.json()).then(j => { if (j.picks?.length && !ids().length) { picks = E.fromIds(j.picks); draw(); } }).catch(() => {});
+
+/* ---------- the tree, phones: indented, only the open path is unfolded ---------- */
+const list = $('#list');
+function drawList(focus) {
+  const open = new Set(path(focus).map(n => n.id));
+  const item = (n, depth) => {
+    const expanded = !isLeaf(n) && open.has(n.id);
+    const b = btn('row' + (n.id === focus.id ? ' on' : '') + (isLeaf(n) ? ' leaf' : ''), null, () => go(expanded && n.parent ? n.parent.id : n.id));
+    b.append(el('span', 'mark', isLeaf(n) ? '·' : expanded ? '−' : '+'), el('span', null, n.name));
+    b.dataset.id = n.id; b.setAttribute('role', 'treeitem'); b.setAttribute('aria-level', depth); b.tabIndex = n.id === focus.id ? 0 : -1;
+    if (!isLeaf(n)) b.setAttribute('aria-expanded', expanded);
+    const li = el('li', null, b); li.setAttribute('role', 'none');
+    if (expanded) { const ul = el('ul', null, n.id === focus.id && n.parent ? el('li', 'note', n.blurb) : null, ...n.kids.map(k => item(k, depth + 1))); ul.setAttribute('role', 'group'); li.append(ul); }
+    return li;
+  };
+  const ul = el('ul', null, item(D.tree, 1)); ul.setAttribute('role', 'tree'); ul.setAttribute('aria-label', 'Parts of a robot');
+  list.replaceChildren(ul);
+}
+list.addEventListener('keydown', e => {
+  const rows = [...list.querySelectorAll('.row')], i = rows.indexOf(e.target), n = byId[e.target.dataset?.id];
+  if (i < 0) return;
+  const to = k => { if (rows[k]) { e.target.tabIndex = -1; rows[k].tabIndex = 0; rows[k].focus(); } };
+  if (e.key === 'ArrowDown') to(i + 1); else if (e.key === 'ArrowUp') to(i - 1);
+  else if (e.key === 'ArrowRight') { if (e.target.getAttribute('aria-expanded') === 'false') go(n.id); else to(i + 1); }
+  else if (e.key === 'ArrowLeft') { if (e.target.getAttribute('aria-expanded') === 'true' && n.parent) go(n.parent.id); else to(rows.findIndex(r => r.dataset.id === n.parent?.id)); }
+  else return;
+  e.preventDefault();
+});
+
+/* ---------- moving drawings ---------- */
+function figure(n) {
+  const scene = KD_SCENES[n.scene], svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), read = el('dl', 'read');
+  svg.setAttribute('viewBox', '0 0 400 300'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', `${n.name}: moving drawing. ${n.see || ''}`);
+  return { svg, read, scene, draw(u, o) {
+    if (!scene) return;
+    const out = scene[2](u, o); svg.innerHTML = out.s;
+    const html = out.r.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join(''); if (read.innerHTML !== html) read.innerHTML = html;
+  } };
+}
+/* One slider drives every figure given. It plays by itself until touched. */
+function driver(figs, label, rest, opts = {}) {
+  const input = el('input'); input.type = 'range'; input.min = 0; input.max = 1; input.step = .001; input.value = rest; input.setAttribute('aria-label', label);
+  let playing = !reduced.matches && !opts.hold, phase = Math.acos(1 - 2 * rest) / Math.PI, clock = 0;
+  const drawAll = () => figs.forEach(f => f.draw(+input.value, { ...opts, t: clock }));
+  const play = btn('btn small', '', () => set(!playing));
+  const set = v => { playing = v; play.textContent = v ? 'Pause' : 'Play'; phase = Math.acos(1 - 2 * input.value) / Math.PI; };
+  input.oninput = () => { set(false); drawAll(); };
+  if (opts.hold) input.value = 0;
+  set(playing); drawAll();
+  const timed = figs.some(f => KD_TIMED.includes(f.id));
+  players.push((dt, now) => {
+    if (playing) { phase = (phase + dt / 3.2) % 2; input.value = (1 - Math.cos(Math.PI * phase)) / 2; }
+    if (timed && !reduced.matches) clock = now;
+    if (playing || (timed && !reduced.matches)) drawAll();
+  });
+  return { box: el('div', 'drive', el('label', null, el('span', null, label), input), play), start: () => set(!reduced.matches), draw: drawAll };
+}
+const figFor = n => Object.assign(figure(n), { id: n.scene });
+
+/* ---------- try your numbers ---------- */
+let facts = {};   // robot.json, when hosted
+const fmt = v => String(Math.round(v * 1000) / 1000);
+function controls(inputs, values, onChange) {
+  return el('div', 'inputs', ...inputs.map(i => {
+    const r = el('input'); r.type = 'range'; r.min = i.min; r.max = i.max; r.step = i.step; r.value = values[i.key]; r.dataset.key = i.key;
+    const out = el('output', null, `${fmt(values[i.key])} ${i.unit}`);
+    r.oninput = () => { values[i.key] = +r.value; out.textContent = `${fmt(+r.value)} ${i.unit}`; onChange(); };
+    return el('label', null, el('span', null, i.label), out, r);
+  }));
+}
+const defaults = inputs => Object.fromEntries(inputs.map(i => [i.key, Math.min(i.max, Math.max(i.min, facts[i.key] ?? TEAM.values?.[i.key] ?? i.value))]));
+function chart(c) {
+  const series = c.series.filter(s => s.pts.length), pts = series.flatMap(s => s.pts);
+  let x0 = Math.min(...pts.map(p => p[0])), x1 = Math.max(...pts.map(p => p[0])), y0 = Math.min(0, ...pts.map(p => p[1])), y1 = Math.max(...pts.map(p => p[1]));
+  if (y1 - y0 < 1e-9) y1 = y0 + 1; y1 += (y1 - y0) * .08;
+  const X = v => 46 + (v - x0) / (x1 - x0 || 1) * 340, Y = v => 180 - (v - y0) / (y1 - y0) * 166, tick = v => fmt(+v.toPrecision(2));
+  const svg = `<svg class="chart" viewBox="0 0 400 214" role="img" aria-label="${c.y} against ${c.x}"><path class="axis" d="M46 8V180H390"/>${y0 < 0 ? `<path class="zero" d="M46 ${Y(0)}H390"/>` : ''}${c.mark != null ? `<path class="mark" d="M${X(c.mark)} 8V180"/>` : ''}${series.map(s => `<polyline class="run ${s.cls}" points="${s.pts.map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ')}"/>`).join('')}<text class="lbl" x="40" y="${Y(y1 / 1.001) + 8}" text-anchor="end">${tick(y1)}</text><text class="lbl" x="40" y="184" text-anchor="end">${tick(y0)}</text><text class="lbl" x="46" y="196">${tick(x0)}</text><text class="lbl" x="390" y="196" text-anchor="end">${tick(x1)}</text><text class="lbl" x="218" y="210" text-anchor="middle">${c.x}</text></svg>`;
+  const box = el('figure', 'plot'); box.innerHTML = `<figcaption>${c.y}</figcaption>${svg}<p class="key">${series.map(s => `<span><i class="${s.cls}"></i>${s.name}</span>`).join('')}</p>`;
+  return box;
+}
+/* "z_r" in a symbol list reads as a subscript. */
+const symbols = text => { const p = el('p', 'sym'); text.split(/(?<=[A-Za-zτ])_([A-Za-z0-9]+)/).forEach((part, i) => p.append(i % 2 ? el('sub', null, part) : part)); return p; };
+const math = src => { const d = el('div', 'eq'); d.innerHTML = KD_TEX(src); return d; };
+const rowsList = rows => el('dl', 'results', ...rows.map(([k, v, state]) => el('div', state || '', el('dt', null, k), el('dd', null, v))));
+function tryIt(n) {
+  const calc = KD_CALC[n.calc]; if (!calc) return null;
+  let values = defaults(calc.inputs);
+  const out = el('div', 'out'), wrap = el('div');
+  const update = () => { const r = calc.run(values); out.replaceChildren(rowsList(r.rows), r.chart ? chart(r.chart) : '', el('details', null, el('summary', null, 'The equations behind these'), ...r.eq.map(math), symbols(r.sym))); };
+  const keepOpen = () => { const open = out.querySelector('details')?.open; update(); if (open) out.querySelector('details').open = true; };
+  const build = () => wrap.replaceChildren(...[calc.presets && el('div', 'presets', ...calc.presets.map(([name, set]) => btn('btn small', name, () => { Object.assign(values, set); build(); keepOpen(); }))), controls(calc.inputs, values, keepOpen)].filter(Boolean));
+  build(); update();
+  return el('section', 'try', el('h2', null, 'Try your numbers'), el('p', 'sym', 'Starting values are examples. Put in yours.'), wrap, out);
+}
+
+/* ---------- one component ---------- */
+const view = $('#view');
+const guessed = (n, k) => !n.team && n.ours?.split(' ').includes(k) ? el('span', 'guess', 'our guess') : null;
+const head = (n, key, text, cls = '') => el('h2', cls, text, guessed(n, key));
+const bullets = (n, key, text, cls) => n[key]?.length ? el('section', null, head(n, key, text, cls), el('ul', null, ...n[key].map(x => el('li', null, x)))) : null;
+const link = (href, text) => { const a = el('a', null, text); a.href = href; if (href.startsWith('http')) { a.target = '_blank'; a.rel = 'noopener'; } return a; };
+const libLinks = slugs => el('ul', 'lib', ...slugs.map(s => { const name = s.replace(/-/g, ' '); return el('li', null, location.protocol === 'file:' ? `${name} (on the K Suite site, /library/${s})` : link('/library/' + s, name)); }));
+function component(n) {
+  const sibs = n.parent.kids.filter(isLeaf), at = sibs.indexOf(n), fig = figFor(n);
+  const other = () => sibs[(at + 1) % sibs.length] !== n ? sibs[(at + 1) % sibs.length] : home(n).kids.flatMap(q => q.kids || [q]).find(k => k !== n && isLeaf(k));
+  const d = fig.scene ? driver([fig], fig.scene[0], fig.scene[1]) : null;
+  const left = el('div', 'stick',
+    fig.scene ? el('figure', 'mech', fig.svg, el('figcaption', null, n.see), d.box, fig.read) : null,
+    el('div', 'actions', other() ? btn('btn main', 'Compare side by side', () => go(`compare=${n.id},${other().id}`)) : null,
+      sibs.length > 2 ? btn('btn', '‹ ' + sibs[(at + sibs.length - 1) % sibs.length].name, () => go(sibs[(at + sibs.length - 1) % sibs.length].id)) : null,
+      sibs.length > 1 ? btn('btn', sibs[(at + 1) % sibs.length].name + ' ›', () => go(sibs[(at + 1) % sibs.length].id)) : null));
+  const h1 = el('h1', null, n.name); h1.tabIndex = -1;
+  const body = el('article', null,
+    h1, el('p', 'lead', n.what, guessed(n, 'what')), n.team ? el('p', 'sym', 'Added by your team in team/team.js.') : null,
+    n.how ? el('section', null, head(n, 'how', 'How it works'), el('p', null, n.how)) : null,
+    n.eq ? el('section', null, head(n, 'eq', 'The one equation'), math(n.eq), symbols(n.sym)) : null,
+    tryIt(n),
+    bullets(n, 'gain', 'What you gain', 'good'), bullets(n, 'pay', 'What you pay', 'watch'), bullets(n, 'breaks', 'How it breaks, and what to check', 'bad'), bullets(n, 'parts', 'Parts it needs', ''),
+    n.ex?.length ? el('section', null, el('h2', null, 'Seen on'), el('ul', null, ...n.ex.map(([who, what]) => el('li', null, `${who}: ${what}`)))) : el('section', null, el('h2', null, 'Seen on'), el('p', 'sym', 'No example robot we can point to yet.')),
+    el('section', null, el('h2', null, 'Sources'), n.src?.length ? el('ul', 'src', ...n.src.map(k => el('li', null, sources[k] ? link(sources[k][1], sources[k][0]) : k))) : el('p', 'sym', 'None. All of this is our guess.')),
+    n.lib?.length ? el('section', null, el('h2', null, 'The physics, in K Library'), libLinks(n.lib)) : null);
+  view.replaceChildren(el('div', 'part', left, body));
+}
+
+/* ---------- side by side ---------- */
+function compare(ids) {
+  const ns = ids.map(i => byId[i]);
+  const setIds = next => go('compare=' + next.join(','));
+  const h1 = el('h1', null, 'Side by side'); h1.tabIndex = -1;
+  const picker = el('select'); picker.setAttribute('aria-label', 'Add a component to compare');
+  const near = new Set(ns.map(n => home(n)));
+  picker.append(new Option('Add another…', ''));
+  for (const s of [...near, ...D.tree.kids.filter(k => !near.has(k))]) { const g = el('optgroup'); g.label = s.name; g.append(...leaves.filter(l => home(l) === s && !ids.includes(l.id)).map(l => new Option(l.name, l.id))); picker.append(g); }
+  picker.onchange = () => picker.value && setIds([...ids, picker.value]);
+  const chips = el('div', 'chips', ...ns.map(n => el('span', 'chip', link('#' + n.id, n.name), btn('x', '×', () => setIds(ids.filter(i => i !== n.id))))), ids.length < 3 ? picker : null);
+  chips.querySelectorAll('.x').forEach((b, i) => b.setAttribute('aria-label', 'Remove ' + ns[i].name));
+  if (ns.length < 2) return view.replaceChildren(el('div', 'cmp', h1, el('p', 'lead', 'Pick two or three.'), chips));
+
+  const figs = ns.map(figFor), p = D.predict.find(q => q.ids.every(i => ids.includes(i)));
+  const lifts = figs.filter(f => ['cont', 'casc'].includes(f.id)).length > 1;
+  const lead = figs.find(f => f.scene);
+  const d = lead ? driver(figs.filter(f => f.scene), lifts ? 'Motor turns' : 'Move them together', p ? 0 : lead.scene[1], { sameDrive: true, hold: !!p }) : null;
+  const stage_ = el('div', 'figs', ...ns.map((n, i) => el('figure', 'mech', el('h2', null, n.name), figs[i].svg, el('figcaption', null, n.see), figs[i].read)));
+  stage_.style.setProperty('--n', ns.length);
+  let ask = null;
+  if (p) {
+    const say = el('p', 'say'); say.setAttribute('aria-live', 'polite');
+    ask = el('div', 'predict', el('p', null, 'Guess first: ' + p.ask), el('div', 'presets', ...p.options.map(o => btn('btn small', byId[o].name, e => {
+      say.className = 'say ' + (o === p.answer ? 'good' : 'bad'); say.textContent = `${o === p.answer ? 'Yes.' : 'Not that one.'} ${p.why}`; d.start();
+    }))), say);
+  }
+  /* One set of sliders for every part that can be calculated, so only the design differs. */
+  const calcs = ns.map(n => KD_CALC[n.calc]), shared = calcs.filter(Boolean);
+  let numbers = null;
+  if (shared.length > 1) {
+    const inputs = [...new Map(shared.flatMap(c => c.inputs).map(i => [i.key, i])).values()], values = defaults(inputs), out = el('div');
+    const update = () => {
+      const res = calcs.map(c => c && c.run(Object.fromEntries(c.inputs.map(i => [i.key, values[i.key]]))));
+      const labels = [...new Set(res.flatMap(r => r ? r.rows.map(x => x[0]) : []))];
+      out.replaceChildren(table(ns, labels.map(l => [l, res.map(r => { const row = r?.rows.find(x => x[0] === l); return row ? el('span', row[2] || '', row[1]) : 'not worked out'; })])));
+    };
+    update();
+    numbers = el('section', 'try', el('h2', null, 'Same numbers, side by side'), controls(inputs, values, update), out);
+  }
+  const factRows = [['The equation', n => math(n.eq)], ['What you gain', n => ul(n, 'gain')], ['What you pay', n => ul(n, 'pay')], ['How it breaks', n => ul(n, 'breaks')], ['Parts it needs', n => ul(n, 'parts')]];
+  const ul = (n, k) => el('div', null, el('ul', null, ...(n[k] || []).map(x => el('li', null, x))), guessed(n, k));
+  view.replaceChildren(el('div', 'cmp', h1, chips, el('p', 'sym', 'No winner here. Each one is right for some robot.' + (lifts ? ' Both lifts get the same motor and spool.' : '')), ask, d?.box, stage_, numbers,
+    el('section', null, el('h2', null, 'What differs'), table(ns, factRows.map(([l, f]) => [l, ns.map(f)])))));
+}
+function table(ns, rows) {
+  const t = el('table'), head = el('tr', null, el('td'), ...ns.map(n => { const th = el('th', null, n.name); th.scope = 'col'; return th; }));
+  t.append(el('thead', null, head), el('tbody', null, ...rows.map(([label, cells]) => {
+    const th = el('th', null, label); th.scope = 'row';
+    return el('tr', null, th, ...cells.map((c, i) => { const td = el('td', null, c); td.dataset.name = ns[i].name; return td; }));
+  })));
+  return t;
+}
+
+/* ---------- search ---------- */
+const q = $('#q'), hits = $('#hits');
+let found = [], sel = 0;
+const words = n => `${n.name} ${n.aka || ''} ${path(n).slice(1).map(p => p.name).join(' ')} ${n.what || n.blurb || ''} ${(n.parts || []).join(' ')}`.toLowerCase();
+function search() {
+  const terms = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+  const score = n => (terms.every(t => `${n.name} ${n.aka || ''}`.toLowerCase().includes(t)) ? 0 : 1);
+  found = terms.length ? all.filter(n => terms.every(t => words(n).includes(t))).sort((a, b) => score(a) - score(b)).slice(0, 9) : [];
+  sel = 0; paintHits();
+}
+function paintHits() {
+  hits.replaceChildren(...found.map((n, i) => { const li = el('li', i === sel ? 'on' : '', el('span', null, n.name), el('small', null, path(n).slice(1, -1).map(p => p.name).join(' / '))); li.id = 'hit' + i; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', i === sel); li.onmousedown = e => { e.preventDefault(); pick(n); }; return li; }));
+  if (q.value && !found.length) hits.replaceChildren(el('li', 'none', 'Nothing matches.'));
+  hits.hidden = !q.value; q.setAttribute('aria-expanded', !hits.hidden);
+  if (found.length) q.setAttribute('aria-activedescendant', 'hit' + sel); else q.removeAttribute('aria-activedescendant');
+}
+function pick(n) { q.value = ''; search(); q.blur(); go(n.id); }
+q.oninput = search; q.onblur = () => { hits.hidden = true; }; q.onfocus = search;
+q.onkeydown = e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (found.length) { sel = (sel + (e.key === 'ArrowDown' ? 1 : found.length - 1)) % found.length; paintHits(); } }
+  else if (e.key === 'Enter' && found[sel]) pick(found[sel]);
+  else if (e.key === 'Escape') { q.value = ''; search(); q.blur(); }
+};
+
+/* ---------- putting a page up ---------- */
+let first = true;
+function render() {
+  const r = route(), inTree = !!r.node && !isLeaf(r.node), was = document.activeElement;
+  const hadFocus = was === document.body || view.contains(was) || stage.contains(was) || list.contains(was) || $('#crumbs').contains(was);
+  players = [];
+  const trail = r.cmp ? [D.tree, ...(r.cmp[0] ? path(byId[r.cmp[0]]).slice(1, -1) : [])] : path(r.node);
+  $('#crumbs').replaceChildren(el('ol', null, ...trail.map((n, i) => { const here = !r.cmp && i === trail.length - 1; const li = el('li', null, here ? el('span', null, n.name) : link('#' + (n.id === 'robot' ? '' : n.id), n.name)); if (here) li.setAttribute('aria-current', 'page'); return li; }), r.cmp ? el('li', null, el('span', null, 'Compare')) : null));
+  $('#back').hidden = !r.cmp && !r.node.parent;
+  $('#back').onclick = () => go(r.cmp ? r.cmp[0] || 'robot' : r.node.parent.id);
+  document.title = `${r.cmp ? 'Compare' : r.node.parent ? r.node.name : 'Parts of a robot'} · K Design`;
+  stage.hidden = !inTree || narrow.matches; list.hidden = !inTree || !narrow.matches; view.hidden = !!inTree;
+  document.body.classList.toggle('intree', inTree);
+  if (inTree) {
+    view.replaceChildren(); current = r.node;
+    if (narrow.matches) drawList(r.node); else drawTree(r.node, first);
+    if (!first && hadFocus) (narrow.matches ? list.querySelector('.row.on') : shown.get(r.node.id).b).focus({ preventScroll: true });
+  } else {
+    if (r.cmp) compare(r.cmp); else component(r.node);
+    scrollTo(0, 0);
+    if (!first && hadFocus) view.querySelector('h1').focus({ preventScroll: true });
+  }
+  first = false;
+}
+addEventListener('hashchange', render);
+addEventListener('popstate', () => { if (!location.hash) render(); });
+addEventListener('keydown', e => {
+  if (e.target.matches('input, select, textarea')) return;
+  const r = route();
+  if (e.key === '/') { e.preventDefault(); q.focus(); }
+  else if ((e.key === 'Escape' || e.key === 'Backspace') && !e.metaKey && !e.altKey) { e.preventDefault(); $('#back').hidden || $('#back').click(); }
+  else if (e.key === 'Home' && !isLeaf(r.node || D.tree)) { e.preventDefault(); go('robot'); }
+});
+let resizing;
+addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(() => { const r = route(); if (r.node && !isLeaf(r.node)) { stage.hidden = narrow.matches; list.hidden = !narrow.matches; narrow.matches ? drawList(r.node) : drawTree(r.node, true); } }, 120); });
+render();
+requestAnimationFrame(tick);
+if (location.protocol !== 'file:') fetch('robot.json').then(r => r.json()).then(j => { facts = j; const r = route(); if (r.cmp || isLeaf(r.node)) render(); }).catch(() => {});
 })();

@@ -1,120 +1,511 @@
-/* The choices, the clash rules and the starting points. Updated by K Suite.
-   Your own parts and rules go in team/team.js, which updates never overwrite.
-   Everything about effort, watch-outs, clashes and motor or servo counts is our guess. A builder should check it. */
+/* The tree and what each part says. Updated by K Suite. A team's own nodes go in team/team.js.
+   A node: C(id, name, {...}) is a component; N(id, name, blurb, sources, kids) is a branch.
+   Component fields: scene (drawing), see (what to notice), what, how, eq (LaTeX), sym (every symbol and unit),
+   gain, pay, breaks, parts, src (source keys), ex [[who, what]], lib (K Library slugs), calc (try your numbers), aka (search words).
+   ours names the fields that are our own judgement, not taken from a source. The page labels them "our guess". */
 (() => {
-const O = (id, name, what, watch, effort, motors = 0, servos = 0, sub) => ({ id, name, what, watch, effort, motors, servos, sub: sub || [] });
-const D = (id, name, ask, options) => ({ id, name, ask, options });
-const S = (id, name, blurb, decisions) => ({ id, name, blurb, decisions });
+const gm = p => 'https://gm0.org/en/latest/docs/' + p + '.html', cm = p => gm('common-mechanisms/' + p);
+const rev = p => 'https://docs.revrobotics.com/' + p, wpi = p => 'https://docs.wpilib.org/en/stable/docs/software/' + p + '.html';
+const wiki = p => 'https://en.wikipedia.org/wiki/' + p;
+const sources = {
+  rig: ['Game Manual 0: Rigging', cm('linear-motion-guide/rigging')], drawer: ['Game Manual 0: Drawer slides', cm('linear-motion-guide/drawer-slides')], extr: ['Game Manual 0: Extrusion slides', cm('linear-motion-guide/extrusion-slides')], lbear: ['Game Manual 0: Linear bearing slides', cm('linear-motion-guide/linear-bearing-slides')], lead: ['Game Manual 0: Lead screws', cm('linear-motion-guide/lead-screws')], rackp: ['Game Manual 0: Rack and pinion', cm('linear-motion-guide/rack-and-pinion')],
+  arms: ['Game Manual 0: Arms', cm('arms')], link: ['Game Manual 0: Linkages', cm('linkages')], claw: ['Game Manual 0: Passive intake and claw', cm('passive-intake-claw')], intakep: ['Game Manual 0: Principles of an intake', cm('active-intake/principles-of-an-intake')], intaket: ['Game Manual 0: Types of intake', cm('active-intake/types-of-intakes')], transfer: ['Game Manual 0: Types of transfers', cm('transfers/transfer-types')], transferd: ['Game Manual 0: Transfer design', cm('transfers/transfer-design')],
+  turret: ['Game Manual 0: Full turrets', cm('turrets/full-turret')], drive: ['Game Manual 0: Drivetrains', cm('drivetrains/index')], holo: ['Game Manual 0: Holonomic drivetrains', cm('drivetrains/holonomic')], tank: ['Game Manual 0: Tank drivetrains', cm('drivetrains/tank')],
+  belt: ['Game Manual 0: Timing belt', cm('power-transmission/belt')], chain: ['Game Manual 0: Roller chain', cm('power-transmission/chain')], gears: ['Game Manual 0: Gears', cm('power-transmission/gears')], direct: ['Game Manual 0: Direct drive', cm('power-transmission/direct-drive')], shaft: ['Game Manual 0: Shaft retention', cm('power-transmission/shaft-retention')], mount: ['Game Manual 0: Motion mounting', cm('power-transmission/motion-mounting')],
+  gobilda: ['Game Manual 0: goBILDA guide', gm('hardware-components/kit-and-hardware-guide/gobilda')], revkit: ['Game Manual 0: REV guide', gm('hardware-components/kit-and-hardware-guide/rev-robotics')], fast: ['Game Manual 0: Fastener guide', gm('hardware-components/fastener-guide')], wire: ['Game Manual 0: Wiring guide', gm('power-and-electronics/wiring')], odo: ['Game Manual 0: Dead wheels', cm('dead-wheels')],
+  revcasc: ['REV: Three stage cascading lift', rev('duo-build/linear-motion-kit/three-stage-cascading-lift')], revcont: ['REV: Three stage continuous lift', rev('duo-build/linear-motion-kit/three-stage-continuous-lift')], revlin: ['REV: Linear motion', rev('duo-build/motion/linear-motion')], revbelt: ['REV: Timing belts and pulleys', rev('duo-build/motion/timing-belts-and-pulleys')], revsrs: ['REV: Smart Robot Servo V2 specifications', rev('rev-crossover-products/servo/smart-robot-servo-v2/srs-v2-specifications')], revup: ['REV: UltraPlanetary features', rev('rev-crossover-products/ultraplanetary/features')], revratio: ['REV: UltraPlanetary cartridge ratios', rev('rev-crossover-products/ultraplanetary/cartridge-details')],
+  fintake: ['FIRST: Scoring element intakes (FRC, PDF)', 'https://www.firstinspires.org/hubfs/lms/frc-guided-experience/m2/l2-game-piece-intakes-pdf.pdf'], flaunch: ['FIRST: Launchers and placers (FRC, PDF)', 'https://www.firstinspires.org/hubfs/lms/frc-guided-experience/m2/l3-launchers-placers-pdf.pdf'],
+  cmu5: ['Carnegie Mellon, Introduction to Mechanisms: planar linkages', 'https://www.cs.cmu.edu/~rapidproto/mechanisms/chpt5.html'], cmu7: ['Carnegie Mellon, Introduction to Mechanisms: gears', 'https://www.cs.cmu.edu/~rapidproto/mechanisms/chpt7.html'],
+  wmec: ['WPILib: Mecanum drive kinematics', wpi('kinematics-and-odometry/mecanum-drive-kinematics')], wswerve: ['WPILib: Swerve drive kinematics', wpi('kinematics-and-odometry/swerve-drive-kinematics')], warm: ['WPILib: Tuning a vertical arm', wpi('advanced-controls/introduction/tuning-vertical-arm')], wfly: ['WPILib: Tuning a flywheel', wpi('advanced-controls/introduction/tuning-flywheel')], wturret: ['WPILib: Tuning a turret', wpi('advanced-controls/introduction/tuning-turret')],
+  sdp: ['SDP/SI: Timing belt design suggestions', 'https://sdp-si.com/resources/beltdesignsuggestions.php'],
+  rdiff: ['RoboFTC: Differential wrist, team 29692', 'https://roboftc.github.io/cad/differential.html'], rspring: ['RoboFTC: Counter-spring slide insert, team 11285', 'https://roboftc.github.io/cad/counterspringinserts.html'], rswerve: ['RoboFTC: Swerve module, team 29692', 'https://roboftc.github.io/cad/swervemodule.html'],
+  gbworm: ['goBILDA: 28:1 worm gear set', 'https://www.gobilda.com/worm-gear-set-28-1-ratio-8mm-rex-bore-worm/'], gbpod: ['goBILDA: 4-bar odometry pod', 'https://www.gobilda.com/4-bar-odometry-pod-32mm-wheel/'],
+  gbmotor: ['goBILDA: 5203 Yellow Jacket 19.2:1 motor specifications', 'https://www.gobilda.com/5203-series-yellow-jacket-planetary-gear-motor-19-2-1-ratio-24mm-length-8mm-rex-shaft-312-rpm-3-3-5v-encoder/'],
+  wscrew: ['Wikipedia: Leadscrew', wiki('Leadscrew')], wbeam: ['Wikipedia: Deflection (engineering)', wiki('Deflection_(engineering)')], wcfs: ['Wikipedia: Constant-force spring', wiki('Constant-force_spring')], wgas: ['Wikipedia: Gas spring', wiki('Gas_spring')],
+  igcalc: ['igus: e-chain design and calculation', 'https://www.igus.com/info/e-chain-designing-calculation'], igcat: ['igus: Designing with e-chains (catalogue, PDF)', 'https://blog.igus.ca/wp-content/uploads/2024/05/designing-with-e-chain-cable-carriers-2020-catalog.pdf'], igtips: ['igus: 10 tips for unsupported e-chain (PDF)', 'https://blog.igus.ca/wp-content/uploads/2026/03/10-tips-for-durable-energy-supply-in-unsupported-applications.pdf'],
+};
 
-const sections = [
-S('drive', 'Drivetrain', 'How the robot moves.', [
-  D('dt', 'Wheels', 'What does it drive on?', [
-    O('mec', 'Mecanum', 'Four angled-roller wheels. Drives in any direction.', 'Gets pushed around more than grippy wheels, and the rollers need clean tiles.', 1, 4),
-    O('tank', 'Tank', 'Grippy wheels down each side. Strong and simple.', 'Cannot slide sideways, so lining up takes longer.', 1, 4),
-    O('swerve', 'Swerve', 'Every wheel steers, so it keeps grip in every direction.', 'Many custom parts and a lot of tuning. Hard to finish early in a season.', 3, 4, 4),
-    O('xd', 'X-drive', 'Four omni wheels set at 45 degrees.', 'Takes an awkward frame shape and pushes weakly.', 2, 4)])]),
-S('intake', 'Intake', 'How game pieces get in.', [
-  D('reach', 'Reach', 'Where does it pick up?', [
-    O('one', 'One side', 'A single intake at the front.', 'You turn around more often.', 1),
-    O('both', 'Both sides', 'An intake at each end, so you turn around less.', 'Twice the wiring and repairs, and less room inside.', 2, 1),
-    O('ext', 'Extending', 'Slides carry the intake out past the frame.', 'Slides bend when hit, and the moving wires need a path.', 3, 1, 1)]),
-  D('pick', 'Pickup', 'What touches the piece first?', [
-    O('roll', 'Spinning roller', 'Pulls pieces in while you drive.', 'The gap to the piece has to be right. Test it with cardboard first.', 1, 1, 0, [
-      D('surf', 'Roller', 'What is the roller made of?', [
-        O('comp', 'Compliant wheels', 'Soft wheels you can buy.', 'Heavier than tubing.', 1),
-        O('tube', 'Surgical tubing', 'Cheap flaps that forgive bad aim.', 'Wears out, so bring spares.', 1),
-        O('vec', 'Vectoring wheels', 'Angled wheels push pieces toward the middle.', 'Needs testing to find the angle and spacing.', 2)])]),
-    O('grab', 'No intake', 'The holding tool picks pieces straight off the floor.', 'One piece at a time, and the driver has to aim.', 1)])]),
-S('hold', 'Holding tool', 'The hand that holds a piece.', [
-  D('tool', 'Tool', 'What holds the piece?', [
-    O('noee', 'No tool', 'Pieces run straight through the robot.', 'Only works if something else scores them, like a shooter.', 0),
-    O('claw', 'Claw', 'Two fingers closed by a servo.', 'Needs good alignment.', 1, 0, 1, [
-      D('wrist', 'Wrist', 'How does the claw turn?', [
-        O('fixw', 'Fixed', 'No wrist. Fewest parts.', 'The whole robot has to line up with the piece.', 0),
-        O('spin', 'One axis', 'One servo turns the claw.', 'More weight at the end of the arm.', 1, 0, 1),
-        O('diff', 'Differential', 'Two servos share the work to tilt and turn.', 'Gears and code are fiddly to set up.', 3, 0, 2)])]),
-    O('rclaw', 'Roller claw', 'Small powered wheels suck the piece in.', 'More weight and wiring out on the end.', 2, 0, 2),
-    O('bucket', 'Bucket', 'A tray that catches pieces and tips them out.', 'Drops them less precisely.', 1, 0, 1)])]),
-S('transfer', 'Transfer', 'How pieces get from intake to scoring.', [
-  D('path', 'Path', 'What carries them?', [
-    O('nopath', 'No transfer', 'Whatever picks it up carries it all the way.', 'Nothing can be stored inside the robot.', 0),
-    O('hand', 'Handoff', 'The intake passes the piece to the holding tool.', 'Both sides must line up every single time.', 2),
-    O('belt', 'Belt ramp', 'A belt lifts pieces up a ramp.', 'Can jam when pieces touch each other.', 1, 1),
-    O('star', 'Star wheels', 'Flexible stars push pieces up a curved ramp.', 'Spacing matters. Expect a few prototypes.', 2, 1),
-    O('elev', 'Elevator', 'Belts or rollers lift pieces straight up.', 'Tall, and hard to clear when it jams.', 2, 1)]),
-  D('gate', 'Gate', 'What holds pieces back until you score?', [
-    O('stop', 'Stopper', 'A small servo arm that opens to score.', 'The servo can stall if pieces press on it.', 1, 0, 1),
-    O('free', 'No gate', 'Pieces flow straight through.', 'You cannot control when they leave.', 1),
-    O('sort', 'Sorting drum', 'Turns to choose which piece goes next.', 'Big, slow to load, and needs a way to tell pieces apart.', 3, 0, 1)])]),
-S('score', 'Scoring', 'How the robot scores.', [
-  D('out', 'Method', 'Throw it, lift it or swing it?', [
-    O('fly', 'Shooter', 'A spinning flywheel launches pieces from a distance.', 'The wheel slows after each shot and has to recover.', 2, 1, 0, [
-      D('wheels', 'Contact', 'What squeezes the piece?', [
-        O('plate', 'Wheel and hood', 'Wheels on one side, a curved plate on the other.', 'Puts spin on the piece, which changes its path.', 1),
-        O('twin', 'Two wheels', 'Driven wheels on both sides of the piece.', 'Two speeds to keep matched.', 2, 1)]),
-      D('hood', 'Hood', 'Can the launch angle change?', [
-        O('fixh', 'Fixed hood', 'One angle, found by testing.', 'You can shoot well from fewer places.', 0),
-        O('movh', 'Moving hood', 'A servo changes the angle with distance.', 'Needs a table of angle against distance.', 2, 0, 1)])]),
-    O('slide', 'Lift slides', 'Raises pieces straight up to a goal.', 'String tension and bending need regular attention.', 2, 2, 0, [
-      D('rig', 'Rigging', 'How do the stages move?', [
-        O('cas', 'Cascade', 'All stages move together, so it is quick.', 'Pulls harder on the motors.', 2),
-        O('cont', 'Continuous', 'One long string. Stages move one after another.', 'More pulleys to route, and slower for the same gearing.', 1)])]),
-    O('arm', 'Swing arm', 'Rotates pieces from the floor to the goal.', 'The motor fights gravity, more when stretched out.', 1, 1, 0, [
-      D('joint', 'Joint', 'How does it swing?', [
-        O('piv', 'Single pivot', 'One strong joint.', 'The piece tilts as it swings.', 1),
-        O('four', 'Four-bar', 'Two linked bars keep the piece level.', 'More pivots to keep tight.', 2)])])])]),
-S('extra', 'Extras', 'Aiming, position and endgame.', [
-  D('aim', 'Aiming', 'Can the scorer aim on its own?', [
-    O('notur', 'No turret', 'The whole robot turns to aim.', 'You stop or turn before scoring.', 0),
-    O('turret', 'Turret', 'The scorer turns while the robot drives.', 'Wires twist, and the code must track the angle.', 3, 1)]),
-  D('pos', 'Position', 'How does it know where it is?', [
-    O('enc', 'Drive encoders', 'Counts turns of the drive motors.', 'Drifts when wheels slip.', 0),
-    O('odo', 'Odometry pods', 'Unpowered wheels measure movement over the floor.', 'Small errors still add up over a match.', 1),
-    O('cam', 'Pods and camera', 'A camera corrects drift using field tags.', 'Bad readings have to be thrown out in code.', 2)]),
-  D('end', 'Endgame', 'Anything for the last seconds?', [
-    O('noend', 'Nothing extra', 'Keep scoring instead.', 'You give up endgame points, if the game has them.', 0),
-    O('hang', 'Hang', 'Hooks and a winch lift the robot off the floor.', 'Needs a strong frame, and it is a lot of load on a motor.', 2, 1)])])];
+const N = (id, name, blurb, src, kids) => ({ id, name, blurb, src, kids });
+const C = (id, name, o) => ({ id, name, ...o, blurb: o.what });
 
-/* [option, option, why]. Our guess, all of them. */
-const clashes = [
-  ['grab', 'noee', 'With no intake, something has to grab the piece.'],
-  ['slide', 'noee', 'Slides need something on top to hold the piece.'],
-  ['arm', 'noee', 'An arm needs something on the end to hold the piece.'],
-  ['grab', 'both', 'One tool cannot pick up from both ends without a long swing.'],
-  ['fly', 'nopath', 'A shooter needs a transfer to feed it.'],
-  ['fly', 'hand', 'A shooter is usually fed by a path, not a handoff.'],
-  ['fly', 'claw', 'A shooter leaves the claw with no job.'],
-  ['fly', 'rclaw', 'A shooter leaves the roller claw with no job.'],
-  ['fly', 'bucket', 'A shooter leaves the bucket with no job.'],
-  ['hand', 'noee', 'There is nothing to hand the piece to.'],
-  ['roll', 'nopath', 'A roller needs somewhere to send the piece.'],
-  ['stop', 'nopath', 'With no transfer there is no path to stop.'],
-  ['sort', 'nopath', 'With no transfer there is nowhere to put a drum.'],
-  ['sort', 'hand', 'A direct handoff leaves no room for a drum.'],
-  ['grab', 'belt', 'A tool that picks up from the floor skips the ramp.'],
-  ['grab', 'star', 'A tool that picks up from the floor skips the ramp.'],
-  ['grab', 'elev', 'A tool that picks up from the floor skips the elevator.'],
-  ['turret', 'slide', 'Turning a whole lift is heavy and rare.']];
+const slides = N('slides', 'Linear slides', 'Stages that slide past each other to make something longer or taller.', ['rig'], [
+  N('strung', 'How is it strung?', 'The route of the string or belt decides which stages move and how fast.', ['rig'], [
+    C('cont', 'Continuous stringing', { aka: 'reverse stringing reverse string inline', scene: 'cont', calc: 'liftCont', see: 'One string, and the top stage goes first.', what: 'One long string runs through every stage. The stages move one after another.',
+      how: 'The spool shortens the one string, and only the height of the last stage is fixed by it: the top goes up by exactly the string taken in. Which stage moves first is left to gravity and friction. Game Manual 0 says the last stage goes first. Teams also call this reverse stringing.',
+      eq: 'h = d, \\quad T = M g', sym: 'h: height of the top stage (m). d: string taken in (m). T: string tension (N). M: mass that is moving right now (kg). g: 9.81 m/s². No friction assumed.',
+      gain: ['One string to tension in each direction.', 'Lower string tension, so a lower gear ratio works.'], pay: ['Stages move one at a time, so the balance changes on the way up.', 'For the same string speed it is slower than cascade by the number of moving stages.'],
+      breaks: ['String jumps off a pulley: check that every run is straight.', 'String piles up on itself on the spool, which changes its size and the tension.', 'Slack when retracted: add a spring or a tensioner.'], parts: ['Spool on a motor', 'Low-profile pulleys, two per joint', 'Braided string', 'A return (see "What pulls it back?")', 'A tensioner'],
+      src: ['rig', 'revcont', 'gbmotor'], ex: [['FTC 7236 Recharged Green', 'continuous first stage, pictured in Game Manual 0']], lib: ['lifts', 'gravity'] }),
+    C('casc', 'Cascade stringing', { scene: 'casc', calc: 'liftCasc', see: 'Both stages move together, and the top is twice as fast.', what: 'A separate string for each stage. All stages move at the same time.',
+      how: 'The motor pulls stage 1. A second string, tied to the top of the base and passing over the top of stage 1, pulls stage 2 by the same amount again. With n moving stages the top moves n times as far as the string, and the string pulls harder to match.',
+      eq: 'h = n d, \\quad T = g \\sum_{i=1}^{n} i \\, m_i', sym: 'h: height of the top (m). n: number of moving stages. d: string taken in (m). T: tension in the motor string (N). m_i: mass of stage i, the load counts with the top one (kg). No friction.',
+      gain: ['All stages move together, n times as far per spool turn.', 'The stages keep the same overlap with each other.'], pay: ['The motor string pulls much harder, so you need more reduction for the same motor.', 'One string per stage, and every one needs tension.'],
+      breaks: ['One string goes slack and that stage lags: check each one by hand.', 'A knot or a clamp slips: the two sides stop matching.', 'Motor stalls under load: work out the tension before picking the spool.'], parts: ['Spool on a motor', 'Pulleys on every stage', 'One string per stage, plus a return', 'A tensioner for each'],
+      src: ['rig', 'revcasc', 'gbmotor'], ex: [['FTC 5064 Aperture Science', 'belt-driven cascade, pictured in Game Manual 0']], lib: ['lifts', 'gravity', 'gear-ratios'], ours: 'breaks' })]),
+  N('back', 'What pulls it back?', 'A string can only pull. Something else has to bring the slide down or in.', ['rig'], [
+    C('retstring', 'Return string', { aka: 'retraction string', scene: 'retString', see: 'The dashed string lets out exactly what the top gains.', what: 'A second string that pulls the top stage back. It is wound the opposite way on a spool on the same axle.',
+      how: 'As the extend spool takes string in, the return spool lets the same amount out. Reverse the motor and it winds the lift down.',
+      eq: 'd_{out} = h', sym: 'd_out: string the return spool lets out (m). h: height of the top stage (m). With a continuous lift this equals what the extend spool takes in, so both spools are the same size.',
+      gain: ['Powered both ways: it comes back even sideways or under friction.', 'Adds no force against the motor on the way out.'], pay: ['A second string to route and tension.', 'With a cascade extension the return spool must be n times bigger.'],
+      breaks: ['Wrong spool size: it goes tight or slack partway. Check tension at bottom, middle and top.', 'A free-floating string that is not parallel to the slide bends the stages.'], parts: ['Second spool on the same axle', 'Return string', 'A pulley at the back if the spool is not at the end'],
+      src: ['rig'], ex: [], lib: ['lifts'], ours: 'parts' }),
+    C('retbig', 'Return string on a cascade', { scene: 'retBig', see: 'The return spool has to be twice the size.', what: 'The same single return string, used with a cascade lift. Its spool has to be bigger.',
+      how: 'A cascade top moves n times as far as the extend spool takes in, so a straight return string must let out n times as much in the same turn. The spool on the same axle needs n times the diameter.',
+      eq: 'D_{ret} = n D_{ext}', sym: 'D_ret, D_ext: diameter of the return and extend spools (mm). n: number of moving stages.',
+      gain: ['Only one return string, however many stages.'], pay: ['Two spool sizes to get right.', 'A long free string can catch on things, so keep it to upright lifts.'],
+      breaks: ['Spool ratio is off: slack or jam. Measure both wound diameters.', 'String wraps over itself and grows the spool.'], parts: ['A spool n times bigger', 'One return string'],
+      src: ['rig'], ex: [], lib: ['lifts'], ours: 'breaks parts' }),
+    C('retcascade', 'Cascade return', { scene: 'retCascade', see: 'A mirrored set of strings brings every stage down together.', what: 'A second set of cascade strings, mirrored, that pulls every stage back together.',
+      how: 'One string pulls stage 1 down. Another, tied to the top of the base and passing under stage 1, pulls stage 2 down twice as fast. It is the cascade path run in reverse.',
+      eq: 'L = (L_s - y_1) + (y_2 - y_1)', sym: 'L: length of the stage 2 return string, which stays the same (m). L_s: stage length (m). y_1, y_2: how far stage 1 and stage 2 have moved (m), with y_2 = 2 y_1.',
+      gain: ['Compact, and every stage retracts at once.'], pay: ['The most string to route and keep tight.', 'With a continuous extension the two spools must differ by n times.'],
+      breaks: ['One string looser than the others: that stage rattles or lags. Pluck each one.'], parts: ['Pulleys at the bottom of each stage', 'One return string per stage', 'Spool on the same axle'],
+      src: ['rig'], ex: [], lib: ['lifts'], ours: 'breaks parts' }),
+    C('elastic', 'Elastic or spring return', { scene: 'retElastic', calc: 'elastic', see: 'The further out, the harder the tubing pulls back.', what: 'Surgical tubing or a spring stretched by the lift pulls it home. The motor just lets string out.',
+      how: 'The further out, the harder the elastic pulls, and the motor has to beat it on the way up. REV\'s three stage lift guides use surgical tubing this way. Game Manual 0 does not recommend it.',
+      eq: 'F = k x, \\quad T = M g + k h', sym: 'F: elastic pull (N). k: stiffness (N/m). x: stretch (m). T: motor string tension (N). M: moving mass (kg). h: height (m). Rubber is only roughly linear.',
+      gain: ['Only one string to tension.', 'The elastic keeps that string tight by itself.'], pay: ['Slower going up, because the elastic always fights the motor.', 'Uneven return, and the spool can unwind if the motor stops fast.'],
+      breaks: ['Tubing perishes or snaps: look for cracks and keep a spare.', 'Spool unwinds into a tangle: keep a guard over it.'], parts: ['Surgical tubing or a spring', 'Anchors at both ends', 'One spool and string'],
+      src: ['rig', 'revcasc', 'revlin', 'gbmotor'], ex: [], lib: ['lifts'], ours: 'breaks parts' })]),
+  N('help', 'Can something carry the weight?', 'A spring can hold part of the lift, so the motor does less.', ['rspring', 'wcfs'], [
+    C('assist', 'Counter-springing', { aka: 'counter spring constant force spring surgical tubing gas spring strut bungee', scene: 'assist', calc: 'counter', see: 'What the spring holds, the motor does not.', what: 'A constant force spring, surgical tubing or a gas spring that pulls the lift up, against gravity.',
+      how: 'Holding still, the motor only has to make up the difference between weight and spring, so it draws less current. Going down it has the opposite job: if the spring is stronger than the weight plus friction, the motor has to pull the lift down. A constant force spring is a rolled strip whose pull barely changes as it unrolls. Tubing pulls harder the more it is stretched, so lifting with it gets weaker near the top. A gas spring is a sealed, pressurised strut, and its force changes less than a coil spring of the same size would.',
+      eq: 'T_{hold} = M g - F_s(h)', sym: 'T_hold: tension the motor must give to hold (N), negative means it holds the lift down. M: moving mass (kg). g: 9.81 m/s². F_s(h): spring pull at height h (N). Friction, which helps you hold, is left out.',
+      gain: ['Less holding current, so a cooler motor and battery.', 'Faster up.', 'The lift does not slam down when power is off.'], pay: ['Slower or harder going down.', 'A spring that changes force is only right at one height.', 'Stored energy in the mechanism.'],
+      breaks: ['A loose end can hurt: lower the lift and unhook before working on it.', 'Lift creeps up with power off: spring too strong.', 'Tubing fades with age: check holding current now and then.'], parts: ['Constant force spring on a drum, tubing, or a gas spring', 'Guarded anchors', 'A hard stop at the top'],
+      src: ['rspring', 'wcfs', 'wgas', 'gbmotor'], ex: [['FTC 11285', 'counter-spring slide insert, on RoboFTC']], lib: ['gravity', 'current-and-stalls'], ours: 'eq gain pay breaks parts' })]),
+  N('driven', 'Belt, rack or screw?', 'Ways to move a slide without winding string.', ['rig', 'rackp', 'lead'], [
+    C('beltlift', 'Belt driven', { scene: 'beltLift', calc: 'belt', see: 'One loop drives it both ways.', what: 'A toothed belt or chain in a loop, clamped to the carriage.',
+      how: 'Driving one pulley moves the belt, and the belt moves the carriage both ways. A loop gives back exactly what it takes in, so there is no separate return.',
+      eq: 'h = r \\theta, \\quad \\tau = M g r', sym: 'h: travel (m). r: pulley pitch radius (m). θ: pulley angle (rad). τ: torque at the pulley to hold it (N·m). M: moving mass (kg). No friction.',
+      gain: ['Powered both ways with one loop.', 'Belts stretch very little, so little re-tensioning.'], pay: ['Pulleys are wider and thicker than string pulleys, so stages get thicker.', 'Belt lengths are fixed sizes.', 'More than one stage is harder to rig.'],
+      breaks: ['Teeth skip: check wrap around the pulley and tension.', 'Clamp slips on the belt: mark it and watch the mark.'], parts: ['Two pulleys', 'Open or looped belt', 'A belt clamp on the carriage', 'A way to set tension'],
+      src: ['rig', 'belt', 'gbmotor'], ex: [['FTC 11190 Mechadojos', 'continuous belt rig, pictured in Game Manual 0'], ['FTC 7236 Recharged Green', 'belt second stage']], lib: ['belts-chains-gears'], ours: 'breaks' }),
+    C('rack', 'Rack and pinion', { scene: 'rack', calc: 'rack', see: 'One pinion turn moves the rack one circumference.', what: 'A round gear rolls along a straight toothed bar.',
+      how: 'Each turn of the pinion moves the rack by the pinion\'s circumference. Game Manual 0 calls it fine for light use and generally does not recommend it.',
+      eq: 's = \\pi m z N', sym: 's: travel (mm). m: gear module, mm of pitch diameter per tooth. z: pinion teeth. N: pinion turns.',
+      gain: ['Gear and linear motion in one part.', 'Powered both ways, nothing to tension.'], pay: ['Usually one stage only.', 'Needs stiff support or the teeth climb apart.'],
+      breaks: ['Teeth skip or strip under load: check the rack cannot move away from the pinion.', 'Grit in the teeth: look and clean.'], parts: ['Rack', 'Pinion on a motor or servo', 'A guide that carries the side load'],
+      src: ['rackp', 'gbmotor'], ex: [], lib: ['belts-chains-gears'], ours: 'breaks parts' }),
+    C('screw', 'Lead screw', { scene: 'screw', calc: 'screw', see: 'Many turns, little travel, a lot of force.', what: 'A threaded rod turns and a nut climbs it.',
+      how: 'One turn moves the nut by the lead of the thread. A small lead means great force and slow travel. Most lead screws do not back-drive, but shock and vibration can break that.',
+      eq: 's = L N, \\quad \\tan \\lambda = \\frac{L}{\\pi d}', sym: 's: travel (mm). L: lead, travel per turn (mm). N: turns. λ: lead angle. d: mean thread diameter (mm). It tends to hold itself when the friction coefficient μ is bigger than tan λ.',
+      gain: ['Very high force from one motor.', 'Compact, and often holds without power.'], pay: ['Very slow.', 'Friction wastes much of the motor\'s work.'],
+      breaks: ['Screw bends or the nut wears: check for wobble.', 'Driven into the end stop it jams hard: add a limit switch.'], parts: ['Lead screw and nut', 'Bearings at the ends', 'A guide so the nut cannot spin', 'Limit switches'],
+      src: ['lead', 'wscrew', 'gbmotor'], ex: [['FTC 11115 Gluten Free', 'lead screw used for a hang, pictured in Game Manual 0']], lib: ['switches-and-beam-breaks'], ours: 'breaks parts' })]),
+  N('kind', 'Which slides?', 'The rails themselves: what rolls or rubs between the stages.', ['drawer'], [
+    C('drawer', 'Drawer slides', { aka: 'viper misumi', scene: 'drawer', calc: 'overlap', see: 'The balls move half as far as the stage.', what: 'Flat rails with balls between them, stacked to make stages. Viper, Misumi SAR and steel cabinet slides are examples.',
+      how: 'Balls roll between the rails. The load at the far end is held by the short overlap, so more extension means bigger forces inside the slide.',
+      eq: 'R = \\frac{W x}{b}', sym: 'R: force at each end of the overlap (N). W: load (N). x: distance from the overlap to the load (m). b: length of overlap (m). Statics, rails taken as rigid.',
+      gain: ['Smooth and slim.', 'Sold as kits with stringing parts.'], pay: ['They sag sideways and flat; run a pair facing each other.', 'Steel rails are heavy; steel balls wear into aluminium ones.'],
+      breaks: ['Play grows: wiggle the extended slide and compare sides.', 'Chips or dirt in the race: keep them covered.'], parts: ['A matched pair', 'Spacers or inserts', 'End stops', 'Screws that do not rub the balls'],
+      src: ['drawer'], ex: [['FTC 12791 Iterative Intentions', 'slides facing each other, pictured in Game Manual 0']], lib: ['robot-structure', 'materials'], ours: 'breaks parts' }),
+    C('extrusion', 'Extrusion with wheels or blocks', { scene: 'extrusion', calc: 'overlap', see: 'The two wheels share the load between stages.', what: 'Slotted bars that ride on each other with plastic sliders or V-groove wheels.',
+      how: 'Sliders rub in the slot; wheels roll in a V groove. The wheel spacing plays the part of the overlap: closer wheels mean bigger forces.',
+      eq: 'R = \\frac{W x}{b}', sym: 'R: force on each support (N). W: load (N). x: distance to the load (m). b: spacing between the two supports (m).',
+      gain: ['Easy to adjust and to bolt things to.', 'Parts you may already have.'], pay: ['Plastic sliders can bind.', 'Flexes under heavy load without cross braces.'],
+      breaks: ['Binding: check the two sides are parallel.', 'Wheels loosen: spin each by hand.'], parts: ['Extrusion', 'Sliders or V wheels', 'Cross braces', 'End stops'],
+      src: ['extr'], ex: [['FTC 4997 Masquerade', 'OpenBuilds slides, pictured in Game Manual 0']], lib: ['robot-structure'], ours: 'breaks' }),
+    C('bearingblock', 'Bearing blocks and linear bearings', { aka: 'mgn linear rail', scene: 'mgn', calc: 'overlap', see: 'The balls circle round inside the block.', what: 'A steel block full of balls on a rail (MGN type), or a round bearing on a shaft or tube.',
+      how: 'Balls circle through the block, so it rolls smoothly along the whole rail. Stages are usually joined with custom parts.',
+      eq: 'R = \\frac{W x}{b}', sym: 'R: force on each block (N). W: load (N). x: distance to the load (m). b: spacing between blocks (m).',
+      gain: ['Stiff and very smooth.', 'Steel rails last.'], pay: ['Heavier.', 'Balls fall out if a block comes off its rail.', 'No ready lift kits.'],
+      breaks: ['Dry or dirty block feels gritty: clean and grease it.', 'Two rails out of line bind: move by hand with the string off.'], parts: ['Rails and blocks, or shafts and round bearings', 'Custom stage plates', 'End stops'],
+      src: ['lbear'], ex: [['FTC 8813 The Winter Soldiers', 'MGN12 slides'], ['FTC 8417 Lectric Legends', 'round bearings on carbon tube']], lib: ['bearings-and-shafts'], ours: 'breaks' })])]);
 
-/* [option, option, why]. Also our guess. */
-const goesWith = [
-  ['turret', 'cam', 'Aiming while driving needs a good position.'],
-  ['movh', 'cam', 'The hood angle depends on distance.'],
-  ['both', 'vec', 'Vectoring wheels center pieces from either end.'],
-  ['ext', 'hand', 'A common pairing for pick and place.'],
-  ['slide', 'claw', 'A common pairing for tall goals.'],
-  ['fly', 'stop', 'Holds pieces until the wheel is up to speed.'],
-  ['mec', 'odo', 'Mecanum wheels slip, so separate pods measure better.']];
+const arms = N('arms', 'Arms and joints', 'Things that swing instead of slide.', ['arms', 'link'], [
+  N('swing', 'How does it swing?', 'One joint, or bars and belts that steer what is on the end.', ['link'], [
+    C('pivot', 'Single pivot', { scene: 'pivot', calc: 'arm', see: 'Level is hardest. The tray tilts with the arm.', what: 'One bar turning about one joint.',
+      how: 'Gravity\'s twist about the joint is largest when the arm is level and zero straight up. The thing on the end tilts exactly as much as the arm.',
+      eq: '\\tau = m g r \\cos \\theta', sym: 'τ: torque at the joint (N·m). m: mass (kg). g: 9.81 m/s². r: joint to centre of mass (m). θ: arm angle above level.',
+      gain: ['Fewest parts, quick to build.'], pay: ['The end tilts.', 'Long arms need a big reduction.', 'Reach is limited by the starting size box.'],
+      breaks: ['A sudden stop or a hit strips the gearbox: gear outside the motor and add a hard stop.', 'Joint gets loose: wiggle the tip.'], parts: ['Shaft on two bearings', 'Gear, chain or belt reduction', 'Motor or servo', 'Position sensor or homing switch'],
+      src: ['arms', 'warm', 'gbmotor'], ex: [['goBILDA', 'Into The Deep starter robot, pictured in Game Manual 0']], lib: ['arms', 'gravity'], ours: 'breaks' }),
+    C('fourbar', 'Four-bar', { aka: '4 bar 4bar linkage parallelogram', scene: 'fourbar', calc: 'arm', see: 'The tray stays level the whole way.', what: 'Two equal bars between a post and an end piece, making a parallelogram.',
+      how: 'Opposite sides of a parallelogram stay parallel, so the end piece keeps the same angle the whole way. The load moves on a circle of the bar\'s radius, wherever it sits on the end piece.',
+      eq: '\\tau = m g L \\cos \\theta', sym: 'τ: torque to hold the load at the drive joint (N·m). m: load (kg). L: bar length, joint to joint (m). θ: bar angle above level. Bar mass left out.',
+      gain: ['The end stays level with no extra motor.', 'Reaches out of the frame and up.'], pay: ['Under half a turn of travel.', 'Bars take up room.', 'Twice the joints to keep tight.'],
+      breaks: ['Loose joints let the end droop: check each pivot.', 'Bars bump each other near the ends of travel: move it by hand first.'], parts: ['Four pivots with bearings', 'Two pairs of bars', 'One drive on one bar'],
+      src: ['link', 'cmu5', 'gbmotor'], ex: [], lib: ['arms'], ours: 'breaks' }),
+    C('dr4b', 'Double reverse four-bar', { aka: 'dr4b double reverse 4 bar', scene: 'dr4b', calc: 'armDr4b', see: 'Sideways motion cancels, so it goes straight up.', what: 'One four-bar stacked on another, swinging the opposite way. The end goes straight up.',
+      how: 'The lower bars move the middle piece back, the upper bars move the end forward by the same amount. Sideways motion cancels and only height is left. Gears between the two keep them matched.',
+      eq: 'h = 2 L (\\sin \\theta - \\sin \\theta_0)', sym: 'h: height gained (m). L: bar length (m). θ: bar angle above level. θ_0: starting angle.',
+      gain: ['Tall, straight lift from a short base.'], pay: ['Takes a lot of space.', 'Many joints and gears.', 'Both sides must be driven equally.'],
+      breaks: ['One side leads and the frame twists: watch it from the front.', 'Backlash adds up over many joints.'], parts: ['Eight bars for two sides or four for one', 'Gears linking the stages', 'Many bearings'],
+      src: ['link', 'gbmotor'], ex: [['FTC 11115 Gluten Free', 'Skystone, pictured in Game Manual 0']], lib: ['arms'], ours: 'breaks parts' }),
+    C('v4b', 'Virtual four-bar', { aka: 'v4b chain bar', scene: 'v4b', calc: 'arm', see: 'The end sprocket never turns against the floor.', what: 'One arm with a chain or belt that does the second bar\'s job.',
+      how: 'A sprocket fixed to the post does not turn. A chain ties it to an equal sprocket on the end, so the end cannot turn either while the arm swings. Make the end sprocket half the size and the end turns the other way, which gives a second arm a straight line.',
+      eq: '\\phi = \\theta \\left(1 - \\frac{N_f}{N_e}\\right)', sym: 'φ: angle of the end piece. θ: arm angle from where it started. N_f: teeth on the fixed sprocket. N_e: teeth on the end sprocket. Equal teeth give φ = 0.',
+      gain: ['Can swing more than half a turn.', 'Slimmer than real bars.'], pay: ['Chain slack shows up as the end drooping.', 'The reaction goes through the chain and the fixed sprocket.'],
+      breaks: ['Slack or a skipped tooth: check tension and the angle at a known arm position.', 'The fixed sprocket works loose from the post.'], parts: ['Two sprockets or pulleys', 'Chain or belt with a tensioner', 'A hub that holds one sprocket to the frame'],
+      src: ['link', 'gbmotor'], ex: [['FTC 7244 Out of the Box', 'virtual four-bar, pictured in Game Manual 0'], ['FTC 8644 Brainstormers', 'virtual double reverse']], lib: ['belts-chains-gears', 'arms'], ours: 'breaks' })]),
+  N('tip', 'What is on the end?', 'Joints that turn whatever the arm carries.', ['arms'], [
+    C('diffwrist', 'Differential wrist', { aka: 'diffy', scene: 'diff', calc: 'diff', see: 'Same way tilts it, opposite ways twist it.', what: 'Two servos drive two bevel gears that share one output gear. Together they tilt and twist it.',
+      how: 'Turn both servos the same way and the wrist pitches. Turn them opposite ways and the output rolls. Each motion uses both servos.',
+      eq: 'p = \\frac{a+b}{2}, \\quad q = \\frac{a-b}{2} \\cdot \\frac{N_s}{N_o}', sym: 'p: pitch angle. q: roll angle. a, b: angles of the two side gears, signed so that equal numbers pitch. N_s, N_o: teeth on a side gear and on the output gear.',
+      gain: ['Two movements in a small space.', 'Both servos share the load of each movement.'], pay: ['Gear play shows at the claw.', 'Code has to mix two targets.', 'Each axis gets only part of each servo\'s range when both move.'],
+      breaks: ['Bevels skip: check nothing lets them move apart.', 'Servos fighting each other get hot: compare the two targets with the real position.'], parts: ['Two servos', 'Three bevel gears', 'Bearings on the pitch axis and the roll axis'],
+      src: ['rdiff', 'revsrs'], ex: [['FTC 29692', 'differential wrist, shared on RoboFTC']], lib: ['servos'], ours: 'how pay breaks' })]),
+  N('weight', 'Fighting gravity', 'Balance the arm so the motor only has to move it.', ['warm'], [
+    C('counter', 'Counterweights', { scene: 'counter', calc: 'armWeight', see: 'Mass times distance, matched on both sides.', what: 'A mass on the other side of the joint that cancels the arm\'s own weight.',
+      how: 'A weight behind the joint swings with the arm, so it balances at every angle when mass times distance match. It costs no power but adds mass and inertia.',
+      eq: 'M D = m r', sym: 'm, r: arm mass (kg) and its distance from the joint (m). M, D: counterweight mass and distance on the other side. Both must be on one line through the joint.',
+      gain: ['Little holding current.', 'Easier to control.'], pay: ['More total mass against the weight limit.', 'More inertia, so slower starts and stops.', 'Needs room behind the joint.'],
+      breaks: ['The weight works loose: check its screws every match.', 'Balance changes when you carry a piece: test empty and full.'], parts: ['Dense mass', 'A short tail on the arm', 'A secure mount'],
+      src: ['warm', 'gbmotor'], ex: [], lib: ['arms', 'gravity', 'center-of-mass'], ours: 'what how eq gain pay breaks parts' }),
+    C('armspring', 'Counter-springing an arm', { aka: 'counter spring surgical tubing gas spring', scene: 'armSpring', calc: 'armSpring', see: 'The spring pulls hardest where gravity does.', what: 'Tubing, a spring or a gas spring from a post above the joint to a point on the arm.',
+      how: 'Anchor it above the joint. Its twist about the joint then rises and falls with the angle much as gravity\'s does. An ideal spring that would have zero length when slack balances exactly at every angle. A real one has some slack length, so it balances best at one angle: pick the anchor points with the sliders and look at what is left for the motor.',
+      eq: '\\tau_s = k a b \\cos \\theta \\, \\frac{l - l_0}{l}', sym: 'τ_s: spring torque (N·m). k: stiffness (N/m). a: anchor height above the joint (m). b: distance along the arm to the other end (m). θ: arm angle above level. l: spring length now (m). l_0: its slack length (m).',
+      gain: ['Almost no added mass.', 'Less holding current.'], pay: ['Only approximate with real springs.', 'Stored energy: the arm can jump if a part comes off.'],
+      breaks: ['Arm drifts up or down with power off: move an anchor hole.', 'Tubing wears at the hooks.'], parts: ['Tubing, spring or gas spring', 'A post with several holes', 'A hard stop'],
+      src: ['wgas', 'warm', 'gbmotor'], ex: [], lib: ['arms', 'gravity'], ours: 'what how eq gain pay breaks parts' })])]);
 
-/* Generic starting points. Pick one, then change anything. */
-const starts = [
-  { id: 'shooter', name: 'Simple shooter', blurb: 'Roller, ramp, flywheel.', picks: ['mec', 'one', 'roll', 'comp', 'noee', 'belt', 'stop', 'fly', 'plate', 'fixh', 'notur', 'odo', 'noend'] },
-  { id: 'place', name: 'Claw and slides', blurb: 'Grab it, lift it, place it.', picks: ['mec', 'one', 'grab', 'claw', 'spin', 'nopath', 'free', 'slide', 'cont', 'notur', 'odo', 'noend'] },
-  { id: 'bucket', name: 'Intake and bucket lift', blurb: 'Hand off, then tip it in high.', picks: ['mec', 'ext', 'roll', 'tube', 'bucket', 'hand', 'free', 'slide', 'cas', 'notur', 'odo', 'noend'] },
-  { id: 'arm', name: 'Arm and roller claw', blurb: 'The fewest moving pieces.', picks: ['tank', 'one', 'grab', 'rclaw', 'nopath', 'free', 'arm', 'piv', 'notur', 'enc', 'noend'] }];
+const intake = N('intake', 'Intake', 'How game pieces get into the robot.', ['intakep'], [
+  N('mode', 'Active or passive?', 'Does the part that touches the piece move it, or do you move the part to the piece?', ['claw', 'intakep'], [
+    C('passive', 'Active vs passive', { scene: 'passive', see: 'The roller takes it while you are still driving.', what: 'Active intakes pull pieces in with something powered. Passive ones hold what you line up with.',
+      how: 'A spinning roller forgives aim because it keeps pulling while you drive. A claw needs the robot and the fingers in the right place first.',
+      eq: 't_{pick} = t_{line} + t_{take}', sym: 't_line: time to line up (s). t_take: time to get hold (s). Active intakes mostly shrink the lining up; time both on your own robot.',
+      gain: ['Active: fast, and usually better for small pieces.', 'Passive: fewer parts, often no motor, and can grip odd shapes.'], pay: ['Active: a motor, wear, jams and taking too many.', 'Passive: slower, and the driver has to aim.'],
+      breaks: ['Count pieces picked out of 20 tries, from several angles.', 'Check you never hold more than the rules allow.'], parts: ['Active: motor or servo, roller, funnel', 'Passive: servo, fingers, a mount that survives hits'],
+      src: ['claw', 'intakep'], ex: [], lib: ['intakes'], ours: 'eq breaks parts' })]),
+  N('grab', 'What touches the piece?', 'The roller or the hand.', ['intaket'], [
+    C('rollers', 'Rollers and solid wheels', { scene: 'roller', see: 'The surface drags the piece in.', what: 'A spinning axle or hard wheels that drag pieces in.',
+      how: 'The surface moves faster than the robot drives, so the piece goes in, not along. With hard wheels the gap to the floor or back plate has to suit the piece closely.',
+      eq: 'v = \\pi D n', sym: 'v: surface speed (m/s). D: diameter (m). n: turns per second.',
+      gain: ['Simple and strong.', 'Wide rollers take more than one piece.'], pay: ['Little forgiveness for gap or shape.', 'Can launch pieces if fast and the box is poor.'],
+      breaks: ['Jams at one odd angle: hand feed pieces every way round.', 'Bent axle after a hit: spin it and watch the ends.'], parts: ['Motor', 'Hex or D shaft', 'Bearings', 'Side plates, ideally sprung or flexible'],
+      src: ['intaket', 'intakep', 'fintake'], ex: [], lib: ['intakes'], ours: 'breaks parts' }),
+    C('compliant', 'Compliant wheels', { aka: 'gecko', scene: 'compliant', see: 'The wheel squashes and keeps gripping.', what: 'Soft rubber wheels that squash against the piece. Gecko wheels are one kind.',
+      how: 'The wheel gives, so a range of gaps and piece angles still gets grip. Softer rubber grips more and wears faster.',
+      eq: 'F \\le \\mu N', sym: 'F: pull along the surface (N). μ: friction coefficient. N: how hard the wheel presses (N). Squeeze sets N.',
+      gain: ['Forgiving about gap and angle.', 'Good on flat sided pieces.'], pay: ['Game Manual 0 says they struggle with balls.', 'Need more torque than a tubing intake, and wear.'],
+      breaks: ['Too much squeeze stalls the motor: watch current and try a wider gap.', 'Wheels tear or slide on the shaft.'], parts: ['Wheels in a chosen softness', 'Spacers', 'Motor, shaft, bearings'],
+      src: ['intaket', 'fintake'], ex: [['FTC 2856 Tesseract', '2 and 4 inch compliant wheels, pictured in Game Manual 0']], lib: ['intakes', 'current-and-stalls'], ours: 'eq breaks' }),
+    C('tubing', 'Surgical tubing', { scene: 'tubing', see: 'The flaps fold out of the way.', what: 'Short flaps of rubber tube sticking out of a fast spinning shaft.',
+      how: 'The flaps whip pieces in and fold out of the way. It needs high speed, or stiffer tubing inside for low speed.',
+      eq: 'v = \\pi D n', sym: 'v: tip speed (m/s). D: diameter across the flap tips (m). n: turns per second.',
+      gain: ['Takes several small or odd shaped pieces.', 'Cheap, and survives hits.'], pay: ['Less control: you may grab too many.', 'Poor with large pieces.'],
+      breaks: ['Flaps tear or fly off: carry spares.', 'Tubing goes limp: compare with a new piece.'], parts: ['Tubing', 'A drilled or printed core', 'Fast motor', 'A guard so wires stay out'],
+      src: ['intaket'], ex: [['FTC 8375 Vulcan Robotics', 'funnelling tubing intake, pictured in Game Manual 0']], lib: ['intakes'], ours: 'breaks parts' }),
+    C('vectoring', 'Vectoring wheels', { aka: 'mecanum intake', scene: 'vector', see: 'Both pieces slide toward the middle.', what: 'Wheels with angled rollers, or angled rollers, that push pieces sideways to the middle as they pull them in.',
+      how: 'A 45 degree roller can only push along its own axle, so part of the push goes sideways. Mirror the two halves and pieces from the corners move to the centre.',
+      eq: 'F_{side} = F_{in} \\tan \\alpha', sym: 'F_side, F_in: push toward the middle and into the robot (N). α: roller angle, 45° on mecanum type wheels. Ideal rollers.',
+      gain: ['A wide mouth feeding a narrow path.', 'Lines pieces up.'], pay: ['Put them on the wrong sides and they push pieces out.', 'More wheels, more shaft.'],
+      breaks: ['Pieces stall in the middle: leave a straight wheel there.', 'Small rollers seize with fluff: spin each one.'], parts: ['Mirrored vectoring wheels', 'Shaft and bearings', 'Motor'],
+      src: ['fintake'], ex: [], lib: ['intakes', 'mecanum'], ours: 'eq pay breaks' }),
+    C('claw', 'Claws', { scene: 'claw', see: 'Close first, then lift. Friction holds it.', what: 'Fingers closed by a servo.',
+      how: 'Friction between the fingers and the piece holds it up. Squeeze harder or use grippier pads to hold through fast moves.',
+      eq: '2 \\mu N \\ge m (g + a)', sym: 'μ: friction coefficient of the pads. N: squeeze from each finger (N). m: piece mass (kg). g: 9.81 m/s². a: upward acceleration (m/s²).',
+      gain: ['Few parts, usually no motor.', 'Handles big or awkward pieces.'], pay: ['Slower than a roller for small pieces.', 'Needs good aim.'],
+      breaks: ['A servo held against a stop gets hot: set the closed position just past touching.', 'Stripped horn or loose screw.'], parts: ['Servo', 'Two fingers', 'Grippy pads', 'Linkage or gear so both move'],
+      src: ['claw'], ex: [['FTC 11115 Gluten Free', 'claw, pictured in Game Manual 0']], lib: ['servos'], ours: 'how eq breaks parts' })])]);
 
-/* Sourced limits. See core/sources.js for the links. */
-const limits = { motors: 8, servos: 10 };
+const transfer = N('transfer', 'Transfer', 'How a piece gets from the intake to the thing that scores it.', ['transferd'], [
+  N('across', 'How does it cross?', 'The fewer moving parts in between, the fewer ways to fail.', ['transferd', 'transfer'], [
+    C('directt', 'Direct', { aka: 'transferless', scene: 'direct', see: 'It lands in the scorer as it is picked up.', what: 'The scorer sits right behind the intake and catches the piece. Also called transferless.',
+      how: 'The piece goes straight into the bucket or claw as it is collected. The scorer must be able to reach both that spot and the goal.',
+      eq: '|e| \\le \\frac{w - D}{2}', sym: 'e: how far off centre the piece arrives (mm). w: opening of the bucket (mm). D: piece width (mm).',
+      gain: ['Least to build and fastest.'], pay: ['Nothing moves the piece inside the robot.', 'The scorer has to come back to the intake.'],
+      breaks: ['Piece bounces out: film it in slow motion.'], parts: ['Funnel', 'Bucket or claw behind the intake'],
+      src: ['transfer'], ex: [['FTC 16461 Infinite Turtles', 'bucket right behind the intake, pictured in Game Manual 0']], lib: ['state-machines'], ours: 'eq breaks parts' }),
+    C('flipup', 'Flip up', { scene: 'flip', see: 'The whole intake swings over, then spits.', what: 'The whole intake rotates up and hands the piece to the scorer.',
+      how: 'The intake swings on a pivot until it points at the scorer, then runs backward to let go.',
+      eq: '\\tau = m g r \\cos \\theta', sym: 'τ: torque to lift the intake (N·m). m: intake plus piece (kg). r: pivot to centre of mass (m). θ: angle above level.',
+      gain: ['Small, and the intake can reach outside and fold back in.'], pay: ['Slower than direct or fingers.', 'Both ends must line up each time.', 'Exposed to hits.'],
+      breaks: ['Drifts out of alignment: home it against a switch or stop.'], parts: ['Pivot and servo or motor', 'Hard stops', 'Intake that can reverse'],
+      src: ['transfer'], ex: [['FTC 7236 Recharged Green', 'flip up intake, pictured in Game Manual 0']], lib: ['arms', 'switches-and-beam-breaks'], ours: 'eq breaks parts' }),
+    C('conveyor', 'Belts and rollers', { scene: 'conveyor', see: 'Pieces queue on the ramp.', what: 'A ramp with a moving belt, rollers or wheels that carries pieces along.',
+      how: 'The moving surface drags each piece against a plate or a second surface. Pieces can queue up.',
+      eq: 'v = \\pi D n', sym: 'v: belt speed (m/s). D: drive pulley diameter (m). n: turns per second.',
+      gain: ['Holds a line of pieces.', 'Intake and scorer can be far apart.'], pay: ['A motor and room.', 'Squeeze must suit the piece.', 'Two pieces touching can jam.'],
+      breaks: ['Jams at the entry: add a flexible lead in.', 'Belt walks off: check the pulleys are square.'], parts: ['Belts or tubing', 'Pulleys', 'Back plate', 'Beam break to count pieces'],
+      src: ['transfer'], ex: [], lib: ['switches-and-beam-breaks', 'intakes'], ours: 'what how eq gain pay breaks parts' }),
+    C('grate', 'Grate (passing fingers)', { scene: 'grate', see: 'One fork rises through the other.', what: 'Two sets of forks that pass between each other, so the piece is lifted off one by the other.',
+      how: 'The intake sets the piece on its fingers above the scorer\'s fingers, or the scorer rises through them. No grip has to open or close.',
+      eq: '|e| < \\frac{g - f}{2}', sym: 'e: sideways misalignment (mm). g: gap between fingers (mm). f: finger width (mm).',
+      gain: ['Nearly instant, and few parts.', 'Suits two slides.'], pay: ['Fingers collide if either side is out.', 'Moves must happen in a set order.'],
+      breaks: ['A bent finger catches: run it slowly by hand after any hit.'], parts: ['Two comb shaped trays', 'Sensors so the order is right'],
+      src: ['transfer'], ex: [], lib: ['state-machines'], ours: 'eq breaks parts' })])]);
 
-globalThis.KD_DATA = { version: '0.1.0', sections, clashes, goesWith, starts, limits, examples: {}, sources: [] };
+const shooter = N('shooter', 'Shooter', 'Throwing a piece with a spinning wheel.', ['flaunch'], [
+  N('wheels', 'What throws it?', 'One wheel against a plate, or a wheel on each side.', ['flaunch'], [
+    C('onewheel', 'One flywheel', { scene: 'one', see: 'The ball leaves at about half the rim speed.', what: 'One wheel presses the piece against a curved hood.',
+      how: 'The piece rolls along the still hood, so its centre moves at about half the wheel\'s rim speed and it leaves with backspin. Real grip and squeeze change the number: measure it.',
+      eq: 'v \\approx \\frac{v_w}{2}', sym: 'v: exit speed (m/s). v_w: wheel rim speed, π × diameter × turns per second (m/s). Assumes no slipping.',
+      gain: ['One wheel, one speed to control.', 'Backspin helps a shot sit.'], pay: ['Rim speed must be about twice the exit speed.', 'You cannot choose the spin.'],
+      breaks: ['Shots scatter: check squeeze is the same every time and the wheel is balanced.', 'Vibration loosens screws: check before each match.'], parts: ['Wheel', 'Hood', 'Motor with encoder', 'Extra flywheel mass', 'A guard'],
+      src: ['flaunch', 'wfly'], ex: [], lib: ['flywheel', 'ball-flight', 'shot-table'], ours: 'eq gain pay breaks' }),
+    C('twowheel', 'Two flywheels', { scene: 'two', see: 'Matched wheels give full speed and no spin.', what: 'Driven wheels on two sides of the piece.',
+      how: 'Exit speed is about the average of the two rim speeds. A difference between them puts spin on the piece. Equal speeds give no spin.',
+      eq: 'v \\approx \\frac{v_1 + v_2}{2}, \\quad \\omega = \\frac{v_1 - v_2}{D}', sym: 'v: exit speed (m/s). v_1, v_2: rim speeds (m/s). ω: spin (rad/s). D: piece diameter (m). Assumes no slipping.',
+      gain: ['Full rim speed reaches the piece.', 'Spin is yours to choose.'], pay: ['Two wheels to drive and keep matched.', 'Often a second motor.'],
+      breaks: ['Curving shots: compare the two measured speeds.'], parts: ['Two wheels', 'Two motors or a belt between them', 'Encoders'],
+      src: ['flaunch'], ex: [], lib: ['flywheel', 'ball-flight'], ours: 'eq pay breaks' })]),
+  N('angle', 'Which angle?', 'Speed and angle together decide where it lands.', ['flaunch'], [
+    C('hood', 'Fixed or moving hood', { scene: 'hood', see: 'More wrap, flatter shot.', what: 'The hood sets the direction the piece leaves. A servo can change it.',
+      how: 'A hood that wraps further around the wheel gives a flatter shot; less wrap lobs it. The formula is the no air case; real shots fall shorter.',
+      eq: 'R = \\frac{v^2 \\sin 2 \\varphi}{g}', sym: 'R: distance on level ground (m). v: exit speed (m/s). φ: launch angle. g: 9.81 m/s². No air drag, landing at launch height.',
+      gain: ['Moving: more places you can score from.', 'Fixed: nothing to drift.'], pay: ['Moving: a table of angle and speed against distance, and a servo that must repeat.', 'Fixed: fewer good spots.'],
+      breaks: ['Hood sags or has play: push it by hand and measure.', 'Squeeze changes with angle if the hood is not centred on the wheel.'], parts: ['Curved plate', 'Servo and linkage or rack, if moving', 'Distance from odometry or camera'],
+      src: ['flaunch'], ex: [], lib: ['shot-table', 'ball-flight'], ours: 'eq pay breaks parts' })]),
+  N('feed', 'Feeding', 'What pushes the next piece in, and when.', ['flaunch'], [
+    C('feeder', 'Feeder and gate', { scene: 'feeder', see: 'Each shot dips the wheel speed. Wait for it.', what: 'A gate, pusher or roller that releases one piece when the wheel is ready.',
+      how: 'Each shot takes energy from the wheel and slows it. Firing again before it recovers gives a short shot.',
+      eq: '\\omega_1 = \\sqrt{\\omega_0^2 - \\frac{m v^2}{I}}', sym: 'ω_0, ω_1: wheel speed before and after a shot (rad/s). m: piece mass (kg). v: exit speed (m/s). I: wheel inertia (kg·m²). Losses, spin and motor power during contact left out.',
+      gain: ['Every shot leaves at the same speed.'], pay: ['A servo or motor.', 'Waiting costs time; more inertia dips less but spins up slower.'],
+      breaks: ['Second shot short: graph wheel speed and gate time together.', 'Two pieces go at once: check the gate spacing.'], parts: ['Gate servo or feed roller', 'Beam break', 'Wheel speed reading in code'],
+      src: ['flaunch', 'wfly'], ex: [], lib: ['shot-recovery', 'flywheel'], ours: 'eq pay breaks parts' })])]);
+
+const turret = N('turret', 'Turret', 'Turning the scorer without turning the robot.', ['turret'], [
+  N('turn', 'What turns it?', 'A motor somewhere drives a big round thing.', ['turret'], [
+    C('ringgear', 'Ring gear', { scene: 'ringGear', see: 'Small gear fast, turret slow, opposite ways.', what: 'A large gear on the turntable driven by a small gear on a motor or servo.',
+      how: 'The ratio is the tooth counts. The two turn opposite ways.',
+      eq: '\\theta_t = \\theta_m \\frac{z_m}{z_r}', sym: 'θ_t, θ_m: turret and motor gear angle. z_m, z_r: teeth on the motor gear and the ring.',
+      gain: ['Stiff, compact drive.', 'Nothing to tension.'], pay: ['Gear play lets the aim wobble.', 'A large ring is costly or must be made.'],
+      breaks: ['Teeth skip on one side: the ring is not round or not centred. Turn it by hand all the way.', 'Play: hold the motor and wiggle the turret.'], parts: ['Ring gear', 'Pinion on motor or servo', 'Turntable bearings', 'Encoder or home switch'],
+      src: ['turret'], ex: [], lib: ['turret-aim', 'gear-ratios'], ours: 'what how eq gain pay breaks parts' }),
+    C('tbelt', 'Belt', { scene: 'tbelt', see: 'Both turn the same way.', what: 'A timing belt from a small pulley around a large one on the turntable.',
+      how: 'The ratio is the pulley sizes, and both turn the same way. The motor can sit off to one side.',
+      eq: '\\theta_t = \\theta_m \\frac{D_m}{D_t}', sym: 'θ_t, θ_m: turret and motor angle. D_m, D_t: motor and turret pulley pitch diameters (mm).',
+      gain: ['Very little play when tensioned.', 'The big pulley can be printed.'], pay: ['Needs a tensioner and room for the run.'],
+      breaks: ['Aim drifts after hits: teeth jumped. Re-home against a switch.'], parts: ['Two pulleys', 'Belt', 'Tensioner', 'Home switch'],
+      src: ['turret', 'belt'], ex: [], lib: ['turret-aim', 'belts-chains-gears'], ours: 'pay breaks parts' })]),
+  N('hold', 'What holds it up?', 'The bearing takes the weight, the knocks and the kick of the shot.', ['turret'], [
+    C('tsupport', 'Turntable bearings', { aka: 'lazy susan bearing stack', scene: 'support', see: 'Wide support leans less.', what: 'A lazy susan, a stack of small bearings round the rim, or one large bearing in the centre.',
+      how: 'A push high up tries to tip the turntable. Support spread wide turns that into small forces; one narrow bearing takes big ones.',
+      eq: 'R = \\frac{F h}{b}', sym: 'R: force on the supports (N). F: sideways push (N). h: its height above the bearing (m). b: width between supports (m).',
+      gain: ['Lazy susan: cheap and ready made.', 'Bearing stacks: shaped to your robot.', 'Centre bearing: simplest.'], pay: ['Lazy susans are not made for side loads.', 'Stacks need precise design.', 'A centre bearing blocks the middle, so pieces cannot pass up through it.'],
+      breaks: ['Rock it by hand and feel for play.', 'A bearing under load the wrong way goes gritty.'], parts: ['The bearing or stacks', 'Stiff plates above and below'],
+      src: ['turret'], ex: [['FTC 19818 Jade Innovations', 'lazy susan'], ['FTC 18219 Primitive Data', 'bearing stacks'], ['FTC 16379 KookyBotz', 'centre bearing']], lib: ['bearings-and-shafts'], ours: 'eq breaks parts' })]),
+  N('through', 'Wires through it', 'Power and sensor wires have to follow the turning part.', ['turret'], [
+    C('wires', 'Wires through a turret', { scene: 'wires', see: 'The slack winds up, so code must stop it.', what: 'A loose coil or guided loop that lets the turret turn a set range without pulling the plugs.',
+      how: 'Choose a range, leave slack for all of it, and have code refuse to go past it. To point behind, go the long way round instead of through the limit. A slip ring allows endless turning; check the current game manual before using one. For a chain that does this, see Cable management.',
+      eq: '-\\theta_{max} \\le \\theta \\le \\theta_{max}', sym: 'θ: turret angle from where the wires are relaxed. θ_max: the software limit, set a little inside what the wires allow.',
+      gain: ['Ordinary wire and connectors.'], pay: ['Sometimes a long swing to unwind.', 'Code must know the true angle from the start.'],
+      breaks: ['Lost zero and the wires wind tight: home on a switch at start.', 'A wire rubs an edge: look for shiny or worn spots.'], parts: ['Stranded wire with slack', 'Strain relief at both ends', 'Home switch or absolute sensor'],
+      src: ['wire', 'wturret'], ex: [], lib: ['turret-aim', 'wiring-and-static'], ours: 'what how eq gain pay breaks parts' })])]);
+
+const drivetrain = N('drive', 'Drivetrain', 'How the robot moves.', ['drive'], [
+  N('which', 'Which wheels?', 'What the wheels are decides which ways you can go.', ['drive'], [
+    C('mecanum', 'Mecanum', { aka: 'strafe', scene: 'mecanum', calc: 'mecanum', see: 'Some wheels turn backwards to go sideways.', what: 'Four wheels with rollers at 45 degrees, each on its own motor.',
+      how: 'Each wheel pushes diagonally. Mix the four and the sideways parts add or cancel: forward, sideways or turning. From above the rollers should make an X.',
+      eq: 'w_{fl} = f + r + t, \\; w_{fr} = f - r - t, \\; w_{bl} = f - r + t, \\; w_{br} = f + r - t', sym: 'w: wheel power for front left, front right, back left, back right. f: forward, r: right, t: turn clockwise, each from -1 to 1. Scale all four down if any passes 1.',
+      gain: ['Moves any direction without turning first.'], pay: ['Sideways is slower than forward.', 'Less pushing grip than traction wheels.', 'Needs four motors.'],
+      breaks: ['Drifts when strafing: a wheel on the wrong corner, a slow side, or uneven weight.', 'Rollers stick: spin each by hand.'], parts: ['Two left and two right hand wheels', 'Four motors', 'Stiff frame'],
+      src: ['holo', 'wmec', 'gbmotor'], ex: [['FTC 731 Wannabee Strange', 'mecanum, pictured in Game Manual 0']], lib: ['mecanum', 'field-centric'], ours: 'breaks' }),
+    C('tank', 'Tank', { aka: 'skid steer 6wd drop center', scene: 'tank', calc: 'tank', see: 'Slow one side to curve, reverse it to spin.', what: 'Wheels down each side, each side driven together.',
+      how: 'Same speed goes straight, different speeds make an arc, opposite speeds spin. It cannot slide sideways.',
+      eq: 'v = \\frac{v_r + v_l}{2}, \\quad \\omega = \\frac{v_r - v_l}{W}', sym: 'v: forward speed (m/s). ω: turn rate (rad/s), counterclockwise positive. v_l, v_r: side speeds (m/s). W: track width (m). Slip ignored.',
+      gain: ['Simple, grippy, strong.', 'Can climb obstacles, and works with two to four or more motors.'], pay: ['Must turn to line up.', 'Traction wheels scrub sideways in turns; drop the centre wheel or use omni wheels at corners.'],
+      breaks: ['Will not turn well: too much grip at the ends.', 'Chain or belt slack on one side makes it pull.'], parts: ['Four to eight wheels', 'Belt, chain or gears along each side', 'Two plates a side'],
+      src: ['tank', 'gbmotor'], ex: [['FTC 7236 Recharged Green', 'drop centre six wheel drive, pictured in Game Manual 0']], lib: ['tank-drive', 'traction'], ours: 'breaks' }),
+    C('swerve', 'Swerve', { scene: 'swerve', calc: 'swerve', see: 'The wheels steer, the body does not.', what: 'Every wheel sits in a module that both steers and drives it.',
+      how: 'All wheels can point the same way, so they push together in any direction with full grip. Turning while moving gives each module its own angle and speed.',
+      eq: '\\vec{v}_i = \\vec{v} + \\vec{\\omega} \\times \\vec{r}_i', sym: 'v_i: velocity wheel i must have (m/s). v: robot velocity. ω: turn rate (rad/s). r_i: position of wheel i from the robot centre (m).',
+      gain: ['Any direction with traction wheels.'], pay: ['Custom modules, many parts.', 'More motors or servos than other drives.', 'Lots of code and tuning.'],
+      breaks: ['A module sensor slips and one wheel fights the others: check all four at zero.', 'Steering wires twist.'], parts: ['Four modules: drive motor, steering servo or motor, angle sensor', 'Bearings and gears in each'],
+      src: ['wswerve', 'rswerve', 'gbmotor'], ex: [['FTC 29692', 'swerve module shared on RoboFTC']], lib: ['swerve'], ours: 'gain pay breaks' }),
+    C('xdrive', 'X drive', { aka: 'omni', scene: 'xdrive', calc: 'xdrive', see: 'Forward and sideways are equally fast.', what: 'Four omni wheels set at 45 degrees on the corners.',
+      how: 'Opposite wheels push together. It strafes exactly as fast as it drives forward.',
+      eq: 'w_1 = \\frac{f + r}{\\sqrt{2}}, \\quad w_2 = \\frac{f - r}{\\sqrt{2}}', sym: 'w_1: front left and back right wheel speed. w_2: the other two. f, r: forward and right robot speed.',
+      gain: ['Same speed forward and sideways.', 'Good turning and acceleration.'], pay: ['Awkward shape to fit a robot around.', 'Often ends up direct driven.', 'Easy to push.'],
+      breaks: ['Corner wheel sticks out and takes hits: check the shaft is straight.'], parts: ['Four omni wheels', 'Four motors', 'Corner mounts'],
+      src: ['holo', 'gbmotor'], ex: [['FTC 5040 Nuts and Bolts', 'X drive, pictured in Game Manual 0']], lib: ['mecanum'], ours: 'eq breaks parts' })]),
+  N('spinw', 'How is a wheel held and turned?', 'The shaft, its bearings and what turns it.', ['mount', 'direct'], [
+    C('wbearings', 'Bearings and support', { scene: 'wheelBearings', calc: 'bearing', see: 'One bearing lets the shaft tip.', what: 'Where the shaft under a wheel is held.',
+      how: 'A wheel hanging past one bearing levers hard on it. A bearing on each side of the wheel, or two well spaced, share the load.',
+      eq: 'R = \\frac{F a}{b}', sym: 'R: force on the far bearing (N). F: load on the wheel (N). a: overhang beyond the near bearing (m). b: spacing between bearings (m).',
+      gain: ['Straight shafts and free spinning wheels.'], pay: ['A second plate and more width.'],
+      breaks: ['Wobble or noise: lift the robot, spin and wiggle each wheel.', 'Shaft creeps out: collars or clips on both ends.'], parts: ['Two bearings per shaft', 'Shaft collars or clips', 'Spacers that touch only the inner race'],
+      src: ['mount', 'shaft'], ex: [], lib: ['bearings-and-shafts'], ours: 'eq breaks' }),
+    C('ddrive', 'Direct drive', { scene: 'directDrive', see: 'The hit goes straight into the gearbox.', what: 'The wheel sits straight on the motor\'s shaft.',
+      how: 'No parts in between, so every bump goes into the gearbox, and the only ratio is the one in the motor. Game Manual 0 says to avoid it on a drivetrain.',
+      eq: 'M = F a', sym: 'M: bending load on the output shaft (N·m). F: force at the wheel (N). a: distance from the gearbox bearing to the wheel (m).',
+      gain: ['Fewest parts.'], pay: ['Bent shafts and broken gearboxes.', 'No outside gearing.'],
+      breaks: ['Shaft wobbles after a hit: watch the wheel rim while it spins.'], parts: ['Motor', 'Hub', 'Wheel'],
+      src: ['direct'], ex: [], lib: ['gear-ratios'], ours: 'eq parts breaks' }),
+    C('bdrive', 'Belt or chain drive', { scene: 'beltDrive', see: 'The wheel rides on its own bearings.', what: 'The wheel has its own shaft in bearings, and a belt or chain brings the power.',
+      how: 'The frame takes the hits instead of the motor, the motor can sit elsewhere, and pulley sizes set the ratio. Gears do the same job when shafts are close.',
+      eq: '\\omega_w = \\omega_m \\frac{N_m}{N_w}', sym: 'ω_w, ω_m: wheel and motor speed. N_m, N_w: teeth on the motor and wheel pulleys.',
+      gain: ['Protected motors.', 'Any ratio the pulleys allow.'], pay: ['Tension to set and check.', 'More parts.'],
+      breaks: ['Skipping: check tension and wrap.', 'A side pulls: compare slack left and right.'], parts: ['Pulleys or sprockets', 'Belt or chain', 'Supported wheel shaft', 'Tensioner'],
+      src: ['drive', 'belt'], ex: [], lib: ['belts-chains-gears'], ours: 'breaks' })])]);
+
+const power = N('power', 'Power transmission', 'Getting turning from a motor to where it is needed, at the right speed and strength.', ['cmu7'], [
+  N('between', 'Between two shafts', 'Teeth that touch, or a loop between them.', ['gears', 'belt', 'chain'], [
+    C('gears', 'Gears', { scene: 'gears', see: 'Three turns of the small one, one of the big one.', what: 'Toothed wheels pushing on each other.',
+      how: 'Teeth pass one for one, so speed scales by the tooth ratio and torque by the inverse, less friction. A pair turns opposite ways.',
+      eq: '\\frac{\\omega_2}{\\omega_1} = \\frac{z_1}{z_2}, \\quad C = \\frac{m (z_1 + z_2)}{2}', sym: 'ω: speeds. z: tooth counts. C: distance between shaft centres (mm). m: module, mm per tooth, the same on both.',
+      gain: ['Big reductions in small space.', 'No tensioning.'], pay: ['Shafts must be exactly spaced.', 'Impractical over long distances.'],
+      breaks: ['Loose mesh wears or skips teeth; tight mesh binds. Turn by hand and feel.', 'Never mesh plastic with metal (Game Manual 0).'], parts: ['Two gears of one pitch', 'Supported shafts', 'Grease'],
+      src: ['gears', 'cmu7'], ex: [['FTC 11115 Gluten Free', 'gear drivetrain, pictured in Game Manual 0']], lib: ['gear-ratios', 'belts-chains-gears'] }),
+    C('tbelts', 'Timing belts', { scene: 'belts', see: 'Same direction, ratio by size.', what: 'A toothed rubber loop around toothed pulleys.',
+      how: 'Cords in the belt hold its length, teeth stop slip. Both pulleys turn the same way. SDP/SI asks for six or more teeth in mesh on the small pulley for full rating.',
+      eq: '\\frac{\\omega_2}{\\omega_1} = \\frac{N_1}{N_2}', sym: 'ω: speeds. N: pulley tooth counts.',
+      gain: ['Quiet, light, little play.', 'Long reach.'], pay: ['Fixed lengths.', 'Centre distance must be right.'],
+      breaks: ['Teeth shear or jump under shock: check wrap and tension, snug not tight.', 'Walks off: flanges and parallel shafts.'], parts: ['Pulleys of one pitch', 'Belt', 'Tensioner or exact spacing'],
+      src: ['belt', 'sdp', 'revbelt'], ex: [['FTC 8417 Lectric Legends', 'belt runs, pictured in Game Manual 0']], lib: ['belts-chains-gears'] }),
+    C('chains', 'Chain', { aka: 'sprocket', scene: 'chainDrive', see: 'The links sit on the teeth and cannot slip.', what: 'Metal links around sprockets.',
+      how: 'Links sit on the teeth, so it cannot slip and you can cut it to any length.',
+      eq: '\\frac{\\omega_2}{\\omega_1} = \\frac{N_1}{N_2}', sym: 'ω: speeds. N: sprocket tooth counts.',
+      gain: ['Any length, very strong.', 'Easy to change while prototyping.'], pay: ['Stretches, so it needs a tensioner.', 'Heavier, noisier, bulky sprockets.'],
+      breaks: ['Master link drops off: join with a chain breaker.', 'Slack: press a run and compare over the season.'], parts: ['Sprockets', 'Chain and breaker', 'Tensioner'],
+      src: ['chain'], ex: [['FTC 9794 Wizards.exe', 'plastic chain on an intake, pictured in Game Manual 0']], lib: ['belts-chains-gears'] })]),
+  N('big', 'Big reductions', 'When one pair of wheels is not enough.', ['cmu7'], [
+    C('planetary', 'Planetary gearboxes', { scene: 'planet', see: 'The carrier crawls behind the sun.', what: 'A centre sun gear, planets on a carrier, and a ring gear around them.',
+      how: 'With the ring held, the planets roll round inside it and drag the carrier slowly the same way as the sun. Stages stack and their ratios multiply. REV\'s "3:1, 4:1, 5:1" cartridges are really 2.89, 3.61 and 5.23.',
+      eq: 'i = 1 + \\frac{z_r}{z_s}', sym: 'i: sun turns per carrier turn. z_r, z_s: ring and sun teeth. Ring held still.',
+      gain: ['Big ratio in line with the motor.', 'Load shared between several teeth.'], pay: ['Friction in each stage.', 'Too high a ratio lets the motor break the gearbox.'],
+      breaks: ['Stripped planet after a hard stop: it spins but the output does not, or it clicks.', 'Check the maker\'s load table before stacking.'], parts: ['Motor', 'Cartridges', 'Output shaft support'],
+      src: ['cmu7', 'revup', 'revratio'], ex: [], lib: ['gear-ratios', 'motor-curve'], ours: 'gain breaks' }),
+    C('worm', 'Worm gear', { scene: 'worm', see: 'One whole turn moves the wheel one tooth.', what: 'A screw turning a toothed wheel at right angles.',
+      how: 'Each turn of a single start worm moves the wheel one tooth. The wheel usually cannot turn the worm, so it holds position without power.',
+      eq: 'i = \\frac{z}{k}', sym: 'i: worm turns per wheel turn. z: wheel teeth. k: worm thread starts.',
+      gain: ['Very large ratio in one step.', 'Holds without power.'], pay: ['Sliding friction wastes a lot.', 'Slow.', 'Shock can still move or break it.'],
+      breaks: ['Worm slides along its shaft: collar it.', 'Teeth wear: feel for more play.'], parts: ['Worm and wheel as a matched set', 'Thrust support for the worm', 'Grease'],
+      src: ['cmu7', 'gbworm'], ex: [], lib: ['gear-ratios'], ours: 'eq pay breaks parts' })]),
+  N('servo', 'Gearing a servo', 'Trade how far a servo can turn for how hard it pushes.', ['revsrs'], [
+    C('servogear', 'Servo gearing', { scene: 'servoGear', see: 'Twice the range, half the push.', what: 'Gears or pulleys after a servo that change its range and torque.',
+      how: 'A big gear on the servo driving a small one gives more range and less torque. The other way round gives more torque and finer steps over less range. REV\'s Smart Robot Servo V2 has a 270 degree default range.',
+      eq: '\\theta_o = \\theta_s \\frac{z_1}{z_2}, \\quad \\tau_o = \\tau_s \\frac{z_2}{z_1}', sym: 'θ_s, θ_o: servo and output range. τ: torque. z_1: teeth on the servo gear. z_2: teeth on the output gear. Friction left out.',
+      gain: ['Range or strength the bare servo lacks.'], pay: ['You lose one to get the other.', 'Added play.'],
+      breaks: ['Stalls and gets hot when geared up too far: feel it after holding the load for a minute.', 'Position jitters from backlash.'], parts: ['Servo', 'Two gears', 'Output shaft on its own bearings'],
+      src: ['revsrs'], ex: [], lib: ['servos'], ours: 'eq pay breaks parts' })])]);
+
+const structure = N('structure', 'Structure and fastening', 'The bones, and what keeps them together.', ['gobilda', 'revkit'], [
+  N('frame', 'What is the frame?', 'Choose the shape that resists the way it will be pushed.', ['gobilda', 'revkit'], [
+    C('channel', 'Channel', { aka: 'u channel', scene: 'channel', see: 'A deep shape barely sags.', what: 'A U shaped metal beam with a pattern of holes.',
+      how: 'Putting material far from the middle resists bending. A U shape does this well for its weight, and parts fit inside it.',
+      eq: '\\delta = \\frac{F L^3}{3 E I}', sym: 'δ: sag at the end (m). F: load (N). L: length sticking out (m). E: material stiffness (Pa). I: second moment of area of the cross section (m⁴).',
+      gain: ['Stiff, strong, motors can mount inside.'], pay: ['Fixed hole spacing limits placement.', 'Bulkier and heavier than small extrusion.'],
+      breaks: ['Flanges bend after hits: sight along it.', 'Twists more than it bends: brace across.'], parts: ['Channel', 'Screws and nuts', 'Braces'],
+      src: ['gobilda', 'wbeam'], ex: [], lib: ['materials', 'robot-structure'], ours: 'breaks' }),
+    C('extframe', 'Extrusion', { scene: 'extBeam', see: 'A small section sags much more.', what: 'Slotted bar, such as REV\'s 15 mm, that screws slide along.',
+      how: 'Parts clamp anywhere along the slot. A small section sags much more than a deep channel at the same length.',
+      eq: '\\delta = \\frac{F L^3}{3 E I}', sym: 'δ: sag at the end (m). F: load (N). L: length (m). E: stiffness (Pa). I: second moment of area (m⁴). Halving L cuts sag to one eighth.',
+      gain: ['Adjust anywhere, good for prototypes.'], pay: ['Less stiff than channel under heavy load.', 'Clamped parts can creep loose.'],
+      breaks: ['A mount slides: mark its place and check the marks.'], parts: ['Extrusion cut to length', 'Brackets', 'Nuts in the slot'],
+      src: ['revkit', 'wbeam'], ex: [], lib: ['materials'], ours: 'breaks parts' }),
+    C('plates', 'Plates and bracing', { scene: 'plates', see: 'The dashed diagonal is what stops the lean.', what: 'Flat side plates, cut or printed, held apart by spacers.',
+      how: 'Two plates make a light, stiff box for wheels or rollers when something stops it leaning: a diagonal, a third side or a wide plate.',
+      eq: 'F_d = \\frac{F}{\\cos \\alpha}', sym: 'F_d: force in the diagonal (N). F: sideways push (N). α: angle of the diagonal from level.',
+      gain: ['Your own shape, both ends of every shaft held.'], pay: ['Needs cutting tools or a service.', 'Changes mean new plates.'],
+      breaks: ['Holes stretch or plates crack at sharp corners.', 'Racks if only two parallel posts: push the corner and watch.'], parts: ['Two plates', 'Standoffs', 'A diagonal or cross plate'],
+      src: ['gobilda'], ex: [], lib: ['cad-habits', 'materials'], ours: 'what how eq gain pay breaks parts' })]),
+  N('join', 'How is it joined?', 'Look at the joints first when something comes loose.', ['fast'], [
+    C('standoffs', 'Standoffs', { scene: 'standoff', see: 'The post sets the gap, the screws clamp.', what: 'Threaded posts of a fixed length between two plates.',
+      how: 'The post sets the gap and a screw at each end clamps the plate to it.',
+      eq: 'F \\le \\mu N', sym: 'F: side force the joint holds without sliding (N). μ: friction coefficient. N: clamp force from the screw (N).',
+      gain: ['Exact, repeatable spacing.', 'Light.'], pay: ['Fixed lengths.', 'Can spin loose if only one end is locked.'],
+      breaks: ['One screw backs out and the gap racks: put a finger on each during checks.'], parts: ['Standoffs', 'Screws, lock washers or threadlocker'],
+      src: ['fast'], ex: [], lib: ['cad-habits'], ours: 'what how eq gain pay breaks parts' }),
+    C('hubs', 'Hubs', { scene: 'hubs', see: 'A clamp grips all round; a set screw bites one spot.', what: 'The part that joins a shaft to a wheel, gear or arm.',
+      how: 'A clamping hub squeezes all round the shaft. A set screw presses on one spot. All the torque passes through a small radius.',
+      eq: 'F_t = \\frac{\\tau}{r}', sym: 'F_t: force the hub must hold at the shaft surface (N). τ: torque (N·m). r: shaft radius (m).',
+      gain: ['Clamping: holds well and comes off cleanly.'], pay: ['Set screws loosen and chew the shaft.', 'Clamps are bigger.'],
+      breaks: ['Wheel turns a little on a still shaft: paint a line across both and watch it.'], parts: ['Hub with the right bore: hex, D or splined', 'Screws into the hub\'s pattern'],
+      src: ['gobilda', 'shaft'], ex: [], lib: ['bearings-and-shafts'], ours: 'eq breaks parts' }),
+    C('fasteners', 'Screws and locking', { aka: 'loctite lock nut nylock', scene: 'fasteners', see: 'The plain nut walks down. The lock nut stays.', what: 'Screws, nuts and what stops them shaking loose.',
+      how: 'Vibration walks plain nuts off. A nylon lock nut, a lock washer or threadlocker holds them. Keep Loctite off polycarbonate, it cracks it.',
+      eq: 'F \\le \\mu N', sym: 'F: side load the joint carries without slipping (N). μ: friction between the parts. N: clamp force (N). A loose screw means N near zero.',
+      gain: ['Joints that stay put.'], pay: ['Lock nuts need two tools.', 'Threadlocker makes changes slower.'],
+      breaks: ['Loose screws after driving: mark heads with a paint pen.'], parts: ['Lock nuts', 'Blue threadlocker', 'The right drivers'],
+      src: ['fast'], ex: [], lib: ['match-checklist'], ours: 'eq gain pay breaks parts' })])]);
+
+const odometry = N('odometry', 'Odometry pods', 'Knowing where the robot is by measuring the floor going past.', ['odo'], [
+  N('measure', 'What do you measure?', 'Driven wheels slip. Free wheels mostly do not.', ['odo'], [
+    C('driveenc', 'Drive motor encoders', { scene: 'odoEnc', see: 'Slip makes the code believe the wrong path.', what: 'Using the counts from the motors that drive the wheels. No pods.',
+      how: 'Counts become distance, but a slipping wheel counts travel the robot never made. Worst on mecanum with hard starts.',
+      eq: 'd = \\pi D \\frac{c}{C}', sym: 'd: distance (mm). D: wheel diameter (mm). c: counts read. C: counts per wheel turn.',
+      gain: ['Nothing extra to buy or build.'], pay: ['Drifts with every slip.'],
+      breaks: ['Push the robot along a tape measure and compare.'], parts: ['Encoder cables to the hub'],
+      src: ['odo'], ex: [], lib: ['motor-encoder-position', 'encoders'], ours: 'breaks' }),
+    C('twopod', 'Two pods and the IMU', { scene: 'odoTwo', see: 'One pod for forward, one for sideways.', what: 'One sprung free wheel forward, one sideways, heading from the built in IMU.',
+      how: 'Each pod measures its own direction. Turning also rolls a pod that sits off centre, so take that part away using the heading.',
+      eq: '\\Delta x = \\Delta x_p - y_p \\Delta \\theta', sym: 'Δx: robot movement forward (mm). Δx_p: forward pod reading (mm). y_p: pod offset to the side (mm). Δθ: turn (rad). The sign depends on your axes: test it by spinning in place.',
+      gain: ['Cheaper and smaller than three.', 'No drive slip in the reading.'], pay: ['Heading is only as good as the IMU.'],
+      breaks: ['Pod lifts off the floor: spin each and watch counts.', 'Position slides when spinning in place: offsets are wrong.'], parts: ['Two pods', 'Two encoder ports', 'IMU'],
+      src: ['odo', 'gbpod'], ex: [], lib: ['dead-wheels', 'imu', 'measure-your-pods'], ours: 'eq breaks' }),
+    C('threepod', 'Three pods', { scene: 'odoThree', see: 'The outer pod travels further in a turn.', what: 'Two forward pods and one sideways.',
+      how: 'The two parallel pods travel different distances in a turn, and the difference gives the heading.',
+      eq: '\\Delta \\theta = \\frac{\\Delta L - \\Delta R}{W}', sym: 'Δθ: turn, clockwise positive (rad). ΔL, ΔR: left and right pod distances (mm). W: distance between them (mm).',
+      gain: ['Heading without leaning on the IMU.'], pay: ['Third pod, third port, more cost.', 'The width must be measured very well.'],
+      breaks: ['Heading drifts: turn ten full turns and compare.'], parts: ['Three pods', 'Three encoder ports'],
+      src: ['odo'], ex: [], lib: ['dead-wheels', 'measure-your-pods', 'heading'], ours: 'breaks' })])]);
+
+const cables = N('cables', 'Cable management', 'Getting wires to moving parts without snagging, pinching or unplugging them.', ['wire', 'igcalc'], [
+  N('carrier', 'What carries the wire?', 'A wire to a moving part needs a path, and its slack has to go somewhere.', ['rig', 'wire'], [
+    C('cablechain', 'E-chain (drag chain)', { aka: 'echain e chain cable carrier energy chain', scene: 'cableChain', calc: 'echain', see: 'The bend travels half as far as the carriage.', what: 'A hollow plastic chain that bends only one way and carries the wires.',
+      how: 'One end is fixed, one rides the carriage, and the loop rolls along. Put the fixed end at the middle of the travel and the chain is shortest.',
+      eq: 'L = \\frac{S}{2} + K + |e|', sym: 'L: chain length (mm). S: carriage travel (mm). K: the bend add-on, about π R plus two link pitches. R: bend radius (mm). e: how far the fixed end is from the middle of the travel (mm).',
+      gain: ['Protected, never snags, keeps its bend radius.'], pay: ['Bulky and can be heavy.', 'Longer travel needs more links.', 'A long free run sags.'],
+      breaks: ['Plug pulled at an end: strain relieve both ends.', 'Chain sags into the mechanism: give it a tray.'], parts: ['Chain sized for the wires', 'End brackets', 'A flat surface or tray beside it'],
+      src: ['igcalc', 'igcat', 'rig'], ex: [['FTC 7236 Recharged Green', 'cable carrier on their slides, pictured in Game Manual 0']], lib: ['wiring-and-static'], ours: 'breaks parts' }),
+    C('coilcord', 'Coil cord', { scene: 'coil', see: 'The coils open and close with the travel.', what: 'A springy coiled cable, like an old phone cord.',
+      how: 'The coils open as the part moves away and close again. Nothing needs a track.',
+      eq: 's = \\frac{h}{n}', sym: 's: space between turns (mm). h: distance between the ends (mm). n: number of turns.',
+      gain: ['Takes little space, reaches far.'], pay: ['Floppy, so it can catch.', 'Pulls back on the mechanism a little.'],
+      breaks: ['Catches on a pulley: run the full travel and watch.'], parts: ['Coil cord with enough conductors', 'Fixed ends'],
+      src: ['rig'], ex: [['FTC 10030 7 Sigma', 'coil cord on a horizontal extension, pictured in Game Manual 0']], lib: ['wiring-and-static'], ours: 'eq breaks parts' }),
+    C('reel', 'Retractor (badge reel)', { aka: 'retractable', scene: 'reel', see: 'The reel takes up the slack.', what: 'A retracting ID badge holder that keeps a loose wire pulled clear.',
+      how: 'The reel\'s string takes up the slack of the wire on the way down. Game Manual 0 says it suits upright slides and struggles past two stages.',
+      eq: 'l = \\sqrt{x^2 + y^2}', sym: 'l: reel string out. x, y: sideways and height distance from reel to the tie point. Same units.',
+      gain: ['Very simple and cheap.'], pay: ['Can tangle.', 'Poor on long or level slides.'],
+      breaks: ['Reel spring weakens or string snaps: pull it out and let go.'], parts: ['Badge reel', 'Zip ties', 'Slack wire'],
+      src: ['rig'], ex: [['FTC 248 Fatal Error', 'badge reel cable management, pictured in Game Manual 0']], lib: ['wiring-and-static'], ours: 'eq breaks' }),
+    C('guide', 'Wire guide or sleeve', { aka: 'ptfe tube sleeve channel', scene: 'guide', see: 'The wire slides inside; its path never changes.', what: 'A fixed tube, channel or clips that hold the wire to one path, with the slack at one end.',
+      how: 'Inside a guide the wire cannot wander into pulleys or gears. It suits the still part of a run, and the joint where two parts only turn a little.',
+      eq: 'L_{wire} \\ge L_{path,max} + l_{slack}', sym: 'L_wire: wire length. L_path,max: longest the route ever gets. l_slack: spare left for strain relief. All in the same units.',
+      gain: ['Cheap, small, keeps wires out of the way.'], pay: ['Does not handle long travel on its own.', 'Harder to swap a wire.'],
+      breaks: ['Edges at the guide mouth cut insulation: round them.'], parts: ['Tube, printed channel or clips', 'Ties'],
+      src: ['wire', 'rig'], ex: [['Game Manual 0', 'suggests a PVC pipe to run wires through the robot']], lib: ['wiring-and-static'], ours: 'what how eq gain pay breaks parts' }),
+    C('loop', 'Loose service loop', { scene: 'loop', see: 'Watch where the spare loop goes at each end.', what: 'Extra wire left in a loop, held only at its two ends.',
+      how: 'The loop opens and closes as the part moves. It is the least to build and the easiest to snag, so it suits short moves like a wrist.',
+      eq: 'L \\ge d_{max} + \\pi R_{min}', sym: 'L: wire between the two tie points (mm). d_max: farthest the ties get from each other (mm). R_min: tightest bend you allow (mm).',
+      gain: ['Nothing to build.'], pay: ['Sags, swings and catches.', 'Bends in a different place each time.'],
+      breaks: ['Loop gets into gears: move the full range by hand, slowly.', 'Breaks inside the insulation where it always bends.'], parts: ['Stranded wire', 'Two ties'],
+      src: ['wire'], ex: [], lib: ['wiring-and-static'], ours: 'what how eq gain pay breaks parts' })]),
+  N('echaind', 'Designing an e-chain', 'Radius, length, ends, sides and what goes inside.', ['igcalc', 'igcat'], [
+    C('chainfit', 'Bend radius and fill', { aka: 'bend radius fill clearance separator', scene: 'fill', calc: 'fill', see: 'Every wire needs room to move inside.', what: 'Choosing the chain: how tight it bends and how full it is.',
+      how: 'igus asks for clearance of 10% of the diameter around electric cables. The radius has to suit the stiffest wire inside, so read that wire\'s minimum bend radius; a tighter chain is smaller but harder on the wire. Height needed is twice the radius plus the link height, plus room for the chain\'s built in upward curve.',
+      eq: 'H_i \\ge 1.1 d, \\quad H_F = 2 R + H_G', sym: 'H_i: inside height of the chain (mm). d: wire diameter (mm). H_F: clearance height needed (mm). R: bend radius (mm). H_G: outside height of one link (mm).',
+      gain: ['Wires last and do not tangle inside.'], pay: ['More room means a bigger chain.'],
+      breaks: ['Wires cross over each other inside: open it and lay them flat.', 'Conductor breaks at the bend: radius too tight for that wire.'], parts: ['Chain with an inside size that fits', 'Separators', 'Flexible stranded wire'],
+      src: ['igtips', 'igcat'], ex: [], lib: ['wiring-and-static'], ours: 'breaks parts' }),
+    C('chainarm', 'E-chain across an arm joint', { scene: 'chainArm', see: 'The loop opens and closes as the arm swings.', what: 'A short chain or sleeve that crosses a pivot, fixed on the post and on the arm.',
+      how: 'Cross close to the joint, where the two tie points barely move apart, or run the wire along the axle so it only twists. Leave enough loop for the whole swing and stop the arm before the loop goes straight.',
+      eq: 'd^2 = a^2 + b^2 - 2 a b \\cos \\beta', sym: 'd: distance between the two tie points. a, b: their distances from the joint. β: angle between post and arm. The loop must cover the largest d with its bend radius to spare.',
+      gain: ['Keeps the bend in one known place.'], pay: ['A chain only bends in one plane, so it must be in line with the swing.'],
+      breaks: ['Chain goes straight at one end of travel and pulls: add links.'], parts: ['A few links or a sleeve', 'Two brackets'],
+      src: ['igcat', 'wire'], ex: [], lib: ['wiring-and-static'], ours: 'what how eq gain pay breaks parts' }),
+    C('chainturret', 'E-chain round a turret', { aka: 'circular e-chain twisterband', scene: 'chainTurret', calc: 'circle', see: 'The loop rolls round the circle.', what: 'A chain lying flat in a circle, one end on the base and one on the turntable.',
+      how: 'The chain folds back on itself inside a round trough, and the fold rolls round as the turret turns. It needs a chain that bends both ways, which igus calls a reverse bend radius (RBR), and inner and outer walls. The igus catalogue shows turns up to 540° this way and says to strain relieve an RBR chain at the moving end only.',
+      eq: 's = r \\theta, \\quad L \\approx \\frac{s}{2} + \\pi R', sym: 's: arc the moving end travels (mm). r: tray radius (mm). θ: total turn (rad). L: chain length (mm). R: bend radius of the fold (mm).',
+      gain: ['Wider turning range than a loose coil, with the wires held.'], pay: ['A wide, flat tray under the turret.', 'Needs side walls.'],
+      breaks: ['Chain climbs out of the tray: add a lid or lower the slack.'], parts: ['Chain made to bend in a circle, or a printed one', 'Round tray with walls'],
+      src: ['igcat'], ex: [], lib: ['turret-aim', 'wiring-and-static'], ours: 'eq gain pay breaks parts' }),
+    C('chainside', 'Side support and long runs', { scene: 'chainSide', see: 'Too long a free run sags.', what: 'Where the chain rests: how far it can reach unsupported and what keeps it from falling sideways.',
+      how: 'The upper run can only reach so far before it sags, and igus gives a longest free length for each chain and wire weight. Give the lower run a flat floor. Laid on its side a chain can only run unsupported to a limited extent: a small bend radius and locking end brackets help, and a tray under it helps more.',
+      eq: 'S \\le 2 \\, l_{free}', sym: 'S: travel with the fixed end in the middle (mm). l_free: longest unsupported run the maker allows for your chain and wire weight (mm).',
+      gain: ['A chain that stays where you put it.'], pay: ['A tray adds width.'],
+      breaks: ['Upper run drags on the lower one: shorten, lighten or support it.'], parts: ['Tray or channel', 'Side walls'],
+      src: ['igtips', 'igcat'], ex: [], lib: ['wiring-and-static'], ours: 'pay breaks parts' })]),
+  N('still', 'Wires that stay put', 'Treat every connection as a place it can fail.', ['wire'], [
+    C('strain', 'Strain relief and routing', { scene: 'strain', see: 'The tie takes the pull, not the plug.', what: 'Tying each cable down near its plug, away from moving parts and pinch points.',
+      how: 'A pull then stops at the tie, not at the connector. Label both ends, keep runs short, keep sensor wires away from motor wires.',
+      eq: 'F_{plug} \\approx 0', sym: 'F_plug: force reaching the connector (N) once the cable is tied to the frame just before it.',
+      gain: ['Fewer mystery disconnects.'], pay: ['Time, and slower part swaps.'],
+      breaks: ['Tug every plug before a match.', 'Look for rubbed insulation at edges.'], parts: ['Zip or hook and loop ties', 'USB retention mount', 'Labels', 'Tape on extension joints'],
+      src: ['wire'], ex: [['FTC 731 Wannabee Strange', 'wiring example, pictured in Game Manual 0']], lib: ['wiring-and-static', 'match-checklist'], ours: 'eq' })])]);
+
+/* Shown in Compare: guess first, then watch. */
+const predict = [
+  { ids: ['cont', 'casc'], ask: 'Same motor, same spool. Whose top gets up first?', options: ['cont', 'casc'], answer: 'casc', why: 'Cascade moves the top twice the string taken in. It pays with about twice the tension.' },
+  { ids: ['onewheel', 'twowheel'], ask: 'Same rim speed. Which throws the ball faster?', options: ['onewheel', 'twowheel'], answer: 'twowheel', why: 'Two wheels push both sides forward. One wheel rolls the ball along a still hood, so the centre gets about half.' },
+  { ids: ['channel', 'extframe'], ask: 'Same length, same load. Which end sags more?', options: ['channel', 'extframe'], answer: 'extframe', why: 'The small section has a much smaller second moment of area.' },
+  { ids: ['pivot', 'fourbar'], ask: 'Which keeps the tray level?', options: ['pivot', 'fourbar'], answer: 'fourbar', why: 'The parallelogram keeps the end parallel to the post.' },
+  { ids: ['gears', 'tbelts'], ask: 'Which turns the big wheel the same way as the small one?', options: ['gears', 'tbelts'], answer: 'tbelts', why: 'Touching teeth reverse direction. A loop carries it round.' },
+];
+
+globalThis.KD_DATA = { version: '1.0.0', sources, predict, tree: { id: 'robot', name: 'Robot', blurb: 'Pick a subsystem.', guess: true, kids: [slides, arms, drivetrain, cables, intake, transfer, shooter, turret, power, structure, odometry] } };
 })();
