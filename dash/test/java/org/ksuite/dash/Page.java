@@ -26,6 +26,8 @@ final class Page implements Closeable {
             int a = in.readUnsignedByte(); long n = in.readByte() & 127;
             if (n == 126) n = in.readUnsignedShort(); else if (n == 127) n = in.readLong();
             byte[] d = new byte[(int) n]; in.readFully(d);
+            // A browser answers a ping. Without that the robot drops a page after 15 s, which a slow machine reaches.
+            if ((a & 15) == 9) { send(new byte[] { (byte) 0x8A, (byte) 0x80, 0, 0, 0, 0 }); continue; }
             if ((a & 15) > 2) continue;
             all.write(d, 0, d.length);
             if ((a & 128) == 0) continue;
@@ -37,8 +39,10 @@ final class Page implements Closeable {
         byte[] d = Json.write(Json.obj(kv)).getBytes("UTF-8");
         ByteArrayOutputStream b = new ByteArrayOutputStream();
         b.write(0x81); b.write(0x80 | 126); b.write(d.length >> 8); b.write(d.length); b.write(new byte[4]); b.write(d);
-        s.getOutputStream().write(b.toByteArray());
+        send(b.toByteArray());
     }
+
+    private synchronized void send(byte[] frame) throws IOException { s.getOutputStream().write(frame); }
 
     List<Map<?, ?>> all(String k) { List<Map<?, ?>> l = new ArrayList<>(); synchronized (got) { for (Map<?, ?> m : got) if (m.get("k").equals(k)) l.add(m); } return l; }
     Map<?, ?> want(String k) throws InterruptedException { for (int i = 0; i < 1000; i++) { List<Map<?, ?>> l = all(k); if (!l.isEmpty()) return l.get(0); Thread.sleep(10); } throw new IllegalStateException("no " + k + " came"); }

@@ -1,6 +1,7 @@
 // The side panels, undo, saved runs and the keyboard, in a real browser against test/java/.../Bot.java. Needs Playwright, and skips without it.
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { freeze } from './freeze.mjs';
 import { createRequire } from 'node:module';
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
@@ -196,7 +197,7 @@ try {
     await q.getByPlaceholder('Search the log').fill('number 4321'); await q.locator('.logs mark').getByText('number 4321').waitFor(); await q.locator('.count').getByText('1 line').waitFor();
   });
   await test('losing the link in the middle of a run gives one whole run, not two pieces', async () => {
-    const q = await open(); await panel(q, 'Runs'); await q.getByRole('button', { name: 'Init' }).click(); await q.getByRole('button', { name: 'Start' }).click(); await sleep(2000); bot.kill('SIGSTOP'); try { await q.getByText('Lost the robot').waitFor({ timeout: 9000 }); } finally { bot.kill('SIGCONT'); }
+    const q = await open(); await panel(q, 'Runs'); await q.getByRole('button', { name: 'Init' }).click(); await q.getByRole('button', { name: 'Start' }).click(); await sleep(2000); freeze(bot, true); try { await q.getByText('Lost the robot').waitFor({ timeout: 9000 }); } finally { freeze(bot, false); }
     await q.getByText('Running', { exact: true }).waitFor({ timeout: 9000 }); await eventually(() => q.locator('.run').count(), 0); await sleep(1000); await q.getByRole('button', { name: 'Stop' }).click(); await eventually(() => q.locator('.run').count(), 1); const s = Number((await q.locator('.run > span').first().innerText()).match(/, (\d+) s/)[1]); assert.ok(s >= 8, `${s} s`);
   });
   await test('runs from before the robot restarted are still there, line up with the new clock, and are not mixed with its new log', async () => {
