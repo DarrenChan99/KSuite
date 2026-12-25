@@ -27,12 +27,14 @@ void go(LiftState next) {
 
 /** Call this once every loop. */
 void updateLift() {
+    boolean pressed = gamepad2.xWasPressed(); // ask every loop, whatever the state
     switch (state) {
         case WAITING:
-            if (gamepad2.xWasPressed()) go(LiftState.RAISING);
+            if (pressed) go(LiftState.RAISING);
             break;
         case RAISING:
             lift.setTargetPosition(TOP);
+            lift.setPower(1);
             if (Math.abs(lift.getCurrentPosition() - TOP) < 20) go(LiftState.DUMPING);
             else if (inState.seconds() > 2.0) go(LiftState.LOWERING);
             break;
@@ -44,18 +46,24 @@ void updateLift() {
             bucket.setPosition(HOLD);
             lift.setTargetPosition(BOTTOM);
             if (Math.abs(lift.getCurrentPosition() - BOTTOM) < 20) go(LiftState.WAITING);
+            else if (inState.seconds() > 2.0) {
+                lift.setPower(0); // stuck on the way down, so stop pushing
+                go(LiftState.WAITING);
+            }
             break;
     }
 }
 ```
 
-The lift motor is in `RUN_TO_POSITION` with a power already set, so giving it a target is enough. The 20 ticks, 0.5 s and 2 s are examples. Pick yours by watching the lift.
+The lift motor is already in `RUN_TO_POSITION`, so it needs only a target and a power. It moves as soon as it has both. Start with a low power and keep hands clear. The 20 ticks, 0.5 s and 2 s are examples. Pick yours by watching the lift.
+
+The SDK remembers a press until you ask about it. If only WAITING asked, an X pressed while the lift is moving would wait, then raise the lift again by itself.
 
 ## Give every wait a way out
 
-Each state should end two ways: the thing happened, or it took too long. Without the 2 second limit, a jammed lift stays in RAISING for the rest of the match.
+Each state that moves something should end two ways: it got there, or it took too long. Without the 2 second limit, a jammed lift stays in RAISING and pushes for the rest of the match.
 
-Decide what "too long" does. Here it gives up and comes down. Whatever you choose, show it to the driver and put it in the log.
+Decide what "too long" does. Here a jam on the way up brings the lift down, and a jam on the way down turns the motor off. Whatever you choose, show it to the driver and put it in the log.
 
 ## When you don't need one
 

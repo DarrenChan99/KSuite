@@ -35,14 +35,18 @@ A start and a jam look the same at first. Time tells them apart, so act only whe
 // Once, before the loop
 intake.setCurrentAlert(7, CurrentUnit.AMPS);
 ElapsedTime sinceNormal = new ElapsedTime();
+boolean jammed = false;
 
 // Every loop
 if (!intake.isOverCurrent()) sinceNormal.reset();
-boolean jammed = sinceNormal.seconds() > 0.3;
+if (sinceNormal.seconds() > 0.3) jammed = true;
+if (gamepad2.bWasPressed()) jammed = false; // the driver says try again
 intake.setPower(jammed ? 0 : 1);
 ```
 
-This one switches the motor off, sees normal current, and tries again on the next loop. On a real robot, use a [state machine](/library/state-machines): stop, reverse for a moment, then try again a set number of times.
+The motor stays off until the driver presses B. That matters. With the motor off the current is normal again, so code that restarts on normal current is back in the jam one loop later.
+
+To clear a jam without the driver, use a [state machine](/library/state-machines): stop, reverse for a moment, then try again a set number of times. **Turn the robot off before you reach in to clear one.**
 
 `isOverCurrent()` is part of a [bulk read](/library/loop-time), so it is cheap when those are on. `getCurrent(CurrentUnit.AMPS)` costs a hub command each time. Use it to find your limit: log a normal run and a gentle jam, then choose a number between them.
 
