@@ -38,7 +38,7 @@ export function SignDrive() {
   return <Figure svg={ref} w={w} h={phone ? 372 : 290} label="A robot is pushed forward, then left, then turned left. x, then y, then heading go up" controls={<><Pick label="Whose axes" of={['On the robot (Pinpoint)', 'On the field']} at={field} set={setF} />{controls}</>}>
     <Label x={cx} y={24} color={AMBER}>{said[i]}</Label>
     {field ? <><Line p={[[cx - 105, 262], [cx + 105, 262]]} stroke={CORAL} width={4} /><Label x={cx} y={283} size={15} color={CORAL}>red wall</Label></> : null}
-    <Arrow a={[cx - 100, cy + 75]} b={field ? [cx - 30, cy + 75] : [cx - 100, cy + 5]} stroke={BLUE} /><Label x={field ? cx - 25 : cx - 100} y={field ? cy + 80 : cy - 5} anchor={field ? 'start' : 'middle'} size={15} color={BLUE}>+x</Label>
+    <Arrow a={[field ? cx - 100 : cx + 110, cy + 75]} b={field ? [cx - 30, cy + 75] : [cx + 110, cy + 5]} stroke={BLUE} /><Label x={field ? cx - 25 : cx + 110} y={field ? cy + 80 : cy - 5} anchor={field ? 'start' : 'middle'} size={15} color={BLUE}>+x</Label>
     <Arrow a={field ? [cx - 100, cy + 75] : [cx + 110, cy + 75]} b={field ? [cx - 100, cy + 5] : [cx + 40, cy + 75]} stroke={GREEN} /><Label x={field ? cx - 100 : cx + 30} y={field ? cy - 5 : cy + 80} anchor={field ? 'middle' : 'end'} size={15} color={GREEN}>+y</Label>
     <g transform={`translate(${px} ${py}) rotate(${-v.heading - (field ? -90 : 0)})`}><Box x={-24} y={-24} w={48} h={48} fill={FILL} /><Line p={[[-10, 4], [0, -13], [10, 4]]} stroke={AMBER} width={2.6} /></g>
     {rows.map(([n, s], k) => { const x = phone ? w * (k + 0.5) / 3 : 480, y = phone ? 320 : 95 + k * 60; return <g key={n}><Label x={x} y={y} color={i === k ? AMBER : SOFT} size={16}>{n}</Label><Label x={x} y={y + 24} color={i === k ? AMBER : INK} size={20}>{s}</Label></g>; })}
@@ -82,7 +82,7 @@ export function LiftRun() {
     <Arrow a={[xl + bw + 5, yt + 28]} b={[xr - 5, yt + 28]} stroke={lit(0)} /><Label x={mid} y={yt + 18} size={sz} color={lit(0)}>X pressed</Label>
     <Arrow a={[xr + bw * 0.7, yt + 61]} b={[xr + bw * 0.7, yb - 5]} stroke={lit(1)} /><Label x={xr + bw * 0.7 - 8} y={yt + (phone ? 94 : 112)} anchor="end" size={sz} color={lit(1)}>at the top</Label>
     <Arrow a={[xr - 5, yb + 28]} b={[xl + bw + 5, yb + 28]} stroke={lit(2)} /><Label x={mid} y={yb + 48} size={sz} color={lit(2)}>0.5 s passed</Label>
-    <Arrow a={[xl + bw * 0.3, yb - 5]} b={[xl + bw * 0.3, yt + 61]} stroke={lit(3)} /><Label x={xl + bw * 0.3 + 8} y={yt + (phone ? 94 : 112)} anchor="start" size={sz} color={lit(3)}>at the bottom</Label>
+    <Arrow a={[xl + bw * 0.3, yb - 5]} b={[xl + bw * 0.3, yt + 61]} stroke={lit(3)} /><Label x={xl + bw * 0.3 + 8} y={yt + (phone ? 94 : 112)} anchor="start" size={sz} color={lit(3)}>at the bottom</Label><Label x={xl + bw * 0.3 + 8} y={yt + (phone ? 113 : 132)} anchor="start" size={sz} color={lit(3, CORAL)}>or too long</Label>
     <Arrow a={[xr - 2, yt + 59]} b={[xl + bw + 3, yb - 4]} stroke={lit(4, CORAL)} dash="6 6" /><Label x={mid + (phone ? 6 : 20)} y={yb - (phone ? 12 : 22)} anchor="start" size={sz} color={lit(4, CORAL)}>took too long</Label>
   </Figure>;
 }
@@ -92,7 +92,7 @@ export function BothJobs() {
   const { ref, w, phone, i, part, controls } = useSteps(20, 0.3), now = (i + part) / 20, x0 = phone ? 52 : 74, R = w - 10, X = (v: number) => x0 + v * (R - x0), asleep = now > 0.3 && now < 0.72;
   const bar = (a: number, b: number, y: number, c: string, f: string, seed: number) => <><Box x={X(a)} y={y} w={X(b) - X(a)} h={32} stroke={OFF} seed={seed} />{now > a && <rect x={X(a)} y={y + 2} width={X(Math.min(now, b)) - X(a)} height={28} rx={8} fill={f} stroke={c} />}</>;
   const rows = (y: number) => <><Label x={x0 - 10} y={y + 22} anchor="end" size={16} color={SOFT}>drive</Label><Label x={x0 - 10} y={y + 62} anchor="end" size={16} color={SOFT}>arm</Label></>;
-  return <Figure svg={ref} w={w} h={270} label="With sleep the drive stops while the arm moves. Without it both run at once" controls={controls}>
+  return <Figure svg={ref} w={w} h={270} label="With sleep the driver is ignored while the arm moves. Without it both run at once" controls={controls}>
     <Label x={10} y={24} anchor="start" color={CORAL}>with sleep()</Label>{rows(38)}{bar(0, 0.3, 38, BLUE, BLUEFILL, 3)}{bar(0.72, 1, 38, BLUE, BLUEFILL, 5)}{bar(0.3, 0.72, 78, GREEN, GREENFILL, 4)}<Label x={X(0.51)} y={60} size={phone ? 14 : 16} color={asleep ? CORAL : OFF}>sticks ignored</Label>
     <Label x={10} y={158} anchor="start" color={GREEN}>checked every loop</Label>{rows(172)}{bar(0, 1, 172, BLUE, BLUEFILL, 6)}{bar(0.3, 0.72, 212, GREEN, GREENFILL, 8)}
     <Line p={[[X(now), 32], [X(now), 252]]} stroke={AMBER} /><Label x={x0 - 10} y={262} anchor="end" size={14} color={SOFT}>time</Label>
@@ -113,13 +113,13 @@ export function RequestPath() {
   </Figure>;
 }
 
-/** An invented fault, drawn as it happens. Three lines on one clock show which came first. */
+/** An invented fault, drawn as it happens. Three lines on one clock show what changed together. */
 export function LogPlay() {
   const { ref, w, phone, i, part, controls } = useSteps(30, 0.2), now = (i + part) / 5;
   const v = (t: number) => t < 2 ? 0 : t < 4 ? 1 - Math.exp(-(t - 2) / 0.25) : Math.exp(-(t - 4) / 0.3), volts = (t: number) => 12.6 - 2.6 * v(t), power = (t: number) => Math.min(1, 0.78 * 12.6 / volts(t)), speed = (t: number) => 40 * Math.min(1, 0.985 - 0.03 * v(t) + 0.006 * Math.sin(t * 9)), T = Array.from({ length: 181 }, (_, k) => k / 30);
   const a = useAxes(0, 6, 34, 42, w, 128, 0, 0), b = useAxes(0, 6, 0.45, 1.05, w, 128, 0, 104), c = useAxes(0, 6, 9, 13, w, 128, 0, 208);
   const row = (x: typeof a, ys: number[], name: string, f: (t: number) => number, col: string, up: number) => <><path d={`M${x.L} ${x.B}H${x.R}`} stroke="#3a3a3a" />{ys.map(y => <text key={y} x={x.L - 8} y={x.Y(y) + 4} className="tick" textAnchor="end">{y}</text>)}<Curve p={T.filter(t => t <= now + 0.01).map(t => [x.X(t), x.Y(f(t))])} color={col} width={2.3} /><Label x={x.L + 6} y={x.Y(f(0.4)) + up} anchor="start" size={15} color={col}>{name}</Label></>;
-  return <Figure svg={ref} w={w} h={352} label="Speed, power and battery voltage on one time line. The voltage drops first" controls={controls} note="An invented example. Speed alone looks like a bad kP. With voltage on the same clock, you can see the battery sag when the lift runs.">
+  return <Figure svg={ref} w={w} h={352} label="Speed, power and battery voltage on one time line. When the lift runs, voltage sags, power rises and speed dips" controls={controls} note="An invented example. Speed alone looks like a bad kP. With voltage on the same clock, you can see the battery sag when the lift runs.">
     {now > 2 && <rect x={a.X(2)} y={a.T - 6} width={a.X(Math.min(now, 4)) - a.X(2)} height={c.B - a.T + 6} fill={CORAL} opacity={0.08} />}
     {row(a, [36, 40], 'speed', speed, BLUE, 26)}{row(b, [0.7, 1], 'power', power, GREEN, 24)}{row(c, [10, 12], phone ? 'volts' : 'battery volts', volts, AMBER, 24)}
     {now > 2.3 && <Label x={(a.X(2) + a.X(4)) / 2} y={c.Y(12.15)} size={phone ? 13 : 15} color={CORAL}>{phone ? 'lift runs' : 'the lift is running'}</Label>}
@@ -145,12 +145,12 @@ export function BranchMerge() {
   const { ref, w, phone, i, controls } = useSteps(8, 1.3), X = (v: number) => (phone ? 20 : 40) + v * (w - (phone ? 40 : 80)), y = 70, yb = 150, dot = (v: number, yy: number, c: string, s: number) => <Circle x={X(v)} y={yy} r={9} stroke={c} fill={c === GREEN ? GREENFILL : BLUEFILL} seed={s} />;
   const cmd = ['main works on the robot', 'git switch -c lift-timeout', 'git commit', 'git commit', 'git commit', 'test on the robot', 'merge the pull request', 'git tag event-1'];
   return <Figure svg={ref} w={w} h={206} label="A branch leaves main, gets three commits, is tested on the robot and merges back. A tag marks the code used at an event" controls={controls} note={<>Now: <code>{cmd[i]}</code></>}>
-    <Line p={[[X(0), y], [X(i >= 6 ? 1 : 0.14), y]]} stroke={GREEN} />{dot(0, y, GREEN, 2)}{dot(0.14, y, GREEN, 3)}<Label x={X(0)} y={y - 22} anchor="start" color={GREEN}>main</Label>
+    <Line p={[[X(0), y], [X(i >= 6 ? 0.8 : 0.14), y]]} stroke={GREEN} />{dot(0, y, GREEN, 2)}{dot(0.14, y, GREEN, 3)}<Label x={X(0)} y={y - 22} anchor="start" color={GREEN}>main</Label>
     {i >= 1 && <><Curve color={BLUE} width={2} p={[[X(0.14), y], [X(0.27), yb], [X(i >= 4 ? 0.65 : i >= 3 ? 0.46 : 0.27), yb]]} /><Label x={X(0.27)} y={yb + 34} anchor="start" color={BLUE}>lift-timeout</Label></>}
     {[0.27, 0.46, 0.65].map((v, k) => i >= k + 2 && <g key={v}>{dot(v, yb, BLUE, k + 7)}</g>)}
     {i === 5 && <Label x={X(0.65)} y={yb - 22} size={16} color={AMBER}>tested?</Label>}
-    {i >= 6 && <><Curve color={BLUE} width={2} p={[[X(0.65), yb], [X(0.8), y]]} />{dot(0.8, y, GREEN, 4)}{dot(1, y, GREEN, 5)}<Label x={X(0.8)} y={y - 22} size={16} color={SOFT}>merged</Label></>}
-    {i >= 7 && <><Line p={[[X(1), y - 12], [X(1), y - 40]]} stroke={AMBER} /><Label x={X(1) + 6} y={y - 46} anchor="end" size={16} color={AMBER}>event-1</Label></>}
+    {i >= 6 && <><Curve color={BLUE} width={2} p={[[X(0.65), yb], [X(0.8), y]]} />{dot(0.8, y, GREEN, 4)}<Label x={X(0.8) + 12} y={y + 30} anchor="start" size={16} color={SOFT}>merged</Label></>}
+    {i >= 7 && <><Line p={[[X(0.8), y - 12], [X(0.8), y - 40]]} stroke={AMBER} /><Label x={X(0.8) + 6} y={y - 46} anchor="end" size={16} color={AMBER}>event-1</Label></>}
   </Figure>;
 }
 
