@@ -25,7 +25,7 @@ export function TagOrbit() {
   const h = phone ? by + 122 : by + 118;
   return <Figure svg={ref} w={w} h={h} label="A camera circling a square tag, seen from above, beside the picture it takes. A second camera place gives almost the same four corners"
     controls={<><Time clock={clock} max={12} /><Slide name="Distance" value={z} set={setZ} min={0.6} max={3} step={0.1} unit=" m" digits={1} /><Slide name="Corner noise" value={noise} set={setN} min={0.1} max={2} step={0.1} unit=" px" digits={1} /></>}
-    note={<>Camera {Math.abs(yaw).toFixed(0)}° off straight. The other answer, {Math.abs(o.yaw).toFixed(0)}° on the other side, misses the corners by <b>{o.err.toFixed(2)} px</b>: {fooled ? 'less than the noise, so the camera can’t tell which is true.' : 'more than the noise, so the right one wins.'} A 100 mm tag, focal length 822 px, no lens bend.</>}>
+    note={<>Camera {Math.abs(yaw).toFixed(0)}° off straight. {o.own ? 'The other answer' : 'The best fit turned the other way'}, {Math.abs(o.yaw).toFixed(0)}° on the other side, misses the corners by <b>{o.err.toFixed(2)} px</b>: {fooled ? 'less than the noise, so the camera can’t tell which is true.' : 'more than the noise, so the right one wins.'} A made-up 100 mm tag, focal length 822 px, no lens bend. The noise is your slider, not a camera.</>}>
     <Line p={[[tx - 26, top], [tx + 26, top]]} stroke={INK} width={6} rough={0.3} />
     <Line p={[[tx, top], [tx, top + 3 * k]]} stroke="#4a4a4a" dash="5 8" />
     <Line p={[me, [tx, top]]} stroke={REAL} dash="6 6" /><Line p={[alt, [tx, top]]} stroke={c} dash="3 7" />
@@ -37,7 +37,7 @@ export function TagOrbit() {
     <circle cx={zoom(seen[1])[0]} cy={zoom(seen[1])[1]} r={7} fill={REAL} /><circle cx={zoom(other[1])[0]} cy={zoom(other[1])[1]} r={9} fill="none" stroke={c} strokeWidth={2.4} />
     <Label x={bx + 66} y={by + 112} size={15} color={GREY}>one corner, in pixels</Label>
     <Label x={tx} y={top - 18} size={16}>tag, from above</Label><Label x={px} y={phone ? py - 92 : 24} size={16} color={GREY}>the picture</Label>
-    <Tags w={w} h={h} at={[{ x: me[0], y: me[1] + 34, text: 'camera', color: REAL }, ...(Math.abs(yaw) > 4 ? [{ x: alt[0], y: alt[1] + 34, text: fooled ? 'also fits?' : 'second answer', color: c }] : [])]} />
+    <Tags w={w} h={h} at={[{ x: me[0], y: me[1] + 34, text: 'camera', color: REAL }, ...(Math.abs(yaw) > 4 ? [{ x: alt[0], y: alt[1] + 34, text: fooled ? 'also fits?' : o.own ? 'second answer' : 'other way', color: c }] : [])]} />
   </Figure>;
 }
 
@@ -134,7 +134,7 @@ export function LoopRound() {
   const bw = phone ? (w - 40) / 2 : 230, L = phone ? 8 : 70, R = w - L - bw, boxes: [number, number, string, string, string][] = [[L, 30, 'error', `${T} − ${v.toFixed(1)} = ${e.toFixed(1)}`, WRONG], [R, 30, 'power', `${guess.toFixed(2)} + ${(kP * e).toFixed(2)}`, TARGET], [R, 160, 'motor', `${power.toFixed(2)} of full`, INK], [L, 160, 'wheel speed', `${v.toFixed(1)} RPS`, REAL]];
   const cx = [L + bw / 2, R + bw / 2], cy = [64, 194], path: P[] = [[cx[0], cy[0]], [cx[1], cy[0]], [cx[1], cy[1]], [cx[0], cy[1]]], s = clock.t * 3.2 % 4, i = Math.floor(s), a = path[i], b = path[(i + 1) % 4];
   return <Figure svg={ref} w={w} h={262} label="The loop: the error sets the power, the power turns the motor, the wheel speed is read back and makes the next error"
-    controls={<Time clock={clock} max={4} />} note={<>Target 33 RPS. A ball goes through at 2 s: <b>the error jumps and the power follows</b>. A real loop goes round about 50 times a second. Simulated from the measured kS, kV and kA, with kP 0.05.</>}>
+    controls={<Time clock={clock} max={4} />} note={<>Target 33 RPS. A ball goes through at 2 s: <b>the error jumps and the power follows</b>. A real loop goes round many times a second. Simulated from the measured kS, kV and kA, with kP 0.05.</>}>
     <Arrow a={[L + bw + 2, cy[0]]} b={[R - 2, cy[0]]} /><Arrow a={[cx[1], 100]} b={[cx[1], 158]} /><Arrow a={[R - 2, cy[1]]} b={[L + bw + 2, cy[1]]} /><Arrow a={[cx[0], 158]} b={[cx[0], 100]} />
     {boxes.map(([x, y, n, val, c]) => <g key={n}><Box x={x} y={y} w={bw} h={68} fill="#202020" stroke={c} /><Label x={x + bw / 2} y={y + 27} size={16} color={GREY}>{n}</Label><Label x={x + bw / 2} y={y + 53} color={c} size={phone ? 16 : 19}>{val}</Label></g>)}
     <circle cx={a[0] + (b[0] - a[0]) * (s - i)} cy={(a[1] + (b[1] - a[1]) * (s - i))} r={6} fill={TARGET} opacity={Math.abs(s - i - 0.5) < 0.2 ? 1 : 0} />
@@ -191,7 +191,7 @@ export function WindupRace() {
 
 // ---- wiring ----
 
-const PLUGS = [['battery plug', 0, 'Everything goes dark'], ['switch', 1, 'Everything goes dark'], ['motor power', 3, 'The motor stops. Its encoder still counts if you turn it'], ['encoder wire', 4, 'The motor runs but the number is stuck']] as const;
+const PLUGS = [['battery plug', 0, 'Everything goes dark'], ['switch', 1, 'Everything goes dark'], ['motor power', 3, 'No sensor changes. Turn that motor by hand and its encoder still counts'], ['encoder wire', 4, 'Turn the motor by hand and its number stays stuck']] as const;
 /** Wiggle one plug at a time and see what dies. */
 export function WiggleTest() {
   const { ref, w, phone } = useWidth(), clock = useClock(ref, 8, 5), at = Math.min(3, Math.floor(clock.t / 2)), loose = clock.t % 2 > 0.7, [name, , what] = PLUGS[at];

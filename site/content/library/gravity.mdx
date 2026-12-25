@@ -43,15 +43,16 @@ $$
 ```java title="Hold an arm at any angle"
 double armPower(double ticks, double levelTicks, double perDegree, double pid) {
     double degrees = (ticks - levelTicks) / perDegree;
-    if (!(degrees > -30 && degrees < 120)) return 0;
+    if (!(degrees > -30 && degrees < 120) || Double.isNaN(pid)) return 0;
     double hold = kG * Math.cos(Math.toRadians(degrees));
     return Range.clip(pid + hold, -1, 1);
 }
 double kG;
 ```
 
-- `levelTicks` is the encoder reading with the arm level, `perDegree` the ticks in one degree.
-- Set -30 and 120 to just past your arm's real travel. An angle outside it means the reading is wrong, so the motor stops. An arm with no power can fall: give it a hard stop.
+- `levelTicks` is the encoder reading with the arm level, `perDegree` the ticks in one degree. Positive power must raise the arm and raise the ticks.
+- The encoder starts at zero wherever the arm is, so start it in the same place every time.
+- -30 and 120 are examples: set them just past your arm's real travel. An angle outside it means the reading is wrong, so the motor stops. An arm with no power can fall: give it a hard stop.
 - Keep adding `hold` when the arm is at its target.
 
 ## Common mistakes

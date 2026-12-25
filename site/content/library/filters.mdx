@@ -38,7 +38,7 @@ double lowPass(double y, double z, double alpha) {
 }
 ```
 
-Keep the answer and pass it back as `y` next time. A smaller `alpha` is smoother and later. A NaN reading (not a number) is skipped, or it would stick forever.
+Start `y` at your first good reading, then pass each answer back in. A smaller `alpha` is smoother and later. A NaN reading (not a number) is skipped, or it would stick forever.
 
 ## Median
 

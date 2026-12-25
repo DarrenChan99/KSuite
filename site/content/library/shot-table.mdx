@@ -33,9 +33,9 @@ double speedFor(java.util.TreeMap<Double, Double> rows, double d) {
 ```
 
 - `rows` maps each tested distance in meters to the speed that worked.
-- The `if` answers NaN outside the table, and also when `d` itself is NaN. NaN means don't shoot: show the driver "too far".
+- The `if` answers NaN outside the table, and also when `d` itself is NaN. NaN means don't shoot: tell the driver it is out of range, and never send NaN to a motor.
 
-FTCLib's `InterpLUT` draws a smooth curve instead, and throws an error outside its range.
+FTCLib's `InterpLUT` draws a smooth curve instead, and throws an error at or outside its two end rows.
 
 ## How to collect it
 

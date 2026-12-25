@@ -26,7 +26,7 @@ $u$ is the power sent, $e$ the error, $S$ the summed error and $\Delta t$ the lo
 
 ```java title="Stop adding at full power"
 double step(double target, double position, double dt) {
-    if (!(position > -0.1 && position < 1.2)) return 0;
+    if (!(position > -0.1 && position < 1.2) || Double.isNaN(target)) return 0;
     double e = target - position, ask = kP * e + kI * sum;
     if (Math.abs(ask) < 1 || ask * e < 0) sum += e * dt;
     return Range.clip(kP * e + kI * sum, -1, 1);
@@ -34,7 +34,8 @@ double step(double target, double position, double dt) {
 double kP, kI, sum;
 ```
 
-- `position` is in meters. Set -0.1 and 1.2 just past your slide's travel: a reading outside stops the motor.
+- `position` is in meters, and positive power must raise it.
+- -0.1 and 1.2 are examples for 1 m of travel. Set yours just past your slide's ends: a reading outside stops the motor.
 - The `if` adds to the sum only when there is room, or when adding would shrink it.
 - Set `sum = 0` for each new move. A dead encoder can still read a believable number, so give every move a time limit too.
 

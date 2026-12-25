@@ -23,7 +23,7 @@ $$
 
 ```java title="Guess, then correct"
 double power(double target, double speed) {
-    if (target <= 0 || !(speed >= 0 && speed < 100)) return 0;
+    if (!(target > 0) || !(speed >= 0 && speed < 100)) return 0;
     double guess = kS + kV * target;
     double fix = Range.clip(kP * (target - speed), -0.2, 0.2);
     return Range.clip(guess + fix, 0, 1);
@@ -31,9 +31,9 @@ double power(double target, double speed) {
 double kS, kV, kP;
 ```
 
-- `target` and `speed` are wheel turns per second. `kS`, `kV`, `kP` are shares of power, 0 to 1. Fill them from your own tests, and [correct for the battery](/library/battery-sag).
+- `target` and `speed` are wheel turns per second. The answer is a power from 0 to 1. Fill `kS`, `kV` and `kP` from your own tests, and [correct for the battery](/library/battery-sag).
 - The first line stops the motor for no target, or a reading that can't be real. 100 is above this wheel's top speed: use yours.
-- A dead encoder reads 0, which looks real. Holding `fix` to 0.2 keeps that from becoming full power.
+- A dead encoder reads 0, which looks real. `fix` can then add at most 0.2 to the guess. 0.2 is a guess too: log `fix` on good shots and set the limit a little above what it needs.
 
 ## Try it
 

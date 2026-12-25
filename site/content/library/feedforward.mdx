@@ -62,7 +62,7 @@ double power(double v, double a, double volts) {
 double kS, kV, kA;
 ```
 
-Fill in `kS`, `kV` and `kA` as shares of power at 12 V, in the units of `v`. If your fit gave volts, divide each by 12 first. A voltage reading of 8 V or less counts as failed, so 0 can't ask for full power. Clip the result to -1 to 1 before you send it.
+Fill in `kS`, `kV` and `kA` as shares of power at 12 V, in the units of `v`. If your fit gave volts, divide each by 12 first. A voltage reading of 8 V or less counts as failed, so 0 can't ask for full power. 8 is a guess: set it below the lowest voltage in your logs. Clip the result to -1 to 1 before you send it.
 
 ## How you know it worked
 

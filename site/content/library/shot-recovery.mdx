@@ -42,7 +42,7 @@ int ready(double speed, double target, int count) {
 
 2% and three loops are starting points. Find how much speed error your goal allows.
 
-For recovery, good [feedforward](/library/feedforward) plus a strong kP goes to full power by itself after a dip. An intake and drivetrain at full power leave less voltage for the wheel. Keep hands off a spinning wheel: it can keep turning after power is off.
+For recovery, good [feedforward](/library/feedforward) plus kP pushes harder by itself after a dip, up to [any limit you put on the correction](/library/pid). An intake and drivetrain at full power leave less voltage for the wheel. Keep hands off a spinning wheel: it can keep turning after power is off.
 
 ## Measure it
 

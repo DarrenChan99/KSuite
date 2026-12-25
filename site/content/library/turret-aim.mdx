@@ -29,9 +29,9 @@ A goal with half width $w$ at distance $d$ allows an error of $\arctan(w/d)$: fo
 ```java title="Pick an angle the wires allow"
 double reachable(double want, double now, double low, double high) {
     double best = Double.NaN;
+    if (Double.isNaN(now)) return best;
     for (double a = want - 720; a <= want + 720; a += 360)
-        if (a >= low && a <= high && !(Math.abs(a - now) >= Math.abs(best - now)))
-            best = a;
+        if (a >= low && a <= high && !(Math.abs(a - now) >= Math.abs(best - now))) best = a;
     return best;
 }
 ```

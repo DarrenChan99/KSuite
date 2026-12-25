@@ -45,6 +45,8 @@ The first line stands for the processor you added to your VisionPortal: use that
 - **yaw** is how the tag itself is turned, positive counterclockwise seen from above. This is the one that flips.
 - **x**, **y**, **z** are also there: right, straight ahead and up from the lens.
 
+This season's field tags come in groups. The SDK reports one detection for a group, solved from every tag of it that it sees.
+
 Units are inches and degrees unless you change them. Before you drive on a result, use `getFreshDetections()`, which gives null when there is [no new picture](/library/camera-delay).
 
 ## Make it steadier

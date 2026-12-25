@@ -6,7 +6,7 @@ status: draft
 notTested: The resistance and the 13 V start are examples. We have not measured a pack for this page.
 ---
 
-A "12 V" battery drops the moment motors pull current. `setPower(0.5)` means half of whatever it has right then, so the same code drives differently late in a match.
+A "12 V" battery drops the moment motors pull current. Without the hub's speed control, `setPower(0.5)` means half of whatever it has right then, so the same code drives differently late in a match.
 
 <Auto moves={{ "Current": [0, 40] }}>
   <PackSag />
@@ -44,7 +44,7 @@ motor.setPower(Range.clip(tunedPower * 12.0 / volts, -1, 1));
 ```
 
 - `tunedPower` is your number from the 12 V test.
-- A failed read can come back as 0, and dividing by it asks for full power. A reading outside 8 to 15 V counts as failed and adds no boost. Those limits are a choice.
+- A failed read can come back as 0, and dividing by it asks for full power. A reading outside 8 to 15 V counts as failed and adds no boost. Those limits are guesses: log the voltage through a few matches and set them just past what you see.
 - Each voltage reading costs one hub command, so a few times a second is a fair start.
 
 Now try it on a wheel. Start with kP near zero, then raise it: a strong kP hides a tired battery until the motor runs out of push.

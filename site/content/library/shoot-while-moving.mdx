@@ -40,6 +40,7 @@ double[] aim(double gx, double gy, double vx, double vy,
 - `gx`, `gy` are the real goal seen from the shooter and `vx`, `vy` the shooter's speed, all on field axes.
 - `flightTime` gives seconds for a distance in meters. Fill a table from slow motion video, read like [a shot table](/library/shot-table).
 - Each round moves from the **real** goal, not from the last aim point.
+- If the table can't answer (NaN), the result is NaN too: don't shoot.
 
 Give the result's distance to the shot table and its direction to [the turret](/library/turret-aim). For the example ball above, five rounds land within 5 mm of the exact answer at 1.25 m/s.
 

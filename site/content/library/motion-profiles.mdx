@@ -32,7 +32,7 @@ double plannedSpeed(double d, double vMax, double a, double t) {
 ```
 
 - `d` is the distance in m, `t` the seconds since the start, from an `ElapsedTime`. Don't count loops.
-- `vMax` and `a` are your limits. Start `vMax` near 80% of the top speed you measured, and `a` low enough that power never hits 1.
+- `vMax` and `a` are your limits. Start `vMax` near 80% of the top speed you measured (a rule of thumb), and `a` low enough that power never hits 1.
 - For a move backwards, pass the size of `d` and flip the sign of the answer.
 
 The planned position comes from the same three parts:
@@ -43,7 +43,7 @@ The planned position comes from the same three parts:
 | Holding | $v_\text{top}(t - t_u/2)$ |
 | Slowing down | $d - a(T-t)^2/2$ |
 
-$v_\text{top}$ is the speed it reaches and $t_u = v_\text{top}/a$ the time spent speeding up. Each loop, send the planned speed to [feedforward](/library/feedforward) and let PID fix the gap between planned and measured position.
+$v_\text{top}$ is the speed it reaches and $t_u = v_\text{top}/a$ the time spent speeding up. Each loop, send the planned speed and acceleration ($a$, 0 or $-a$) to [feedforward](/library/feedforward) and let PID fix the gap between planned and measured position.
 
 ## Does jerk matter?
 

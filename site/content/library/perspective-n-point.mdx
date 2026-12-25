@@ -39,13 +39,13 @@ $f$ is the focal length in pixels, $s$ the tag's size, $Z$ the distance and $\th
 
 Worked out for a 100 mm tag and $f$ = 822 px:
 
-| Distance | Turned by | The wrong answer misses by |
+| Distance | Turned by | The best fit turned the other way misses by |
 | --- | --- | --- |
 | 0.6 m | 10° | 2.0 px |
 | 1.5 m | 10° | 0.30 px |
 | 3 m | 30° | 0.23 px |
 
-So far or small tags give a poor turn. Where the tag **is** stays much steadier than how it is turned: in this model both answers put it at nearly the same place.
+Up close a big turn leaves no second answer that fits. Far or small tags give a poor turn. Where the tag **is** stays much steadier than how it is turned: in this model both answers put it at nearly the same place.
 
 ## What the FTC SDK gives
 
@@ -53,14 +53,7 @@ One answer. `ftcPose` has x, y, z, yaw, pitch, roll, range, bearing and elevatio
 
 What it hides: the second answer and the reprojection error. `decisionMargin` is about how surely the code was read, not about how good the pose is.
 
-SDK 12 solves with OpenCV's `SOLVEPNP_ITERATIVE` unless told otherwise. That starts from one guess and slides downhill to the nearest fit. You can choose a solver made for squares:
-
-```java title="Solve squares with IPPE"
-AprilTagProcessor tags = AprilTagProcessor.easyCreateWithDefaults();
-tags.setPoseSolver(AprilTagProcessor.PoseSolver.OPENCV_IPPE_SQUARE);
-```
-
-Use the processor you added to your VisionPortal in place of the first line. You still get one answer. We haven't compared the solvers on a camera.
+SDK 12 solves with OpenCV's `SOLVEPNP_ITERATIVE` unless told otherwise. That starts from one guess and slides downhill to the nearest fit. It also has `OPENCV_IPPE_SQUARE`, made for one square and exactly four corners. Don't pick it for this season's tags: the SDK solves each group of them together.
 
 ```java title="Use yaw only when it can be trusted"
 boolean yawUsable(AprilTagDetection tag) {
@@ -69,7 +62,7 @@ boolean yawUsable(AprilTagDetection tag) {
 }
 ```
 
-`range` is in inches and `yaw` in degrees unless you changed the units. 40 and 15 are guesses: find yours by watching yaw while the robot sits still at different places. When this says no, take heading from the [IMU](/library/imu).
+`range` is in inches and `yaw` in degrees unless you changed the units. 40 and 15 are guesses: find yours by watching yaw while the robot sits still at different places. This lowers the odds of a flip. It can't detect one. When this says no, take heading from the [IMU](/library/imu).
 
 If the SDK has no calibration for your camera and you give none, it warns and uses a made-up focal length of 578.272 px, so the whole pose is off.
 
@@ -77,7 +70,7 @@ If the SDK has no calibration for your camera and you give none, it warns and us
 
 - Mount the camera so it looks at tags from an angle.
 - Get closer before you trust the turn.
-- Use more points: two or more tags spread apart pin the pose down far better than one.
+- Use more points: tags spread apart pin the pose down far better than one. SDK 12 does this for a group (a cluster) in its tag library, which is how this season's field tags are listed.
 - [Calibrate](/library/camera-calibration). A wrong focal length moves every answer.
 
 ## Read next
