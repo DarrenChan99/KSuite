@@ -87,8 +87,15 @@ const double = v => { const b = new Uint8Array(8); new DataView(b.buffer).setFlo
 
 /** Signals are doubles, constants doubles, booleans or strings, and the OpMode's state a string. */
 export function wpilog(r) {
-  const out = [...header], us = t => Math.round(t * 1000), ids = new Map();
-  const put = (name, type, t, payload) => { let id = ids.get(name); if (!id) { ids.set(name, id = ids.size + 1); for (const x of start(id, us(t), name, type)) out.push(x); } for (const x of record(id, us(t), payload)) out.push(x); };
+  // A long run is hundreds of MB, more than a plain array can hold.
+  let out = new Uint8Array(1 << 16), size = 0;
+  const add = bytes => {
+    if (size + bytes.length > out.length) { const more = new Uint8Array(Math.max(out.length * 2, size + bytes.length)); more.set(out); out = more; }
+    out.set(bytes, size); size += bytes.length;
+  };
+  add(header);
+  const us = t => Math.round(t * 1000), ids = new Map();
+  const put = (name, type, t, payload) => { let id = ids.get(name); if (!id) { ids.set(name, id = ids.size + 1); add(start(id, us(t), name, type)); } add(record(id, us(t), payload)); };
   const constant = (name, t, v) => typeof v === 'boolean' ? put(name, 'boolean', t, [+v]) : typeof v === 'number' ? put(name, 'double', t, double(v)) : put(name, 'string', t, text.encode(String(v ?? '')));
   for (const c of r.constants) constant(`constants/${c.id}`, r.t0, c.start);
   for (const m of r.marks) {
@@ -97,6 +104,6 @@ export function wpilog(r) {
     else put('opmode/state', 'string', m.t, text.encode(`${r.op} ${m.text}`));
   }
   r.t.forEach((t, i) => { for (const [name, col] of r.cols) if (col[i] != null) put(name, 'double', t, double(col[i])); });
-  return Uint8Array.from(out);
+  return out.subarray(0, size);
 }
 

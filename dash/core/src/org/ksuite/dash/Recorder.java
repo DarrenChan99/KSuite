@@ -100,6 +100,7 @@ final class Recorder implements Runnable {
     private void fail(Throwable e) {
         if (!failed) KDash.log("W", "K Dash", "Recording stopped: " + e.getMessage());
         failed = true;
+        record.reset();
         buffer.reset();
         if (sink != null) Server.quiet(sink);
         sink = null;

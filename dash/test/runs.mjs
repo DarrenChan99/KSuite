@@ -125,6 +125,12 @@ test('a long run in parts joins back together, also when its first part was dele
   assert.ok(late.t.length > 0 && late.t.length < 360000);
 });
 
+test('half an hour of 60 signals at 200 loops a second converts to WPILOG', () => {
+  const r = join(readdirSync(path(rec, 'half')).sort().map(n => load('half', n))), b = wpilog(r);
+  // 21.6 million samples, each at least a header, an id, a size, a time and 8 bytes.
+  assert.ok(b.length > 21.6e6 * 13, `${b.length} bytes`);
+});
+
 const tmp = path(rec, 'pull'), runs = path(here, '..', 'agent', 'runs.mjs');
 rmSync(tmp, { recursive: true, force: true });
 mkdirSync(path(tmp, 'hub'), { recursive: true });

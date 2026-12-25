@@ -131,7 +131,7 @@ node dash/agent/runs.mjs pull          # copies to ./kdash-runs, writes a .csv a
 
 AdvantageScope opens `.wpilog` files. That it does is not checked here: the files were read back with WPILib's own reader.
 
-- A run is what one OpMode sends, from its first `update()` to Stop.
+- A run is what one OpMode sends, from its first sample to Stop.
 - The hub keeps the newest runs, at most 100 MB (`/sdcard/FIRST/kdash/runs`). The oldest files are deleted first. 60 signals at 100 loops a second is about 25 KB a second, so 100 MB holds about an hour of OpMode time (worked out from the format, then 30 minutes at 200 loops a second was written and measured at 91 MB).
 - Values are saved as 32-bit floats, about 7 digits. A value that isn't a number is left empty.
 - The file is synced to the disk twice a second, so losing power should lose less than the last second. Tested by cutting files and timing syncs on a laptop, not by pulling a hub's plug.
