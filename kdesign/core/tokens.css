@@ -1,0 +1,32 @@
+/* K Suite theme, round 3. One file, copied into every app by design/sync.sh.
+   Background is Ken's color, #191919. Rules:
+   - Lavender means "the agent" or "the one main action". Never decoration.
+   - Code, equations and quiet blocks all sit on --panel, so they blend instead of punching a black hole.
+   - Text on lavender is always --on-accent. Status colors only mark status. */
+:root{color-scheme:dark;
+  --canvas:#191919; --card:#212121; --panel:#1f1f1f; --raised:#292929; --line:#303030; --line-strong:#4a4a4a;
+  --text:#ededed; --text-2:#b6b6b6; --text-3:#929292;
+  --accent:#c7b8ff; --accent-hover:#d8ceff; --on-accent:#1b1530; --accent-soft:#2a2733; --accent-line:#5b5080;
+  --you:#f5b83d; --stuck:#ff8a6b; --ready:#7cc8ff; --done:#5fd39a;
+  --code-name:#ededed; --code-word:#a59cc9; --code-num:#c7b8ff; --code-quiet:#929292;
+  --font:Geist,Inter,system-ui,sans-serif; --mono:"Geist Mono",ui-monospace,Menlo,monospace; --hand:Excalifont,"Comic Sans MS",cursive;
+  --r-ctl:10px; --r-card:14px; --ease:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--canvas);color:var(--text);font:16px/1.5 var(--font);overflow-x:clip}
+h1,h2,h3,p,ul,ol,figure,pre{margin:0}h1,h2,h3{font-weight:500;letter-spacing:-.02em;line-height:1.15;text-wrap:balance}
+a{color:var(--accent)}button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.btn{min-height:44px;padding:0 16px;border-radius:var(--r-ctl);border:1px solid var(--line);background:var(--card);font-weight:500;font-size:15px}
+.btn:hover{background:var(--raised)}.btn:active{transform:translateY(1px)}
+.btn.main{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}.btn.main:hover{background:var(--accent-hover)}.btn.quiet{background:none;border-color:transparent}
+.code{background:var(--panel);border-radius:var(--r-card);padding:16px 18px;font:14px/1.7 var(--mono);color:var(--code-name);overflow-x:auto}
+.code i{font-style:normal;color:var(--code-word)}.code b{font-weight:500;color:var(--code-num)}.code s{text-decoration:none;color:var(--code-quiet)}
+/* Copy to agent. Every size is a share of --h, measured from the reference: circles .61, step .39, text .375, icon .30 */
+.k-copy{--h:48px;display:inline-flex;align-items:center;height:var(--h);padding:0 calc(var(--h)*.4) 0 calc(var(--h)*.19);border-radius:999px;background:#0a0a0a;border:1px solid #2b2b2b;color:#ededed;font:500 calc(var(--h)*.375)/1 var(--font);letter-spacing:-.012em;white-space:nowrap;transition:border-color .15s,background .15s}
+.k-copy:hover{background:#111;border-color:#3d3d3d}.k-copy:active{background:#0a0a0a}
+.k-copy .who{display:flex;margin-right:calc(var(--h)*.2)}
+.k-copy .who span{width:calc(var(--h)*.61);height:calc(var(--h)*.61);border-radius:50%;background:#0a0a0a;border:1px solid #343434;display:grid;place-items:center}
+.k-copy .who span+span{margin-left:calc(var(--h)*-.14)}.k-copy .who img{width:56%;height:56%;display:block;border:0;border-radius:0;aspect-ratio:auto;object-fit:contain}
+.k-copy .cp{width:calc(var(--h)*.32);height:calc(var(--h)*.32);margin-left:calc(var(--h)*.7);color:#959595;flex:none}
+.k-copy.tight .cp{margin-left:calc(var(--h)*.35)}.k-copy:hover .cp{color:#c4c4c4}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
