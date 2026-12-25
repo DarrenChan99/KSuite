@@ -25,7 +25,9 @@ Type a value and press **Enter**.
 | `On the camera, not saved` | The camera is using it. Press **Save on the camera** to keep it |
 | `Back to 1200` | What was there before you first changed it. It sends that value, which you then save |
 
-**Put back** returns unsaved values to the saved ones. Saving keeps everything the camera is running in that pipeline, also unsaved changes made somewhere else. You can't switch pipelines while something is unsaved. An agent can't change any of this.
+**Put back** returns unsaved values to the saved ones. Saving keeps everything the camera is running in that pipeline, also unsaved changes made somewhere else. You can't switch pipelines while something is unsaved. An agent connected through K Dash's bridge can't change any of this. There is no password, so anyone on the robot's Wi-Fi who opens K Dash can, and so can a program that pretends to be its page.
+
+If an unsaved value is showing and nobody had the panel open for a while, it says so: a restart in between would have lost it, and K Dash can't tell.
 
 The panel has exposure, sensor gain, black level and red and blue balance, when the pipeline has them. For everything else use the Limelight's own page, `http://limelight.local:5801`, with the Limelight plugged into your laptop.
 
@@ -43,11 +45,13 @@ The Limelight sits on the hub's USB port, on its own small network. As far as we
 
 The requests are from Limelight's [REST API](https://docs.limelightvision.io/docs/docs-limelight/apis/rest-http-api), port 5807. The video is port 5800.
 
+`Exposure (.01 ms)` is the unit in Limelight's [2021 to 2023 change log](https://docs.limelightvision.io/docs/docs-limelight/software-change-log-2021-2023). The log is about earlier cameras, so for the 3A it is our assumption.
+
 ## What is not known
 
-- **The video.** Port 5800 as the picture comes from Limelight's change log and other people's tools. Newer software also has a second kind of stream. If you see numbers but no picture, tell us.
+- **The video.** Port 5800 is in Limelight's [3A guide](https://docs.limelightvision.io/docs/docs-limelight/getting-started/limelight-3a) as the video stream, but we have not seen what a real 3A sends there. Newer software also has a second kind of stream. If you see numbers but no picture, tell us.
 - **The setting names** come from pipeline files teams have published. That `lcgain` is **Sensor gain** is our reading of them and of [another team tool](https://github.com/ConnorSawaya/limelight-training-recorder). The lowest and highest values are that tool's, not Limelight's.
 - Whether an unsaved value survives a pipeline switch or a restart. K Dash assumes it is gone.
 - If code or the Limelight's own page changes a value without saving, K Dash can't see it: it reads saved values.
 
-Turning K Dash [off for matches](/docs/dash/matches/) stops all of this.
+This is for practice: no continuous video is allowed over the robot's Wi-Fi in matches. Turning K Dash [off for matches](/docs/dash/matches/) stops all of this.

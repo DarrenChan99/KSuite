@@ -51,18 +51,22 @@ final class Media implements Closeable {
     void serve(Socket s, OutputStream out, String target) throws IOException, InterruptedException {
         // A laptop that went to sleep mid-picture holds its place for ever otherwise.
         for (Map.Entry<Socket, Long> e : waiting.entrySet()) if (now() - e.getValue() > 10000) Server.quiet(e.getKey());
+        int q = target.indexOf('?');
+        String path = q < 0 ? target : target.substring(0, q);
+        // The numbers are small and never wait, so pictures can't crowd them out.
+        if (path.endsWith("/limelight.json")) {
+            if (closed) return;
+            if (limelight != null) limelight.look();
+            reply(out, "200 OK", "application/json", "", Json.write(limelight == null ? Json.obj("set", false) : limelight.state()).getBytes(StandardCharsets.UTF_8));
+            return;
+        }
         if (closed || waiting.size() >= MAX_WAITING) { reply(out, "503 Busy", "text/plain", "", "too many pictures being fetched".getBytes()); return; }
         waiting.put(s, now());
         try {
             if (closed) return;
-            int q = target.indexOf('?');
-            String path = q < 0 ? target : target.substring(0, q);
             long after = -1;
             if (q >= 0 && target.startsWith("after=", q + 1)) try { after = Long.parseLong(target.substring(q + 7)); } catch (NumberFormatException ignored) { }
-            if (path.endsWith("/limelight.json")) {
-                if (limelight != null) limelight.look();
-                reply(out, "200 OK", "application/json", "", Json.write(limelight == null ? Json.obj("set", false) : limelight.state()).getBytes(StandardCharsets.UTF_8));
-            } else if (path.endsWith("/camera")) picture(out, camera, after);
+            if (path.endsWith("/camera")) picture(out, camera, after);
             else if (path.endsWith("/limelight")) { if (limelight != null) limelight.watch(); picture(out, video, after); }
             else reply(out, "404 Not Found", "text/plain", "", "not found".getBytes());
         } finally { waiting.remove(s); }

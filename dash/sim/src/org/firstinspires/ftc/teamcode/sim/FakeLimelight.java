@@ -25,6 +25,8 @@ public final class FakeLimelight implements Closeable {
     private volatile int pipeline;
     public volatile boolean garbage, down;
     private volatile boolean closed;
+    /** This many requests for results fail, then it carries on. */
+    public volatile int hiccups;
 
     public FakeLimelight() throws IOException {
         for (Object[] s : new Object[][] {{"exposure", 1200.0}, {"lcgain", 15.0}, {"black_level", 0.0}, {"red_balance", 1200.0}, {"blue_balance", 1975.0}}) saved.put((String) s[0], (Double) s[1]);
@@ -50,6 +52,7 @@ public final class FakeLimelight implements Closeable {
         String body = read(x.getRequestBody());
         asked.add((method + " " + path + " " + body).trim());
         if (down) { x.sendResponseHeaders(500, -1); return; }
+        if (hiccups > 0 && path.equals("/results")) { hiccups--; x.sendResponseHeaders(500, -1); return; }
         String out = null;
         if (method.equals("GET") && path.equals("/results")) {
             double[] p = tag();

@@ -56,7 +56,7 @@ export default function Limelight() {
       {live && !rows.length && <p className="llsaid">No settings read from this pipeline yet.</p>}
       {(typed.length > 0 || unsaved.length > 0) && <footer>
         {typed.length > 0 && <div><button className="btn" onClick={() => typed.forEach(commit)}>Send {typed.length}</button><button className="btn ghosty" onClick={() => { typed.forEach(r => drafts.delete(id(r.key))); poke(n => n + 1); }}>Discard</button></div>}
-        {unsaved.length > 0 && <><p>Not saved. A restart of the camera loses {unsaved.length === 1 ? 'it' : 'them'}.</p><div><button className="btn" onClick={() => send({ do: 'save', pipeline })}><Check size={14} />Save on the camera</button><button className="btn ghosty" onClick={() => unsaved.forEach(r => set(r, r.saved))}>Put back</button></div></>}
+        {unsaved.length > 0 && <><p>Not saved. A restart of the camera may lose {unsaved.length === 1 ? 'it' : 'them'}.</p><div><button className="btn" onClick={() => send({ do: 'save', pipeline })}><Check size={14} />Save on the camera</button><button className="btn ghosty" onClick={() => unsaved.forEach(r => set(r, r.saved))}>Put back</button></div></>}
       </footer>}
       <p className="llpage">{PAGE} has every setting. Plug it into this laptop.</p>
     </div>
