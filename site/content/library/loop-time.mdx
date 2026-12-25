@@ -7,6 +7,10 @@ notTested: The times are estimates from Game Manual 0. Measure your own robot.
 
 Loop time is how long one trip round your main loop takes. Shorter loops react sooner and let you use stronger control without shaking.
 
+Between two loops the robot drives blind:
+
+<LoopGap />
+
 The math in your code is usually quick. Talking to the hub is slow, because each command waits for the one before it. Game Manual 0 puts one command at about 2 ms on a Control Hub and 3 ms over USB.
 
 <LoopBudget />

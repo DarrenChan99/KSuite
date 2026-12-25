@@ -1,0 +1,6 @@
+[
+  {"title": "Measure your robot before you tune it", "icon": "ruler", "section": "Control", "asks": "Which numbers can you measure, and which do you have to guess? This is system identification.", "draw": "A slow power ramp and a sudden step, each showing which of kS, kV and kA it reveals.", "needs": "a ramp log and a step log from one mechanism"},
+  {"title": "Learn from the last run", "icon": "repeat", "section": "Control", "asks": "If the robot misses the same way every time, can the next run fix it? This is iterative learning.", "draw": "Ten runs over each other, each with the last run's error taken out.", "needs": "the same path driven at least five times"},
+  {"title": "Set up an OctoQuad", "icon": "board", "section": "Position", "asks": "Which settings change your position, and how do you measure each one?", "draw": "The robot from above, with every setting pointing at the part it describes.", "needs": "our measured values, and which driver version we run"},
+  {"title": "What a match score says about one robot", "icon": "chart", "section": "Trust", "asks": "How do you split an alliance's score between its robots? This is EPA.", "draw": "Play a match and watch each rating move by how surprising the score was.", "needs": "a check of how the site you use works it out for FTC"}
+]

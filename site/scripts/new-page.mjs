@@ -1,23 +1,29 @@
-// npm run page "Aim a turret" shooting
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+// npm run page "Aim a turret" [folder]
+// If the title is in lib/ideas.json, its icon, question and drawing idea come filled in.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { guessIcon } from '../lib/guess-icon.mjs';
 const [title, folder = ''] = process.argv.slice(2);
 if (!title) { console.error('usage: npm run page "Page title" [folder]'); process.exit(1); }
+const ideas = JSON.parse(readFileSync(new URL('../lib/ideas.json', import.meta.url), 'utf8')), idea = ideas.find(i => i.title.toLowerCase() === title.toLowerCase());
 const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), dir = new URL(`../content/library/${folder ? folder + '/' : ''}`, import.meta.url), file = new URL(slug + '.mdx', dir);
 if (existsSync(file)) { console.error('That page already exists'); process.exit(1); }
 mkdirSync(dir, { recursive: true });
 writeFileSync(file, `---
 title: ${JSON.stringify(title)}
-description: One sentence that says what this solves.
+description: ${JSON.stringify(idea?.asks ?? 'One sentence that says what this solves.')}
+icon: ${idea?.icon ?? guessIcon(title)}
 status: draft
-testedOn:
-date:
-notTested:
+# testedOn:
+# date:
+# notTested:
 ---
 
-<Write about="what went wrong on our robot" />
+<Write about="what went wrong on our robot">
+${idea ? `\n- To finish this page you need ${idea.needs}.\n` : ''}
+</Write>
 
 ## The idea
-
+${idea ? `\n{/* Drawing: ${idea.draw} */}\n` : ''}
 $$
 a = b
 $$
@@ -25,5 +31,5 @@ $$
 ## Do it
 
 ## What still fails
-`.replace(/^(testedOn|date|notTested):$/gm, '# $1:'));
-console.log(`content/library/${folder ? folder + '/' : ''}${slug}.mdx`);
+`);
+console.log(`content/library/${folder ? folder + '/' : ''}${slug}.mdx\nAdd "${slug}" to content/library/meta.json${idea ? ` under ${idea.section}, and take it out of lib/ideas.json` : ''}.`);

@@ -7,7 +7,7 @@ notTested: The resistance and the 13 V start are examples. We have not measured 
 
 A 12 V battery is rarely at 12 V. It starts higher, and it drops the moment the motors pull current. When they stop, most of the voltage comes back. This is sag.
 
-`setPower(0.5)` means half of whatever the battery has right now. So the same code gives a different robot at the end of a match.
+In `RUN_WITHOUT_ENCODER`, `setPower(0.5)` means half of whatever the battery has right now. So the same code gives a different robot at the end of a match.
 
 <PackSag />
 
@@ -37,12 +37,17 @@ $u_{12}$ is the power you tuned and $u$ is the power to send, both from −1 to 
 ```java
 VoltageSensor battery = hardwareMap.voltageSensor.iterator().next();
 double volts = battery.getVoltage();
+if (volts <= 0) volts = 12; // a failed read gives 0
 
 double sent = Range.clip(tunedPower * 12.0 / Math.max(volts, 9), -1, 1);
 motor.setPower(sent);
 ```
 
-The `Math.max` guards against a bad reading. A zero would ask for full power. Each voltage reading costs one hub command, so a few times a second is a fair start.
+A failed read must not turn into full power, so it counts as 12 V. The `Math.max` limits how far a low reading can raise the power. Each voltage reading costs one hub command, so a few times a second is a fair start.
+
+Try it. Start with kP near zero, then raise it. A strong kP hides a tired battery until the motor runs out of push.
+
+<BatterySag />
 
 It can't add voltage. If the code already asks for full power, nothing is left to add. Leave room: don't tune anything that must be repeatable to run near 1.
 
