@@ -8,6 +8,9 @@ for (const f of readdirSync(dir, { recursive: true })) {
   const t = readFileSync(new URL(f, dir), 'utf8'), head = t.split('---')[1] ?? '';
   const icon = head.match(/^icon:\s*(\S+)/m)?.[1];
   if (icon && !(icon in icons)) bad.push(`${f}: there is no icon called ${icon}. Pick one from lib/icons.json`);
+  // The library teaches how to work it out. A page is not a place to copy finished robot code from.
+  const code = [...t.matchAll(/^```java[^\n]*\n([\s\S]*?)^```/gm)].reduce((n, m) => n + m[1].trim().split('\n').length, 0);
+  if (code > 6) bad.push(`${f}: ${code} lines of Java. Six is the most. Show the idea and how to test it, not the finished code`);
   if (!/^status:\s*ready/m.test(head)) { draft++; continue; }
   ready++;
   const gaps = (t.match(/<Write/g) ?? []).length;

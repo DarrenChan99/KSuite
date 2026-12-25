@@ -31,23 +31,8 @@ Meters per second times milliseconds gives millimeters, so you can do it in your
 
 1. Save the time at the top of each loop. Subtract the last one.
 2. Log the slowest loop as well as the average. The slowest one is what makes you miss.
-3. Turn on bulk reads and run it again.
+3. Turn on bulk reads, so the hub sends its sensor values together. Predict the new loop time first, then run it again.
 4. Remove one sensor at a time to find the expensive one.
-
-```java
-for (LynxModule hub : hardwareMap.getAll(LynxModule.class))
-    hub.setBulkCachingMode(LynxModule.BulkCachingMode.AUTO);
-
-// right before the loop, after waitForStart()
-long last = System.nanoTime();
-double slowest = 0;
-
-// at the top of every loop
-long now = System.nanoTime();
-double ms = (now - last) / 1e6;
-last = now;
-slowest = Math.max(slowest, ms);
-```
 
 ## What still fails
 

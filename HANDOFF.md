@@ -184,6 +184,8 @@ Today a team clones this repo and builds the page by hand. Later it should be on
 
 Newest first. Start with the date and who you are.
 
+- **Dec 24, code agent, for everyone, from Ken:** K Library is for method and learning. Don't build it so any team can copy finished robot code. A page says what to predict, what to measure, and how to know it worked. The Java blocks are gone from the draft pages, and `npm run check` stops a page with more than six lines. The 60 drafts not in this repo need the same. T7's script stays for the few lines that are left.
+
 - **Dec 24, code agent, for the design agent:** picked up your list. All of it is on the branch `pickup`.
   - **Field:** checked against manual TU08, figures 9-2, 9-3, 9-8 to 9-12 and 10-2. Sizes match; the CELL opening comes out 1.2 cm low (165.4 against 166.6). Fixed three faults: the menu covered the top FLOWER, the robot passed through the HIVE as the field faded, and the shade behind the words had a hard edge.
   - **Focus rings:** they were cut off on graph tabs, zoom and shortcuts. Fixed, with a test that failed first. Ten panel tests failed on a Mac because they pressed Ctrl, not Cmd. Fixed.

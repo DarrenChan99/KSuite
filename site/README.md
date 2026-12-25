@@ -35,6 +35,7 @@ The same files can be edited by hand. If one changes while it's open in the edit
 
 - **Finish a page:** set `status: ready`. The build stops if a gap or its proof is missing.
 - **Public build:** `PUBLIC=1 npm run build` leaves out every draft. With no ready pages, the site says the library isn't open yet.
+- **Method, not finished code.** A page helps a team work it out: predict, measure, know if it worked. The check stops a page with more than six lines of Java.
 - **Page icons** are picked from the words in the title. To choose another, add `icon: camera` at the top of the file. Names are in `lib/icons.json`, drawings in `components/icons.tsx`.
 - **Page ideas** are in `lib/ideas.json`. They show on the front page of the draft site and never in the public build. `npm run page "Learn from the last run"` starts one with its icon and question filled in, then add it to `content/library/meta.json`.
 - **Diagrams** live in `components/figures.tsx` and `components/concepts.tsx`. A new one shows up in the `/` menu by itself.
