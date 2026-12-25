@@ -6,7 +6,7 @@ tested: The Gradle steps built a real robot project. Nothing was installed on a 
 
 You need your robot project (the folder with `gradlew`), Git, Node with npm, and internet for the first build.
 
-Every laptop that builds your robot app needs steps 1 to 3.
+Every laptop that builds your robot app needs steps 1 and 2.
 
 ## 1. Get K Suite
 
@@ -57,7 +57,7 @@ adb forward tcp:8003 tcp:8003
 
 It passes the hub's port 8003 to your laptop, so your Wi-Fi stays free for the internet.
 
-**How you know it worked:** the bottom left of the page shows `Control Hub` and the bottom right shows a battery voltage.
+**How you know it worked:** the bottom left of the page shows `Control Hub`. After you Init an OpMode, a battery voltage shows at the bottom right.
 
 The first time on a real hub, follow the [first run checklist](https://github.com/DarrenChan99/ksuite/blob/main/dash/FIRST-RUN.md), with the robot on blocks. Nobody has done it yet.
 

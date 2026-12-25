@@ -21,14 +21,14 @@ KDash.put("flywheel/speed", motor.getVelocity());
 KDash.update();
 ```
 
-- `put` records one number. The part before the `/` is the group, so related signals sit together. `motor` is your own motor.
+- `put` records one number. The part before the `/` is the group, so related signals sit together. `motor` is your own `DcMotorEx`.
 - `update` closes the loop's sample. Call it **once** per loop, after all your `put` lines.
 
 Don't put a changing number inside a name, such as `"ball " + count`. K Dash stops making new signals at 1,000.
 
 ## Graph it
 
-Run the OpMode. Open **Signals** on the left and click `speed`. A new graph appears.
+Run the OpMode, with the robot on blocks if it moves. Open **Signals** on the left and click `speed`. A new graph appears.
 
 <Clip src="/docs/dash/add-signal.webm" poster="/docs/dash/add-signal.jpg" alt="Dragging a signal from the Signals panel onto a graph, where it joins the other lines.">
 Drag a signal onto a graph to add it to that graph. Simulated robot.

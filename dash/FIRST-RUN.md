@@ -67,7 +67,7 @@ public class DashFirstRun extends LinearOpMode {
 
 ## The steps
 
-**1. The page opens over robot Wi-Fi.** Unplug USB. Join the laptop to the robot's Wi-Fi and open `http://192.168.43.1:8003`. You should see K Dash, with the robot's name `Control Hub` and the battery voltage at the bottom. Then try `http://192.168.43.1:8080/k`. It should send you to the same page.
+**1. The page opens over robot Wi-Fi.** Unplug USB. Join the laptop to the robot's Wi-Fi and open `http://192.168.43.1:8003`. You should see K Dash, with the robot's name `Control Hub` at the bottom. The battery voltage shows after you Init an OpMode. Then try `http://192.168.43.1:8080/k`. It should send you to the same page.
 
 **2. Logs appear.** On the Driver Station, pick `Dash first run`, press Init, then Start. On the page, open **Logs** (bottom left). About every 2 seconds you should see `hello from Log.d` and `hello from RobotLog`. Open **Signals** and click `wave` to graph it. You should see a smooth wave. Under **Signals**, `telemetry` should also have `number` and `loop ms, mean of 5 s`, with the same values the Driver Station shows.
 

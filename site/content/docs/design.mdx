@@ -1,26 +1,27 @@
 ---
 title: K Design
-description: Press parts of a robot, see a sketch of it, and see what clashes.
-tested: In a headless browser only. No robot builder has checked its rules.
+description: The parts of an FTC robot as a tree. Open one to see it move and what you gain and pay.
+tested: Its own check tests the math and files. Nothing was tested on a robot.
 ---
 
-K Design is one web page in the `kdesign` folder of [K Suite](https://github.com/DarrenChan99/ksuite).
+K Design is one web page in the `kdesign` folder of [K Suite](https://github.com/DarrenChan99/ksuite). It never picks for you.
 
 ## Open it
 
-Double click `kdesign/index.html`. It needs no server and no internet. Only the links to real robots go online.
+Double click `kdesign/index.html`. It needs no server and no internet.
+
+## Use it
+
+- Click a part to open it. Arrow keys move, Esc goes back, `/` searches.
+- Drag a slider to try your own numbers.
+- **Compare side by side** shows components next to each other.
 
 ## What to trust
 
-**Every clash rule, warning, effort rating and motor count is a guess** from general FTC knowledge. It has no match data and never says which robot is best.
+Fields marked **our guess** have no source. A part lists the pages it came from, or says it has none. The calculators are simple estimates, so measure friction and grip yourself.
 
-The motor and servo limits come from the 2025-26 manual. Check the current one.
+## Add your team's parts
 
-## Make it yours
+Edit `kdesign/team/team.js`. Updates never overwrite it.
 
-- Put your own parts, clashes and limits in `kdesign/team/team.js`. Updates never overwrite it.
-- Your robot's picks live in `kdesign/robot.json`.
-
-## What is missing
-
-A guide to using the page, and a check of its rules by someone who builds robots.
+There is no Copy to agent button.
