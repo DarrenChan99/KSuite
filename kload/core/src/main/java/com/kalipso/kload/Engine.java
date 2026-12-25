@@ -85,7 +85,7 @@ public final class Engine {
         if (!save(next)) {
             // The start could not be counted. Only code that was already good may run uncounted.
             state = next;
-            if (!next.good) fallBack(state, "storage failed during its trial");
+            if (!next.good) fallBack(state, "storage failed during its trial. After a restart it may run");
         }
         note("start: current " + brief(state.current) + (state.good ? " (confirmed)" : " (trial)") + ", unconfirmed starts "
                 + state.tries + ", fallback " + brief(state.previous) + ", highest build " + state.highest);

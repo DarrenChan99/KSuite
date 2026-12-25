@@ -256,4 +256,23 @@ public class EngineTest {
         }
         System.out.println("COUNT concurrent deploy rounds: 200 with 6 laptops each");
     }
+
+    /** Found in review: the next start with working storage runs it, so "failed" must not sound final. */
+    @Test
+    public void storageFailingAtTheStartSaysItMayStillRun() throws Exception {
+        Rig r = new Rig().boot();
+        r.opModeActive = true;
+        String id = r.engine.accept(r.bundle(1, Rig.GOOD));
+        r.fs.restart(SimFs.Loss.KEEP_ALL, null);
+        r.fs.failAt = 3; // After the two folders and their sync: the first write of the state.
+        r.fs.failFromThereOn = true;
+        r.boot();
+        assertEquals("base", r.loaded);
+        String why = r.engine.phase(id)[1];
+        assertTrue(why, why.contains("After a restart it may run"));
+        r.fs.restart(SimFs.Loss.KEEP_ALL, null);
+        r.boot();
+        assertEquals("and it does", id, r.loaded);
+    }
+
 }

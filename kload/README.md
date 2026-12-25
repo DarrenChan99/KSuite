@@ -126,6 +126,7 @@ Everything that needs a hub:
 
 ## Weak spots
 
+- If the robot's shared storage lets K Load write files but not delete them, waiting code never starts, though the laptop may have said it starts when the OpMode stops. Accepted, not fixed: restart the robot.
 - "Confirmed" means the app stayed up for 10 s. It doesn't mean your code is right.
 - The signature stops K Load from running code you didn't sign. Anyone who can use adb on the robot's Wi-Fi can still install a whole app. Change the Wi-Fi password.
 - It uses two protected members of the SDK's OpMode list. If a new SDK renames them, K Load turns itself off and the installed app runs.
@@ -144,7 +145,7 @@ A person does this, robot on blocks. After each step, note what you saw. Stop at
 5. Start an OpMode and send code. It should say `unchecked`, and swap only after you stop.
 6. Turn off the laptop's Wi-Fi in the middle of a send. The robot should keep its old code, also after a restart.
 7. Pull the robot's power in the middle of a send. Same.
-8. Send a change, then press Run in Android Studio without changing anything. The new text should be gone, and the Driver Station should show no hot code warning.
+8. Send a change, then press Run in Android Studio without changing anything. The new text should be gone, and the Driver Station should show no hot code warning. FTC builds write the time into the app, so also try the very same file: save the APK, run `adb install -r saved.apk`, send a change, run `adb install -r saved.apk` again. The new text should be gone.
 9. Send a `@Config` class with `public static int x = 1;` and `static { System.exit(1); }`. The app should go back by itself after two starts. Take it out again.
 10. Change a value in FTC Dashboard after a send, and check that the robot uses it.
 11. Send 20 times in a row and watch for slowdowns.

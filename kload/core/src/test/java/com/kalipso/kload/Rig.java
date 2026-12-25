@@ -151,8 +151,17 @@ final class Rig implements Host {
     public void tell(String message) {
         if (message.startsWith(Engine.HOT)) hotTells++;
         else tells++;
-        // The one allowed way to lose confirmed code: it never stayed up, this many starts in a row.
-        if (message.endsWith("did not stay up after " + new Engine.Limits().goodStarts + " starts")) everGood.clear();
+        // The one allowed way to lose confirmed code: it never stayed up, this many starts in a row. Only
+        // the one before it is still kept, so only that one stays protected.
+        if (message.endsWith("did not stay up after " + new Engine.Limits().goodStarts + " starts")) {
+            State before = null; // Not saved yet, so it still names the dropped bundle and its fallback.
+            try {
+                before = State.decode(fs.read(Engine.STATE, 64 * 1024));
+            } catch (java.io.IOException e) {
+                // Nothing to protect.
+            }
+            everGood.retainAll(Collections.singleton(before == null ? null : before.previous));
+        }
     }
 
     @Override

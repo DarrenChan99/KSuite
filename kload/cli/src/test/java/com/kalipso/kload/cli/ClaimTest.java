@@ -40,7 +40,7 @@ public class ClaimTest {
     }
 
     final class Robot implements Host {
-        final Path root; Failing priv, shared; volatile String loaded = "nothing"; volatile boolean opMode; Engine engine; Thread t; volatile boolean stop;
+        final Path root; Failing priv, shared; volatile String loaded = "nothing"; volatile boolean opMode, noIdle; Engine engine; Thread t; volatile boolean stop;
         volatile String libs = LIBS, app = APP;
         Robot(Path root) { this.root = root; }
         void start() throws IOException {
@@ -55,7 +55,7 @@ public class ClaimTest {
         void close() throws Exception { stop = true; t.join(); }
         public void load(Bundle b) { loaded = b.id; }
         public void loadBase() { loaded = "base"; }
-        public boolean whenIdle(Runnable r) { if (opMode) return false; r.run(); return true; }
+        public boolean whenIdle(Runnable r) { if (opMode || noIdle) return false; r.run(); return true; }
         public void tell(String m) { }
         public void note(String m) { }
     }
@@ -136,6 +136,34 @@ public class ClaimTest {
             });
         }
         all(jobs, "link gaps");
+    }
+
+    /**
+     * Found in review: the app restarts around the deadline, after one more beat the laptop has not read.
+     * The old answer is still there when the new app has already started the bundle.
+     */
+    @Test public void aRestartAtTheDeadlineIsNotCalledWaiting() throws Exception {
+        Robot r = new Robot(tmpDir()); r.noIdle = true; r.start();
+        Path flag = r.root.resolve("flag"), done = r.root.resolve("done"), t0 = r.root.resolve("t0");
+        // Holds the first read of the answer that comes 1.8 s after the first one, until the app has restarted.
+        String hold = "case \"$*\" in *answers/*) now=$(perl -MTime::HiRes=time -e 'printf \"%d\",time*1000'); [ -f '" + t0 + "' ] || echo $now > '" + t0 + "'\n"
+                + "if [ $((now - $(cat '" + t0 + "'))) -ge 1800 ] && [ ! -f '" + done + "' ]; then : > '" + flag + "'; while [ ! -f '" + done + "' ]; do sleep 0.05; done; fi;; esac";
+        Thread restart = new Thread(() -> {
+            try {
+                while (!Files.exists(flag)) Thread.sleep(10);
+                r.close();
+                Path answer; try (java.util.stream.Stream<Path> s = Files.list(r.root.resolve("shared/answers"))) { answer = s.findFirst().get(); }
+                String old = new String(Files.readAllBytes(answer), "UTF-8");
+                Files.write(answer, old.replaceAll("beat \\d+", "beat 999999").getBytes("UTF-8"));
+                r.noIdle = false;
+                // The new app has started, and has not looked at the shared folder yet.
+                new Engine(new DiskFs(r.root.resolve("private")), keys, APP, LIBS, r, new Engine.Limits()).boot();
+                Files.createFile(done);
+            } catch (Exception e) { e.printStackTrace(); }
+        });
+        restart.setDaemon(true); restart.start();
+        assertNull(check(r, adb(r, hold), 2, 0));
+        assertTrue("the restart never happened", Files.exists(done) && !r.loaded.equals("base"));
     }
 
     /** A library changed, the person did the normal install, and runs kload before the new app has written its status. */
