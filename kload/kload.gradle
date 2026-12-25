@@ -71,7 +71,7 @@ android.applicationVariants.all { v ->
 
     // Everything the robot keeps from the full install.
     // Libraries and modules such as FtcRobotController bring more than classes.
-    def libs = files(['android-classes-jar', 'android-assets', 'android-res', 'android-jni', 'android-manifest'].collect { type ->
+    def libs = files(['android-classes-jar', 'android-java-res', 'android-assets', 'android-res', 'android-jni', 'android-manifest'].collect { type ->
         v.runtimeConfiguration.incoming.artifactView {
             attributes { attribute(Attribute.of('artifactType', String), type) }
         }.files
@@ -79,7 +79,8 @@ android.applicationVariants.all { v ->
     def build = layout.buildDirectory.get().asFile.toPath()
     def written = { dirs -> dirs.findAll { it.exists() && !it.toPath().startsWith(build) } }
     def fixed = files(libs,
-            { written(android.sourceSets.main.assets.srcDirs + android.sourceSets.main.res.srcDirs + android.sourceSets.main.jniLibs.srcDirs
+            { written(android.sourceSets.main.assets.srcDirs + android.sourceSets.main.resources.srcDirs + android.sourceSets.debug.resources.srcDirs
+                    + android.sourceSets.main.res.srcDirs + android.sourceSets.main.jniLibs.srcDirs
                     + android.sourceSets.debug.assets.srcDirs + android.sourceSets.debug.res.srcDirs) },
             { [android.sourceSets.main.manifest.srcFile].findAll { it.exists() } })
     def common = { ['--hot', hot, '--classes', classes.files.join(sep), '--fixed', fixed.files.join(sep)] }
