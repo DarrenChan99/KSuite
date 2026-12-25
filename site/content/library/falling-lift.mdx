@@ -1,0 +1,61 @@
+---
+title: "A lift that falls"
+description: "A motor lets go when the power does. A spring or a high ratio changes what happens next."
+icon: arm
+status: draft
+notTested: "The sink speed is a model with no friction and an ideal shorted motor. Nothing was timed."
+---
+
+Why does the lift sink when you stop? Holding still takes torque, and only a powered motor gives all of it.
+
+<Guess ask="The motor is set to BRAKE and the power to 0. A loaded lift on a 19.2:1 gearbox:" options={["Stays exactly where it is", "Sinks slowly", "Drops as if nothing held it"]} answer={1}>
+
+A shorted motor resists only while it turns, so it can't hold still. It sinks, more slowly with a higher ratio.
+
+</Guess>
+
+<Auto moves={{ "Spring pull": [0, 45] }}>
+  <LiftHold />
+</Auto>
+
+## The math
+
+$$
+\tau = \frac{(m g - F_s)\,r}{G\,n} \qquad v_\text{sink} \approx \frac{|\tau|}{\tau_s}\,\frac{\omega_f\,r}{G}
+$$
+
+- $\tau$ is the holding torque per motor in N m, $m$ the moving mass in kg and $g$ 9.81 m/s²
+- $F_s$ is a spring's upward pull in N, $r$ the spool radius in m
+- $G$ is the gear ratio, $n$ the motors, $\tau_s$ stall torque and $\omega_f$ free speed in rad/s
+
+Some drives can't be pushed backward at all. A **worm gear** is one. Spur and planetary gearboxes usually can.
+
+## Counterbalance
+
+A spring that pulls about $m g$ leaves the motor almost nothing to hold. A constant force spring pulls about the same at every height. Surgical tubing pulls more the more it stretches.
+
+## Measure it yourself
+
+Power off, hang a luggage scale on the top stage and read the force it takes to stop it sinking. Read it again while raising slowly. Keep your body out from under it.
+
+## How you know it worked
+
+Holding draws little current at any height, and the motor stays cool after a two minute hold.
+
+## Common mistakes
+
+- **Trusting BRAKE to hold.**
+- **Working under a raised lift.** Rest it on a block first.
+- **A spring you can't take off safely.** It is loaded even with the robot off.
+
+<Write about="how your lift holds itself" />
+
+## Read next
+
+[Gravity feedforward](/library/gravity), [current and stalls](/library/current-and-stalls).
+
+## Sources
+
+- [Motor power](https://gm0.org/en/latest/docs/power-and-electronics/motor-guide/motor-power.html), Game Manual 0
+- [Power transmissions](https://users.wpi.edu/~rbe1001book/Transmissions.html), WPI RBE 1001 course book. It says worm gears cannot be back driven
+- [Rigging](https://gm0.org/en/latest/docs/common-mechanisms/linear-motion-guide/rigging.html), Game Manual 0

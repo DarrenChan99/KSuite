@@ -1,0 +1,62 @@
+---
+title: "What extra weight costs"
+description: "There is no weight limit, but every kilogram has to be started, stopped and lifted."
+icon: block
+status: draft
+notTested: "Example numbers. The grip of 0.9 and the half-stall push are choices, not measurements."
+---
+
+Should you care about weight if there is no limit? Yes, though not always where you expect.
+
+<Guess ask="Your wheels already slip on every hard start. You add 2 kg. The start gets:" options={["About the same", "Much slower", "Faster, from more grip"]} answer={0}>
+
+While grip sets the limit, mass cancels out. More push, more mass to push. It costs you elsewhere.
+
+</Guess>
+
+<Auto moves={{ "Robot mass": [7, 19] }}>
+  <WeightCost />
+</Auto>
+
+## The math
+
+$$
+a = \min\!\left(\frac{F}{m},\ \mu g\right) \qquad E = \tfrac12 m v^2
+$$
+
+- $a$ is starting acceleration in m/s², $F$ the push the motors give in N and $m$ the mass in kg
+- $\mu$ is grip, $g$ is 9.81 m/s²
+- $E$ is the energy of motion in joules at speed $v$ in m/s. The battery supplies it, plus losses, every time you speed up
+
+Extra mass also loads lifts and arms, hits harder, and wears field tiles. FIRST names tile damage, battery use, transport and performance.
+
+## Keep a budget
+
+Weigh each mechanism on a kitchen scale and keep a table: part, mass, height off the floor. The height column shows which grams to move for [balance](/library/center-of-mass).
+
+## Measure it yourself
+
+1. Time a 2 m sprint from rest, five times.
+2. Strap 1 kg low in the middle. Time it again, five times, alternating so the battery is fair.
+3. Compare the change with the run to run spread, as in [fair tests](/library/fair-tests).
+
+## How you know it worked
+
+After a diet, the same sprint is faster by more than the spread, or the lift's current drops.
+
+## Common mistakes
+
+- **Cutting holes in structure to save grams.** Cracks start at them, and they save less than one unused motor.
+- **Weight up high.** It costs tipping as well as current.
+
+<Write about="what you took off your robot, and whether it mattered" />
+
+## Read next
+
+[Slip or stall](/library/slip-or-stall), [battery sag](/library/battery-sag).
+
+## Sources
+
+- [FTC Competition Manual 2026-27](https://ftc-resources.firstinspires.org/ftc/game/cm-html), rule R104. There is no robot weight limit
+- [Friction](https://openstax.org/books/university-physics-volume-1/pages/6-2-friction), OpenStax University Physics 6.2
+- [Power transmissions](https://users.wpi.edu/~rbe1001book/Transmissions.html), WPI RBE 1001 course book

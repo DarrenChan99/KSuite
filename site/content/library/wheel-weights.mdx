@@ -1,0 +1,61 @@
+---
+title: "Weight on each wheel"
+description: "An off-center robot grips unevenly and twists when it strafes."
+icon: wheel
+status: draft
+notTested: "The wheel loads assume an even split, and a real four-wheel robot can differ. Nothing was measured."
+---
+
+Why does your mecanum robot curve when it should strafe straight? One cause is a balance point away from the middle.
+
+<Guess ask="All four wheels push sideways equally. The balance point is forward of the middle. What happens?" options={["It strafes straight", "It turns as it goes", "It tips over"]} answer={1}>
+
+The pushes act through the middle, but the weight resists at the balance point. The offset makes a turning effect.
+
+</Guess>
+
+<Auto moves={{ "Balance point forward": [-90, 90] }}>
+  <WheelLoads />
+</Auto>
+
+## The math
+
+$$
+N_{FL} = mg\left(\tfrac12 + \frac{x}{L}\right)\left(\tfrac12 + \frac{y}{W}\right) \qquad M = m\,a\,x
+$$
+
+- $N_{FL}$ is the load on the front left wheel in N. Flip a sign for the others
+- $x$ and $y$ are the balance point ahead and left of the middle, $L$ and $W$ the wheel spacing, all in m
+- $M$ is the turning effect in N m when strafing with acceleration $a$ in m/s²
+
+Four wheels on a stiff frame have no single answer: a slightly bent frame or bumpy floor can leave one wheel almost unloaded. A lightly loaded wheel slips first, so it pushes less than the others.
+
+## Measure it yourself
+
+1. Put a scale under each wheel, with blocks of the same height under the other three.
+2. Strafe 2 m, five times each way, on tiles. Mark where it ends and which way it points.
+3. Move the battery and repeat.
+
+## How you know it worked
+
+The wheel loads are close to equal and the end heading of a strafe changes less than before.
+
+## Fix it
+
+Move the battery or hubs toward the light side. Check that all four wheels touch a flat table. Then hold the heading with the [IMU](/library/heading), which hides what is left.
+
+## Common mistakes
+
+- **Blaming code first.** Check that the wheels spin freely and the rollers make an X seen from above.
+- **Balancing with the lift down only.**
+
+<Write about="what made your robot drift" />
+
+## Read next
+
+[Mecanum](/library/mecanum), [balance](/library/center-of-mass).
+
+## Sources
+
+- [Static equilibrium](https://openstax.org/books/university-physics-volume-1/pages/12-1-conditions-for-static-equilibrium), OpenStax University Physics 12.1
+- [Holonomic drivetrains](https://gm0.org/en/latest/docs/common-mechanisms/drivetrains/holonomic.html), Game Manual 0
