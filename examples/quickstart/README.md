@@ -21,7 +21,7 @@ bash examples/quickstart/build.sh ~/my-robot
 
 It downloads FIRST's FTC SDK 11.0 project into `~/my-robot`, adds the code in `TeamCode/` and K Dash, and builds the app. Without a folder name it uses `examples/quickstart/build/robot`.
 
-Then open `~/my-robot` in Android Studio and change code there. Running the script again keeps your files. It only replaces `ksuite/` and builds.
+Then open `~/my-robot` in Android Studio and change code there. Running the script again keeps your files. It only replaces the `ksuite/` it made, and builds. If there is a `ksuite/` it did not make, such as your own clone, it stops and deletes nothing.
 
 ## Set up the robot
 

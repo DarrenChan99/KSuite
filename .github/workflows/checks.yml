@@ -42,6 +42,10 @@ jobs:
           (cd dash && npm install --no-save --no-package-lock --no-fund --no-audit playwright@1.66.1 && npx playwright install --with-deps chromium)
           dash/check.sh
 
+      - name: Quickstart script
+        if: ${{ !cancelled() }}
+        run: bash examples/quickstart/test.sh
+
       - name: K Load
         if: ${{ !cancelled() }}
         run: kload/check.sh
