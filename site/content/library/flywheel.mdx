@@ -57,6 +57,7 @@ Each dot is about one second of our run. Drag the line onto them.
 ```java
 // Our wheel on December 23, 2026. Yours will be different.
 double kS = 0.17607, kV = 0.01246, kP = 0.28499;
+if (voltage <= 0) voltage = 12; // a failed read gives 0
 double power = kS + kV * target + kP * (target - speed);
 motor.setPower(Range.clip(power * 12.0 / voltage, 0, 1));
 ```
