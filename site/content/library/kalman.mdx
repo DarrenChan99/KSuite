@@ -30,7 +30,10 @@ $$
 **Correct**, when the sensor has a new reading: move toward it and get more sure.
 
 $$
-K = \frac{P}{P + R} \qquad x \leftarrow x + K\,(z - x) \qquad P \leftarrow (1 - K)\,P
+\begin{gathered}
+K = \frac{P}{P + R} \\[6pt]
+x \leftarrow x + K\,(z - x) \qquad P \leftarrow (1 - K)\,P
+\end{gathered}
 $$
 
 $\Delta x$ is the movement since the last loop, $z$ the sensor reading, $Q$ the variance each guess adds, $R$ the sensor's variance and $K$, from 0 to 1, how far to move.

@@ -13,7 +13,10 @@ A motor stops at full power. If kI keeps adding up error meanwhile, the mechanis
 ## The math
 
 $$
-u = \min(1,\ \max(-1,\ k_P e + k_I S)) \qquad S \leftarrow S + e\,\Delta t
+\begin{gathered}
+u = \min(1,\ \max(-1,\ k_P e + k_I S)) \\[6pt]
+S \leftarrow S + e\,\Delta t
+\end{gathered}
 $$
 
 $u$ is the power sent, $e$ the error, $S$ the summed error and $\Delta t$ the loop time in s. $S$ only shrinks after $e$ changes sign, which means after it has gone past.

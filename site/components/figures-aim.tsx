@@ -25,7 +25,7 @@ export function TagOrbit() {
   const h = phone ? by + 122 : by + 118;
   return <Figure svg={ref} w={w} h={h} label="A camera circling a square tag, seen from above, beside the picture it takes. A second camera place gives almost the same four corners"
     controls={<><Time clock={clock} max={12} /><Slide name="Distance" value={z} set={setZ} min={0.6} max={3} step={0.1} unit=" m" digits={1} /><Slide name="Corner noise" value={noise} set={setN} min={0.1} max={2} step={0.1} unit=" px" digits={1} /></>}
-    note={<>Camera {Math.abs(yaw).toFixed(0)}° off straight. {o.own ? 'The other answer' : 'The best fit turned the other way'}, {Math.abs(o.yaw).toFixed(0)}° on the other side, misses the corners by <b>{o.err.toFixed(2)} px</b>: {fooled ? 'less than the noise, so the camera can’t tell which is true.' : 'more than the noise, so the right one wins.'} A made-up 100 mm tag, focal length 822 px, no lens bend. The noise is your slider, not a camera.</>}>
+    note={<>{Math.abs(yaw) < 1 ? 'Straight on, both answers are the same place.' : <>Camera {Math.abs(yaw).toFixed(0)}° off straight. {o.own ? 'The other answer' : 'The best fit turned the other way'}, {Math.abs(o.yaw).toFixed(0)}° on the other side, misses the corners by <b>{o.err.toFixed(2)} px</b>: {fooled ? 'less than the noise, so the camera can’t tell which is true.' : 'more than the noise, so the right one wins.'}</>} A made-up 100 mm tag, focal length 822 px, no lens bend. The noise is your slider, not a camera.</>}>
     <Line p={[[tx - 26, top], [tx + 26, top]]} stroke={INK} width={6} rough={0.3} />
     <Line p={[[tx, top], [tx, top + 3 * k]]} stroke="#4a4a4a" dash="5 8" />
     <Line p={[me, [tx, top]]} stroke={REAL} dash="6 6" /><Line p={[alt, [tx, top]]} stroke={c} dash="3 7" />
@@ -37,7 +37,7 @@ export function TagOrbit() {
     <circle cx={zoom(seen[1])[0]} cy={zoom(seen[1])[1]} r={7} fill={REAL} /><circle cx={zoom(other[1])[0]} cy={zoom(other[1])[1]} r={9} fill="none" stroke={c} strokeWidth={2.4} />
     <Label x={bx + 66} y={by + 112} size={15} color={GREY}>one corner, in pixels</Label>
     <Label x={tx} y={top - 18} size={16}>tag, from above</Label><Label x={px} y={phone ? py - 92 : 24} size={16} color={GREY}>the picture</Label>
-    <Tags w={w} h={h} at={[{ x: me[0], y: me[1] + 34, text: 'camera', color: REAL }, ...(Math.abs(yaw) > 4 ? [{ x: alt[0], y: alt[1] + 34, text: fooled ? 'also fits?' : o.own ? 'second answer' : 'other way', color: c }] : [])]} />
+    <Tags w={w} h={h} at={[{ x: me[0] + (yaw < 0 ? 44 : -44), y: me[1] + 6, text: 'camera', color: REAL }, ...(Math.abs(yaw) > 4 ? [{ x: alt[0] + (yaw < 0 ? -16 : 16), y: alt[1] + 36, text: fooled ? 'also fits?' : o.own ? 'second answer' : 'other way', color: c }] : [])]} />
   </Figure>;
 }
 
@@ -45,7 +45,7 @@ export function TagOrbit() {
 export function CalibrationSweep() {
   const { ref, w, phone } = useWidth(), clock = useClock(ref, 9, 8.4), [flat, setFlat] = useState(0);
   const fw = phone ? w - 16 : 440, fh = fw * 0.7, x0 = (w - fw) / 2, shot = Math.min(7, Math.floor(clock.t));
-  const good: [number, number, number, number, number][] = [[0.5, 0.5, 0.55, 0, 0], [0.2, 0.25, 0.4, 0.6, 0.2], [0.8, 0.25, 0.4, -0.6, 0.3], [0.8, 0.75, 0.42, -0.3, -0.6], [0.2, 0.75, 0.42, 0.4, -0.5], [0.5, 0.5, 0.95, 0.5, 0], [0.62, 0.4, 0.3, 0, 0.7], [0.38, 0.62, 0.62, 0, -0.6]];
+  const good: [number, number, number, number, number][] = [[0.5, 0.5, 0.55, 0, 0], [0.2, 0.25, 0.4, 0.6, 0.2], [0.8, 0.25, 0.4, -0.6, 0.3], [0.8, 0.75, 0.42, -0.3, -0.6], [0.2, 0.75, 0.42, 0.4, -0.5], [0.5, 0.5, 0.78, 0.5, 0], [0.62, 0.4, 0.3, 0, 0.7], [0.38, 0.62, 0.62, 0, -0.6]];
   const quad = (i: number) => { const [u, v, s, a, b] = flat ? [0.5 + (i % 3 - 1) * 0.015, 0.5 + (i % 2) * 0.02, 0.45, 0, 0] : good[i]; const n = 4, pt = (p: number, q: number): P => { const x = p / n - 0.5, y = q / n - 0.5, d = 1 + x * a * 0.6 + y * b * 0.6; return [x0 + u * fw + x * s * fh * (1 - Math.abs(a) * 0.3) / d, v * fh + 30 + y * s * fh * (1 - Math.abs(b) * 0.3) / d]; }; return { pt, n }; };
   const now = quad(shot), c = flat ? WRONG : GOOD, all = (i: number) => { const q = quad(i); return Array.from({ length: 25 }, (_, k) => q.pt(k % 5, Math.floor(k / 5))); };
   return <Figure svg={ref} w={w} h={fh + 66} label="Calibration pictures one after another. Tilted and moved boards cover the whole picture. Flat centred ones pile up in the middle"
@@ -72,9 +72,9 @@ export function ShotLookup() {
     <Axes a={a} xs={[1, 1.5, 2, 2.5, 3]} ys={[30, 40, 50]} xl="distance to the goal (m)" yl={phone ? 'RPS' : 'wheel speed (RPS)'} />
     <Line p={ROWS.map(([x, v]) => [a.X(x), a.Y(v)] as P)} stroke={REAL} width={2.2} rough={0.4} />
     {ROWS.map(r => <Circle key={r[0]} x={a.X(r[0])} y={a.Y(r[1])} r={near.includes(r) ? 9 : 6} fill="#22303a" stroke={near.includes(r) ? TARGET : REAL} />)}
-    <Line p={[[a.X(d), a.B], [a.X(d), out ? a.T + 30 : a.Y(y)]]} stroke={out ? WRONG : TARGET} dash="6 6" />
+    <Line p={[[a.X(d), a.B], [a.X(d), out ? a.T + 46 : a.Y(y)]]} stroke={out ? WRONG : TARGET} dash="6 6" />
     {!out && <><Line p={[[a.X(d), a.Y(y)], [a.L, a.Y(y)]]} stroke={TARGET} dash="6 6" /><circle cx={a.X(d)} cy={a.Y(y)} r={6} fill={TARGET} /></>}
-    <Label x={a.R - 4} y={a.B - 12} anchor="end" size={16} color={out ? WRONG : TARGET}>{out ? 'not tested' : `${y.toFixed(1)} RPS`}</Label>
+    <Label x={a.L + 8} y={a.T + 30} anchor="start" size={16} color={out ? WRONG : TARGET}>{out ? 'not tested' : `${y.toFixed(1)} RPS`}</Label>
   </Figure>;
 }
 
@@ -82,14 +82,14 @@ export function ShotLookup() {
 export function TurretFollow() {
   const { ref, w, phone } = useWidth(), clock = useClock(ref, 9, 1.6), run = useMemo(() => turretRun(9), []), q = run[Math.min(run.length - 1, Math.round(clock.t * 50))];
   const x = w / 2, y = 170, r = phone ? 88 : 104, at = (d: number, l = r): P => [x - l * Math.sin(d * Math.PI / 180), y - l * Math.cos(d * Math.PI / 180)], blind = q.want !== q.want, back = !blind && Math.abs(q.want - q.at) > 20;
-  const [gx, gy] = at(q.goal, r + 24), [tx, ty] = at(q.at, r - 16);
+  const [gx, gy] = at(q.goal, r + 24), [tx, ty] = at(q.at, r - 16), [nx, ny] = at(q.at + 180, 38);
   return <Figure svg={ref} w={w} h={340} label="A goal circles a robot. Its turret follows until the hard stop, then turns the long way round"
     controls={<Time clock={clock} max={9} />} note={<>Turret at <b>{q.at.toFixed(0)}°</b>, goal at {q.goal.toFixed(0)}°, left is positive. {blind ? 'The goal is in the blind spot: hold still, don’t shoot.' : back ? 'At the stop, so it goes the long way. Don’t shoot until it arrives.' : 'On target.'} It may turn from −170° to 170° at 300° a second, both made up.</>}>
     <Bot x={x} y={y} s={44} c={DIM} />
     <path d={'M' + Array.from({ length: 21 }, (_, i) => at(170 + i).map(n => n.toFixed(1)).join(' ')).join('L')} stroke={WRONG} strokeWidth={11} fill="none" />
     <Line p={[[x, y], [tx, ty]]} stroke={blind || back ? WRONG : REAL} width={6} /><Circle x={x} y={y} r={9} fill={FILL} stroke={REAL} />
     <Line p={[[x, y], [gx, gy]]} stroke={TARGET} dash="4 8" /><Circle x={gx} y={gy} r={11} stroke={TARGET} fill="#33291a" />
-    <Tags w={w} h={340} at={[{ x: gx, y: gy + 38, text: 'goal', color: TARGET }, { x: tx + 48, y: ty, text: 'turret', color: REAL }, { x, y: y + r + 30, text: 'wires stop here', color: WRONG }]} />
+    <Tags w={w} h={340} at={[{ x: gx, y: gy + 38, text: 'goal', color: TARGET }, { x: nx, y: ny + 5, text: 'turret', color: REAL }, { x, y: y + r + 30, text: 'wires stop here', color: WRONG }]} />
   </Figure>;
 }
 
@@ -134,7 +134,7 @@ export function LoopRound() {
   const bw = phone ? (w - 40) / 2 : 230, L = phone ? 8 : 70, R = w - L - bw, boxes: [number, number, string, string, string][] = [[L, 30, 'error', `${T} − ${v.toFixed(1)} = ${e.toFixed(1)}`, WRONG], [R, 30, 'power', `${guess.toFixed(2)} + ${(kP * e).toFixed(2)}`, TARGET], [R, 160, 'motor', `${power.toFixed(2)} of full`, INK], [L, 160, 'wheel speed', `${v.toFixed(1)} RPS`, REAL]];
   const cx = [L + bw / 2, R + bw / 2], cy = [64, 194], path: P[] = [[cx[0], cy[0]], [cx[1], cy[0]], [cx[1], cy[1]], [cx[0], cy[1]]], s = clock.t * 3.2 % 4, i = Math.floor(s), a = path[i], b = path[(i + 1) % 4];
   return <Figure svg={ref} w={w} h={262} label="The loop: the error sets the power, the power turns the motor, the wheel speed is read back and makes the next error"
-    controls={<Time clock={clock} max={4} />} note={<>Target 33 RPS. A ball goes through at 2 s: <b>the error jumps and the power follows</b>. A real loop goes round many times a second. Simulated from the measured kS, kV and kA, with kP 0.05.</>}>
+    controls={<Time clock={clock} max={4} />} note={<>Target 33 RPS. A ball goes through at 2 s: <b>the error jumps and the power follows</b>. A real loop goes round many times a second. Simulated from the measured kS, kV and kA, with kP 0.05 and no limit on the correction.</>}>
     <Arrow a={[L + bw + 2, cy[0]]} b={[R - 2, cy[0]]} /><Arrow a={[cx[1], 100]} b={[cx[1], 158]} /><Arrow a={[R - 2, cy[1]]} b={[L + bw + 2, cy[1]]} /><Arrow a={[cx[0], 158]} b={[cx[0], 100]} />
     {boxes.map(([x, y, n, val, c]) => <g key={n}><Box x={x} y={y} w={bw} h={68} fill="#202020" stroke={c} /><Label x={x + bw / 2} y={y + 27} size={16} color={GREY}>{n}</Label><Label x={x + bw / 2} y={y + 53} color={c} size={phone ? 16 : 19}>{val}</Label></g>)}
     <circle cx={a[0] + (b[0] - a[0]) * (s - i)} cy={(a[1] + (b[1] - a[1]) * (s - i))} r={6} fill={TARGET} opacity={Math.abs(s - i - 0.5) < 0.2 ? 1 : 0} />
@@ -176,7 +176,7 @@ export function ProfileRun() {
 export function WindupRace() {
   const { ref, w, phone } = useWidth(), clock = useClock(ref, 5, 1.6), runs = useMemo(() => [false, true].map(stopWindup => hold({ kP: 3, kI: 4, target: 1, seconds: 5, stopWindup })), []);
   const x0 = phone ? 16 : 40, k = (w - x0 - (phone ? 30 : 60)) / 1.8, at = (p: typeof runs[number]) => p[Math.min(p.length - 1, Math.round(clock.t * 100))];
-  return <Figure svg={ref} w={w} h={300} label="Two slides moving one metre. The one whose sum never stops flies past the target and comes back slowly"
+  return <Figure svg={ref} w={w} h={262} label="Two slides moving one metre. The one whose sum never stops flies past the target and comes back slowly"
     controls={<Time clock={clock} max={5} />} note={<>The amber bar is the power kI is asking for. Coral keeps <b>adding while the motor is already flat out</b>, so it must run past to empty the sum. Simulated, kP 3 and kI 4.</>}>
     {runs.map((run, i) => { const q = at(run), y = 62 + i * 122, c = i ? GOOD : WRONG; return <g key={i}>
       <Label x={x0} y={y - 40} anchor="start" size={16} color={c}>{i ? 'sum stops at full power' : 'sum never stops'}</Label><Line p={[[x0, y + 16], [w - 8, y + 16]]} stroke={DIM} />
@@ -185,7 +185,7 @@ export function WindupRace() {
       <path d={`M${x0 + (w - x0 - 8) / 3} ${y + 26}v18`} stroke={INK} strokeWidth={1.6} />
       <Line p={[[x0 + k + 16, y - 30], [x0 + k + 16, y + 16]]} stroke={TARGET} dash="4 5" />
     </g>; })}
-    <Label x={x0 + k + 16} y={20} size={16} color={TARGET}>target</Label><Label x={x0 + (w - x0 - 8) / 3} y={292} size={15} color={GREY}>all the motor has</Label>
+    <Label x={x0 + k + 16} y={20} size={16} color={TARGET}>target</Label><Label x={x0 + (w - x0 - 8) / 3} y={250} size={15} color={GREY}>all the motor has</Label>
   </Figure>;
 }
 
@@ -205,6 +205,6 @@ export function WiggleTest() {
       const m: P = [(a[0] + b[0]) / 2 + (phone ? shake : 0), (a[1] + b[1]) / 2 + (phone ? 0 : shake)], off = sel && loose;
       return <g key={plug}><Line p={[a, m, b]} stroke={off ? WRONG : enc ? REAL : TARGET} width={3} dash={off ? '5 6' : undefined} /><circle cx={m[0]} cy={m[1]} r={sel ? 8 : 5} fill={off ? WRONG : TARGET} /></g>; })}
     {nodes.map((n, i) => { const [x, y] = pos(i); return <g key={n} opacity={dark(i) ? 0.28 : 1}><Box x={x} y={y} w={bw} h={50} fill={FILL} stroke={dark(i) ? DIM : INK} seed={i + 2} /><Label x={x + bw / 2} y={y + 31}>{n}</Label></g>; })}
-    {!phone && <><Label x={502} y={58} size={14} color={TARGET}>power</Label><Label x={502} y={145} size={14} color={REAL}>encoder</Label></>}
+    <Label x={phone ? w / 2 - 46 : 502} y={phone ? 246 : 58} anchor={phone ? 'end' : 'middle'} size={14} color={TARGET}>power</Label><Label x={phone ? w / 2 + 46 : 502} y={phone ? 246 : 145} anchor={phone ? 'start' : 'middle'} size={14} color={REAL}>encoder</Label>
   </Figure>;
 }
