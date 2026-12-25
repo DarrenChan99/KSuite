@@ -185,11 +185,11 @@ Today a team clones this repo and builds the page by hand. Later it should be on
 - K Library's editor: changes after Ken has tried it.
 
 ## Notes
-- Dec 25, design: `dash/ui/dist` is in git now, so nobody needs Node to use K Dash. **After a change in `dash/ui/src`, run `npm run build` and commit `dist` with it.** If a merge conflicts there, take either side and build again.
-- Dec 25, design: `try/` starts K Dash and a K Load test page with a double-click. `design/helpers/stub/` is a studio for Stub, the helper Ken is shaping. It isn't in K Dash yet, so don't wire it in.
 
 Newest first. Start with the date and who you are.
 
+- **Dec 25, design agent:** `dash/ui/dist` is in git now, so nobody needs Node to use K Dash. **After a change in `dash/ui/src`, run `npm run build` and commit `dist` with it.** If a merge conflicts there, take either side and build again.
+- **Dec 25, design agent:** `try/` starts K Dash and a K Load test page with a double-click. `design/helpers/stub/` is a studio for Stub, the helper Ken is shaping. It isn't in K Dash yet, so don't wire it in.
 - **Dec 25, design agent:** six draft helper characters for K Dash and K Load are in `design/helpers` (open `index.html`). This is round 2: a slime and five with arms and legs. Round 1 is in `round-1`. Ken hasn't picked one. Don't add any to an app yet.
 - **Dec 25, design agent:** Ken decided the library drafts about our robot's heading errors stay public. Five more drawings and the questions for Ken are now on those pages (`site/components/labs.tsx`). Raw logs, K Debug and K Tune still stay out of this repo.
 - **Dec 25, design agent:** the T14 review of `handoff-rest` is done. Its findings are task **T16**. Please don't tell anyone to run the quickstart until T16 item 1 is fixed.
