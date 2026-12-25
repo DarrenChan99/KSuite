@@ -53,7 +53,12 @@ def group(p, c):
     if top.startswith('Flower'): return 'flower'
     if top.startswith('Turret'): return 'turret' if '84R' in s or 'inner_ring' in s else 'turretBase'
     if 'Shooter' in top:
-        if abs(y-82) < 4 and abs(z-380.5) < 4 and re.search(r'Rhino|112mm axle|Weights|28T|1309|Component4[34]|Adapter Cover', s): return 'flywheel'
+        # Same split as the joints list from the CAD: the hood swings on the flywheel's axle but doesn't spin with it.
+        if re.search(r'/ (Component(43|44|44\(Mirror\)|59\(Mirror\)|59\(Mirror\)\(Mirror\)|63|9)|Healical Gear \(45L@30\.00\)):1 /', s): return 'hood'
+        if 'flywheel belt' in s: return 'belt'
+        if re.search(r'21T-Pulley|Component56:|144 mm Axle:1 / 2106-4008|Set collar', s): return 'feedRoller'
+        if re.search(r'28T-Pulley:2|2107-4008-0001', s): return 'shooterMotor'
+        if abs(y-82) < 4 and abs(z-380.5) < 4 and re.search(r'Rhino|112mm axle|Weights|28T|1309|Adapter Cover', s): return 'flywheel'
         return 'turret'
     if 'Outside Fender Servo' in s: return 'coverR'
     if 'Outside Fender Motor' in s: return 'coverL'
@@ -63,7 +68,7 @@ def group(p, c):
     if 'Wheel Set Front' in s: return 'armF'
     if 'Wheel Set Back' in s: return 'armB'
     return 'intakeL' if x < -160 else 'intakeR'
-PIVOT = {'turret': (-159.5, 82, 258), 'flywheel': (-159, 82, 380.6)}
+PIVOT = {'turret': (-159.5, 82, 258), 'flywheel': (-159, 82, 380.6), 'hood': (-159, 82, 380.6), 'feedRoller': (-159, 131.1, 309.7), 'shooterMotor': (-159, 176.1, 322.5)}
 for k, (y, z) in ROLL.items(): PIVOT[k] = (-160, y, z)
 items = []; stats = {}; floor = 1e9
 for p, M, e, c in I:

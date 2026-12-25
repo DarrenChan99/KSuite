@@ -4,6 +4,7 @@ import { Mark } from './mark';
 import Link from 'next/link';
 import { FlywheelFit } from './figures';
 import { Picker } from './picker';
+import { Wall } from './wall';
 import type { Live } from './scene';
 
 const HATE = ['I hate debugging', 'I hate tuning autos', 'I hate CADing the same pulley again'];
@@ -76,12 +77,12 @@ export function Home({ pages, model }: { pages: string[]; model: boolean }) {
       <Chapter id="tools" hate="I hate CADing the same pulley again" name="K Tools" status="Works in Fusion. Its newest features still need a test there." extra={<p className="read"><b><span ref={teeth}>20</span> teeth</b><b><span ref={dia}>31.83</span> mm pitch diameter</b></p>} link={<a className="more" href="https://github.com/DarrenChan99/KTools">Get it on GitHub</a>}>Thirteen buttons for the parts you draw over and over. Type the numbers, check the preview, press OK.</Chapter>
       <Chapter id="autos" hate="I hate tuning autos" name="K Autos" status="Exports Kalipso's code today. Not other teams' yet." extra={<div className="track"><i ref={bar} /></div>} link={<a className="more" href="https://github.com/DarrenChan99/KAutos">See it on GitHub</a>}>Draw the route, watch it drive against the clock, then export the Java.</Chapter>
       <Chapter id="load" hate="Is this even the new code?" name="K Load" status="Tested on a laptop. Not run on a Control Hub yet." extra={<ol className="steps" ref={steps}>{LOAD.map(l => <li key={l}>{l}</li>)}</ol>}>New code on the robot in seconds, and a bad upload can't take the robot down with it.</Chapter>
-      <Chapter id="dash" hate="Why is it doing that" name="K Dash" status="Tested on a simulated robot. Not run on a Control Hub yet.">See every number while it happens. Change a constant and watch the line move.</Chapter>
+      <Chapter id="dash" hate="Why is it doing that" name="K Dash" status="Tested on a simulated robot. Not run on a Control Hub yet. The floating panels are a picture of the idea, not a feature.">See every number while it happens. Change a constant and watch the line move.</Chapter>
     </div>
     <section className="live"><div className="wide" ref={frame} style={{ height: size.s < 1 || size.w === 1360 ? 800 * size.s : 720 }}>{near && <iframe title="K Dash, running on a simulated robot" src="/dash-demo/index.html?demo" style={{ width: size.w, height: size.w === 1360 ? 800 : 720, transform: `scale(${size.s})` }} />}</div>
       <div className="under"><p><b>This one is live.</b> Set kS to 0.176 and watch most of the gap close.</p><p><b>Only your constants.</b> K Dash reads your code and shows the ones the running OpMode uses.</p><p><b>Bring your own agent.</b> It reads what you see and suggests a change. You press Apply.</p></div></section>
-    <section className="lib" id="library"><div className="lt"><h2>K Library</h2>{open ? <><p>How we solve the hard parts, with the log that proves it. Drag the line. Those dots are our real flywheel.</p><Link className="btn main" href="/library">Open the library</Link></>
-      : <><p>Not open yet. A page goes up once it has been tested on a robot and a person has checked it. None have so far.</p><p>Here is one of its figures. Drag the line. Those dots are our real flywheel.</p></>}</div><FlywheelFit /></section>
+    <section className={open ? 'lib many' : 'lib'} id="library"><div className="lt"><h2>K Library</h2>{open ? <><p>How we solve the hard parts, with the log that proves it. Every figure moves, so you can try the idea before you write the code.</p><Link className="btn main" href="/library">Open the library</Link></>
+      : <><p>Not open yet. A page goes up once it has been tested on a robot and a person has checked it. None have so far.</p><p>Here is one of its figures. Drag the line. Those dots are our real flywheel.</p></>}</div>{open ? <Wall pages={pages} /> : <FlywheelFit />}</section>
     <Picker pages={pages} />
     <footer className="foot"><span>Made by Kalipso Robotics, FTC 23346</span><a href={REPO}>GitHub</a><span>Not affiliated with FIRST</span></footer>
   </main>;

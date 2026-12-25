@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { loadRobot, pulley, type Robot } from './robot';
 import { createLoad } from './load';
 import { createGaps } from './gaps';
+import { createHud, HOOD } from './hud';
 import { createField } from './field';
 import { simpleRobot } from './simple-robot';
 
@@ -17,12 +18,16 @@ const STOPS = [
   { pos: [11.6, 7.8, 16.6], at: [-0.1, 3.3, 0], side: 1, fov: 32, phone: 1.75 },
   { pos: [0, 74, -0.3], at: [0, 0, -0.6], side: 1, fov: 34, phone: 2.1 },
   { pos: [4.6, 4.2, 8.2], at: [0.1, 1.85, 1.6], side: 1, fov: 30, phone: 1.35 },
-  { pos: [3.4, 5.3, 7.4], at: [0.05, 3.55, 0.2], side: 1, fov: 30, phone: 1.25 },
+  { pos: [5.7, 5.8, 12.2], at: [0.1, 3.7, 0], side: 0.75, fov: 30, phone: 1.45 },
 ].map(s => ({ ...s, pos: new THREE.Vector3(...s.pos as [number, number, number]), at: new THREE.Vector3(...s.at as [number, number, number]) }));
 /** An example route around the HIVE, in the same units as the robot. Not a real auto of ours. */
 const ROUTE = new THREE.CatmullRomCurve3([[-9.5, 14.4], [-11, 6], [-10.4, -4], [-5, -10.6], [4, -11], [10.8, -6], [11, 4], [5, 11]].map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
 
-const WHEELS = ['wheelFL', 'wheelFR', 'wheelBL', 'wheelBR'], ROLLERS = ['intakeF', 'intakeB', 'rollA', 'rollB', 'rollC', 'rollD', 'rollE', 'rollF'];
+const WHEELS = ['wheelFL', 'wheelFR', 'wheelBL', 'wheelBR'];
+/** Balls come in at both ends, go under the rollers, and up through the turret in the middle. So each end turns one way, and the two ends turn opposite ways. */
+const ROLLERS: [string, 1 | -1][] = [['intakeB', 1], ['rollA', 1], ['rollB', 1], ['rollC', 1], ['intakeF', -1], ['rollF', -1], ['rollE', -1], ['rollD', -1]];
+/** The turret turns this far for K Dash, so the shot leaves to the right and a little toward you. */
+const AIM = 160 * Math.PI / 180;
 
 // The stock tone curves push dark greys to pure black, which swallows black plates. This one leaves darks alone and only rolls off the highlights.
 THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `vec3 CustomToneMapping( vec3 color ) {
@@ -50,7 +55,7 @@ export function createScene(canvas: HTMLCanvasElement, still: boolean, model: bo
   let alive = true;
   // A plain cart stands in while the real robot downloads. Both are drawn from the same camera, so the swap is a cross-fade and nothing moves.
   let bot: Robot, dirty = 3; r.shadowMap.autoUpdate = false;
-  const show = (b: Robot) => { if (bot) scene.remove(bot.root); bot = b; scene.add(b.root); dirty = 3; last = -1; };
+  const show = (b: Robot) => { if (bot) scene.remove(bot.root); bot = b; scene.add(b.root); dirty = 3; last = -1; b.root.updateMatrixWorld(true); const f = b.node('flywheel'); f.worldToLocal(new THREE.Box3().setFromObject(f).getCenter(wheelMid)); /* the middle of the wheel, whatever its own origin is */ };
   let next: Robot | undefined, leaving: HTMLCanvasElement | undefined;
   /** Keep a picture of the cart on top and let it fade while the robot is drawn underneath. */
   const swap = () => {
@@ -71,10 +76,10 @@ export function createScene(canvas: HTMLCanvasElement, still: boolean, model: bo
   const hold = new THREE.Group(); scene.add(hold); const made = new Map<number, THREE.Group>(); let shown = 0;
   const teeth = (n: number) => { if (n === shown) return; shown = n; hold.clear(); let g = made.get(n); if (!g) made.set(n, g = pulley(n)); hold.add(g); };
 
-  const load = createLoad(scene);
+  const load = createLoad(scene), hud = createHud(scene, STOPS[4].pos, STOPS[4].at), wheelAt = new THREE.Vector3(), wheelMid = new THREE.Vector3(), turretAt = new THREE.Vector3();
 
   let last = -1, fresh = true; canvas.style.opacity = '0'; show(simpleRobot(model)); const idle0 = setTimeout(() => ground.warm(), 1500);
-  let want = 0, p = 0, raf = 0, prev = 0, flySpin = 0, wide = true, big = true, t0 = performance.now(); const live: Live = { teeth: 20, load: 0, auto: 0 }; let onLive: (l: Live) => void = () => {};
+  let want = 0, p = 0, raf = 0, prev = 0, flySpin = 0, rollSpin = 0, wide = true, big = true, t0 = performance.now(); const live: Live = { teeth: 20, load: 0, auto: 0 }; let onLive: (l: Live) => void = () => {};
   const pos = new THREE.Vector3(), at = new THREE.Vector3(), tmp = new THREE.Vector3(), up = new THREE.Vector3(), rootPos = new THREE.Vector3(); let tick = 0;
   const resize = () => { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; big = w > 860; wide = big || w > h * 1.3; /* a phone on its side has room beside the robot */ r.setPixelRatio(Math.min(devicePixelRatio, big ? 2 : 1.6)); r.setSize(w, h, false); gaps.size(canvas.width, canvas.height); cam.aspect = w / h; };
   const ro = new ResizeObserver(resize); ro.observe(canvas); resize();
@@ -105,15 +110,16 @@ export function createScene(canvas: HTMLCanvasElement, still: boolean, model: bo
     // Load. The new build waits above, gets checked, then drops in. The last good one stays underneath.
     const L = inOut(p, 2.72, 2.95, 3.5, 3.75), step = Math.max(0, Math.min(1, (p - 2.75) / 0.43)); live.load = step; for (const m of bot.cover) { const o = 1 - inOut(p, 2.55, 2.85, 3.5, 3.75); m.transparent = o < 1; m.opacity = o; m.visible = o > 0.01; }
     // The room dims, so the code is the brightest thing in it.
-    load.set(L, step, t, wide ? -0.16 : 0.65); /* a phone would cut the page off on the left */ scene.environmentIntensity = 0.9 - 0.52 * L; key.intensity = 3 - 2.1 * L; rim.intensity = 3.4 - 1.6 * L;
+    load.set(L, step, t, wide ? -0.16 : 0.65); /* a phone would cut the page off on the left */ const D = seg(p, 3.55, 3.95); scene.environmentIntensity = 0.9 - 0.52 * L - 0.42 * D; key.intensity = 3 - 2.1 * L - 1.7 * D; rim.intensity = 3.4 - 1.6 * L - 0.6 * D;
     // Dash
-    flySpin += dt * (still ? 0 : 1.2 + 26 * seg(p, 3.4, 4)); const swing = still ? 0 : Math.sin(t * 0.35) * 0.3 * idle;
-    { bot.node('flywheel').rotation.z = -flySpin; ROLLERS.forEach((n, i) => { bot.node(n).rotation.z = (i % 2 ? 1 : -1) * flySpin * 0.25 * (1 - seg(p, 2.4, 3)); }); bot.node('turret').rotation.y = swing; }
+    const rest = still ? 0 : 1 - L; /* K Load only swaps code while nothing runs */ flySpin += dt * rest * (1.2 + 15 * D * hud.speed()); rollSpin += dt * rest * (1.3 + 3 * D); const swing = (still ? 0 : Math.sin(t * 0.35) * 0.3 * idle + Math.sin(t * 0.55) * 0.08 * D) + AIM * D;
+    { bot.drive(-flySpin); for (const [n, way] of ROLLERS) bot.node(n).rotation.z = way * rollSpin; bot.node('hood').rotation.z = HOOD; bot.node('turret').rotation.y = swing; }
+    wheelAt.copy(wheelMid); bot.node('flywheel').localToWorld(wheelAt); bot.node('turret').getWorldPosition(turretAt); hud.set(D, dt, t, swing, wheelAt, turretAt, wide, wide ? Math.min(1, W / H / 1.6) : 1, still);
     if (moved || dirty > 0 || (swing && ++tick % 3 === 0)) { r.shadowMap.needsUpdate = true; dirty--; }
     if (ao) { slow = now - t0 > 4000 && dt > 0.028 ? slow + 1 : Math.max(0, slow - 2); if (slow > 45) ao = false; }
-    if (ao && big) gaps.render(scene, cam, L > 0.001); else r.render(scene, cam); if (next) swap(); if (fresh) { fresh = false; canvas.style.opacity = ''; } onLive(live);
+    if (ao && big) gaps.render(scene, cam, L > 0.001 || D > 0.001); else r.render(scene, cam); if (next) swap(); if (fresh) { fresh = false; canvas.style.opacity = ''; } onLive(live);
   }
   raf = requestAnimationFrame(draw);
   const vis = () => { cancelAnimationFrame(raf); if (!document.hidden && alive && on) { prev = performance.now(); raf = requestAnimationFrame(draw); } }; let on = true; document.addEventListener('visibilitychange', vis);
-  return { to(v: number) { want = v; }, jump(v: number) { want = p = v; }, run(v: boolean) { if (v !== on) { on = v; vis(); } }, live(f: typeof onLive) { onLive = f; }, dispose() { alive = false; clearTimeout(idle0); leaving?.remove(); cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', vis); pm.dispose(); gaps.dispose(); load.dispose(); ground.dispose(); r.dispose(); } };
+  return { to(v: number) { want = v; }, jump(v: number) { want = p = v; }, run(v: boolean) { if (v !== on) { on = v; vis(); } }, live(f: typeof onLive) { onLive = f; }, dispose() { alive = false; clearTimeout(idle0); leaving?.remove(); cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', vis); pm.dispose(); gaps.dispose(); load.dispose(); hud.dispose(); ground.dispose(); r.dispose(); } };
 }

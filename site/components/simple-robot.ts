@@ -35,5 +35,5 @@ export function simpleRobot(quiet = false): Robot {
   const fly = group('flywheel', [0, 2.6, 0], 0.12, [0, 4.11, 0]); wheel(fly, 0.94, 0.5); mesh(fly, new THREE.CylinderGeometry(0.09, 0.09, 1.3, 24).rotateX(Math.PI / 2), metal);
 
   const none = new THREE.Object3D();
-  return { root, parts, node: n => named.get(n) ?? none, cover: [coverR] };
+  return { root, parts, node: n => named.get(n) ?? none, cover: [coverR], drive: a => { fly.rotation.z = a; } };
 }
