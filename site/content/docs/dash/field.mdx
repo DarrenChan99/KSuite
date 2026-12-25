@@ -1,7 +1,7 @@
 ---
 title: See the robot on the field
-description: Send your position and watch it drive on a drawing of the field.
-aliases: [pose, odometry, heading, position]
+description: Send your position and watch it drive on the BIOBUZZ field, from above or in 3D.
+aliases: [pose, odometry, heading, position, pedro, coordinates]
 tested: Simulated robot. Its driving is invented.
 ---
 
@@ -14,19 +14,46 @@ KDash.update();
 ```
 
 - Replace the three zeros with the values from your odometry.
-- `x` and `y` are **meters** from the middle of the field. `heading` is in **radians**, counterclockwise.
-- On the drawing, `+x` points up and `+y` points left.
-
-If your library gives inches, multiply by 0.0254.
+- `heading` is in **radians**, counterclockwise.
+- `x` and `y` are **meters** from the middle of the field, or Pedro Pathing's **inches** if you pick **Pedro** in the panel.
 
 ## Open the field
 
-Press **Field** at the top right.
+Press **Add** at the top right, then **Field**.
 
-<Shot src="/docs/dash/field.jpg" alt="A top view of the field with a square robot, an arrow showing its heading, and a blue trail behind it.">
-The arrow is the heading. The blue line is where it has been.
+<Shot src="/docs/dash/field.jpg" alt="The BIOBUZZ field seen from above, with the HIVE in the middle, a robot with an arrow on it and a blue trail behind it.">
+The arrow is the front of the robot. The blue line is where it has been.
 </Shot>
 
-The drawing is 3.66 m square with no game pieces on it.
+- **Top** is exact, for reading a position. **3D** can be turned by dragging or with the arrow keys.
+- The outline of the robot shows through the HIVE and the FLOWERS.
+- If you compare with a saved run, its path shows as a faint line.
+- If you send `pose/targetX` and `pose/targetY` with `KDash.put`, a ring shows the target.
 
-**How you know it worked:** push the robot forward by hand. The square should move the way the arrow points. If it moves sideways, `x` and `y` are swapped. If it moves 39 times too far, you are sending inches.
+## Make it your robot
+
+Press **Robot** in the panel.
+
+- **Length** is front to back, **Width** is side to side. Both start at 0.45 m.
+- **Picture from above** puts your own picture on the field instead of the plain robot. Draw or photograph the robot with its front pointing up. A transparent PNG looks best.
+- The picture is stretched to your length and width. Its middle is the point your odometry reports, so if odometry tracks a point off center, add empty space to the picture until that point is in the middle.
+- It can be a PNG, JPEG, WebP or GIF up to 10 MB. The panel keeps a copy at most 512 pixels long, in this browser only. It is never sent to the robot or anywhere else. **Remove picture** deletes it.
+
+## Which way is which
+
+The walls in the drawing are labeled, so check them against your field.
+
+| You pick | `0, 0` is | `+x` points | `+y` points |
+| --- | --- | --- | --- |
+| **FTC, meters** | the middle | toward the audience | toward the blue alliance |
+| **Pedro, inches** | the corner between the red wall and the audience | toward the blue alliance | away from the audience |
+
+Heading 0 faces `+x`. From above, the audience is at the top and red is on the right.
+
+The first row is [FIRST's field coordinate system](https://ftc-docs.firstinspires.org/en/latest/game_specific_resources/field_coordinate_system/field-coordinate-system.html), with red on the audience's left as the BIOBUZZ manual (section 9.5) says. The second is [Pedro's conversion from it](https://pedropathing.com/docs/pathing/reference/coordinates).
+
+If your library gives inches from the middle, multiply by 0.0254.
+
+**How you know it worked:** put the robot on a tile you know, such as the corner by your loading zone. It should show there. Then push it forward by hand, and it should move the way the arrow points. If it moves sideways, `x` and `y` are swapped. If it moves 39 times too far, you are sending inches with **FTC** picked.
+
+**Not tested:** a real robot's odometry, a real Control Hub, and a touch screen.

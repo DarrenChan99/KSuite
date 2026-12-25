@@ -18,7 +18,7 @@ node test/runs.mjs build/rec; rm -rf build/rec
 node test/logs.mjs
 node --no-warnings test/scale.mjs
 node test/gap.mjs
-if node -e "require('playwright')" 2>/dev/null; then node test/graph.mjs; node --no-warnings test/panels.mjs; node test/tiles.mjs; else echo "SKIPPED: graph and panel tests. Install Playwright to run them."; fi
+if node -e "require('playwright')" 2>/dev/null; then node test/graph.mjs; node --no-warnings test/panels.mjs; node test/tiles.mjs; node --no-warnings test/field.mjs; else echo "SKIPPED: graph and panel tests. Install Playwright to run them."; fi
 node test/test.mjs & bridge=$!
 node test/ui.mjs
 wait $bridge

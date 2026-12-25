@@ -1,20 +1,102 @@
-import { useEffect, useRef } from 'react';
-import { S, useStore, last } from '../store';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { S, useStore, last, isDemo, type Num } from '../store';
+import { toFtc, toScene, type Sys } from './fieldmap';
+import { createFlat, type Drawing, type Picture, type View } from './fieldview';
+import { create3d } from './field3d';
+import * as picture from './robotpic';
+import './field.css';
 
-/** 3.66 m field from above. +x is up and +y is left, like the FTC field frame. */
+type Saved = { view: View; sys: Sys; unit: 'm' | 'in'; length: number; width: number };
+const KEY = 'k-dash-field-1', HALF = 18.29, LEAST = 0.2, MOST = 0.8;
+const saved = (): Saved => { const d: Saved = { view: 'top', sys: 'ftc', unit: 'm', length: 0.45, width: 0.45 }; try { const s = JSON.parse(localStorage.getItem(KEY)!); return { ...d, ...(s?.size && { length: s.size, width: s.size }), ...s }; } catch { return d; } };
+/** Each wall's name, and the middle of that wall. +x and +y are written on the walls they point at. */
+const WALLS: Record<Sys, [text: string, x: number, z: number, side?: boolean][]> = {
+  ftc: [['Audience  +x', 0, HALF], ['Far side', 0, -HALF], ['Blue  +y', HALF, 0, true], ['Red', -HALF, 0, true]],
+  pedro: [['Audience', 0, HALF], ['Far side  +y', 0, -HALF], ['Blue  +x', HALF, 0, true], ['Red', -HALF, 0, true], ['0, 0', -HALF, HALF]],
+};
+
+/** The newest 3000 samples of a pose, as pieces of line. A null is a real gap, so no piece crosses it. */
+function path(cx: Num[] | undefined, cy: Num[] | undefined, sys: Sys, rows: number) {
+  const out: number[] = []; if (!cx || !cy) return out;
+  let px: number | null = null, pz = 0;
+  for (let i = Math.max(0, cx.length - rows); i < cx.length; i++) {
+    const x = cx[i], y = cy[i]; if (x === null || y === null) px = null; if (x == null || y == null) continue;
+    const [sx, sz] = toScene(toFtc(sys, { x, y, h: 0 }));
+    if (px != null) { if (Math.hypot(sx - px, sz - pz) < 0.05) continue; out.push(px, pz, sx, sz); } px = sx; pz = sz;
+  }
+  return out;
+}
+const same = (a: number[], b: number[]) => a.length === b.length && a[0] === b[0] && a[a.length - 1] === b[b.length - 1] && a[a.length - 2] === b[b.length - 2];
+
 export default function Field() {
-  useStore(); const c = useRef<HTMLCanvasElement>(null);
+  useStore();
+  const [o, set] = useState(saved), put = (p: Partial<Saved>) => set(o => { const n = { ...o, ...p }; localStorage.setItem(KEY, JSON.stringify(n)); return n; });
+  const [flat, setFlat] = useState(false);
+  const [menu, setMenu] = useState(false), [url, setUrl] = useState(picture.stored), [image, setImage] = useState<HTMLImageElement | null>(null), [note, setNote] = useState('');
+  useEffect(() => { if (!url) return setImage(null); const i = new Image(); let on = true; i.src = url; i.decode().then(() => { if (on) setImage(i); }, () => { if (on) { picture.forget(); setUrl(null); } }); return () => { on = false; }; }, [url]);
+  const pick = (file?: File) => { if (!file) return; setNote(''); picture.take(file).then(p => { setUrl(p.url); if (!p.kept) setNote('This browser would not store it, so it is gone when you close the page.'); }, e => setNote(e.message)); };
+  const robotButton = useRef<HTMLButtonElement>(null);
+  const side = (name: 'length' | 'width', text: string) => <label>{text}<input type="number" min={LEAST} max={MOST} step={0.01} key={o[name]} defaultValue={o[name]} aria-label={`Robot ${name} in metres`} onBlur={e => { const v = +e.target.value; if (v >= LEAST && v <= MOST) put({ [name]: v }); else e.target.value = String(o[name]); }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />m</label>;
+  const box = useRef<HTMLDivElement>(null), drawing = useRef<Drawing | null>(null), shown = useRef<Picture | null>(null), sys = useRef(o.sys); sys.current = o.sys;
+  /** The wall names follow the camera. */
+  const place = useRef(() => {
+    const d = drawing.current, el = box.current; if (!d || !el) return;
+    const above = el.classList.contains('top'), w = el.clientWidth, h = el.clientHeight;
+    el.querySelectorAll<HTMLElement>(':scope>span').forEach((s, i) => {
+      let [, x, z] = WALLS[sys.current][i];
+      // Turned, the HIVE hides the middle of the far wall, so the names sit along it, to one side.
+      if (!above && (!x || !z)) { x ||= HALF * 0.65; z ||= -HALF * 0.65; }
+      // Just outside the wall, and never off the edge.
+      const [cx, cy] = d.at(0, 0), [px, py] = d.at(x, z), n = Math.hypot(px - cx, py - cy) || 1, ux = (px - cx) / n, uy = (py - cy) / n, b = s.getBoundingClientRect(), by = 3 + Math.abs(ux) * b.width / 2 + Math.abs(uy) * b.height / 2;
+      s.style.left = Math.max(b.width / 2 + 2, Math.min(w - b.width / 2 - 2, px + ux * by)) + 'px'; s.style.top = Math.max(b.height / 2 + 2, Math.min(h - b.height / 2 - 2, py + uy * by)) + 'px';
+    });
+  }).current;
+
   useEffect(() => {
-    const el = c.current!, box = el.parentElement!, n = Math.min(box.clientWidth, box.clientHeight) - 16, d = devicePixelRatio; if (n < 40) return;
-    el.width = el.height = n * d; el.style.width = el.style.height = n + 'px';
-    const g = el.getContext('2d')!, k = n / 3.66, X = (y: number) => n / 2 - y * k, Y = (x: number) => n / 2 - x * k; g.scale(d, d);
-    g.fillStyle = '#1f1f1f'; g.fillRect(0, 0, n, n); g.strokeStyle = '#2c2c2c'; for (let i = 0; i <= 6; i++) { const p = i * n / 6; g.beginPath(); g.moveTo(p, 0); g.lineTo(p, n); g.moveTo(0, p); g.lineTo(n, p); g.stroke(); }
-    const x = S.cols.get('pose/x'), y = S.cols.get('pose/y'); if (!x || !y) return;
-    g.strokeStyle = '#7cc8ff'; g.lineWidth = 2; g.beginPath(); let pen = false;
-    for (let i = Math.max(0, x.length - 1500); i < x.length; i++) if (x[i] != null && y[i] != null) { pen ? g.lineTo(X(y[i]!), Y(x[i]!)) : g.moveTo(X(y[i]!), Y(x[i]!)); pen = true; }
-    g.stroke();
-    const px = last('pose/x'), py = last('pose/y'), h = last('pose/heading') ?? 0; if (px == null || py == null) return;
-    g.save(); g.translate(X(py), Y(px)); g.rotate(-h); const s = 0.45 * k; g.fillStyle = '#ededed'; g.beginPath(); g.roundRect(-s / 2, -s / 2, s, s, 5); g.fill(); g.fillStyle = '#191919'; g.beginPath(); g.moveTo(0, -s * 0.34); g.lineTo(s * 0.18, -s * 0.04); g.lineTo(-s * 0.18, -s * 0.04); g.fill(); g.restore();
+    const el = box.current!; let d: Drawing;
+    try { d = flat ? createFlat(el, place) : create3d(el, place, () => setFlat(true)); } catch (e) { console.warn('No 3D field', e); setFlat(true); return; }
+    drawing.current = d; shown.current = null;
+    const ro = new ResizeObserver(() => d.size(el.clientWidth, el.clientHeight)); ro.observe(el);
+    return () => { ro.disconnect(); drawing.current = null; d.dispose(); };
+  }, [flat, place]);
+
+  const x = last('pose/x'), y = last('pose/y'), h = last('pose/heading'), tx = last('pose/targetX'), ty = last('pose/targetY');
+  const at = x != null && y != null ? toFtc(o.sys, { x, y, h: h ?? 0 }) : null;
+  const run = S.ghost == null ? undefined : S.runs.find(r => r.n === S.ghost);
+  // A saved run does not change, and can be long.
+  const ghost = useMemo(() => path(run?.cols.get('pose/x'), run?.cols.get('pose/y'), o.sys, Infinity), [run, o.sys]);
+
+  useEffect(() => { const d = drawing.current; if (!d) return; d.view(o.view); d.size(box.current!.clientWidth, box.current!.clientHeight); }, [o.view, o.sys, flat]);
+  useEffect(() => {
+    const d = drawing.current; if (!d) return;
+    const was = shown.current, trail = path(S.cols.get('pose/x'), S.cols.get('pose/y'), o.sys, 3000);
+    const p: Picture = { robot: at && [...toScene(at), at.h], length: o.length, width: o.width, image, target: tx != null && ty != null ? toScene(toFtc(o.sys, { x: tx, y: ty, h: 0 })) : null,
+      trail: was && same(was.trail, trail) ? was.trail : trail, ghost };
+    // Nothing moved, nothing to draw.
+    if (was && was.trail === p.trail && was.ghost === p.ghost && was.image === p.image && String([was.robot, was.length, was.width, was.target]) === String([p.robot, p.length, p.width, p.target])) return;
+    shown.current = p; d.show(p);
   });
-  return <div className="field"><canvas ref={c} aria-label="Field seen from above" />{last('pose/x') == null && <p className="hint">Call <code>KDash.pose(x, y, heading)</code> to see the robot here.</p>}</div>;
+
+  const inches = o.sys === 'pedro' || o.unit === 'in';
+  const len = (v: Num) => v == null ? '–' : o.sys === 'pedro' ? `${v.toFixed(1)} in` : inches ? `${(v / 0.0254).toFixed(1)} in` : `${v.toFixed(2)} m`;
+  const seg = (name: string, of: [string, string][], now: string, pick: (v: string) => void, off = false) => <div className="pick" role="group" aria-label={name}>{of.map(([v, text]) => <button key={v} aria-pressed={now === v} disabled={off} onClick={() => pick(v)}>{text}</button>)}</div>;
+  return <div className="field3d">
+    <div className="fbar">
+      {seg('View', [['top', 'Top'], ['3d', '3D']], flat ? 'top' : o.view, v => put({ view: v as View }), flat)}
+      <select aria-label="Coordinates you send" title="What your x and y mean" value={o.sys} onChange={e => put({ sys: e.target.value as Sys })}><option value="ftc">FTC, m</option><option value="pedro">Pedro, in</option></select>
+      <button ref={robotButton} className="fbtn" aria-expanded={menu} onClick={() => setMenu(m => !m)}>Robot</button>
+      {menu && <div className="fmenu" role="group" aria-label="Robot" onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setMenu(false); robotButton.current?.focus(); } }}>
+        {side('length', 'Length')}{side('width', 'Width')}
+        <label className="file">Picture from above, front up<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="Picture of your robot from above" onChange={e => { pick(e.target.files?.[0]); e.target.value = ''; }} /></label>
+        {url && <button className="fbtn" onClick={() => { picture.forget(); setUrl(null); setNote(''); }}>Remove picture</button>}
+        {note && <p role="alert">{note}</p>}
+        <p>The picture stays in this browser. Its middle is the point your odometry reports.</p>
+      </div>}
+    </div>
+    <div ref={box} className={'fview ' + (flat ? 'top' : o.view)}>
+      {WALLS[o.sys].map(([text, , , side]) => <span key={o.sys + text} className={side ? 'side' : undefined}>{text}</span>)}
+      {x == null && <p className="hint">{isDemo ? 'Run Drive Square to see the robot here.' : <>Call <code>KDash.pose(x, y, heading)</code> to see the robot here.</>}</p>}
+    </div>
+    <div className="fread" aria-label="Robot position"><span>x <b>{len(x)}</b></span><span>y <b>{len(y)}</b></span><span>heading <b>{h == null ? '–' : `${Math.round(Math.atan2(Math.sin(h), Math.cos(h)) * 180 / Math.PI)}°`}</b></span>{o.sys === 'ftc' && <button className="unit" title="Read in metres or inches" aria-label={`Read in ${inches ? 'inches' : 'metres'}. Change`} onClick={() => put({ unit: inches ? 'm' : 'in' })}>{inches ? 'in' : 'm'}</button>}{flat && <span>No 3D in this browser, so this is the flat drawing.</span>}</div>
+  </div>;
 }
