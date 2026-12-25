@@ -18,6 +18,8 @@ public final class Bot {
         public static String empty = null;
     }
 
+    private static volatile int loops;
+
     public static void main(String[] a) throws Exception {
         final java.io.File web = new java.io.File(a[0]);
         final String[] now = {"", "stopped"};
@@ -37,6 +39,7 @@ public final class Bot {
             KDash.put("arm/target", 10); KDash.put("arm/speed", Math.sin(i / 50.0) * 10); KDash.put("arm/角度", i % 50 == 0 ? Double.NaN : i % 50 == 1 ? Double.POSITIVE_INFINITY : i % 100);
             KDash.put("arm/huge", 1e300 * Math.sin(i / 50.0));
             KDash.update();
+            loops = i;
             Thread.sleep(20);
         }
     }
@@ -47,6 +50,7 @@ public final class Bot {
         else if (c.startsWith("many ")) for (int i = Integer.parseInt(c.substring(5)); i > 0; i--) KDash.log("I", "Many", "kind " + Integer.toString(i, 36).replaceAll("[0-9]", "z") + "-" + Integer.toBinaryString(i).replace('0', 'a').replace('1', 'b'));
         else if (c.startsWith("burst ")) for (int i = Integer.parseInt(c.substring(6)); i > 0; i--) KDash.log("I", "Burst", "line " + i);
         else if (c.startsWith("soak ")) { for (int i = Integer.parseInt(c.substring(5)); i > 0; i--) { KDash.put("arm/speed", i % 100); KDash.update(); if (i % 4 == 0) try { Thread.sleep(1); } catch (InterruptedException e) { return; } } System.gc(); System.out.println("soaked " + (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / 1000000); }
+        else if (c.equals("loops")) System.out.println("loops " + loops);
         else if (c.equals("values")) System.out.println("values " + ArmConstants.exact + " " + ArmConstants.ticks + " " + ArmConstants.ratio + " " + ArmConstants.stamp + " " + ArmConstants.mode + " " + ArmConstants.empty);
     }
 }

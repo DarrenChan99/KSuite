@@ -24,7 +24,9 @@ const test = async (name, f) => { if (process.env.ONLY && !name.includes(process
 const box = (p, name) => p.getByRole('textbox', { name: new RegExp(`(^|\\.)${name}$`) });
 const panel = async (p, name) => { const t = p.locator('.stripe').getByRole('button', { name, exact: true }); if (await t.getAttribute('aria-pressed') === 'false') await t.click(); };
 const put = async (p, v) => { await box(p, 'exact').fill(v); await box(p, 'exact').press('Enter'); };
-const record = async (p, ms = 900) => { await p.getByRole('button', { name: 'Init' }).click(); await p.getByRole('button', { name: 'Start' }).click(); await sleep(ms); await p.getByRole('button', { name: 'Stop' }).click(); await p.getByText('Stopped', { exact: true }).waitFor(); await sleep(150); };
+const loops = async () => { said = ''; bot.stdin.write('loops\n'); while (!said.includes('\n')) await sleep(10); return +said.split(' ')[1]; };
+// The page keeps a run only if it has over 20 samples. A slow machine's 20 ms sleep can take over 100 ms, so count loops.
+const record = async (p, ms = 900) => { await p.getByRole('button', { name: 'Init' }).click(); await p.getByRole('button', { name: 'Start' }).click(); const from = await loops(); await sleep(ms); while (await loops() - from < 30) await sleep(50); await p.getByRole('button', { name: 'Stop' }).click(); await p.getByText('Stopped', { exact: true }).waitFor(); await sleep(150); };
 const touch = async p => { const c = await p.context().newCDPSession(p); return (type, x, y) => c.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] }); };
 const swipe = async (p, row, dx, pause = 0) => { const b = await row.boundingBox(), t = await touch(p), x = b.x + b.width / 2 - dx / 2, y = b.y + 14; await t('touchStart', x, y); for (let i = 1; i <= 10; i++) { await t('touchMove', x + dx * i / 10, y); await sleep(16 + pause); } return () => t('touchEnd'); };
 const eventually = async (get, want, why) => { let v; for (let i = 0; i < 30; i++) { v = await get(); if (JSON.stringify(v) === JSON.stringify(want)) return; await sleep(50); } assert.deepEqual(v, want, why); };
@@ -73,7 +75,8 @@ try {
     const sent = []; const q = await open(1440, 900, () => { const s = WebSocket.prototype.send; window.sent = []; WebSocket.prototype.send = function (m) { window.sent.push(JSON.parse(m)); return s.call(this, m); }; });
     await put(q, '1'); await put(q, '2'); await exactly('2.0'); await box(q, 'ticks').fill('5'); await box(q, 'ticks').press('Tab'); await sleep(150);
     await q.locator('.logo').click(); for (const k of ['ControlOrMeta+z', 'ControlOrMeta+z']) await q.keyboard.press(k); await exactly('1.0'); assert.equal((await values())[1], '1234567');
-    await q.keyboard.press('ControlOrMeta+Shift+Z'); await exactly('2.0'); await q.keyboard.press('Control+y'); await sleep(150); assert.equal((await values())[1], '5');
+    // Redo only goes ahead once the page has heard the robot, so wait for the box, not just the robot.
+    await eventually(() => box(q, 'exact').inputValue(), '1'); await q.keyboard.press('ControlOrMeta+Shift+Z'); await exactly('2.0'); await q.keyboard.press('Control+y'); await sleep(150); assert.equal((await values())[1], '5');
     for (let i = 0; i < 3; i++) await q.keyboard.press('ControlOrMeta+z'); await exactly('3.0'); await q.keyboard.press('ControlOrMeta+z'); await q.getByText('Nothing to undo').waitFor();
     assert.ok((await q.evaluate(() => window.sent)).every(m => m.k === 'set' && Object.keys(m).join() === 'k,id,value'));
   });

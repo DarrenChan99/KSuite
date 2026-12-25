@@ -138,7 +138,7 @@ public final class LoopTest {
         Thread t = new Thread(() -> { while (!stop[0]) { KDash.put("sig/x", 1); KDash.update(); sleep(5); } }); t.start();
         for (int i = 0; i < 20; i++) { Page p = new Page(true); KDash.start(ROBOT, "t", 0, null); if (i % 5 == 0) { KDash.setEnabled(false); KDash.setEnabled(true); KDash.start(ROBOT, "t", 0, null); } }
         sleep(1500); stop[0] = true; t.join();
-        check(threads("k-dash batch") == 1 && threads("k-dash accept") == 1 && threads("k-dash send") == 0 && threads("k-dash client") == 0, "after 24 restarts there is one of each thread and no old page");
+        check(threads("k-dash batch") == 1 && threads("k-dash accept") == 1 && threads("k-dash send") == 0 && threads("k-dash client") == 0, "after 24 restarts there is one of each thread and no old page: batch " + threads("k-dash batch") + ", accept " + threads("k-dash accept") + ", send " + threads("k-dash send") + ", client " + threads("k-dash client"));
         KDash.setEnabled(false); sleep(300);
         check(threads("k-dash") == 0, "turned off, no K Dash thread is left");
     }
