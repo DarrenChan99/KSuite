@@ -101,7 +101,7 @@ const crop = {   // [x, y, width, height] in the drawing's own 400 x 300. None m
   rack: [150, 60, 130, 180], screw: [130, 40, 140, 225], beltLift: [110, 40, 130, 222], assist: [90, 10, 220, 230],
   drawer: [55, 128, 270, 70], extrusion: [55, 110, 270, 92], mgn: [70, 118, 250, 74],
   tubing: [145, 160, 110, 92], diff: [50, 55, 165, 130],
-  support: [215, 92, 162, 140], wheelBearings: [85, 165, 232, 100], fasteners: [55, 66, 130, 140], hubs: [45, 75, 140, 130],
+  support: [215, 92, 162, 140], wheelBearings: [85, 172, 232, 100], fasteners: [55, 66, 130, 140], hubs: [45, 75, 140, 130],
   strain: [52, 185, 250, 90],
 };
 for (const id in KD_SCENES) if (!ART[id]) {
