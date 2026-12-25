@@ -64,7 +64,8 @@ svg .hood{fill:none;stroke:var(--text);stroke-width:5;stroke-linecap:round}
 svg .flap,svg .shaft,svg .hubring,svg .beam{fill:none;stroke:var(--you);stroke-width:4;stroke-linecap:round}
 svg .shaft{stroke-width:9;stroke:var(--text-2)}svg .hubring{stroke-width:14;stroke:var(--text-2)}svg .beam{fill:var(--card);stroke-width:2.5}
 svg .tick{fill:none;stroke:var(--line-strong);stroke-width:1.5;stroke-dasharray:4 4}
-svg .lbl{fill:var(--text-2);font:15px var(--hand)}
+svg .lbl{fill:var(--text-2);font:var(--lbl,15px) var(--hand)}
+svg.probe{position:absolute;left:-999px;width:400px;height:300px;visibility:hidden}
 svg .lbl.ext,svg .lbl.ret{fill:var(--ready)}svg .lbl.watch{fill:var(--you)}svg .lbl.good{fill:var(--done)}svg .lbl.bad{fill:var(--stuck)}
 
 /* one component */

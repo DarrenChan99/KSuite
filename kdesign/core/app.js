@@ -100,19 +100,20 @@ function drawTree(focus, instant) {
   };
   step(start);
 }
-/* Arrow keys jump to the nearest node in that direction. */
+/* Arrow keys go round in order. On the ring: right and down are clockwise. In a branch: up and down walk
+   its parts, left goes to the branch and then back, right goes in. */
 nodesBox.addEventListener('keydown', e => {
-  const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-  const here = shown.get(e.target.dataset.id);
-  if (!dir || !here) return;
+  if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+  const id = e.target.dataset.id, kids = (current.kids || []).map(k => k.id), i = kids.indexOf(id), n = kids.length;
+  const next = e.key === 'ArrowRight' || e.key === 'ArrowDown';
   e.preventDefault();
-  let best = null, bs = Infinity;
-  for (const s of shown.values()) {
-    const dx = s.to.x - here.to.x, dy = s.to.y - here.to.y, along = dx * dir[0] + dy * dir[1], side = Math.abs(dx * dir[1] - dy * dir[0]);
-    if (s === here || s.leaving || along < 8) continue;
-    if (along + side * 2 < bs) { bs = along + side * 2; best = s; }
-  }
-  if (best) { here.b.tabIndex = -1; best.b.tabIndex = 0; best.b.focus(); }
+  let to;
+  if (!current.parent) to = i < 0 ? kids[Math.round({ ArrowUp: 0, ArrowRight: .25, ArrowDown: .5, ArrowLeft: .75 }[e.key] * n) % n] : kids[(i + (next ? 1 : n - 1)) % n];
+  else if (i >= 0) to = e.key === 'ArrowLeft' ? current.id : e.key === 'ArrowRight' ? id : kids[(i + (next ? 1 : n - 1)) % n];
+  else if (id === current.id) to = e.key === 'ArrowLeft' ? current.parent.id : e.key === 'ArrowUp' ? kids[0] : e.key === 'ArrowDown' ? kids[n - 1] : kids[n >> 1];
+  else to = current.id;   // on the way-back node
+  const best = shown.get(to);
+  if (best && to !== id) { shown.get(id).b.tabIndex = -1; best.b.tabIndex = 0; best.b.focus(); }
 });
 
 /* ---------- the tree, phones: indented, only the open path is unfolded ---------- */
@@ -144,9 +145,21 @@ list.addEventListener('keydown', e => {
 });
 
 /* ---------- moving drawings ---------- */
+/* Each drawing fills its panel: the box is what it covers over the whole slider, at 4 : 3. Labels keep their size. */
+const boxes = {};
+function fit(id) {
+  if (boxes[id]) return boxes[id];
+  const probe = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); probe.setAttribute('class', 'probe'); document.body.append(probe);
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (let i = 0; i <= 10; i++) { probe.innerHTML = KD_SCENES[id][2](i / 10, { t: 0 }).s; const b = probe.getBBox(); x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height); }
+  probe.remove();
+  const w = Math.max(220, x1 - x0 + 20, (y1 - y0 + 20) * 4 / 3), h = w * .75;
+  return boxes[id] = [(x0 + x1 - w) / 2, (y0 + y1 - h) / 2, w, h].map(Math.round);
+}
 function figure(n) {
   const scene = KD_SCENES[n.scene], svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), read = el('dl', 'read');
-  svg.setAttribute('viewBox', '0 0 400 300'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', `${n.name}: moving drawing. ${n.see || ''}`);
+  const box = scene ? fit(n.scene) : [0, 0, 400, 300];
+  svg.setAttribute('viewBox', box.join(' ')); svg.style.setProperty('--lbl', Math.max(11, 15 * box[2] / 400) + 'px'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', `${n.name}: moving drawing. ${n.see || ''}`);
   return { svg, read, scene, draw(u, o) {
     if (!scene) return;
     const out = scene[2](u, o); svg.innerHTML = out.s;

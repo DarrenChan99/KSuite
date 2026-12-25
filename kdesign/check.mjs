@@ -84,7 +84,7 @@ ok('return strings');
 near(G.meshed(90, 12, 36), -30, '12:36 gear'); const pl = G.planetary(360, 12, 12); near(pl.ring, 36, 'planetary ring = sun + 2 planets'); near(pl.carrier, 90, 'planetary 4:1');
 near(G.virtualBar(1, 1, 1), 0, '1:1 chain keeps the tray level');
 near(G.diffWrist(30, 30, 1, 1).roll, 0, 'differential: same way is pure tilt'); near(G.diffWrist(30, -30, 1, 1).pitch, 0, 'differential: opposite is pure twist');
-for (const h of [70, 150, 240]) { const c = G.chain(h); near((c.hf - c.bend) + (h - c.bend) + Math.PI * c.r, 250, 'e-chain keeps its length'); }
+for (const h of [70, 150, 240]) { const c = G.chain(h); near((c.hf - c.bend) + (h - c.bend) + Math.PI * c.r, c.len, 'e-chain keeps its length'); assert.ok(c.bend < Math.min(h, c.hf) && c.bend > 0, 'e-chain bend stays below both ends and above the floor'); }
 ok('gears, planetary, virtual four-bar, differential, e-chain');
 
 /* ---------- calculators ---------- */

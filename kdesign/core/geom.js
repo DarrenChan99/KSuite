@@ -31,7 +31,7 @@ function returnStrings(kind, y) {
 const length = pts => pts.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
 
 /* Cable chain: one end fixed at height hf, the other rides the carriage at height y. */
-const chain = (y, len = 250, hf = 60, r = 14) => ({ bend: (hf + y + Math.PI * r - len) / 2, r, len, hf });
+const chain = (y, len = 220, hf = 130, r = 14) => ({ bend: (hf + y + Math.PI * r - len) / 2, r, len, hf });
 
 /* Gears. Angles in radians. */
 const meshed = (a, n1, n2) => -a * n1 / n2;                 // external gears turn opposite ways
