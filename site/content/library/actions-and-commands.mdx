@@ -6,7 +6,7 @@ status: draft
 notTested: Not run on a robot.
 ---
 
-One loop can do several jobs at once if every job takes a tiny step and returns right away. A `sleep()` breaks this: nobody else gets a turn until it ends.
+One loop can do several jobs at once if every job takes a tiny step and returns right away. A `sleep()` breaks this: nobody else gets a turn until it ends, and motors keep their last power.
 
 <BothJobs />
 
@@ -21,7 +21,7 @@ void both(java.util.function.BooleanSupplier arm, java.util.function.BooleanSupp
         if (!armDone) armDone = arm.getAsBoolean(); // true means finished
         if (!driveDone) driveDone = drive.getAsBoolean();
     }
-    motor.setPower(0); // and every other motor a job uses
+    motor.setPower(0); // and the other motors
 }
 ```
 
@@ -45,7 +45,7 @@ Both run in your main loop, not in extra threads. A library saves work, and it a
 ## Common mistakes
 
 - **Two jobs that set the same motor.** The last one to run wins, and the motor jitters between them.
-- **Using a job twice.** The two combiners above remember how far they got. Make a new one each time.
+- **Using a job twice.** A job may remember how far it got. Make a new one each time.
 - **Forgetting to stop.** When an auto is cut short, something must still set the powers to zero.
 - **A thread for each part.** Hub commands wait in one line anyway, and bugs between threads are hard to repeat.
 

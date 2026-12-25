@@ -40,7 +40,8 @@ Read the position and speed of four motors on one hub, then set their powers. Th
 ## Turn on bulk reads
 
 ```java title="Switch it on, before START"
-List<LynxModule> hubs = hardwareMap.getAll(LynxModule.class);
+List<LynxModule> hubs =
+    hardwareMap.getAll(LynxModule.class);
 for (LynxModule hub : hubs) {
     hub.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
 }
@@ -49,7 +50,8 @@ for (LynxModule hub : hubs) {
 This goes above `waitForStart()`. `MANUAL` means you say when the hub is asked again.
 
 ```java title="Clear once, at the top of every loop"
-List<LynxModule> hubs = hardwareMap.getAll(LynxModule.class);
+List<LynxModule> hubs =
+    hardwareMap.getAll(LynxModule.class);
 while (opModeIsActive()) {
     for (LynxModule hub : hubs) hub.clearBulkCache();
     int ticks = motor.getCurrentPosition(); // from that one message
@@ -58,7 +60,7 @@ while (opModeIsActive()) {
 }
 ```
 
-Forget `clearBulkCache()` and you get the same old numbers forever. `AUTO` mode is safer to start with: it clears itself when you read the same thing twice.
+`hubs` is the list from the first snippet, so declare it once. In `MANUAL`, forget `clearBulkCache()` and you get the same old numbers forever. `AUTO` mode is safer to start with: it clears itself when you read the same thing twice.
 
 ```java title="Time your loop"
 ElapsedTime timer = new ElapsedTime();

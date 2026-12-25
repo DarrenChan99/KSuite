@@ -29,15 +29,17 @@ Keep two things between loops: which state you are in (WAITING, RAISING, DUMPING
 The lift motor is already in `RUN_TO_POSITION`, so it needs only a target and a power. It moves as soon as it has both. Start low, as here, and keep hands clear. The power, 20 ticks, 0.5 s and 2 s are examples. Pick yours by watching the lift.
 
 ```java title="Two ways out of RAISING"
-String state = "RAISING"; // keep these two between loops
-ElapsedTime inState = new ElapsedTime(); // reset on every state change
-// then, once every loop:
-boolean there = Math.abs(motor.getCurrentPosition() - 1000) < 20;
+String state = "RAISING"; // keep between loops
+ElapsedTime inState = new ElapsedTime(); // too
+// inside case RAISING, and nowhere else:
+boolean there =
+    Math.abs(motor.getCurrentPosition() - 1000) < 20;
 if (there) { state = "DUMPING"; inState.reset(); }
-else if (inState.seconds() > 2.0) { state = "LOWERING"; inState.reset(); }
+else if (inState.seconds() > 2.0) {
+    state = "LOWERING"; inState.reset(); }
 ```
 
-`1000` is the top in ticks and `20` is close enough. Change both for your lift. The second line of the `if` is the way out when the lift jams.
+`1000` is the top in ticks and `20` is close enough. Change both for your lift. The `else if` is the way out when the lift jams.
 
 The SDK remembers a press until you ask about it. If only WAITING asked, an X pressed while the lift is moving would wait, then raise the lift again by itself.
 

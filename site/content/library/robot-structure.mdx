@@ -26,15 +26,17 @@ class Lift {
 `"lift"` is the name in your robot configuration. `private` means no OpMode can set the power directly.
 
 ```java title="The only way to move the lift"
-void goTo(DcMotorEx lift, int ticks) {
-    int now = lift.getCurrentPosition();
-    boolean sane = now > -50 && now < 1850; // else something is wrong
-    lift.setTargetPosition(Range.clip(ticks, 0, 1800)); // lowest and highest
-    lift.setPower(sane ? 0.5 : 0); // nonsense reading: stop
+void goTo(int ticks) {
+    int now = motor.getCurrentPosition();
+    boolean sane = now > -50 && now < 1850;
+    motor.setTargetPosition(Range.clip(ticks, 0, 1800)); // lowest, highest
+    motor.setPower(sane ? 0.5 : 0); // nonsense reading: no power
 }
 ```
 
-Put it inside `Lift`. The limits are made up: use yours. The motor must already be in `RUN_TO_POSITION`, with the encoder reset while the lift was down. This cannot catch a dead encoder, which reads one number forever, so watch the lift and give every move [a time limit](/library/safe-robot).
+Put it inside `Lift`. The limits are made up: use yours. Set the motor up first, with the lift down: brake at zero power, reset the encoder, set a target, then switch to `RUN_TO_POSITION`, in that order.
+
+`goTo` checks only when you call it. It also cannot catch an unplugged encoder, which reads one number forever, so the motor can keep pushing into the end of the lift. Watch the lift and give every move [a time limit](/library/safe-robot).
 
 ## Four rules that pay off
 

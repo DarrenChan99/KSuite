@@ -48,7 +48,7 @@ while (opModeIsActive() && motor.isBusy()) {
 motor.setPower(0);
 ```
 
-`opModeIsActive()` is the way out. `setPower(0)` leaves the motor off, however the loop ended. A real move also needs [a time limit](/library/safe-robot).
+`opModeIsActive()` is the way out. `isBusy()` is for a move in `RUN_TO_POSITION`. `setPower(0)` turns the motor off however the loop ended, so a lift or arm may drop. A real move also needs [a time limit](/library/safe-robot).
 
 ## Common mistakes
 

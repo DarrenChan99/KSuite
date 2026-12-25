@@ -26,7 +26,8 @@ Put the limits in one place that every arm command passes through.
 
 ```java title="One gate for every arm command"
 double gate(double power, int ticks) {
-    if (!(ticks > -100 && ticks < 2100)) return 0; // nonsense reading
+    if (!(ticks > -100 && ticks < 2100))
+        return 0; // nonsense reading
     if (ticks >= 2000 && power > 0) power = 0; // high limit
     if (ticks <= 0 && power < 0) power = 0; // low limit
     return Range.clip(power, -0.5, 0.5);
@@ -35,15 +36,18 @@ double gate(double power, int ticks) {
 
 Send the arm motor only what `gate` returns. `0` and `2000` ticks are examples, so take yours from your mechanism. `0.5` caps the power.
 
+Before you trust it, check at low power that positive power makes the ticks go up, or the limits block the wrong way. It is not for `RUN_TO_POSITION`, which ignores the sign of the power. An unplugged encoder reads one number forever, and `gate` can't tell.
+
 ```java title="Every wait can give up"
 ElapsedTime t = new ElapsedTime();
-while (opModeIsActive() && t.seconds() < 1.5 && motor.getCurrentPosition() < 1000) {
+while (opModeIsActive() && t.seconds() < 1.5
+        && motor.getCurrentPosition() < 1000) {
     motor.setPower(0.3);
 }
 motor.setPower(0);
 ```
 
-It ends three ways: the arm arrives, 1.5 s pass, or you press STOP. Change the target, the time and the power.
+It ends three ways: the arm arrives, 1.5 s pass, or you press STOP. Then the motor is off, so an arm can drop. Change the target, the time and the power. For an arm, send `gate(0.3, ticks)` instead of `0.3`.
 
 A soft limit is only as good as the encoder. If the encoder starts at the wrong place, the limit is in the wrong place too. That is why you still need a hard stop on the frame. See [homing](/library/switches-and-beam-breaks).
 
