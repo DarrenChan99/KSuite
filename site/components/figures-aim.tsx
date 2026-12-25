@@ -19,7 +19,7 @@ export function TagOrbit() {
   const { ref, w, phone } = useWidth(), clock = useClock(ref, 12, 1.2), [z, setZ] = useState(1.5), [noise, setN] = useState(0.5);
   const yaw = 50 * Math.sin(clock.t / 12 * 2 * Math.PI), seen = corners(yaw, 0, z, 0.1, 822), o = otherAnswer(yaw, z, 0.1, 822), fooled = o.err < noise, other = corners(o.yaw, o.x, o.z, 0.1, 822), c = fooled ? WRONG : GREY;
   const top = 46, tx = phone ? w / 2 : 165, k = 62, cam = (a: number, d: number): P => [tx - d * k * Math.sin(a * Math.PI / 180), top + d * k * Math.cos(a * Math.PI / 180)];
-  const me = cam(yaw, z), alt = cam(o.yaw, o.z), px = phone ? w / 2 : 505, py = phone ? 380 : 125, m = 1.4, at = (p: P): P => [px + p[0] * m, py + p[1] * m];
+  const me = cam(yaw, z), alt = cam(o.yaw, o.z), px = phone ? w / 2 : 505, py = phone ? 380 : 125, m = 1.7, at = (p: P): P => [px + p[0] * m, py + p[1] * m];
   // One corner, huge: a box four camera pixels wide.
   const bx = px - 66, by = py + 114, cell = 33, zoom = (p: P): P => [bx + 66 + Math.max(-60, Math.min(60, (p[0] - seen[1][0]) * cell)), by + 46 + Math.max(-40, Math.min(40, (p[1] - seen[1][1]) * cell))];
   const h = phone ? by + 122 : by + 118;
@@ -36,8 +36,8 @@ export function TagOrbit() {
     {[1, 2, 3].map(i => <path key={i} d={`M${bx + i * cell} ${by}v92`} stroke="#383838" />)}{[13, 46, 79].map(v => <path key={v} d={`M${bx} ${by + v}h132`} stroke="#383838" />)}
     <circle cx={zoom(seen[1])[0]} cy={zoom(seen[1])[1]} r={7} fill={REAL} /><circle cx={zoom(other[1])[0]} cy={zoom(other[1])[1]} r={9} fill="none" stroke={c} strokeWidth={2.4} />
     <Label x={bx + 66} y={by + 112} size={15} color={GREY}>one corner, in pixels</Label>
-    <Label x={tx} y={top - 18} size={16}>tag, from above</Label><Label x={px} y={24} size={16} color={GREY}>the picture</Label>
-    <Tags w={w} h={h} at={[{ x: me[0], y: me[1] + 26, text: 'camera', color: REAL }, ...(Math.abs(yaw) > 4 ? [{ x: alt[0], y: alt[1] + 26, text: 'also fits?', color: c }] : [])]} />
+    <Label x={tx} y={top - 18} size={16}>tag, from above</Label><Label x={px} y={phone ? py - 92 : 24} size={16} color={GREY}>the picture</Label>
+    <Tags w={w} h={h} at={[{ x: me[0], y: me[1] + 34, text: 'camera', color: REAL }, ...(Math.abs(yaw) > 4 ? [{ x: alt[0], y: alt[1] + 34, text: fooled ? 'also fits?' : 'second answer', color: c }] : [])]} />
   </Figure>;
 }
 
@@ -89,7 +89,7 @@ export function TurretFollow() {
     <path d={'M' + Array.from({ length: 21 }, (_, i) => at(170 + i).map(n => n.toFixed(1)).join(' ')).join('L')} stroke={WRONG} strokeWidth={11} fill="none" />
     <Line p={[[x, y], [tx, ty]]} stroke={blind || back ? WRONG : REAL} width={6} /><Circle x={x} y={y} r={9} fill={FILL} stroke={REAL} />
     <Line p={[[x, y], [gx, gy]]} stroke={TARGET} dash="4 8" /><Circle x={gx} y={gy} r={11} stroke={TARGET} fill="#33291a" />
-    <Tags w={w} h={340} at={[{ x: gx, y: gy + 30, text: 'goal', color: TARGET }, { x: tx + 34, y: ty, text: 'turret', color: REAL }, { x, y: y + r + 30, text: 'wires stop here', color: WRONG }]} />
+    <Tags w={w} h={340} at={[{ x: gx, y: gy + 38, text: 'goal', color: TARGET }, { x: tx + 48, y: ty, text: 'turret', color: REAL }, { x, y: y + r + 30, text: 'wires stop here', color: WRONG }]} />
   </Figure>;
 }
 
@@ -102,12 +102,12 @@ export function MovingBall() {
   const [rx, ry] = P(Math.max(-2, Math.min(2, rob)), 0), [ox, oy] = P(bx, by), goal = P(0, D);
   return <Figure svg={ref} w={w} h={340} label="A robot drives past a goal and shoots. Aimed straight at the goal the ball drifts past it. Aimed to the side it lands in"
     controls={<><Time clock={clock} max={2.4} /><Slide name="Robot speed" value={v} set={setV} min={-1.5} max={1.5} step={0.1} unit=" m/s" digits={1} /><Pick label="Aim" of={['At the goal', 'To the side']} at={aimed} set={setA} /></>}
-    note={<>{hit ? <>The ball <b>lands in the goal</b>.</> : <>The ball misses by <b>{Math.abs(miss).toFixed(2)} m</b>.</>} It leaves at 0.4 s, goes 5 m of floor a second and has no drag: an example ball.</>}>
+    note={<>{hit ? <>This shot <b>lands in the goal</b>.</> : <>This shot misses by <b>{Math.abs(miss).toFixed(2)} m</b>.</>} It leaves at 0.4 s, goes 5 m of floor a second and has no drag: an example ball.</>}>
     <Circle x={goal[0]} y={goal[1]} r={17} stroke={GOOD} fill="#1f3329" />
     <Line p={[P(0, 0), P(to[0], to[1])]} stroke={TARGET} dash="7 7" /><Line p={[P(0, 0), goal]} stroke="#4a4a4a" dash="3 8" />
     {t > 0 && <Line p={[P(0, 0), [ox, oy]]} stroke={hit ? GOOD : WRONG} width={2.6} rough={0.3} />}
     <Bot x={rx} y={ry} s={18} c={REAL} />{t > 0 && <circle cx={ox} cy={oy} r={8} fill={hit ? GOOD : WRONG} />}
-    <Tags w={w} h={340} at={[{ x: goal[0] + (v < 0 ? -40 : 40), y: goal[1] + 6, text: 'goal', color: GOOD }, { x: P(to[0] * 0.5, to[1] * 0.5)[0] + (v < 0 ? 42 : -42), y: P(0, to[1] * 0.5)[1], text: 'aim', color: TARGET }, { x: rx, y: ry + 34, text: 'robot', color: REAL }]} />
+    <Tags w={w} h={340} at={[{ x: goal[0] + (v < 0 ? -40 : 40), y: goal[1] + 6, text: 'goal', color: GOOD }, { x: P(to[0] * 0.5, to[1] * 0.5)[0] + (v < 0 ? 42 : -42), y: P(0, to[1] * 0.5)[1], text: 'aim', color: TARGET }, { x: rx, y: ry + 46, text: 'robot', color: REAL }]} />
   </Figure>;
 }
 
@@ -205,6 +205,6 @@ export function WiggleTest() {
       const m: P = [(a[0] + b[0]) / 2 + (phone ? shake : 0), (a[1] + b[1]) / 2 + (phone ? 0 : shake)], off = sel && loose;
       return <g key={plug}><Line p={[a, m, b]} stroke={off ? WRONG : enc ? REAL : TARGET} width={3} dash={off ? '5 6' : undefined} /><circle cx={m[0]} cy={m[1]} r={sel ? 8 : 5} fill={off ? WRONG : TARGET} /></g>; })}
     {nodes.map((n, i) => { const [x, y] = pos(i); return <g key={n} opacity={dark(i) ? 0.28 : 1}><Box x={x} y={y} w={bw} h={50} fill={FILL} stroke={dark(i) ? DIM : INK} seed={i + 2} /><Label x={x + bw / 2} y={y + 31}>{n}</Label></g>; })}
-    {!phone && <><Label x={502} y={70} size={14} color={TARGET}>power</Label><Label x={502} y={145} size={14} color={REAL}>encoder</Label></>}
+    {!phone && <><Label x={502} y={58} size={14} color={TARGET}>power</Label><Label x={502} y={145} size={14} color={REAL}>encoder</Label></>}
   </Figure>;
 }
