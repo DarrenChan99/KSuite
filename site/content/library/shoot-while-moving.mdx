@@ -6,21 +6,15 @@ status: draft
 notTested: A simulation with a simple example ball. Moving shots were not tested for this page.
 ---
 
-Drop a ball from a moving car and it keeps going forward. A shot does the same. If the robot drives right, the ball drifts right.
+The ball keeps the robot's speed, so aim where the goal **would be** if the robot were parked: moved opposite to the way you drive.
 
-<Auto moves={{ "Speed to the right": [-2, 2] }}>
-
-<MovingShot />
-
-</Auto>
+<MovingBall />
 
 <Guess ask="The robot drives right at 1.2 m/s and the ball is in the air for 0.6 s. With no drag, where do you aim?" options={["1.2 m left of the goal", "0.72 m left of the goal", "0.72 m right of the goal"]} answer={1} hints={["That is the drift in one whole second. The ball is only flying for 0.6 s.", "", "The ball keeps moving right, so aim the other way."]}>
 
 The ball drifts $1.2 \times 0.6 = 0.72$ m to the right, so aim that far to the left.
 
 </Guess>
-
-The trick is to pretend the robot is parked and the goal has moved. Then every tool for standing shots still works.
 
 ## The math
 
@@ -30,34 +24,37 @@ $$
 
 $\vec p_\text{goal}$ is the goal seen from the shooter in m, $\vec v_\text{robot}$ the shooter's speed over the field in m/s and $t$ the ball's flight time in s.
 
-There's a loop hiding in there. The flight time depends on the distance, and the distance changes when you move the aim point. So guess, and repeat:
+The flight time depends on the distance, and moving the aim point changes the distance. So guess and repeat:
 
-1. Take the flight time for the real distance.
-2. Move the aim point.
-3. Look up the flight time for the new distance. Go back to step 2.
+```java title="Find the aim point"
+double[] aim(double gx, double gy, double vx, double vy,
+             java.util.function.DoubleUnaryOperator flightTime) {
+    double x = gx, y = gy;
+    for (int i = 0; i < 5; i++) {
+        double t = flightTime.applyAsDouble(Math.hypot(x, y));
+        x = gx - vx * t; y = gy - vy * t; }
+    return new double[] { x, y };
+}
+```
 
-For the example ball in the drawing, five rounds land within 5 mm of the exact answer at a robot speed of 1.25 m/s.
+- `gx`, `gy` are the real goal seen from the shooter and `vx`, `vy` the shooter's speed, all on field axes.
+- `flightTime` gives seconds for a distance in meters. Fill a table from slow motion video, read like [a shot table](/library/shot-table).
+- Each round moves from the **real** goal, not from the last aim point.
 
-## On your robot
-
-Measure the goal and the speed in field meters, seen from the shooter. Start by aiming at the real goal and run the three steps five times. Each time, move from the real goal, not from the last aim point.
-
-Flight time comes from a table by distance, read the same way as [a shot table](/library/shot-table). Fill it from slow motion video: count frames from leaving the shooter to reaching the goal. Then give the new distance to the shot table and the new direction to [the turret](/library/turret-aim).
+Give the result's distance to the shot table and its direction to [the turret](/library/turret-aim). For the example ball above, five rounds land within 5 mm of the exact answer at 1.25 m/s.
 
 ## Things that get in the way
 
-- **Drag.** The sideways speed fades during the flight, so the ball drifts less than $v\,t$. If you always aim too far over, use a slightly shorter time.
-- **Delay.** Work out where the robot will be when the ball leaves, not where it was when you measured.
-- **Turning.** A shooter away from the center also moves when the robot spins. Add $\omega$ times its distance from the center, at a right angle.
-- **A noisy speed.** Jitter in the speed shakes the aim. [Filter it lightly](/library/filters).
+- **Drag.** The sideways speed fades in flight. If you always aim too far over, use a slightly shorter time.
+- **Delay.** Use where the robot will be when the ball leaves.
+- **Turning.** A shooter off center also moves when the robot spins. Add $\omega$ times its distance from the center, at a right angle.
+- **A noisy speed.** Jitter shakes the aim. [Filter it lightly](/library/filters).
 
 ## Get there in steps
 
 1. Score standing still, every time.
 2. Drive slowly past the goal at a steady speed.
 3. Go faster, and only then try speeding up or turning.
-
-Write down the hits at each step. If step 1 isn't reliable, moving won't fix it.
 
 <Write about="whether moving shots are worth the time for your robot this year" />
 

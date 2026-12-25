@@ -7,13 +7,9 @@ status: draft
 notTested: The curves are a simulation of a made-up shooter.
 ---
 
-A flywheel is a store of energy. Each ball takes some and the wheel slows down. If the next ball goes before the wheel is back, it flies short. That is why the first shot goes in and the third one doesn't.
+Each ball takes energy from the flywheel and it slows down. Shoot before the motor has put it back and the ball flies short.
 
-<Auto>
-
-<ShotDip />
-
-</Auto>
+<DipRace />
 
 ## The math
 
@@ -23,41 +19,38 @@ $$
 
 $J$ is the wheel's moment of inertia in kg·m², $\omega_1$ and $\omega_2$ the speed before and after in radians per second, and $E_\text{ball}$ the energy the ball takes in J. That is at least $\tfrac12 m v^2$ for a ball of mass $m$ leaving at $v$. Spin, squeeze and slip add more.
 
-## A worked example
-
-A 100 g ball at 6 m/s carries 0.5 × 0.1 × 6² = 1.8 J. A 300 g solid disc with a 48 mm radius has $J$ = 0.5 × 0.3 × 0.048² = 0.00035 kg·m². At 300 rad/s it holds 15.6 J.
+**Example:** a 100 g ball at 6 m/s carries 0.5 × 0.1 × 6² = 1.8 J. A 300 g solid disc of 48 mm radius has $J$ = 0.5 × 0.3 × 0.048² = 0.00035 kg·m² and at 300 rad/s holds 15.6 J.
 
 ## Heavy or light wheel?
 
-A heavier wheel dips less. It also climbs back more slowly, but it has less to climb. In the drawing both are ready at about the same time, because the motor has the same energy to put back. The price of the heavy wheel is the first spin-up, which takes twice as long with twice the inertia.
+A heavier wheel dips less and climbs back more slowly. In the drawing both are ready at about the same time, since the motor has the same energy to put back. Its price is the first spin-up: twice the inertia, twice as long.
 
-What helps both is spare speed. Near its top speed a motor has almost no push left. If the target is close to the free speed, recovery crawls. Gear it so the target is well below.
+Spare speed helps both. Near its top speed a motor has little push left, so gear it so the target is well below.
 
-## On your robot
+## Feed only when ready
 
-- **Wait for the wheel, not for a timer.** Feed only when the speed is in range.
-- **Push hard while it's low.** Good [feedforward](/library/feedforward) plus a strong kP goes to full power by itself after a dip.
-- **Watch the voltage.** An intake and a drivetrain at full power leave less for the wheel.
+```java title="Three good loops in a row"
+int ready(double speed, double target, int count) {
+    boolean close = Math.abs(speed - target) < 0.02 * target;
+    return close ? count + 1 : 0;
+}
+```
 
-To decide when to feed, check this every loop:
+- `speed` is the wheel's turns per second (ticks per second divided by ticks per turn), `target` what you want.
+- Keep the returned `count`, and feed when it reaches 3.
+- A dead encoder reads 0, which is never close, so it never feeds.
 
-$$
-\lvert n - n_\text{target} \rvert < 0.02\,n_\text{target}
-$$
+2% and three loops are starting points. Find how much speed error your goal allows.
 
-$n$ is the wheel speed in turns per second (the motor's ticks per second divided by ticks per turn) and $n_\text{target}$ is the speed you want. Count the loops in a row where it holds, and start again from 0 when it doesn't. The wheel is ready at 3.
-
-The 2% and the three loops are starting points. Find out how much speed error your goal allows, then set them.
-
-Keep hands off a spinning wheel. It can keep turning after the power is off.
+For recovery, good [feedforward](/library/feedforward) plus a strong kP goes to full power by itself after a dip. An intake and drivetrain at full power leave less voltage for the wheel. Keep hands off a spinning wheel: it can keep turning after power is off.
 
 ## Measure it
 
-Log speed and time for five shots in a row. Read off the dip and the time to get back. Those two numbers tell you if a change helped.
+Log speed and time for five shots in a row. The dip and the time to get back tell you whether a change helped.
 
 ## Common mistakes
 
-- **The log shows no dip.** The dip can be shorter than the time between two speed readings. A high-speed video helps.
+- **The log shows no dip.** It can be shorter than the time between two readings. Film it.
 - **It overshoots after each ball.** kI wound up during the dip. See [saturation](/library/saturation).
 
 <Write about="how fast your shooter can fire, and what limits it" />
