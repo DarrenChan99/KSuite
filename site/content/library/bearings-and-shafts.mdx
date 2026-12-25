@@ -25,7 +25,13 @@ $$
 F_\text{near} = F\,\frac{a + b}{a} \qquad F_\text{far} = F\,\frac{b}{a}
 $$
 
-$F$ is the load, $a$ the distance between the bearings and $b$ how far the load hangs past the near one. A shaft that hangs out also bends, and that grows with the cube of $b$. Keep $b$ short and $a$ long.
+$F$ is the load, $a$ the distance between the bearings and $b$ how far the load hangs past the near one. A shaft that hangs out also bends. Its end moves
+
+$$
+\delta = \frac{F b^2 (a + b)}{3 E I}
+$$
+
+with $E$ the shaft's stiffness and $I$ its [second moment of area](/library/bending-parts). Keep $b$ short: it counts three times over. A longer $a$ lowers the bearing forces but doesn't stop the bending.
 
 ## Measure it yourself
 
@@ -56,4 +62,5 @@ It coasts just as freely with every screw tight, and the end has no play you can
 ## Sources
 
 - [Static equilibrium](https://openstax.org/books/university-physics-volume-1/pages/12-1-conditions-for-static-equilibrium), OpenStax University Physics 12.1. Both forces come from it
+- [Beam displacements](https://web.mit.edu/course/3/3.11/www/modules/bdisp.pdf), D. Roylance, MIT 3.11, for how shafts bend
 - [Live and dead axles](https://gm0.org/en/latest/docs/common-mechanisms/power-transmission/motion-mounting.html) and [shaft retention](https://gm0.org/en/latest/docs/common-mechanisms/power-transmission/shaft-retention.html), Game Manual 0

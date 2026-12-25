@@ -71,9 +71,9 @@ export function SlideBind() {
   return <Figure svg={ref} w={w} h={262} label="A carriage with two bearings on a rail, pushed by a force to one side. The offset presses the bearings sideways and makes friction" controls={<><Slide name="Push is off the rail by" value={d} set={setD} min={0} max={200} step={5} unit=" mm" /><Slide name="Bearings apart" value={L} set={setL} min={30} max={160} step={5} unit=" mm" /></>}
     note={jam ? <><b>Stuck.</b> Friction is as big as the push, so pushing harder changes nothing.</> : <>Friction eats <b>{(share * 100).toFixed(0)}%</b> of the push, with a friction number of 0.2, which is a guess.</>}>
     <Line p={[[x, 8], [x, 254]]} width={6} rough={0.3} stroke={DIM} /><Box x={x - 14} y={top} w={28} h={bot - top} fill="#303030" /><Line p={[[x + 14, 130], [px, 130]]} width={4} rough={0.3} />
-    <Arrow a={[px, 218]} b={[px, 138]} stroke={jam ? CORAL : GREEN} width={3.4} /><Label x={px} y={238} size={16} color={jam ? CORAL : GREEN}>push</Label>
+    <Arrow a={[px, 138]} b={[px, 218]} stroke={jam ? CORAL : GREEN} width={3.4} /><Label x={px} y={238} size={16} color={jam ? CORAL : GREEN}>push</Label>
     <Arrow a={[x + 58, top]} b={[x + 16, top]} stroke={CORAL} /><Arrow a={[x - 58, bot]} b={[x - 16, bot]} stroke={CORAL} />
-    <Label x={x - 26} y={top + 4} anchor="end" size={16} color={CORAL}>pressed</Label><Label x={x - 26} y={bot + 22} anchor="end" size={16} color={CORAL}>pressed</Label>
+    <Label x={x + 66} y={top + 5} anchor="start" size={16} color={CORAL}>pressed</Label><Label x={x - 26} y={bot + 22} anchor="end" size={16} color={CORAL}>pressed</Label>
     {!phone && <Label x={w - 20} y={40} anchor="end" size={16} color={SOFT}>bearings far apart: less pressing</Label>}
   </Figure>;
 }
@@ -131,7 +131,7 @@ export function PrintLayers() {
 export function BoltJoint() {
   const { ref, w, phone } = useWidth(), [T, setT] = useState(2), [F, setF] = useState(300), clamp = preload(T, 0.2, 0.004), hold = jointGrip(0.3, 2, clamp), slips = F > hold, c = w / 2, half = phone ? 100 : 170, shift = slips ? 14 : 0;
   return <Figure svg={ref} w={w} h={236} label="Two plates held by two screws. The squeeze makes friction, and a sideways pull slides them when it is bigger" controls={<><Slide name="Screw torque" value={T} set={setT} min={0.2} max={3} step={0.1} unit=" N·m" digits={1} /><Slide name="Sideways pull" value={F} set={setF} min={0} max={2000} step={50} unit=" N" /></>}
-    note={<>Each M4 screw squeezes with about <b>{clamp.toFixed(0)} N</b>, so the joint holds <b>{hold.toFixed(0)} N</b> by friction. The torque factor 0.2 and friction 0.3 are guesses, and real clamp force scatters widely.</>}>
+    note={<>Each M4 screw squeezes with about <b>{clamp.toFixed(0)} N</b>, so the joint holds <b>{hold.toFixed(0)} N</b> by friction. The torque factor 0.2 and friction 0.3 are guesses, and real clamp force scatters widely. These are not torques to aim for: use your part maker&apos;s.</>}>
     <g transform={`translate(${-shift} 0)`}><Box x={c - half - 20} y={92} w={half + 80} h={30} fill="#303030" /></g><g transform={`translate(${shift} 0)`}><Box x={c - 60} y={122} w={half + 80} h={30} fill={FILL} /></g>
     {[-30, 34].map(o => <g key={o}><Line p={[[c + o, 74], [c + o, 170]]} width={8} rough={0.3} stroke={SOFT} /><Box x={c + o - 15} y={72} w={30} h={20} fill="#444" /><Box x={c + o - 15} y={152} w={30} h={20} fill="#444" /><Arrow a={[c + o, 40]} b={[c + o, 68]} stroke={GREEN} /><Arrow a={[c + o, 204]} b={[c + o, 176]} stroke={GREEN} /></g>)}
     <Arrow a={[c - half - 26, 107]} b={[Math.max(6, c - half - 70), 107]} stroke={AMBER} width={3} /><Arrow a={[c + half + 26, 137]} b={[Math.min(w - 6, c + half + 70), 137]} stroke={AMBER} width={3} />

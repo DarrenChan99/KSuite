@@ -11,13 +11,13 @@ notTested: "A sum for an example arm. No spring was tested."
 
 | Likely cause, check in this order | Quick test |
 | --- | --- |
-| No spring or too little | Holding draws far more current going nowhere than you want. |
+| No spring or too little | Holding still draws a lot of current. |
 | Too much spring | Power off and hands clear, it drifts up. |
 | Spring only matches part of the travel | Read holding current at the bottom, middle and top. |
 
-<Guess ask="A spring cancels all of an arm's weight. Then it picks up a game piece. What is the risk?" options={["None, balanced is best", "It sits where small forces flip its direction, so gear slack rattles", "It gets heavier to move up"]} answer={1}>
+<Guess ask="A spring cancels all of the empty arm's weight. With no game piece in it, what is the risk?" options={["None, balanced is best", "It sits where small forces flip its direction, so gear slack rattles", "It gets heavier to move up"]} answer={1}>
 
-Near zero, a game piece, friction or a tired spring decides which way it leans. Each flip crosses the slack.
+Near zero, a nudge, friction or a tired spring decides which way it leans. Each flip crosses the slack.
 
 </Guess>
 
@@ -31,7 +31,7 @@ $$
 \tau_\text{left} = g\,L\,(m_\text{arm} + m_\text{piece} - s\,m_\text{arm})
 $$
 
-$\tau_\text{left}$ is what the motor still holds with the arm level, in N m. $g$ is 9.81 m/s², $L$ the distance to the balance point in m, the masses in kg and $s$ the share of the empty arm's weight that the spring cancels.
+$\tau_\text{left}$ is what the motor still holds with the arm level, in N m. $g$ is 9.81 m/s², $L$ the distance from the pivot to the balance point in m (the sum assumes the arm's and the piece's are the same distance out), the masses in kg and $s$ the share of the empty arm's weight that the spring cancels.
 
 A sensible start is $s$ a little under 1, so the empty arm still leans down. That is a judgment, not a rule. A spring also holds energy with the robot off: unhook it before working on the arm, and keep faces out of its path.
 
@@ -54,4 +54,5 @@ Holding current is low empty and loaded, and the arm does not move up on its own
 ## Sources
 
 - [Static equilibrium](https://openstax.org/books/university-physics-volume-1/pages/12-1-conditions-for-static-equilibrium), OpenStax University Physics 12.1. The formula comes from it
-- [Arms](https://gm0.org/en/latest/docs/common-mechanisms/arms.html), Game Manual 0
+- [Constant force springs](https://www.leespring.com/constant-force-springs), Lee Spring: a nearly uniform pull over the travel
+- [Rigging](https://gm0.org/en/latest/docs/common-mechanisms/linear-motion-guide/rigging.html), Game Manual 0: elastic pulls more the further it stretches
