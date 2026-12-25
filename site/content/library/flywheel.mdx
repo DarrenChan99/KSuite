@@ -78,7 +78,7 @@ The two tests and the fit are on [measure your mechanism](/library/system-identi
 
 <Accordion title="The seven steps, the formula and the code">
 
-1. Put the guard on. Keep hands away and load no balls. Know your wheel's speed limit.
+1. Put the robot on blocks and the guard on. Stand clear, keep hands away and load no balls. Know your wheel's speed limit.
 2. Charge the battery and write down its voltage.
 3. Hold several steady powers. Record speed and voltage each time. Wait until the speed stops climbing.
 4. Multiply each power by voltage and divide by 12. This keeps a tired battery from bending the line.
@@ -95,14 +95,13 @@ $$
 ```java title="The wheel's power, each loop"
 double power(double target, double speed, double volts) {
     double p = kS + kV * target + kP * (target - speed);
-    return Math.max(0, Math.min(1, p * 12.0 / Math.max(volts, 9)));
+    double v = volts > 8 ? volts : 12;
+    return Math.max(0, Math.min(1, p * 12.0 / v));
 }
 double kS, kV, kP;
 ```
 
-`target` and `speed` are motor turns per second. The answer stays between 0 and 1, so the wheel is never driven backwards. The floor of 9 V is for a bad reading.
-
-A failed voltage read can come back as 0. Decide what your code does then, because dividing by it asks for full power.
+`target` and `speed` are motor turns per second. The answer stays between 0 and 1, so the wheel is never driven backwards. A failed voltage read can come back as 0, and dividing by it asks for full power. So a reading of 8 V or less is treated as bad and 12 is used, which adds no boost. The 8 is a guess.
 
 </Accordion>
 
