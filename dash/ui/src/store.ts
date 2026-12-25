@@ -18,7 +18,8 @@ export type Num = number | null | undefined;
 /** Ten minutes at 100 loops a second. Fewer when a robot sends hundreds of signals, so the tab stays small. */
 const keepRows = () => Math.max(12000, Math.min(60000, Math.floor(6e6 / (S.cols.size + 1))));
 const q = new URLSearchParams(location.search);
-export const isDemo = q.has('demo');
+/** A page served over https can't open a plain ws:// link to a robot, so a hosted copy always runs the simulated one. */
+export const isDemo = q.has('demo') || location.protocol === 'https:';
 
 /** Everything the page knows. Samples are plain arrays, all lined up on one time axis `t` in milliseconds. */
 export const S = {

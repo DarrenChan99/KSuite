@@ -1,6 +1,6 @@
 'use client';
 import { CopyFigure } from './copy';
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import rough from 'roughjs';
 
 /** Hand-drawn shapes in the Excalidraw look. The same seed gives the same wobble, so a drawing stays still while you drag. */
@@ -32,8 +32,16 @@ export function Figure({ w = 680, h, svg, label, children, controls, note }: { w
   const own = useRef<SVGSVGElement>(null), r = svg ?? own;
   return <figure className="fig not-prose copybox"><CopyFigure svg={() => r.current} /><svg ref={r} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label}>{children}</svg>{controls && <div className="controls">{controls}</div>}{note && <figcaption>{note}</figcaption>}</figure>;
 }
+/** Which sliders move by themselves, and from where to where. Empty on real pages: there the reader moves them. */
+export const Play = createContext<Record<string, [number, number]>>({});
 export function Slide({ name, value, set, min, max, step, unit = '', digits = 0 }: { name: string; value: number; set: (n: number) => void; min: number; max: number; step: number; unit?: string; digits?: number }) {
-  return <label className="slide"><span>{name}</span><input type="range" min={min} max={max} step={step} value={value} aria-valuetext={value.toFixed(digits) + unit} onChange={e => set(+e.target.value)} style={{ '--p': `${(value - min) / (max - min) * 100}%` } as any} /><output>{value.toFixed(digits)}{unit}</output></label>;
+  const go = useContext(Play)[name], put = useRef(set), box = useRef<HTMLLabelElement>(null); put.current = set;
+  useEffect(() => {
+    if (!go || matchMedia('(prefers-reduced-motion: reduce)').matches) return; let raf = 0, last = 0, t = 0;
+    const tick = (now: number) => { raf = requestAnimationFrame(tick); if (now - last < 32) return; t += Math.min(50, now - last); last = now; const v = go[0] + (go[1] - go[0]) * (0.5 - 0.5 * Math.cos(t / 1700)); put.current(Math.round(v / step) * step); };
+    const o = new IntersectionObserver(e => { cancelAnimationFrame(raf); if (e.at(-1)!.isIntersecting) raf = requestAnimationFrame(tick); }); o.observe(box.current!); return () => { o.disconnect(); cancelAnimationFrame(raf); };
+  }, [go, step]);
+  return <label className="slide" ref={box}><span>{name}</span><input type="range" min={min} max={max} step={step} value={value} aria-valuetext={value.toFixed(digits) + unit} onChange={e => set(+e.target.value)} style={{ '--p': `${(value - min) / (max - min) * 100}%` } as any} /><output>{value.toFixed(digits)}{unit}</output></label>;
 }
 /** A row of choices, one pressed at a time. */
 export const Pick = ({ of, at, set, label }: { of: string[]; at: number; set: (i: number) => void; label: string }) => <div className="toggles" role="group" aria-label={label}>{of.map((n, i) => <button key={n} className="btn" aria-pressed={at === i} onClick={() => set(i)}>{n}</button>)}</div>;

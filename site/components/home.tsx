@@ -4,6 +4,7 @@ import { Mark } from './mark';
 import Link from 'next/link';
 import { FlywheelFit } from './figures';
 import { Picker } from './picker';
+import { Wall } from './wall';
 import type { Live } from './scene';
 
 const HATE = ['I hate debugging', 'I hate tuning autos', 'I hate CADing the same pulley again'];
@@ -80,8 +81,8 @@ export function Home({ pages, model }: { pages: string[]; model: boolean }) {
     </div>
     <section className="live"><div className="wide" ref={frame} style={{ height: size.s < 1 || size.w === 1360 ? 800 * size.s : 720 }}>{near && <iframe title="K Dash, running on a simulated robot" src="/dash-demo/index.html?demo" style={{ width: size.w, height: size.w === 1360 ? 800 : 720, transform: `scale(${size.s})` }} />}</div>
       <div className="under"><p><b>This one is live.</b> Set kS to 0.176 and watch most of the gap close.</p><p><b>Only your constants.</b> K Dash reads your code and shows the ones the running OpMode uses.</p><p><b>Bring your own agent.</b> It reads what you see and suggests a change. You press Apply.</p></div></section>
-    <section className="lib" id="library"><div className="lt"><h2>K Library</h2>{open ? <><p>How we solve the hard parts, with the log that proves it. Drag the line. Those dots are our real flywheel.</p><Link className="btn main" href="/library">Open the library</Link></>
-      : <><p>Not open yet. A page goes up once it has been tested on a robot and a person has checked it. None have so far.</p><p>Here is one of its figures. Drag the line. Those dots are our real flywheel.</p></>}</div><FlywheelFit /></section>
+    <section className={open ? 'lib many' : 'lib'} id="library"><div className="lt"><h2>K Library</h2>{open ? <><p>How we solve the hard parts, with the log that proves it. Every figure moves, so you can try the idea before you write the code.</p><Link className="btn main" href="/library">Open the library</Link></>
+      : <><p>Not open yet. A page goes up once it has been tested on a robot and a person has checked it. None have so far.</p><p>Here is one of its figures. Drag the line. Those dots are our real flywheel.</p></>}</div>{open ? <Wall pages={pages} /> : <FlywheelFit />}</section>
     <Picker pages={pages} />
     <footer className="foot"><span>Made by Kalipso Robotics, FTC 23346</span><a href={REPO}>GitHub</a><span>Not affiliated with FIRST</span></footer>
   </main>;
