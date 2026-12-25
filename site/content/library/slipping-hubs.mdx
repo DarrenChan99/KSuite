@@ -1,0 +1,61 @@
+---
+title: "Set screw slipping: shafts and hubs"
+description: "A small shaft turns a modest torque into a large force. Give it a flat or a clamp."
+aliases: ["grub screw", "wheel spins on shaft", "D shaft", "clamping hub", "loose wheel", "hex shaft"]
+icon: gear
+status: draft
+notTested: "The order of causes is our judgment. No hub was tested. What a given set screw or clamp holds is unknown here."
+---
+
+**Symptom:** the motor turns but the wheel or arm does not, or the encoder and the mechanism disagree.
+
+| Likely cause, check in this order | Quick test |
+| --- | --- |
+| Set screw loose | Try to turn the hub on the shaft by hand. |
+| Screw not on the flat | Look at where the screw sits. |
+| Round shaft, friction only | Draw a line across shaft and hub, run it, look. |
+
+<Guess ask="4 N m goes through an 8 mm shaft. What force must the joint hold at the shaft's surface?" options={["About 10 N", "About 100 N", "About 1,000 N"]} answer={2}>
+
+4 N m divided by a 4 mm radius is 1,000 N, about the weight of 100 kg.
+
+</Guess>
+
+<Auto moves={{ "Shaft across": [5, 12] }}>
+  <HubForce />
+</Auto>
+
+## The math
+
+$$
+F = \frac{2\,\tau}{d}
+$$
+
+$F$ is the force at the shaft's surface in N, $\tau$ the torque in N m and $d$ the shaft's diameter in m.
+
+## Three ways to hold it
+
+| Joint | Holds by | Watch out |
+| --- | --- | --- |
+| Set screw on a round shaft | Friction only | Slips except at very low torque |
+| Set screw on a flat | The flat stops it turning | Screw can back out. Use threadlocker |
+| Clamping hub, hex or splined shaft | Grip all round, or shape | Costs more and takes more room |
+
+## Measure it yourself
+
+Draw one line across shaft and hub with a marker. Run the mechanism hard, power off, and look. A broken line means it slipped, even if it still seems to work.
+
+## How you know it worked
+
+The line stays whole after many reversals, which are harder on a joint than steady running.
+
+<Write about="a slip you took a day to find" />
+
+## Read next
+
+[Bearings and shafts](/library/bearings-and-shafts), [bolts that shake loose](/library/loose-bolts).
+
+## Sources
+
+- [Hub design notes](https://web.mae.ufl.edu/designlab/Lab%20Assignments/EML2322L-Mechanical%20Power%20Transmission.pdf), University of Florida EML 2322L
+- [Shaft retention](https://gm0.org/en/latest/docs/common-mechanisms/power-transmission/shaft-retention.html), Game Manual 0, on set screw and clamping collars

@@ -1,66 +1,63 @@
 ---
-title: "Center of mass: will it tip?"
-description: A robot tips when its weight points past its wheels. Low and centered wins.
-aliases: [cog, com, center of gravity, tipping, balance, weight distribution, robot falls over]
+title: "Center of gravity: will it tip?"
+description: "A robot tips when its weight points past its wheels. Find your balance point with two scales."
+aliases: [cog, com, center of gravity, tipping, balance, weight distribution, robot falls over, CG, center of mass, tippy, top heavy]
+icon: block
 status: draft
-notTested: The picture is a sum for a robot standing still or braking evenly, not a test.
+notTested: "The pictures are sums for an example robot, not a test."
 ---
 
-Every robot has a **center of mass**, the point where it would balance on a fingertip. Gravity pulls straight down from there. While that line lands between the wheels, the robot stays up. When it lands outside, the robot falls.
+Where is your robot's balance point? Gravity pulls straight down from there. While that line lands between the wheels, the robot stays up.
 
-<TipOver />
+<Guess ask="A robot on two bathroom scales reads 7 kg under the front wheels and 5 kg under the back. Where is the balance point?" options={["In the middle", "Toward the back", "Toward the front"]} answer={2}>
+
+It sits nearer the scale that carries more, here 7 twelfths of the way from the back axle to the front one.
+
+</Guess>
+
+<Auto moves={{ "Front scale": [2, 10] }}>
+  <TwoScales />
+</Auto>
 
 ## The math
 
 $$
-\begin{gathered}
-x_c = \frac{\sum m_i x_i}{\sum m_i} \\[6pt]
-\tan\theta_\text{tip} = \frac{b}{h} \\[6pt]
-a_\text{tip} = g\,\frac{b}{h}
-\end{gathered}
+x = L\,\frac{W_f}{W_f + W_b} \qquad h = \frac{b}{\tan\theta}
 $$
 
-- $m_i$ is the mass of each part and $x_i$ is where it is. This gives the balance point $x_c$. Do the same for height.
-- $b$ is the distance along the floor from the balance point to the wheels it would tip over.
-- $h$ is the height of the balance point.
-- $\theta_\text{tip}$ is the slope where a parked robot starts to tip.
-- $a_\text{tip}$ is the hardest you can brake or speed up on flat floor before wheels lift. $g$ is 9.8 m/s². If the wheels slip before that, the robot slides instead.
+- $x$ is how far the balance point is ahead of the back axle, in mm
+- $L$ is the distance between the axles, in mm
+- $W_f$ and $W_b$ are the front and back scale readings, in the same unit
+- $h$ is the height of the balance point, $b$ its distance to the wheels still on the floor, and $\theta$ the tilt where it balances
 
-With $b = 170$ mm and $h = 200$ mm, it tips at 40° when parked, or at 0.85 g when braking. Raise a lift so that $h$ becomes 400 mm, and that drops to 23° and 0.42 g.
+## Measure it yourself
 
-On a ramp the two add up. A robot that is safe parked can still tip when it brakes on the way down.
+1. Two scales, front wheels on one and back wheels on the other, robot level. Do it again side to side.
+2. For height, take the power off and tie the arm and lift so nothing swings. With two people holding it, lift one end until it balances on the other wheels. Don't let go, because that is where it falls over. Measure $\theta$.
+3. Repeat with the lift up and a game piece held.
 
-## Find yours
+## How you know it worked
 
-**By weighing.** Put the front wheels on one scale and the back wheels on another, with the robot level. The balance point sits closer to the side that reads more:
+It predicts a slope. A robot with balance point $h$ up and $b$ from the downhill wheels starts to tip at $\tan\theta = b/h$:
 
-$$
-x = L\,\frac{W_\text{front}}{W_\text{front} + W_\text{back}}
-$$
-
-$x$ is measured forward from the back wheels, $L$ is the distance between front and back wheels, and $W$ is each scale reading.
-
-**By tilting.** Take the power off and lock or tie the arm and lift so nothing can swing. With two people holding the robot, lift one end until it balances on the other wheels. Don't let go, because this is the point where it falls over. Measure how far the frame is tilted, $\theta$. Then $h = b / \tan\theta$, with $b$ measured to the wheels still on the floor.
-
-**In CAD.** Give every part a real mass, then ask the program. Check it against the scales.
+<Auto moves={{ "Ramp": [0, 44] }}>
+  <TipOver />
+</Auto>
 
 ## Make it better
 
-1. Put the battery low. It is one of the heaviest things you can move.
-2. Keep motors down on the frame and use belts to carry the power up.
-3. Spread the wheels.
-4. Drive slower while the lift is up. Limit how fast the power can change in code.
+Put the battery low, keep motors on the frame and use belts to carry power up, and spread the wheels. FTC has no robot weight limit in 2026-27, but check the current manual before adding ballast.
 
 ## Common mistakes
 
-- **Checking only with the arm down.** Check the worst pose: lift up, arm out, holding a game piece.
-- **Adding weight at the bottom at the end.** It works, but check the weight limit in the current manual first.
-- **Uneven left and right.** The lighter wheels slip more, so the robot pulls to one side.
+- **Only checking with the arm down.** Check the worst pose.
+- **Using the frame's size for $b$.** Measure to where the wheels touch.
 
 ## Read next
 
-[Keep people and robot safe](/library/safe-robot) and [Pick a material](/library/materials).
+[Tipping when you brake](/library/tipping-when-braking), [weight on each wheel](/library/wheel-weights).
 
 ## Sources
 
-- The formulas are worked out from balancing the turning forces around the wheels, and checked with sums.
+- [Static equilibrium](https://openstax.org/books/university-physics-volume-1/pages/12-1-conditions-for-static-equilibrium), OpenStax University Physics 12.1. The two formulas are worked out from it
+- [FTC Competition Manual 2026-27](https://ftc-resources.firstinspires.org/ftc/game/cm-html), rule R104

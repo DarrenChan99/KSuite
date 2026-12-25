@@ -1,0 +1,61 @@
+---
+title: "Slide binding and racking"
+description: "An off-center pull presses the bearings sideways. Spread them out or center the pull."
+aliases: ["lift jams", "slides stick", "racks", "crooked lift", "one side higher"]
+icon: arm
+status: draft
+notTested: "The order of causes is our judgment. A two-bearing model. The friction number 0.2 is a guess."
+---
+
+**Symptom:** the lift sticks, jams, or one side gets ahead.
+
+| Likely cause, check in this order | Quick test |
+| --- | --- |
+| Rails not parallel | Power off, move it by hand. A tight spot at one height is this. |
+| Pull off to one side | Pull by hand at the middle, then at one end. Compare. |
+| Uneven string tension | Pluck both strings. They should feel alike. |
+| Stages overlap too little | Does it only bind near the top? |
+
+<Try ask="The push is 30 mm off the rail. Leave it there and set the bearing spacing so friction eats under 10% of it." slider="Bearings apart" goal={[125, 160]} why="2 times 0.2 times 30 divided by 125 is under 0.1." low="Friction still takes 10% or more. Spread the bearings.">
+  <SlideBind />
+</Try>
+
+## The math
+
+$$
+R = \frac{P\,d}{L} \qquad \text{stuck when } \frac{2\,\mu\,d}{L} \ge 1
+$$
+
+- $P$ is the pull or push in N, and $d$ how far to the side of the rail it acts, in mm
+- $L$ is the distance between the two bearings, in mm
+- $R$ is the sideways force on each bearing in N
+- $\mu$ is the friction number at the bearings
+
+The offset is called the **moment arm**. A load hanging out from the slide does something milder: it adds friction, and you need $P = W(1 + 2\mu d / L)$ to lift a weight $W$. **Racking** is the same trouble across two slides: one side gets ahead and the frame twists.
+
+## Measure it yourself
+
+Power off, pull the carriage with a luggage scale up and down at several heights. Half the difference between the readings is friction. Do it at the middle of the crossbar, then at one end.
+
+## How you know it worked
+
+Friction is about the same at every height, and pulling from one end barely changes it.
+
+## Fix it
+
+1. Pull along the middle, or pull both sides from one shaft.
+2. Keep more overlap between stages, so the bearings are farther apart.
+3. Make the two rails parallel. Loosen, run it through its travel, then tighten.
+4. Tension both strings alike, with a spring in the run if you can.
+
+<Write about="the slide that jammed and what freed it" />
+
+## Read next
+
+[Cascade or continuous](/library/lifts), [bearings and shafts](/library/bearings-and-shafts).
+
+## Sources
+
+- [Static equilibrium](https://openstax.org/books/university-physics-volume-1/pages/12-1-conditions-for-static-equilibrium), OpenStax University Physics 12.1. The bearing forces come from it
+- [Friction](https://openstax.org/books/university-physics-volume-1/pages/6-2-friction), OpenStax University Physics 6.2
+- [Rigging](https://gm0.org/en/latest/docs/common-mechanisms/linear-motion-guide/rigging.html), Game Manual 0, on string tension and tensioners

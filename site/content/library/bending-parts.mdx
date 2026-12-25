@@ -1,0 +1,57 @@
+---
+title: "Bending: plates and tubes that fold or snap"
+description: "The same metal can be ten times stiffer or more, depending on its shape."
+aliases: ["bent bracket", "flex", "second moment of area", "stress", "snapped"]
+icon: block
+status: draft
+notTested: "The order of causes is our judgment. Sums for small bends in a plain bar. Holes, twisting and hits are left out."
+---
+
+**Symptom:** a bracket or plate is bent, cracked or visibly flexing.
+
+| Likely cause, check in this order | Quick test |
+| --- | --- |
+| Load on the thin direction | Push on it by hand each way and watch. |
+| Unsupported length too long | Hold the middle and push again. |
+| Sharp corner or hole at the root | Look for a crack or a white line there. |
+
+<Guess ask="A 30 by 3 mm strip is loaded flat. You turn it on edge. It gets how much stiffer?" options={["10 times", "100 times", "Not at all, same metal"]} answer={1}>
+
+Height is cubed and width isn't. Ten times the height and a tenth the width is a hundred times.
+
+</Guess>
+
+<Auto moves={{ "Load": [5, 60] }}>
+  <BeamShapes />
+</Auto>
+
+## The math
+
+$$
+I = \frac{b h^3}{12} \qquad \sigma = \frac{M y}{I} \qquad \delta = \frac{F L^3}{3 E I}
+$$
+
+- $I$ is the second moment of area in mm⁴, $b$ the width and $h$ the height in the direction of the load, in mm
+- $\sigma$ is the stress in MPa, $M = F L$ the bending moment in N mm and $y$ the distance from the middle to the face in mm
+- $\delta$ is the end's movement in mm, $F$ the load in N, $L$ the length in mm, $E$ stiffness in MPa
+
+It stays bent when $\sigma$ passes the material's **yield strength**. Look that up for your exact alloy, and keep well under it, since a match hit is bigger than your load.
+
+A strip on edge is stiff up and down but floppy sideways, and can twist. A tube is good both ways.
+
+## Measure it yourself
+
+Clamp the part, hang a known weight, measure the drop, then take the weight off. If it doesn't come back, it yielded.
+
+## How you know it worked
+
+It springs back fully after twice the load you expect in a match.
+
+## Read next
+
+[Pick a material](/library/materials), [3D prints that split](/library/printed-parts).
+
+## Sources
+
+- [Stresses in beams](https://web.mit.edu/course/3/3.11/www/modules/bstress.pdf), D. Roylance, MIT 3.11
+- [Beam displacements](https://web.mit.edu/course/3/3.11/www/modules/bdisp.pdf), D. Roylance, MIT 3.11

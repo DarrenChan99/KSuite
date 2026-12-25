@@ -1,0 +1,55 @@
+---
+title: "Drivetrain torque: wheels slip or motors stall"
+description: "Which one gives up first decides your gear ratio and whether a shove cooks your motors."
+aliases: ["pushing match", "traction limit", "drive gear ratio"]
+icon: wheel
+status: draft
+notTested: "A model with no gearbox losses and a guessed grip. Nothing was measured."
+---
+
+When your robot pushes a wall, what gives first: the wheels or the motors?
+
+<Try ask="At full power against a wall the wheels spin. Set the gear ratio so the motors stall first instead, to see what you want to avoid. Leave grip at 1." slider="Gear ratio" goal={[3, 7.45]} why="Below 7.4:1 the motors cannot reach the 118 N the floor allows, so they stop and draw stall current." high="The wheels still slip first. Gear it faster.">
+  <SlipOrStall />
+</Try>
+
+## The math
+
+$$
+F_\text{motor} = \frac{n\,\tau_s\,G}{r} \qquad F_\text{grip} = \mu\,m\,g \qquad G_\text{cross} = \frac{\mu\,m\,g\,r}{n\,\tau_s}
+$$
+
+- $n$ is the number of drive motors, $\tau_s$ one bare motor's stall torque in N m and $G$ the gear ratio
+- $r$ is the wheel radius in m
+- $\mu$ is grip, $m$ mass in kg and $g$ 9.81 m/s²
+
+Above $G_\text{cross}$ the wheels slip first, which protects the motors. Below it the motors stall first: they get hot and can blow the fuse.
+
+## Measure it yourself
+
+1. Measure your [grip](/library/traction) with a luggage scale.
+2. Set the robot against a wall on a field tile, stay clear of the wheels, and push for one second at most.
+3. Watch whether the wheels turn, and log the current.
+
+## How you know it worked
+
+Wheels turn in the wall test, and current per motor stays near what the sum says, far under stall.
+
+## Choose with it
+
+Pick the lowest ratio that still slips first with margin, since grip changes with dust and battery voltage changes the motors. Mecanum rollers lower the push at which they slip.
+
+## Common mistakes
+
+- **Gearing for top speed on a short field.** You may never reach it.
+- **Assuming slip means safe forever.** Four motors pushing still draw real current.
+
+## Read next
+
+[What a motor can give](/library/motor-curve), [current and stalls](/library/current-and-stalls).
+
+## Sources
+
+- [Power transmissions](https://users.wpi.edu/~rbe1001book/Transmissions.html), WPI RBE 1001 course book
+- [Motor power](https://gm0.org/en/latest/docs/power-and-electronics/motor-guide/motor-power.html), Game Manual 0. It gives the motor numbers and says mecanum drives generally slip before stall
+- [Friction](https://openstax.org/books/university-physics-volume-1/pages/6-2-friction), OpenStax University Physics 6.2

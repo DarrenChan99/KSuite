@@ -1,0 +1,65 @@
+---
+title: "Tipping when braking with the lift up"
+description: "Raise the lift and the same stop that was safe tips the robot. Limit braking by height."
+aliases: ["nose dive", "wheelie", "rocks when stopping", "falls over"]
+icon: block
+status: draft
+notTested: "The order of causes is our judgment. An example robot in a sum. No robot was braked or tipped for this page."
+---
+
+**Symptom:** the robot rocks or nose dives when it stops or reverses with the lift up.
+
+| Likely cause, check in this order | Quick test |
+| --- | --- |
+| Stops too hard for that height | Drive slowly with the lift up and stop gently. No rocking means hard stops are the cause. |
+| Heavy things high up | Compare the [balance point](/library/center-of-mass) with the lift up and down. |
+| Wheels too close together | Measure from the balance point to the front and back wheels. |
+
+<Guess ask="The balance point goes twice as high. How hard can you now brake?" options={["The same, weight didn't change", "A quarter as hard", "Half as hard"]} answer={2}>
+
+The limit is g times b over h. Double h and the limit halves.
+
+</Guess>
+
+<Auto moves={{ "Lift height": [100, 800] }}>
+  <BrakeTip />
+</Auto>
+
+## The math
+
+$$
+a_\text{tip} = g\,\frac{b}{h} \qquad h = \frac{M h_0 + m z}{M + m}
+$$
+
+- $a_\text{tip}$ is the hardest braking before wheels lift, in m/s², and $g$ is 9.81 m/s²
+- $b$ is the floor distance from the balance point to the wheels it tips over, in m
+- $h$ is the balance point's height, $M$ and $h_0$ the robot's mass and height without the lift load, $m$ and $z$ the load's mass and height
+
+A wider **wheelbase** (front to back axle) raises $b$. A low battery lowers $h$. Turning hard does the same thing sideways, with half the width as $b$.
+
+## Measure it yourself
+
+1. Find $b$ and $h$ with [two scales and a tilt](/library/center-of-mass), lift up.
+2. To check your braking, film a stop from the side. Distance covered and time give $a = v^2 / (2 d)$, with $v$ the speed in m/s before braking and $d$ the stopping distance in m. That is the average: the hardest instant is higher, so leave room.
+3. Raise the limit only with someone ready to catch it, and start low.
+
+## How you know it worked
+
+Your hardest stop with the lift up stays well under $a_\text{tip}$, and no wheel leaves the floor on video.
+
+## Fix it
+
+- Limit acceleration by lift height in your [motion profile](/library/motion-profiles): slower the higher it is.
+- Raise the lift after you arrive, not on the way.
+- Move heavy things down, or spread the wheels.
+
+<Write about="the stop that nearly tipped your robot" />
+
+## Read next
+
+[Balance](/library/center-of-mass), [traction](/library/traction).
+
+## Sources
+
+- [Static equilibrium](https://openstax.org/books/university-physics-volume-1/pages/12-1-conditions-for-static-equilibrium), OpenStax University Physics 12.1. The formula is the balance of turning about the front wheels
+- [Friction](https://openstax.org/books/university-physics-volume-1/pages/6-2-friction), OpenStax University Physics 6.2. If grip is below b over h, the robot slides before it tips

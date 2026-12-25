@@ -196,11 +196,11 @@ export function PackSag() {
 
 /** Current through a start, a steady run and a jam. */
 export function CurrentSpikes() {
-  const { ref, w, phone } = useWidth(), a = useAxes(0, 3.5, 0, 12, w, 300), T = range(0, 3.5, 701);
-  return <Figure svg={ref} w={w} h={300} label="Motor current spikes at the start, settles, then jumps and stays high when the motor jams" note="Drawn from the straight-line motor model with an example load and spin-up time. The start and the jam reach the same current. Only the jam stays there.">
+  const { ref, w, phone } = useWidth(), [now, setN] = useState(2.6), a = useAxes(0, 3.5, 0, 12, w, 300), T = range(0, 3.5, 701);
+  return <Figure svg={ref} w={w} h={300} label="Motor current spikes at the start, settles, then jumps and stays high when the motor jams" controls={<Slide name="Time" value={now} set={setN} min={0} max={3.5} step={0.05} unit=" s" digits={2} />} note={<>At {now.toFixed(2)} s the motor draws <b>{currentAt(now).toFixed(1)} A</b>. Drawn from the straight-line motor model with an example load. The start and the jam reach the same current. Only the jam stays there.</>}>
     <rect x={a.X(RUN.jam)} y={a.T + 10} width={a.X(3.5) - a.X(RUN.jam)} height={a.B - a.T - 10} fill={CORAL} opacity={0.09} /><Axes a={a} xs={[0, 1, 2, 3]} ys={[0, 4, 8, 12]} xl="seconds" yl="amps" />
     <Line p={[[a.L, a.Y(8)], [a.R, a.Y(8)]]} stroke={AMBER} dash="7 7" rough={0.3} /><Label x={a.X(1.55)} y={a.Y(8) - 10} size={16} color={AMBER}>your limit</Label>
-    <Curve p={T.map(t => [a.X(t), a.Y(currentAt(t))])} /><Label x={a.X(RUN.start) + 14} y={a.Y(11) + 4} anchor="start" size={16}>start</Label><Label x={a.X(1.6)} y={a.Y(2.4) - 14} size={16}>running</Label><Label x={(a.X(RUN.jam) + a.R) / 2} y={a.Y(phone ? 5 : 5)} size={16} color={CORAL}>jammed</Label>
+    <Curve p={T.map(t => [a.X(t), a.Y(currentAt(t))])} /><circle cx={a.X(now)} cy={a.Y(currentAt(now))} r={7} fill={AMBER} /><Label x={a.X(RUN.start) + 14} y={a.Y(11) + 4} anchor="start" size={16}>start</Label><Label x={a.X(1.6)} y={a.Y(2.4) - 14} size={16}>running</Label><Label x={(a.X(RUN.jam) + a.R) / 2} y={a.Y(phone ? 5 : 5)} size={16} color={CORAL}>jammed</Label>
   </Figure>;
 }
 

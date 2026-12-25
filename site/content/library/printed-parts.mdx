@@ -1,0 +1,63 @@
+---
+title: "3D print breaks along the layers"
+description: "Layers are the weak joint. Turn the part so the pull runs along them."
+aliases: ["layer adhesion", "delamination", "print orientation", "cracked print"]
+icon: block
+status: draft
+notTested: "The order of causes is our judgment. Numbers from one study of one PLA. Your printer, plastic and settings will differ."
+---
+
+**Symptom:** a printed part snapped clean, along a flat face.
+
+| Likely cause, check in this order | Quick test |
+| --- | --- |
+| Layers across the load | The broken face follows the layer lines. |
+| Too few walls | Look at the broken face. A thin skin around empty space is this. |
+| Screw hole near an edge | The crack runs from the hole. |
+| Heat | PLA left in a hot car goes soft and bends. |
+
+<Guess ask="A printed strap will be pulled along its length. Print it:" options={["Standing up, it looks neater", "Lying flat", "It makes no difference"]} answer={1}>
+
+Lying flat, the pull runs along the printed lines. Standing up, it pulls the layers apart.
+
+</Guess>
+
+<Auto moves={{ "Pull": [200, 2300] }}>
+  <PrintLayers />
+</Auto>
+
+## The math
+
+$$
+F_\text{break} = \sigma_\text{print}\,A
+$$
+
+$F_\text{break}$ is the pull in N, $\sigma_\text{print}$ the strength of your print in that direction in MPa and $A$ the smallest cross section in mm².
+
+One study's best PLA samples reached 53.9 MPa printed flat and 33.8 MPa printed upright. Settings changed it a lot, so no datasheet number is safe for your printer. Keep a wide margin.
+
+## Measure it yourself
+
+Print two matching hooks, one each way. Clamp them and load them with water jugs over a box until they break, eyes protected and feet clear. Write down both weights.
+
+## How you know it worked
+
+The part holds several times its real load on the bench.
+
+## Design for it
+
+- Turn the part so the load runs along the layers.
+- Add walls before infill, and round inside corners.
+- Keep screw holes away from edges, and put a washer under the head.
+- Where loads come from several directions, use metal or bolt two prints at right angles.
+
+<Write about="a print that broke and how you turned it" />
+
+## Read next
+
+[CAD habits](/library/cad-habits), [pick a material](/library/materials).
+
+## Sources
+
+- [Strength of 3D printed PLA](https://par.nsf.gov/servlets/purl/10293259), von Windheim and others, Rapid Prototyping Journal, 2021
+- [Common filaments](https://ftc-docs.firstinspires.org/en/latest/manufacturing/3d_printing/filament_choice/common_filaments/common_filaments.html), FTC Docs

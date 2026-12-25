@@ -1,0 +1,66 @@
+---
+title: "Arm bounce: wobble after a move"
+description: "Every arm is a spring. Make it stiffer, or speed up over one whole bounce."
+aliases: ["shaking arm", "vibration", "jiggle", "resonance"]
+icon: arm
+status: draft
+notTested: "The order of causes is our judgment. One weight on a flat bar with no damping and no gear slack. Real arms die out, and have more than one bounce."
+---
+
+**Symptom:** the arm keeps wobbling after it arrives.
+
+| Likely cause, check in this order | Quick test |
+| --- | --- |
+| Slack in gears, hubs or bolts | Power on and holding, hands clear of the swing, rock the tip gently. Free movement is slack. |
+| Starts and stops too sharp | Make the move take twice as long. Is the wobble smaller? |
+| Arm too flexible | Hang a weight on the tip and measure the sag. |
+| Gain too high | Lower kP. If the shake stops, it was the controller. |
+
+<Guess ask="You make the arm twice as long, same bar and same weight. It bounces:" options={["About a third as fast", "Half as fast", "Just as fast"]} answer={0}>
+
+The stiffness falls with the cube of length, to one eighth. The bounce rate follows its square root, about 0.35.
+
+</Guess>
+
+<Auto moves={{ "Time to speed up": [0.05, 0.55] }}>
+  <ArmBounce />
+</Auto>
+
+## The math
+
+$$
+k = \frac{3 E I}{L^3} \qquad f = \frac{1}{2\pi}\sqrt{\frac{k}{m}} \qquad x_\text{left} = \frac{2a}{(2\pi f)^2}\left|\sin(\pi f T)\right|
+$$
+
+- $k$ is the tip stiffness in N/m, $E$ the material's stiffness in Pa, $I$ the second moment of area in m⁴, $L$ the length in m
+- $f$ is bounces per second, $m$ the mass at the tip in kg
+- $x_\text{left}$ is the swing that stays after speeding up at $a$ m/s² for $T$ seconds, in m
+
+The swing left over is zero when $T$ is a whole number of bounces. That costs no hardware.
+
+## Measure it yourself
+
+Film the arm stopping, in slow motion. Count the swings in one second of video. Or tap the tip with power holding the arm, hands clear of the swing, and count.
+
+## How you know it worked
+
+The swing after a move is small enough to score at once, and you stop waiting for it.
+
+## Fix it
+
+1. Speed up and slow down over one bounce period, with a [motion profile](/library/motion-profiles).
+2. Shorten it, or use tube instead of flat bar ([shape](/library/bending-parts)).
+3. Move weight off the tip.
+4. Look for slack in gears and hubs. Slack looks like bounce but no profile cures it.
+
+<Write about="an arm that shook, and what stopped it" />
+
+## Read next
+
+[Size the motor for an arm](/library/arms), [parts that bend](/library/bending-parts).
+
+## Sources
+
+- [Lab 1, sections 7.1 and 7.2](https://ocw.mit.edu/courses/2-002-mechanics-and-materials-ii-spring-2004/9aebe9fc6669d928aa716a5033cc9c9f_lab_1_s04.pdf), MIT 2.002. Tip stiffness and natural frequency
+- [Beam displacements](https://web.mit.edu/course/3/3.11/www/modules/bdisp.pdf), D. Roylance, MIT 3.11
+- The left-over swing is worked out for an undamped spring and checked by stepping it in the site test

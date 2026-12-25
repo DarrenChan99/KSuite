@@ -1,0 +1,63 @@
+---
+title: "Loose screws: bolts that shake loose"
+description: "A joint holds by squeeze. Lose the squeeze and vibration backs the screw out."
+aliases: ["Loctite", "threadlocker", "nylock", "lock washer", "screw fell out"]
+icon: block
+status: draft
+notTested: "The order of causes is our judgment. The torque factor and friction number are guesses. No joint was tested."
+---
+
+**Symptom:** the same screws keep coming loose or falling out.
+
+| Likely cause, check in this order | Quick test |
+| --- | --- |
+| Nothing locking the thread | Look: a plain nut or a split washer. |
+| Too few screws, part can pivot | Twist the part by hand. |
+| Plastic crushed under the head | Look for a dent. Add a washer. |
+
+<Guess ask="Which stops a screw backing out?" options={["A split lock washer", "A nylon insert locknut", "Neither does anything"]} answer={1}>
+
+NASA's fastener manual says a split lock washer is flat once the screw is tight, so its locking ability is gone. A nylon insert locknut grips the thread itself.
+
+</Guess>
+
+<Auto moves={{ "Sideways pull": [0, 2000] }}>
+  <BoltJoint />
+</Auto>
+
+## The math
+
+$$
+P \approx \frac{T}{K d} \qquad F_\text{hold} = \mu\,n\,P
+$$
+
+- $P$ is the squeeze from one screw in N, $T$ the tightening torque in N m
+- $d$ is the thread diameter in m and $K$ a torque factor that depends on thread friction
+- $F_\text{hold}$ is the sideways force held by friction, $n$ the screws and $\mu$ friction between the parts
+
+## Lock them
+
+- **Nylon insert locknuts** for anything that moves or gets hit.
+- **Removable threadlocker** in tapped metal holes. It can crack some plastics, so read its data sheet.
+- A **washer** on plastic, so the head doesn't sink and lose the squeeze.
+- Don't count on split lock washers.
+
+## Measure it yourself
+
+Put a paint mark across each screw head and the part. After every practice, look for marks that no longer line up. Count which screws move.
+
+## How you know it worked
+
+The marks still line up after a full day of driving.
+
+<Write about="the screw you kept finding on the floor" />
+
+## Read next
+
+[Match checklist](/library/match-checklist), [hubs that slip](/library/slipping-hubs).
+
+## Sources
+
+- [Fastener Design Manual, NASA RP-1228](https://ntrs.nasa.gov/citations/19900009424). Locknuts, adhesives, lock washers and the torque formula
+- [LOCTITE 243 data sheet](https://datasheets.tdx.henkel.com/LOCTITE-243-en_GL.pdf), Henkel: not normally for plastics, which can crack
+- [Friction](https://openstax.org/books/university-physics-volume-1/pages/6-2-friction), OpenStax University Physics 6.2

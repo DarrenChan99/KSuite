@@ -1,0 +1,60 @@
+---
+title: "Belt skipping and chain jumping"
+description: "Too little wrap or tension lets teeth climb over. Check both before anything else."
+aliases: ["belt clicks", "ratcheting", "jumps teeth", "chain falls off", "tensioner", "wrap"]
+icon: gear
+status: draft
+notTested: "The order of causes is our judgment. Geometry only. The load at which your belt jumps is unknown."
+---
+
+**Symptom:** a loud click on hard starts, or the mechanism ends up out of step.
+
+| Likely cause, check in this order | Quick test |
+| --- | --- |
+| Slack run | Press the middle of the longest run by hand. |
+| Too little wrap on the small pulley | Count the teeth touching. |
+| Plate or shaft mount flexing | Watch the shaft spacing while someone runs it, from well away. |
+| Pulleys out of line | Sight along the belt. It rides one edge. |
+
+<Try ask="A 16 tooth pulley drives a 72 tooth one. Keep 16 teeth and move the shafts until at least 6 are in mesh." slider="Shafts apart" goal={[118, 200]} why="From about 117 mm the belt wraps 135 degrees, which is 6 of 16 teeth." low="Fewer than 6 teeth touch. Move the shafts apart.">
+  <BeltWrap />
+</Try>
+
+## The math
+
+$$
+\theta = 180^\circ - 2\arcsin\frac{D - d}{2C} \qquad z_m = z\,\frac{\theta}{360^\circ}
+$$
+
+- $\theta$ is the wrap on the small pulley
+- $D$ and $d$ are the big and small pulley diameters at the belt, $C$ the shaft spacing, all in mm
+- $z$ is the small pulley's teeth and $z_m$ how many are in mesh
+
+A belt maker asks for at least 6 teeth in mesh on the small pulley. For wrap, Game Manual 0 gives 90° as the least and 180° as best. WPI's course book says at least 120° for chain. Use the stricter one.
+
+## Measure it yourself
+
+Power off. Count the teeth in contact. Press the middle of the longest run with a luggage scale until it moves 5 mm, and write the force down. That is your own tension number to set it back to.
+
+## How you know it worked
+
+No click through ten hard starts and reversals, and the press number holds after a week.
+
+## Fix it
+
+1. More teeth on the small pulley, or move the shafts apart.
+2. Add an idler on the slack side to push the belt round further.
+3. Tighten until it gives a little but isn't loose. Too tight bends shafts and loads the motor.
+4. Line the two pulleys up, and make sure the plates don't flex under load.
+
+<Write about="the belt or chain that skipped" />
+
+## Read next
+
+[Belts, chains and gears](/library/belts-chains-gears).
+
+## Sources
+
+- [Timing belt design suggestions](https://sdp-si.com/resources/beltdesignsuggestions.php), SDP/SI
+- [Belts](https://gm0.org/en/latest/docs/common-mechanisms/power-transmission/belt.html) and [chain](https://gm0.org/en/latest/docs/common-mechanisms/power-transmission/chain.html), Game Manual 0
+- [Power transmissions](https://users.wpi.edu/~rbe1001book/Transmissions.html), WPI RBE 1001 course book

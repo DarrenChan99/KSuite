@@ -1,65 +1,70 @@
 ---
 title: "Traction: how hard can you push?"
 description: Past a point the wheels spin, and more motor changes nothing.
-aliases: [grip, friction, wheel slip, pushing power, defense, mu, coefficient of friction]
+aliases: [grip, friction, wheel slip, pushing power, defense, mu, coefficient of friction, wheels spin, pushed]
+icon: wheel
 status: draft
-notTested: The numbers are sums for a made-up 12 kg robot. The grip of 1.0 is a guess to show the method.
+notTested: "The order of causes is our judgment. The numbers are sums for a made-up 12 kg robot. The grip of 1.0 is a guess to show the method."
 ---
 
-The floor pushes your robot, not the motor. The floor can only push so hard before the wheels slip. After that a stronger motor just spins the wheels. If the robot is tall it can also tip before it slips.
+**Symptom:** the robot gets shoved aside, or its wheels spin without moving it.
 
-<TipLimit />
+| Likely cause, check in this order | Quick test |
+| --- | --- |
+| Dirty wheels | Wipe them and pull test again. |
+| A wheel not touching | Slide paper under each wheel on a flat table. |
+| Mecanum against traction wheels | Mecanum has less push, and Game Manual 0 lists being pushed around as its weakness. |
+| Motors stall before wheels spin | Wheels stay still in a wall push. See [drivetrain torque](/library/slip-or-stall). |
+
+<Guess ask="Two robots have the same wheels and every wheel driven. One weighs 9 kg, the other 15 kg. They push nose to nose. Who wins?" options={["The one with more motor power", "The 15 kg one", "Neither, it's a tie"]} answer={1}>
+
+Grip push is grip times weight. With strong enough motors, the heavier robot wins. Weight does not help it speed up, though.
+
+</Guess>
+
+<Auto moves={{ "Balance point height": [90, 280] }}>
+  <TipLimit />
+</Auto>
 
 ## The math
 
 $$
-F_\text{max} = \mu\,m\,g \qquad a_\text{max} = \mu\,g
+F_\text{max} = \mu\,m\,g \qquad a_\text{max} = \mu\,g \qquad a_\text{tip} = g\,\frac{b}{h}
 $$
 
-$F_\text{max}$ is the hardest push in N, $\mu$ is the grip between wheel and floor (no unit), $m$ is the mass on the driven wheels in kg and $g$ is 9.81 m/s².
+- $\mu$ is the grip between wheel and floor, no unit
+- $m$ is the mass on the driven wheels in kg, and $g$ is 9.81 m/s²
+- $F_\text{max}$ is the hardest push in N, and $a_\text{max}$ the hardest start in m/s²
+- $b$ is how far the balance point is from the wheels it would tip over, and $h$ how high it is, both in m
 
-The second one is for a robot with every wheel driven, so the mass cancels. A heavier robot pushes harder, but it can't speed up any faster.
+Mecanum rollers push at 45°, so with perfect rollers a locked-motor push going straight is $1/\sqrt2$, or 71%, of a traction wheel of the same grip.
 
-With perfect mecanum rollers each wheel pushes at 45°, so going straight you get $\frac{1}{\sqrt 2}$, or 71%, of that.
+## Measure it yourself
 
-$$
-a_\text{tip} = \frac{g\,b}{h}
-$$
+1. Stop the wheels turning with a strap or a clamp. BRAKE mode is not enough: it only resists while a motor turns.
+2. Pull the robot along a field tile with a luggage scale until it slides steadily.
+3. $\mu$ is the scale reading divided by the robot's weight, both in the same unit.
 
-$b$ is the distance along the floor from the center of mass to the wheels it tips over, and $h$ is the height of the center of mass, both in m. Tipping comes first when $\frac{b}{h}$ is less than $\mu$.
+Do it forward and sideways, on clean wheels and dusty ones. With locked mecanum wheels the rollers already roll, so don't take 71% off again.
 
-## A worked example
+## How you know it worked
 
-Take 12 kg, a grip of 1.0, $b$ = 0.15 m and $h$ = 0.25 m.
+A push test against a wall reads close to $\mu m g$, and the wheels spin before any motor stops.
 
-- Slip: 1.0 × 12 × 9.81 = 118 N, which is 9.8 m/s². On mecanum, 6.9 m/s².
-- Tip: 9.81 × 0.15 ÷ 0.25 = 5.9 m/s². This robot lifts its wheels before it slips.
-- Motors: the [feedforward example](/library/feedforward) could push 304 N at a standstill, over twice what the floor allows.
+## Against a pusher
 
-So at the start of a move, the floor and the height set the limit. The motors only matter at higher speed.
+- Grip times weight decides a straight shove. Clean wheels are the cheapest grip.
+- With mecanum, don't trade pushes. Strafe or drive out of the way.
+- A push high up can tip you, the same way [braking](/library/tipping-when-braking) does.
 
-## Measure your own grip
+<Write about="the time your robot got pushed around" />
 
-1. Lock the wheels so they can't turn, for example with a strap or a clamp. BRAKE mode is not enough: it only resists while the motor turns. This example robot would roll along at 0.1 m/s with a pull of just 304 × 0.1 ÷ 1.54 = 20 N.
-2. Pull the robot along a field tile with a luggage scale until it slides at a steady speed.
-3. Divide the pull in N by the weight in N. A scale in kg works too: pull in kg over mass in kg.
+## Read next
 
-Do it on clean and dirty wheels. Do it forward and sideways. With locked mecanum wheels the rollers still roll, so the answer already has the 71% in it. Don't take it off twice.
-
-## On your robot
-
-- Set the acceleration in your [motion profile](/library/motion-profiles) below both limits. Encoders on driven wheels lie when they slip.
-- Raise a lift only when slow, since $h$ goes up with it.
-- Clean the wheels between matches. It's the cheapest grip there is.
-
-<Write about="the time your robot tipped or got pushed around" />
-
-## Common mistakes
-
-- **Gearing down for more push when the wheels already slip.** You only lose speed.
-- **Heavy parts up high.** Move the battery down before you slow the robot down.
+[Slip or stall](/library/slip-or-stall), [weight on each wheel](/library/wheel-weights).
 
 ## Sources
 
-- The limits are friction and torque balance, worked out above.
-- [gm0: Motor power](https://gm0.org/en/latest/docs/power-and-electronics/motor-guide/motor-power.html) for the motor numbers. It also notes that mecanum wheels generally slip before the motors stall.
+- [Friction](https://openstax.org/books/university-physics-volume-1/pages/6-2-friction), OpenStax University Physics 6.2
+- [Motor power](https://gm0.org/en/latest/docs/power-and-electronics/motor-guide/motor-power.html), Game Manual 0. It notes that mecanum wheels generally slip before the motors stall
+- [Holonomic drivetrains](https://gm0.org/en/latest/docs/common-mechanisms/drivetrains/holonomic.html), Game Manual 0

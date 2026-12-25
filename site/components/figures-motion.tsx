@@ -151,10 +151,10 @@ export function SwerveVectors() {
 }
 
 export function TipLimit() {
-  const { ref, w, phone } = useWidth(), x = w / 2, b = phone ? 78 : 110, y = 236, h = phone ? 126 : 136, cg = y - h;
-  return <Figure svg={ref} w={w} h={y + 66} label="Side view of a robot speeding up. The push acts at the floor, the weight at the centre of mass, and it tips about the back wheels">
+  const { ref, w, phone } = useWidth(), [mu, setMu] = useState(1), [tall_, setH] = useState(250), x = w / 2, b = phone ? 78 : 110, y = 236, k = (phone ? 78 : 110) / 150, h = tall_ * k, cg = y - h, slip = mu * 9.81, tip = 9.81 * 150 / tall_;
+  return <Figure svg={ref} w={w} h={y + 66} label="Side view of a robot speeding up. The push acts at the floor, the weight at the centre of mass, and it tips about the back wheels" controls={<><Slide name="Grip" value={mu} set={setMu} min={0.3} max={1.4} step={0.05} digits={2} /><Slide name="Balance point height" value={tall_} set={setH} min={80} max={290} step={10} unit=" mm" /></>} note={<>Wheels slip at <b>{slip.toFixed(1)} m/s²</b> and lift at <b>{tip.toFixed(1)} m/s²</b>, so it <b>{slip < tip ? 'slides' : 'tips'}</b> first. Wheels 150 mm each side of the balance point, every wheel driven.</>}>
     <Line p={[[8, y], [w - 8, y]]} stroke={DIM} /><Box x={x - b - 6} y={y - 60} w={2 * b + 12} h={36} fill={FILL} /><Box x={x - 34} y={y - 196} w={68} h={134} fill={FILL} />{[-b, b].map(o => <Circle key={o} x={x + o} y={y - 19} r={18} fill="#1f1f1f" />)}
-    <Circle x={x} y={cg} r={7} fill={CORAL} stroke={CORAL} /><Arrow a={[x, cg + 12]} b={[x, cg + 76]} stroke={CORAL} width={3} /><Label x={x + (phone ? 42 : 46)} y={cg + 34} color={CORAL} anchor="start" size={17}>weight</Label>
+    <Circle x={x} y={cg} r={7} fill={AMBER} stroke={AMBER} /><Arrow a={[x, cg + 12]} b={[x, cg + 76]} stroke={AMBER} width={3} /><Label x={x + (phone ? 42 : 46)} y={cg + 34} color={AMBER} anchor="start" size={17}>weight</Label>
     <Arrow a={[x - b, y + 12]} b={[x - b + 74, y + 12]} stroke={GREEN} width={3} /><Label x={x - b + 82} y={y + 19} color={GREEN} anchor="start" size={17}>{phone ? "floor's push" : 'push from the floor'}</Label>
     <Line p={[[x - b, y + 34], [x, y + 34]]} stroke={AMBER} /><Label x={x - b / 2} y={y + 57} color={AMBER}>b</Label>
     <Line p={[[x - b - 26, y], [x - b - 26, cg]]} stroke={AMBER} /><Label x={x - b - 38} y={(y + cg) / 2 + 6} color={AMBER} anchor="end">h</Label><Line p={[[x - b - 26, cg], [x - 14, cg]]} stroke="#4a4a4a" dash="5 7" /><Label x={x + 44} y={cg - 40} color={GREY} anchor="start" size={16}>speeding up</Label><Arrow a={[x + 46, cg - 28]} b={[x + 116, cg - 28]} stroke={GREY} />
@@ -219,18 +219,18 @@ export function LiftStages() {
 }
 
 export function ArmBalance() {
-  const { ref, w } = useWidth(), k = keys([['arm alone', CORAL], ['with a counterweight', GREEN]], w), y0 = tall(k), a = useAxes(-90, 90, 0, 7, w, 290, 0, y0), D = range(-90, 90, 120);
-  return <Figure svg={ref} w={w} h={y0 + 290} label="Torque needed to hold an arm at each angle, with and without a counterweight" note={<>A sum, not a test: 1.5 kg at 0.4 m needs {armTorque(1.5, 0.4, 0).toFixed(1)} N·m when level. A 3 kg weight 0.15 m behind the pivot leaves {(armTorque(1.5, 0.4, 0) - armTorque(3, 0.15, 0)).toFixed(1)} N·m.</>}>
-    <Keys at={k} /><Axes a={a} xs={[-90, -45, 0, 45, 90]} ys={[0, 2, 4, 6]} xl="arm angle, 0° is level" yl="torque (N·m)" fx={v => v + '°'} /><Curve p={D.map(d => [a.X(d), a.Y(armTorque(1.5, 0.4, d))])} color={CORAL} /><Curve p={D.map(d => [a.X(d), a.Y(armTorque(1.5, 0.4, d) - armTorque(3, 0.15, d))])} color={GREEN} />
+  const { ref, w } = useWidth(), [deg, setD] = useState(30), k = keys([['arm alone', CORAL], ['with a counterweight', GREEN]], w), y0 = tall(k), a = useAxes(-90, 90, 0, 7, w, 290, 0, y0), D = range(-90, 90, 120);
+  return <Figure svg={ref} w={w} h={y0 + 290} label="Torque needed to hold an arm at each angle, with and without a counterweight" controls={<Slide name="Arm angle" value={deg} set={setD} min={-90} max={90} step={1} unit="°" />} note={<>At {deg}° the arm needs <b>{armTorque(1.5, 0.4, deg).toFixed(1)} N·m</b>. A sum, not a test: 1.5 kg at 0.4 m needs {armTorque(1.5, 0.4, 0).toFixed(1)} N·m when level. A 3 kg weight 0.15 m behind the pivot leaves {(armTorque(1.5, 0.4, 0) - armTorque(3, 0.15, 0)).toFixed(1)} N·m.</>}>
+    <Keys at={k} /><Axes a={a} xs={[-90, -45, 0, 45, 90]} ys={[0, 2, 4, 6]} xl="arm angle, 0° is level" yl="torque (N·m)" fx={v => v + '°'} /><Curve p={D.map(d => [a.X(d), a.Y(armTorque(1.5, 0.4, d))])} color={CORAL} /><Curve p={D.map(d => [a.X(d), a.Y(armTorque(1.5, 0.4, d) - armTorque(3, 0.15, d))])} color={GREEN} /><circle cx={a.X(deg)} cy={a.Y(armTorque(1.5, 0.4, deg))} r={7} fill={CORAL} /><circle cx={a.X(deg)} cy={a.Y(armTorque(1.5, 0.4, deg) - armTorque(3, 0.15, deg))} r={7} fill={GREEN} />
   </Figure>;
 }
 
 export function IntakeRoller() {
-  const { ref, w, phone } = useWidth(), x = phone ? w * 0.36 : 230, floor = 262, rb = 62, rr = 40, y = floor - 2 * rb - rr + 14, cx = x - 4, gx = x + rb + (phone ? 20 : 44);
-  return <Figure svg={ref} w={w} h={304} label="A roller above a ball on the floor. The gap under the roller is smaller than the ball">
+  const { ref, w, phone } = useWidth(), [s, setS] = useState(3), v = 1.5, ball = (v - s) / 2, x = phone ? w * 0.36 : 230, floor = 262, rb = 62, rr = 40, y = floor - 2 * rb - rr + 14, cx = x - 4, gx = x + rb + (phone ? 20 : 44);
+  return <Figure svg={ref} w={w} h={304} label="A roller above a ball on the floor. The gap under the roller is smaller than the ball" controls={<Slide name="Roller surface speed" value={s} set={setS} min={0} max={4} step={0.1} unit=" m/s" digits={1} />} note={<>Driving at 1.5 m/s with no slip, the middle of the ball {Math.abs(ball) < 0.001 ? <b>stays still on the floor</b> : <>moves <b>{Math.abs(ball).toFixed(2)} m/s {ball > 0 ? 'away from' : 'toward'} you</b></>}.</>}>
     <Line p={[[8, floor], [w - 8, floor]]} stroke={DIM} /><Circle x={x} y={floor - rb} r={rb} fill="#22303a" stroke={BLUE} /><Circle x={x} y={y} r={rr} fill="#1f1f1f" /><Circle x={x} y={y} r={6} fill={DIM} stroke={DIM} />
     <Curve p={arcOf(x, y, rr + 14, 150, 40)} color={GREEN} /><Arrow a={polar(x, y, rr + 14, 144)} b={polar(x, y, rr + 14, 156)} stroke={GREEN} /><Label x={x + rr + 22} y={y - 28} color={GREEN} anchor="start">roller</Label>
-    <Arrow a={[cx, floor - 2 * rb + 34]} b={[cx + 54, floor - 2 * rb + 34]} stroke={GREEN} width={3} /><Label x={x} y={floor - rb + 28} color={BLUE}>ball</Label>
+    {Math.abs(ball) > 0.05 && <Arrow a={[cx, floor - 2 * rb + 34]} b={[cx - ball * 45, floor - 2 * rb + 34]} stroke={GREEN} width={3} />}<Label x={x} y={floor - rb + 28} color={BLUE}>ball</Label>
     <Line p={[[gx, floor], [gx, y + rr]]} stroke={AMBER} /><Line p={[[gx - 8, y + rr], [gx + 8, y + rr]]} stroke={AMBER} /><Line p={[[gx - 8, floor], [gx + 8, floor]]} stroke={AMBER} /><Label x={gx + 12} y={(floor + y + rr) / 2 + 2} color={AMBER} anchor="start" size={phone ? 16 : 18}>{phone ? 'gap: less' : 'gap: a little less'}</Label><Label x={gx + 12} y={(floor + y + rr) / 2 + 24} color={AMBER} anchor="start" size={phone ? 16 : 18}>than the ball</Label>
     <Label x={w - 10} y={floor + 30} anchor="end" color={GREY} size={16}>robot is on this side, driving left</Label>
   </Figure>;
