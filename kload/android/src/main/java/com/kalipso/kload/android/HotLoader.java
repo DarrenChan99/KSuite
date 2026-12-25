@@ -17,7 +17,14 @@ final class HotLoader extends DexClassLoader {
         if (!names.isHot(name)) return getParent().loadClass(name);
         synchronized (this) {
             Class<?> c = findLoadedClass(name);
-            return c != null ? c : findClass(name);
+            if (c != null) return c;
+            try {
+                return findClass(name);
+            } catch (ClassNotFoundException e) {
+                // The build makes R, so it is never in the bundle. An R the team wrote itself is, and wins.
+                if (!name.matches(".*\\.R(\\$[^.]*)?")) throw e;
+                return getParent().loadClass(name);
+            }
         }
     }
 }

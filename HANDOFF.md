@@ -18,7 +18,7 @@ This repo is public. No team logs, no private code, no keys, no names. If a resu
 **Several sessions at once is fine** when they work in different folders: one on `kload` (T0, T3, T13), one on `dash` (T1, T4, T8, T9, T11), one on the rest (T6, T7, T10, T12, T14). A session never reviews its own task.
 
 ### T0. Fix what the independent K Load check found
-**taken**, Dec 24 · `kload` · do this one first
+**ready for review**, Dec 24 · `kload` · do this one first
 The check ran on a laptop with a pretend robot. It found nine problems. Failing tests for most are in `kload/open-problems/`. Move each into the normal test folder once it passes, so `check.sh` runs it. **Nobody installs K Load on a hub until 1 to 4 are fixed and someone other than you has checked them.**
 
 1. **Old hot code can beat a fresh install, silently.** Install the exact same APK again and the hot code still runs. The normal Run button is safe today only because the FTC project writes a build time into every APK. Fix: add `PackageInfo.lastUpdateTime` to `appIdentity` in `KLoad.java`, and show a Driver Station message at start whenever hot code is what runs. Test: `OrderTest`.
@@ -32,7 +32,31 @@ The check ran on a laptop with a pretend robot. It found nine problems. Failing 
 9. `check.sh` never runs `kload.gradle` or `KLoad.java`, so breaking `appIdentity` goes unnoticed. Test those two files for real. `StartsTest` also catches two broken versions that the current tests miss.
 
 **Done when:** every test in `open-problems` passes in its new place, and `check.sh --full` ends in `ALL PASSED`.
-**Result:**
+**Result:** All nine are changed on a laptop. Nothing ran on a hub. **Someone other than the author still has to review this before K Load goes on any hub.** Each problem's test failed before its fix. The tests are now in the normal folders and `check.sh` runs them, so `open-problems` is gone.
+
+1. The install time (`lastUpdateTime`) is part of the app's identity, and the Driver Station warns when hot code starts. `OrderTest` now counts that warning apart from other warnings, because `StartsTest` counts the others.
+2. The robot deletes a "not yet" answer before anything that could start the code. Those answers also carry a beat, and the laptop says "NOT running yet" only if the beat changed on its last read.
+3. A waiting bundle is answered `failed` once storage has failed, with "After a restart it may run". An upload that arrives after that is refused.
+4. `HotLoader` takes an `R` that is not in the bundle from the installed app, in any package. A `keep` in `KLoad.java` would not have made `ResourceClassTest` pass.
+5. The message now says to wait if you just installed.
+6. `kload.gradle` adds Java resource folders and the `android-java-res` artifacts.
+7. The log cleaner takes the eight kinds of line that leaked in `LeakTest`.
+8. Not fixed. With the configuration cache on, `assembleDebug` failed with 64 problems. The README says to keep it off.
+9. `KLoadTest` runs the real `KLoad.java`, and `android/gradle-check.sh` runs the real `kload.gradle`. Breaking `appIdentity` three ways failed `KLoadTest`. The gradle check runs when `ANDROID_HOME` and `GRADLE_HOME` are set, and `--full` fails without them. The two broken versions `StartsTest` catches are now in `mutants.sh`, with four for the new code. `ApkRobot` is removed, since it was a copy of `appIdentity`.
+
+Ran on a Mac, JDK 21:
+- `./check.sh`: `ALL PASSED. No robot was involved.` Core tests 57 of 57, laptop side 38, Gradle 8.9.
+- `./check.sh --mutants`: `COUNT broken Java variants caught: 21 of 21`
+- `./check.sh --full`: `ALL PASSED. No robot was involved.` Model 13 of 13 broken variants caught, Java 21 of 21, Gradle 8.13.
+- The five storage and link tests in `ClaimTest` gave no false answer. The two storage ones were then run 5 more times, 880 sends, with none.
+
+The first `--full` run failed in the Sloth part, for two reasons outside K Load: with Gradle 8.9 as `GRADLE_HOME` Sloth's source does not compile (8.13 does), and `sha256sum --quiet` does not exist on a Mac. The second is fixed in `sloth/repro.sh`.
+
+Not checked: a hub. Whether Android changes `lastUpdateTime` when the same APK is installed again, which problem 1 rests on. What the beat (about one small write a second while code waits for an OpMode) does to loop time. Android's own class loader with `R`. Windows and Linux. CI has no Android SDK set up for the gradle check. The TLA+ model is unchanged: it doesn't model answers, storage errors or class loading.
+
+Seen and not fixed:
+- The lines `kload.gradle` itself writes in the run log hide the home folder and user name, but not passwords or Wi-Fi names.
+- The hot code warning stays until the app restarts, also if that run falls back to the installed code. That is why it says hot code was started, not that it is running.
 
 ### T1. Try the K Dash agent bridge with a real Claude Code session
 **ready for review**, Dec 24 · `dash/agent`

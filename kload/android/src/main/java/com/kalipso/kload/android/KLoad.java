@@ -85,6 +85,8 @@ public final class KLoad implements Host {
                         + "), free space: app " + context.getFilesDir().getUsableSpace() / 1000000 + " MB, shared "
                         + AppUtil.FIRST_FOLDER.getUsableSpace() / 1000000 + " MB");
                 instance = new KLoad(context);
+            } else {
+                instance.engine.sayIfHot(); // A robot restart clears the warnings.
             }
             instance.manager = eventLoop.getOpModeManager();
         } catch (Throwable t) {
@@ -107,7 +109,7 @@ public final class KLoad implements Host {
         opModes = new OpModeList(sdk, names);
         runFolder = new File(this.context.getCodeCacheDir(), "kload");
         engine = new Engine(new AndroidFs(new File(this.context.getFilesDir(), "kload")),
-                Keys.parse(asset("kload.keys")), appIdentity(apk), built[0], this, new Engine.Limits());
+                Keys.parse(asset("kload.keys")), appIdentity(this.context, apk), built[0], this, new Engine.Limits());
         addListener(new DashboardLink(this.context.getClassLoader()));
         watch = new Watch(engine, new Desk(new AndroidFs(new File(AppUtil.FIRST_FOLDER, "kload")), engine), HEALTHY_MS);
 
@@ -240,7 +242,8 @@ public final class KLoad implements Host {
     @Override
     public void tell(String message) {
         RobotLog.ww(TAG, message);
-        RobotLog.addGlobalWarningMessage(message);
+        // The SDK would show the same words again after every swap and robot restart.
+        if (!RobotLog.getGlobalWarningMessage().message.contains(message)) RobotLog.addGlobalWarningMessage(message);
     }
 
     @Override
@@ -285,16 +288,18 @@ public final class KLoad implements Host {
     }
 
     /**
-     * Which install this is. Hashes the end of the APK, which holds a checksum of every file in it.
-     * Hashing all of it would slow every start.
+     * Which install this is. Hashes the end of the APK, which holds a checksum of every file in it
+     * (hashing all of it would slow every start), and the time Android installed it, so that
+     * installing the same file again counts too.
      */
-    private static String appIdentity(String apk) throws IOException {
+    private static String appIdentity(Context context, String apk) throws Exception {
+        long installed = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).lastUpdateTime;
         RandomAccessFile f = new RandomAccessFile(apk, "r");
         try {
             byte[] tail = new byte[(int) Math.min(f.length(), 4 * 1024 * 1024)];
             f.seek(f.length() - tail.length);
             f.readFully(tail);
-            return Bytes.sha256(tail);
+            return Bytes.sha256((installed + " " + Bytes.sha256(tail)).getBytes(Bytes.UTF8));
         } finally {
             f.close();
         }

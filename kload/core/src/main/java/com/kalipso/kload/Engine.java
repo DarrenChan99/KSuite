@@ -19,6 +19,8 @@ public final class Engine {
     static final String STATE_NEW = "state.new";
     static final String STAGING = "staging";
     static final String BUNDLES = "bundles";
+    /** How the warning about hot code begins. */
+    static final String HOT = "K Load started hot loaded code";
 
     /** Limits a team can change. */
     public static final class Limits {
@@ -89,6 +91,19 @@ public final class Engine {
                 + state.tries + ", fallback " + brief(state.previous) + ", highest build " + state.highest);
         collect();
         launch();
+    }
+
+    /**
+     * A warning on the Driver Station that hot code was started. Also call it at every robot restart. It
+     * says what happened, not what runs now, because a warning can't be taken back.
+     */
+    public synchronized void sayIfHot() {
+        if (!State.BASE.equals(running)) tell(HOT + " in place of the installed app's. A normal install replaces it.");
+    }
+
+    /** True once storage failed. Nothing new starts until the app restarts. */
+    synchronized boolean broken() {
+        return broken != null;
     }
 
     /**
@@ -179,7 +194,10 @@ public final class Engine {
 
     /** What happened to a bundle, as a phase and an optional reason. */
     public synchronized String[] phase(String id) {
-        if (id.equals(state.pending)) return new String[]{"waiting", "it starts when no OpMode is running"};
+        if (id.equals(state.pending)) {
+            if (broken == null) return new String[]{"waiting", "it starts when no OpMode is running"};
+            return new String[]{"failed", "the robot could not write to storage, so it has not started. Restart the robot. After a restart it may run. " + broken};
+        }
         if (id.equals(state.current)) {
             if (!id.equals(running)) return new String[]{"failed", "it is not the code that is running"};
             return new String[]{state.good ? "confirmed" : "trial", ""};
@@ -227,6 +245,7 @@ public final class Engine {
                 host.load(b);
                 running = b.id;
                 note("running " + brief(b.id) + ", loaded in " + (System.nanoTime() - start) / 1000000 + " ms");
+                sayIfHot();
                 return;
             } catch (Throwable t) {
                 // Team code can throw anything while it loads, errors included.

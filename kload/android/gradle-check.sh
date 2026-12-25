@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# Runs the real kload.gradle: a small FTC app is made in a temporary folder, built, and sent to a
+# pretend robot. Needs ANDROID_HOME (with platform 30 and build tools 34.0.0, licences accepted),
+# GRADLE_HOME (8.9 or newer 8.x), JDK 17 to 21, and the network the first time.
+# Usage: android/gradle-check.sh
+set -u
+KLOAD="$(cd "$(dirname "$0")/.." && pwd)"
+[ -n "${ANDROID_HOME:-}" ] && [ -n "${GRADLE_HOME:-}" ] || { echo "Set ANDROID_HOME and GRADLE_HOME"; exit 1; }
+W="$(mktemp -d)"; P="$W/project"; T="$P/TeamCode"
+PKG=org/firstinspires/ftc/teamcode
+mkdir -p "$T/src/main/java/$PKG" "$T/src/main/assets" "$P/Lib/src/main" "$W/tool" "$W/robot"
+ROBOT=""
+stop() { [ -n "$ROBOT" ] && kill "$ROBOT" 2>/dev/null; (cd "$P" && "$GRADLE_HOME/bin/gradle" --stop >/dev/null 2>&1); }
+trap stop EXIT
+die() { echo "FAILED  $1"; [ -f "$W/out" ] && tail -30 "$W/out"; exit 1; }
+
+cat > "$P/settings.gradle" <<'G'
+pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+include ':Lib', ':TeamCode'
+G
+cat > "$P/build.gradle" <<'G'
+plugins {
+    id 'com.android.application' version '8.7.0' apply false
+    id 'com.android.library' version '8.7.0' apply false
+}
+G
+printf 'android.useAndroidX=true\nandroid.builder.sdkDownload=false\norg.gradle.jvmargs=-Xmx2g\n' > "$P/gradle.properties"
+cat > "$P/Lib/build.gradle" <<'G'
+apply plugin: 'com.android.library'
+android {
+    namespace = 'org.example.lib'
+    compileSdk = 30
+    defaultConfig { minSdk = 24 }
+}
+G
+echo '<manifest />' > "$P/Lib/src/main/AndroidManifest.xml"
+cat > "$T/build.gradle" <<G
+apply plugin: 'com.android.application'
+android {
+    namespace = 'org.firstinspires.ftc.teamcode'
+    compileSdk = 30
+    defaultConfig { applicationId 'com.qualcomm.ftcrobotcontroller'; minSdk = 24; targetSdk = 28 }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+}
+dependencies {
+    ['RobotCore', 'RobotServer', 'Hardware', 'FtcCommon'].each { implementation "org.firstinspires.ftc:\$it:11.0.0" }
+    implementation project(':Lib')
+}
+apply from: '$KLOAD/kload.gradle'
+G
+echo '<manifest><application /></manifest>' > "$T/src/main/AndroidManifest.xml"
+drive() {
+  cat > "$T/src/main/java/$PKG/Drive.java" <<G
+package org.firstinspires.ftc.teamcode;
+import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+@TeleOp
+public class Drive extends OpMode {
+    @Override public void init() { telemetry.addData("v", $1); }
+    @Override public void loop() { }
+}
+G
+}
+drive 1
+# The key is made by the tool in a throwaway home, so this laptop's own key is left alone.
+javac -Xlint:-options --release 11 -d "$W/tool" "$KLOAD"/core/src/main/java/com/kalipso/kload/*.java \
+  "$KLOAD"/cli/src/main/java/com/kalipso/kload/cli/*.java "$KLOAD"/cli/src/test/java/com/kalipso/kload/cli/FakeRobot.java \
+  || die "compile the tool"
+java -Duser.home="$W/home" -cp "$W/tool" com.kalipso.kload.cli.Main keygen check > "$T/src/main/assets/kload.keys" 2> "$W/out" || die keygen
+
+gradle() { (cd "$P" && "$GRADLE_HOME/bin/gradle" --console=plain "$@") > "$W/out" 2>&1; }
+libs() { gradle :TeamCode:kloadLibs || die "kloadLibs"; head -1 "$T/build/generated/kload/kload.libs"; }
+
+gradle assembleDebug || die "a normal build"
+APK="$(find "$T/build/outputs/apk/debug" -name '*.apk' | head -1)"
+unzip -p "$APK" assets/kload.libs > "$W/libs" || die "the APK has no kload.libs"
+[ "$(sed -n 2p "$W/libs")" = org.firstinspires.ftc.teamcode ] || die "kload.libs does not name the hot package"
+unzip -p "$APK" assets/kload.keys | grep -q . || die "the APK has no kload.keys"
+unzip -p "$APK" 'classes*.dex' | grep -aq 'Lcom/kalipso/kload/android/KLoad;' || die "the APK has no KLoad class"
+echo "ok  a normal build puts K Load in the app"
+
+L0="$(libs)"; [ "$L0" = "$(head -1 "$W/libs")" ] || die "the fingerprint in the APK is another one"
+drive 2
+[ "$(libs)" = "$L0" ] || die "an edit to team code changed the fingerprint"
+# changes <file> <what it is>: the fingerprint changes with it, and comes back without it.
+changes() {
+  mkdir -p "$(dirname "$P/$1")"; echo "${3:-hello}" > "$P/$1"
+  [ "$(libs)" != "$L0" ] || die "$2 is missing from the fingerprint"
+  rm "$P/$1"; [ "$(libs)" = "$L0" ] || die "the fingerprint did not come back after removing $2"
+  echo "ok  $2 is in the fingerprint"
+}
+changes TeamCode/src/main/resources/tune.properties "a Java resource file"
+changes TeamCode/src/debug/resources/tune.properties "a debug Java resource file"
+changes Lib/src/main/resources/lib.properties "a Java resource file in another module"
+changes TeamCode/src/main/assets/path.txt "an asset"
+changes TeamCode/src/main/res/values/strings.xml "a resource" '<resources><string name="a">b</string></resources>'
+
+echo "$L0" > "$W/libs"
+java -cp "$W/tool" com.kalipso.kload.cli.FakeRobot "$W/robot" "$T/src/main/assets/kload.keys" "$W/libs" > "$W/robot.log" 2>&1 &
+ROBOT=$!
+for _ in $(seq 100); do grep -q ready "$W/robot.log" && break; sleep 0.1; done
+printf '#!/bin/sh\nFAKE_ROOT="%s" exec "%s" "$@"\n' "$W/robot/shared" "$KLOAD/cli/src/test/fake-adb.sh" > "$W/adb"; chmod +x "$W/adb"
+send() { gradle "$@" -Pkload.adb="$W/adb" -Pkload.key="$W/home/.kload/signing.key"; }
+send kload || die "gradlew kload"
+grep -q '^Running on the robot: ' "$W/out" || die "gradlew kload did not say it runs"
+LOG="$(ls "$P"/kload-logs/*.log | tail -1)"
+grep -q 'RESULT exit 0. Running' "$LOG" && grep -q 'GRADLE DONE' "$LOG" || die "the run log is not complete"
+echo "ok  gradlew kload sends the code and leaves a log"
+send kloadLog || die "gradlew kloadLog"
+echo "ok  gradlew kloadLog"
+echo 'x' > "$T/src/main/assets/new.txt"
+send kload && die "kload sent code although an asset changed"
+grep -q 'wait until the app is up' "$W/out" || die "the refusal does not say what to do"
+echo "ok  a change that needs a full install is refused"
+gradle kloadKey && die "kloadKey without a laptop name"
+grep -q 'Give this laptop a name' "$W/out" || die "kloadKey does not ask for a name"
+echo "ok  gradlew kloadKey asks for a laptop name"

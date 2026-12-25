@@ -54,6 +54,14 @@ one install-app-on-fallback Engine.java 's.current = s.previous;' 's.current = S
 one old-inbox      Desk.java   'if (!parts[1].equals(engine.app())) throw' 'if (false) throw' &
 one confirm-needs-desk Watch.java 'trouble = "deploys are off, because the shared folder failed: " + e.getMessage();' 'return "deploys are off";' &
 wait
+one fallback-gets-a-free-start Engine.java 's.tries = State.BASE.equals(s.current) ? 0 : 1;' 's.tries = 0;' &
+one uncounted-trial Engine.java 'if (!next.good) fallBack(state, "storage failed during its trial");' '' &
+one waiting-when-broken Engine.java 'if (broken == null) return new String[]{"waiting"' 'if (true) return new String[]{"waiting"' &
+one stale-waiting  Desk.java   'if (engine.phase(id)[0].equals("waiting")) retract(id);' '{}' &
+wait
+one silent-hot     Engine.java '                sayIfHot();' '' &
+one still-beat     Desk.java   '"\nbeat " + polls / 4' '"\nbeat 0"' &
+wait
 TOTAL=0; MISSED=0
 for d in "$W"/*/; do TOTAL=$((TOTAL + 1)); [ -f "$d/missed" ] && MISSED=$((MISSED + 1)); done
 rm -rf "$W"

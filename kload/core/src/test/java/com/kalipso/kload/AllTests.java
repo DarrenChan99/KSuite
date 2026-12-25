@@ -9,7 +9,8 @@ import org.junit.runner.notification.Failure;
 public final class AllTests {
     public static void main(String[] args) {
         Result r = JUnitCore.runClasses(new ParallelComputer(true, true),
-                BundleTest.class, JournalTest.class, EngineTest.class, DeskTest.class, HotNamesTest.class, CrashTest.class);
+                BundleTest.class, JournalTest.class, EngineTest.class, DeskTest.class, HotNamesTest.class, CrashTest.class,
+                OrderTest.class, StartsTest.class);
         for (Failure f : r.getFailures()) System.out.println("FAILED " + f.getTestHeader() + ": " + f.getMessage());
         System.out.println("COUNT core tests: " + r.getRunCount() + ", failed: " + r.getFailureCount());
         System.exit(r.wasSuccessful() ? 0 : 1);

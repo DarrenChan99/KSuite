@@ -55,7 +55,8 @@ go a restart; go a restart-again; go b slow
 echo "3. Sloth 0.2.4: the failure the team saw on a real robot (kload.sh lines 4 to 6 in its repo)"
 J="$SRC/Sloth-0.2.4-sources.jar"
 [ -s "$J" ] || curl -fsSL -o "$J" https://repo.dairy.foundation/releases/dev/frozenmilk/sinister/Sloth/0.2.4/Sloth-0.2.4-sources.jar
-echo "470a036989575d866ad41c50e80dce80e84e84908a62dc6fd2ba0cb6b6e43a7e  $J" | sha256sum -c --quiet
+# Not "sha256sum -c --quiet": the one on a Mac has no --quiet.
+[ "$( (sha256sum "$J" || shasum -a 256 "$J") 2>/dev/null | cut -d' ' -f1)" = 470a036989575d866ad41c50e80dce80e84e84908a62dc6fd2ba0cb6b6e43a7e ] || { echo "Wrong hash: $J"; exit 1; }
 unzip -qo "$J" 'dev/frozenmilk/sinister/Sloth*' 'dev/frozenmilk/sinister/SinisterImpl.kt' -d "$W/src024"
 V="$W/src024/dev/frozenmilk/sinister"
 grep -n 'while (true)' "$V/SinisterImpl.kt" | sed 's/^/   retries with no limit  SinisterImpl.kt:/'

@@ -69,19 +69,19 @@ public class OrderTest {
     /** The same APK file installed again, for example a saved match APK. */
     @Test public void sameApkInstalledAgainMustRunTheInstalledCodeOrSaySo() throws Exception {
         hand(rig.bundle(1, Rig.GOOD), rig.app); desk.poll(false); rig.confirm();
-        int tells = rig.tells;
+        int hot = rig.hotTells;
         start();
         assertTrue("old hot code won over a newer install and nobody was told",
-                rig.loaded.equals("base") || rig.tells > tells);
+                rig.loaded.equals("base") || rig.hotTells > hot);
     }
 
     @Test public void sameApkWhileABundleWaitsMustRunTheInstalledCodeOrSaySo() throws Exception {
         rig.opModeActive = true;
         hand(rig.bundle(1, Rig.GOOD), rig.app); desk.poll(true);
-        int tells = rig.tells;
+        int hot = rig.hotTells;
         start();
         assertTrue("waiting hot code won over a newer install and nobody was told",
-                rig.loaded.equals("base") || rig.tells > tells);
+                rig.loaded.equals("base") || rig.hotTells > hot);
     }
 
     /** Power lost at every write of the first start after an install, then again. */

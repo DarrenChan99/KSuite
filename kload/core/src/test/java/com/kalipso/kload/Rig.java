@@ -37,6 +37,8 @@ final class Rig implements Host {
     final Set<String> everGood = new HashSet<String>();
     String loaded = "nothing";
     int tells = 0;
+    /** Warnings that hot code is running, counted apart from the warnings that something went wrong. */
+    int hotTells = 0;
 
     Rig() {
         this(new SimFs());
@@ -147,7 +149,8 @@ final class Rig implements Host {
 
     @Override
     public void tell(String message) {
-        tells++;
+        if (message.startsWith(Engine.HOT)) hotTells++;
+        else tells++;
         // The one allowed way to lose confirmed code: it never stayed up, this many starts in a row.
         if (message.endsWith("did not stay up after " + new Engine.Limits().goodStarts + " starts")) everGood.clear();
     }

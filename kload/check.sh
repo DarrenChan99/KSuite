@@ -3,7 +3,8 @@
 #   ./check.sh         about four minutes, plus downloads the first time (180 MB into build/)
 #   ./check.sh --mutants  only the broken variants of the Java
 #   ./check.sh --full  adds the big model, the broken variants and the Sloth bugs. Allow two hours.
-# --full needs GRADLE_HOME for the Sloth part. Needs JDK 11 to 21, curl and python3.
+# The kload.gradle part needs ANDROID_HOME and GRADLE_HOME. It is skipped without them, unless --full.
+# Needs JDK 11 to 21 (17 to 21 for kload.gradle), curl, unzip and python3.
 set -u
 cd "$(dirname "$0")"
 unset JAVA_TOOL_OPTIONS _JAVA_OPTIONS
@@ -70,25 +71,41 @@ step "The laptop side, through a stand-in adb, with the real D8"
 javac -encoding utf-8 -Xlint:all,-options --release 11 -cp "$OUT/core" -d "$OUT/cli" cli/src/main/java/com/kalipso/kload/cli/*.java &&
 javac -encoding utf-8 -Xlint:-options --release 11 -cp "$OUT/core$SEP$OUT/cli$SEP$JUNIT" -d "$OUT/clit" cli/src/test/java/com/kalipso/kload/cli/*.java &&
 units -Dfake.adb="$PWD/cli/src/test/fake-adb.sh" -Dd8.jar="$LIB/r8.jar" -Dandroid.jar="$LIB/sdk-12.0.0/RobotServer/assets/java/android.jar" \
-  -cp "$OUT/core$SEP$OUT/cli$SEP$OUT/clit$SEP$JUNIT" org.junit.runner.JUnitCore com.kalipso.kload.cli.DeployTest com.kalipso.kload.cli.PackTest com.kalipso.kload.cli.LogTest || fail "laptop side"
+  -cp "$OUT/core$SEP$OUT/cli$SEP$OUT/clit$SEP$JUNIT" org.junit.runner.JUnitCore com.kalipso.kload.cli.DeployTest com.kalipso.kload.cli.PackTest com.kalipso.kload.cli.LogTest \
+  com.kalipso.kload.cli.ClaimTest com.kalipso.kload.cli.LeakTest || fail "laptop side"
 
 step "The robot side, compiled and run against the real FTC SDK classes"
 # The SDK loads its native library as soon as it is touched. An empty one is enough here.
 echo 'int kload_empty;' > "$OUT/native/e.c"
 (cd "$OUT/native" && cc -shared -o libRobotCore.so e.c && cp libRobotCore.so libRobotCore.dylib && cp libRobotCore.so RobotCore.dll) || fail "no C compiler for the empty library"
+# Team code that reads R: the installed app has R, a bundle never does.
+R=android/src/rfixture/org/firstinspires/ftc/teamcode
+mkdir -p "$OUT/r/classes" && javac -encoding utf-8 -Xlint:-options --release 8 -d "$OUT/r/classes" $R/*.java &&
+  (cd "$OUT/r/classes" && jar cf ../R.jar org/firstinspires/ftc/teamcode/R*.class) || fail "the R example"
 for v in 11.0.0 12.0.0; do
-  echo "SDK $v"; mkdir -p "$OUT/a$v" "$OUT/t$v"
+  echo "SDK $v"; mkdir -p "$OUT/a$v" "$OUT/t$v" "$OUT/k$v"
   L="$OUT/core$SEP$(find "$LIB/sdk-$v" -name classes.jar -o -name 'gson-2*.jar' | tr '\n' "$SEP")$LIB/android.jar$SEP$JUNIT$SEP$LIB/threeten.jar$SEP$LIB/dashboard-core.jar"
   javac -encoding utf-8 -nowarn -Xlint:-options --release 8 -cp "$L" -d "$OUT/a$v" android/src/main/java/com/kalipso/kload/android/*.java 2>&1 | grep -A3 error:
   javac -encoding utf-8 -nowarn -Xlint:-options --release 8 -cp "$OUT/a$v$SEP$L" -d "$OUT/t$v" $(find android/src/test -name '*.java') 2>&1 | grep -A3 error:
   units -Djava.library.path="$OUT/native" -cp "$OUT/t$v$SEP$OUT/a$v$SEP$L" org.junit.runner.JUnitCore \
     com.kalipso.kload.android.OpModeListTest com.kalipso.kload.android.DashboardLinkTest || fail "robot side on SDK $v"
+  units -Dclasses="$OUT/r/classes" -Drjar="$OUT/r/R.jar" -cp "$OUT/t$v$SEP$OUT/a$v$SEP$L" org.junit.runner.JUnitCore \
+    com.kalipso.kload.android.ResourceClassTest || fail "team resources on SDK $v"
+  # KLoad.java itself, with stand-ins for more of Android. They go first, so they need their own run.
+  javac -encoding utf-8 -nowarn -Xlint:-options --release 8 -cp "$OUT/t$v$SEP$OUT/a$v$SEP$L" -d "$OUT/k$v" $(find android/src/kloadtest -name '*.java') 2>&1 | grep -A3 error:
+  units -Djava.library.path="$OUT/native" -cp "$OUT/k$v$SEP$OUT/t$v$SEP$OUT/a$v$SEP$L" org.junit.runner.JUnitCore \
+    com.kalipso.kload.android.KLoadTest || fail "KLoad on SDK $v"
 done
 # The Control Hub runs Android 7, which lacks these.
 NEW='java/nio/file|java/util/Base64|java/time|java/util/stream|java/util/function|CompletableFuture|String\.join|readAllBytes|List\.of'
 CLASSES="$(find "$OUT/core" "$OUT/a12.0.0" -name '*.class')"
 if ! echo "$CLASSES" | grep -q 'android/KLoad.class'; then fail "nothing to scan"
 elif javap -c -p $CLASSES | grep -E "$NEW"; then fail "it uses Java that Android 7 lacks"; else echo "ok  no Java newer than Android 7"; fi
+
+step "kload.gradle, in a real Gradle build of a small FTC app"
+if [ -n "${ANDROID_HOME:-}" ] && [ -n "${GRADLE_HOME:-}" ]; then android/gradle-check.sh || fail "kload.gradle"
+elif [ -n "$FULL" ]; then fail "set ANDROID_HOME and GRADLE_HOME for this part"
+else echo "SKIPPED. Set ANDROID_HOME and GRADLE_HOME to run it"; fi
 
 step "The model"
 formal/check.sh "$LIB/tla.jar" $FULL || fail "model"
