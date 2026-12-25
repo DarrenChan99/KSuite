@@ -42,6 +42,7 @@ $k_a$ and $k_c$ say how hard to correct, in 1/s. Heading gets its own, as in [PI
 double[] correct(double ex, double ey, double phi, double vPlan, double ka, double kc) {
     double along = ex * Math.cos(phi) + ey * Math.sin(phi);
     double across = -ex * Math.sin(phi) + ey * Math.cos(phi);
+    if (!Double.isFinite(along + across + vPlan)) return new double[] {0, 0}; // stop
     return new double[] {vPlan + ka * along, kc * across};
 }
 ```

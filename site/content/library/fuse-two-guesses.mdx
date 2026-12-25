@@ -38,7 +38,8 @@ $$
 double blend(double odometry, double camera, double odometrySpread, double cameraSpread) {
     double so = odometrySpread * odometrySpread, sc = cameraSpread * cameraSpread;
     double k = so / (so + sc);
-    return odometry + k * (camera - odometry);
+    double fused = odometry + k * (camera - odometry);
+    return Double.isFinite(fused) ? fused : odometry; // bad reading: ignore it
 }
 ```
 

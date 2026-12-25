@@ -38,16 +38,18 @@ Take the turn from the IMU if you can. Wheels that slip in a turn spoil $\Delta\
 Ticks become mm with $\pi D / (N G)$: wheel diameter $D$, ticks per motor output turn $N$, extra gearing $G$. The SDK's gyro sample has 537.7 ticks and a 101.6 mm wheel: 0.594 mm per tick.
 
 ```java title="Four wheels to one step"
-double[] step(double fl, double fr, double bl, double br) { // mm since the last loop
+double[] step(double fl, double fr, double bl, double br, double yaw, double lastYaw) { // mm, degrees
     double forward = (fl + fr + bl + br) / 4;
     double left = (-fl + fr + bl - br) / 4 * SIDEWAYS_SCALE;
-    return new double[] {forward, left};
+    double turn = Math.toRadians(AngleUnit.normalizeDegrees(yaw - lastYaw));
+    return new double[] {forward, left, turn};
 }
 static final double SIDEWAYS_SCALE = 1.0; // measure it
 ```
 
 - Mecanum rollers slip more when strafing. Push the robot 1 m sideways and set `SIDEWAYS_SCALE` to the real distance divided by the reported one.
-- Turn this step by the IMU's heading and [add it up as arcs](/library/pose-exponential).
+- The wheel distances are since the last loop. `yaw` and `lastYaw` come from the IMU, and the wrap stops a jump at ±180°.
+- [Bend the step](/library/pose-exponential), turn it by the old heading and [add it up as arcs](/library/pose-exponential).
 
 ## What to expect
 

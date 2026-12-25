@@ -52,8 +52,8 @@ It adds the misses, then divides the length of the total by the number of runs. 
 
 | What you see | It points to |
 | --- | --- |
-| Heading off the same way in both: too much turning, or too little | Turns are measured wrong |
-| Heading gains in one direction and loses in the other | A side that should be straight is measured as bent, or the reverse |
+| It really turned less than odometry says both ways, or more both ways | Turns are measured wrong |
+| It really turned more one way and less the other | A side that odometry calls straight was bent |
 | Five runs one way land far apart | Random errors: slips and bumps. Calibration won't remove them |
 
 The paper calls the first two Type A and Type B. Its robot has two driven wheels, and its correction formulas are for that robot. With pods, don't copy them: [measure your pods](/library/measure-your-pods) again, then repeat this test.

@@ -38,7 +38,8 @@ void arcade(double forward, double turn) {
 
 - Here `turn` is positive to the right, like the stick. The math above has left as positive.
 - Dividing by `most` keeps the arc's shape when a side would pass 1.
-- Change `leftDrive` and `rightDrive` to your motors.
+- Pass it `-gamepad1.left_stick_y` and `gamepad1.right_stick_x`.
+- Change `leftDrive` and `rightDrive` to your motors, and set one side to reverse so positive drives forward.
 
 ## Measure your track width
 

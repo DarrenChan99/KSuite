@@ -40,7 +40,7 @@ double turnSpeed(double target, double heading, double brake, double top) { // d
 }
 ```
 
-This is the [braking sum](/library/slow-down-in-time) with angles. It only limits slowing down. Also limit how fast the answer may grow, or the wheels slip at the start.
+This is the [braking sum](/library/slow-down-in-time) with angles. It only limits slowing down. Also limit how fast the answer may grow, or the wheels slip at the start. Give every turn a time limit too: a stuck gyro never says you have arrived.
 
 ## Better: turn while driving
 

@@ -30,7 +30,7 @@ boolean tooLong(double stepTime, double limit) {
 }
 ```
 
-Every loop, check `mustPark` first, then the current step's done test, then `tooLong`. Nothing may `sleep()` or wait in a loop.
+Every loop, unless you are already parking or done, check `mustPark` first. Then check the current step's done test, then `tooLong`. Nothing may `sleep()` or wait in a loop.
 
 | Step | Done when | Then | Time limit | Plan B |
 | --- | --- | --- | --- | --- |
