@@ -6,7 +6,7 @@ import { RobotFront, type Leaf } from './robot-front';
 
 /** The library's front page. */
 export function Pages() {
-  const leaves: Record<string, Leaf> = Object.fromEntries(source.getPages().filter(p => p.slugs.length).map(p => [slugOf(p), { slug: slugOf(p), url: p.url, short: String(shortFor(p)), title: String(p.data.title), icon: iconFor(p) }]));
+  const leaves: Record<string, Leaf> = Object.fromEntries(source.getPages().filter(p => p.slugs.length).map(p => [slugOf(p), { url: p.url, short: String(shortFor(p)), title: String(p.data.title), icon: iconFor(p) }]));
   if (!Object.keys(leaves).length) return <><p>No page is ready yet. A page goes up once it has been tested on a robot and a person has checked it.</p><p><Link href="/">Back to K Suite</Link></p></>;
   return <RobotFront leaves={leaves}><Ideas /></RobotFront>;
 }

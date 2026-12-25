@@ -10,7 +10,7 @@ import { openOn } from './search';
 import { Box, Circle, Line, Path } from './sketch';
 import { Wired } from './wires';
 
-export type Leaf = { slug: string; url: string; short: string; title: string; icon: IconName };
+export type Leaf = { url: string; short: string; title: string; icon: IconName };
 
 const s = { stroke: 'currentColor', width: 2.2, rough: 0.7, fill: '#1f1f1f' }, n = { ...s, fill: undefined };
 const gear = (x: number, y: number, r: number, teeth: number) => <><Circle x={x} y={y} r={r} {...s} />{Array.from({ length: teeth }, (_, i) => { const a = i / teeth * 2 * Math.PI, c = (v: number) => Math.round(v * 10) / 10; return <Line key={i} p={[[c(x + r * Math.cos(a)), c(y + r * Math.sin(a))], [c(x + (r + 5) * Math.cos(a)), c(y + (r + 5) * Math.sin(a))]]} {...n} width={3} />; })}<Circle x={x} y={y} r={3} {...n} /></>;
@@ -48,7 +48,8 @@ export function RobotFront({ leaves, children }: { leaves: Record<string, Leaf>;
         {Object.entries(ART).map(([k, art]) => { const there = parts.some(p => p.key === k); return <g key={k} data-part={there || undefined} data-on={k === on || undefined} onClick={there ? () => pick(k) : undefined}>{art}</g>; })}</svg>
         <div className="names" role="group" aria-label="Parts of the robot">{parts.map(p => button(p, { at: p.at }))}</div></div>
         <div className="beside" role="group" aria-label="Beside the robot">{beside.map(p => button(p, { icon: p.icon }))}</div></div>
-      <div id="part-pages">{all.map(p => <section key={p.key} hidden={p.key !== on} aria-labelledby={`head-${p.key}`}><h2 id={`head-${p.key}`}>{p.name}</h2><ul>{p.pages.map(k => <li key={k}><Link href={leaves[k].url} title={leaves[k].title}><Icon name={leaves[k].icon} page={k} />{leaves[k].short}</Link></li>)}</ul></section>)}</div>
+      <div id="part-pages">{all.map(p => <section key={p.key} data-off={p.key !== on || undefined} aria-labelledby={`head-${p.key}`}><h2 id={`head-${p.key}`}>{p.name}</h2><ul>{p.pages.map(k => <li key={k}><Link href={leaves[k].url} title={leaves[k].title}><Icon name={leaves[k].icon} page={k} />{leaves[k].short}</Link></li>)}</ul></section>)}</div>
+      <noscript><style>{'#part-pages section[data-off]{display:block}'}</style></noscript>
     </Wired>{children}
   </div>;
 }
