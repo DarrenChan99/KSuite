@@ -20,8 +20,8 @@ export function Guy({ typing }: { typing: boolean }) {
   const setting = S.chat.some(p => p.from === 'propose' && p.sent && !p.done), wait = !slow && (m?.from === 'you' ? 'thinking' : m?.from === 'read' ? 'reading' : '');
   const act = S.link === 'lost' ? 'stuck' : S.link === 'connecting' ? 'connecting' : brief || (setting ? 'tuning' : wait || (typing ? 'listening' : S.battery != null && S.battery < 11.5 && !isDemo ? 'battery' : 'idle'));
   useEffect(() => {
-    const c = box.current!, g = c.getContext('2d')!, k = Math.max(2, Math.round(2 * devicePixelRatio)), from = performance.now(); c.width = c.height = 24 * k;
-    const color = getComputedStyle(c).color, draw = (s: number) => { g.clearRect(0, 0, c.width, c.height); frame(act, s, s, color, [0, 0], (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x * k, y * k, w * k, h * k); }); };
+    const c = box.current!, g = c.getContext('2d')!, k = Math.max(2, Math.round(3 * devicePixelRatio)), from = performance.now(); c.width = c.height = 24 * k;
+    const color = getComputedStyle(c).color, draw = (s: number) => { g.clearRect(0, 0, c.width, c.height); frame(act, s, s, color, [0, 0], (x, y, w, h, col) => { g.fillStyle = col; const l = Math.round(x * k), u = Math.round(y * k); g.fillRect(l, u, Math.max(1, Math.round((x + w) * k) - l), Math.max(1, Math.round((y + h) * k) - u)); }); };
     draw(still() ? 1 : 0); if (still()) return;
     const every = setInterval(() => { if (!document.hidden) draw((performance.now() - from) / 1000); }, 70); return () => clearInterval(every);
   }, [act]);
