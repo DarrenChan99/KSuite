@@ -9,7 +9,7 @@ notTested: Nothing here was run on a robot. The drawing uses an invented mechani
 
 How hard must a motor push to move, to hold a speed and to speed up? You can measure all three with two tests and a fit, instead of guessing gains until something works.
 
-<Guess ask="You give a motor one steady power and log the speed after it stops changing. Which number can this test not tell you?" options={["kS, the push that beats friction", "kV, the push for each turn per second", "kA, the push for speeding up"]} answer={2}>
+<Guess ask="You hold several steady powers, one after another, and log each speed after it stops changing. Which number can these tests never tell you?" options={["kS, the push that beats friction", "kV, the push for each turn per second", "kA, the push for speeding up"]} answer={2}>
 
 Once the speed is steady, nothing is speeding up, so kA is multiplied by zero. You need a test where the speed changes.
 
@@ -26,6 +26,8 @@ V = k_S\,\operatorname{sgn}(v) + k_V\,v + k_A\,a
 $$
 
 $V$ is volts, $v$ speed, $a$ acceleration and $\operatorname{sgn}(v)$ the direction of motion (+1 or -1). kS beats friction, kV holds speed, kA speeds up. A **slow ramp** shows kS and kV, because little is speeding up. A **sudden step** shows kA, because at first all the spare voltage goes into speeding up.
+
+**These three come out in volts, not power.** To drive a motor, work out $V$, then divide by the battery voltage: that is the number for `setPower`. Putting a kS of 1.2 V straight in as power is full power.
 
 <Accordions>
 
@@ -57,7 +59,7 @@ $v$ can be in turns per second, m/s or rad/s. Pick one and write it next to the 
 
 | Test | What you do | What it shows | Why |
 | --- | --- | --- | --- |
-| Slow ramp | Raise the voltage a little at a time | kS and kV | Acceleration is small and steady, so the graph of volts against speed is nearly a line |
+| Slow ramp | Raise the voltage a little at a time | kS and kV | Acceleration is small and steady, so volts against speed is nearly a line, pushed up a little by kA times that acceleration. The fit's third column takes that out |
 | Sudden step | Jump to one voltage and hold it | kA | At the first instant speed is zero and almost all the spare voltage goes into speeding up |
 
 After a step of $V$ volts from rest, the equation above solves to
@@ -78,7 +80,7 @@ $$
 \min_{\beta} \sum_i \left(V_i - x_i^\top\beta\right)^2, \qquad \beta = (X^\top X)^{-1} X^\top V
 $$
 
-$\beta = (k_S, k_V, k_A)$. Each row $x_i^\top$ of the table $X$ is one sample: $(\operatorname{sgn} v_i,\ v_i,\ a_i)$. A spreadsheet does this for you: LINEST takes one column of volts and the three columns beside it. Set its own constant to zero, because kS is already a column.
+$\beta = (k_S, k_V, k_A)$. Each row $x_i^\top$ of the table $X$ is one sample: $(\operatorname{sgn} v_i,\ v_i,\ a_i)$. A spreadsheet does this for you: LINEST takes one column of volts and the three columns beside it. Set its own constant to zero (`FALSE`), because kS is already a column. It lists the answers backwards: kA, then kV, then kS.
 
 Acceleration is the weak column. You get it by subtracting nearby speeds, which makes noise much bigger. Take the difference across several samples, not one.
 
@@ -109,7 +111,7 @@ void solve(double[][] A) {
 }
 ```
 
-Then kS is `A[0][3] / A[0][0]`, kV is `A[1][3] / A[1][1]` and kA is `A[2][3] / A[2][2]`. It divides by zero if a column never changed, which means the test was missing something.
+Then kS is `A[0][3] / A[0][0]`, kV is `A[1][3] / A[1][1]` and kA is `A[2][3] / A[2][2]`. If the runs can't tell the three apart (the speed never changed, say), you get `NaN` or wild numbers. That means the test was missing something.
 
 </Accordion>
 
@@ -133,7 +135,7 @@ $$
 V = k_G\cos\theta + k_S\,\operatorname{sgn}\omega + k_V\,\omega + k_A\,\alpha
 $$
 
-$k_G$ is the voltage that holds the weight. For a lift you can check it by hand. Find the voltage that creeps it up and the one that lets it creep down. $k_G$ is halfway between, and $k_S$ is half the gap.
+$k_G$ is the voltage that holds the weight. For a lift you can check it by hand. Find the voltage that creeps it up and the one that lets it creep down. $k_G$ is halfway between, and $k_S$ is half the gap. Keep hands and heads out from under it.
 
 </Accordion>
 
@@ -141,11 +143,11 @@ $k_G$ is the voltage that holds the weight. For a lift you can check it by hand.
 
 ## On your robot
 
-1. Clear the space. Put wheels off the floor for a wheel-only test. For a lift or arm, set soft limits that end the run well before the hard stops.
+1. Clear the space and stand clear of anything that spins or lifts. For a wheel-only test, put the robot on blocks with the wheels off the floor. For a lift or arm, set soft limits that end the run well before the hard stops.
 2. A person holds a button to run, and letting go stops it.
 3. Log time, power, battery voltage, position and speed on every loop.
 4. Ramp slowly, then step. Do both in each direction. WPILib starts at 1 V/s with a 7 V step and a 10 s limit. Those are FRC settings, so start lower.
-5. Turn power into volts, fit, and keep the units with the numbers.
+5. Turn power into volts (power times battery voltage), fit, and keep the units with the numbers.
 6. Run one more test with a different step and see if your numbers predict it.
 
 ## How you know it worked
@@ -194,6 +196,7 @@ What's left over is fuzz with no shape, and your numbers predict a run you didn'
 - [WPILib: System identification](https://docs.wpilib.org/en/stable/docs/software/advanced-controls/system-identification/introduction.html), [the two tests](https://docs.wpilib.org/en/stable/docs/software/advanced-controls/system-identification/creating-routine.html) and [judging a fit](https://docs.wpilib.org/en/stable/docs/software/advanced-controls/system-identification/viewing-diagnostics.html)
 - [Controls Engineering in FRC, by Tyler Veness](https://file.tavsys.net/control/controls-engineering-in-frc.pdf), sections 12.1 (the motor model) and 14 (least squares)
 - [MIT Underactuated Robotics: System identification](https://underactuated.mit.edu/sysid.html), equation error against simulation error
+- [Microsoft: the LINEST function](https://support.microsoft.com/en-us/office/linest-function-84d7d0d9-6e50-4101-977a-fa7abf772b6d), the order of its answers
 - [Game Manual 0: SDK motors](https://gm0.org/en/latest/docs/software/adv-control-system/sdk-motors.html), how the hub measures speed
 
 </Accordion>
