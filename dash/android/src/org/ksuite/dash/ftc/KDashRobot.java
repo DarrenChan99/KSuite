@@ -62,6 +62,8 @@ public final class KDashRobot implements OpModeManagerNotifier.Notifications, KD
             catch (FileNotFoundException e) { Log.w(TAG, "No kdash/scan.txt in the app. Is kdash.gradle applied? Constants won't show."); }
             if (OFF.exists()) { off(); return; }
             KDash.setEnabled(true);
+            // A Limelight 3A on the hub's USB port. Nothing is asked of it until a page opens its panel.
+            KDash.limelight("172.29.0.1");
             KDash.start(this, "Control Hub", KDash.PORT, path -> { try { return context.getAssets().open("kdash/" + path); } catch (FileNotFoundException e) { return null; } });
             // Everything the app logs, including Log.d and RobotLog from team code. "-T 1" starts from now.
             LogReader.start("logcat", "-v", "tag", "-T", "1");
@@ -112,7 +114,7 @@ public final class KDashRobot implements OpModeManagerNotifier.Notifications, KD
         } catch (Throwable e) { Log.w(TAG, "before init", e); }
     }
     @Override public void onOpModePreStart(OpMode op) { try { if (!isIdle()) KDash.state(name, "running"); } catch (Throwable e) { Log.w(TAG, "before start", e); } }
-    @Override public void onOpModePostStop(OpMode op) { try { KDash.state(isIdle() ? "" : name, "stopped"); } catch (Throwable e) { Log.w(TAG, "after stop", e); } }
+    @Override public void onOpModePostStop(OpMode op) { try { KDashCamera.show(null); KDash.state(isIdle() ? "" : name, "stopped"); } catch (Throwable e) { Log.w(TAG, "after stop", e); } }
     private boolean isIdle() { return OpModeManager.DEFAULT_OP_MODE_NAME.equals(name); }
 
     /** Read once at init. Reading it every loop costs a hub command, so that choice stays with the team. */

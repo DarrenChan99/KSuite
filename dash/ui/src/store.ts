@@ -47,6 +47,8 @@ if (isInside) new IntersectionObserver(l => { seen = l.at(-1)!.isIntersecting; c
 export const useStore = () => useSyncExternalStore(f => (subs.add(f), () => subs.delete(f)), () => version);
 
 let send: (m: object) => boolean = () => false;
+/** For a panel with messages of its own. */
+export const tell = (m: object) => send(m);
 export const cmd = {
   op: (c: 'init' | 'start' | 'stop', name = '') => send({ k: 'op', cmd: c, name }),
   /** `by` joins the many small changes of one drag into one undo. `say` shows a message with an Undo button. */

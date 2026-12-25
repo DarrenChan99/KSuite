@@ -16,9 +16,11 @@ final class Server implements Closeable {
     private final ServerSocket socket;
     private final Handler handler;
     private final Files files;
+    final Media media;
     final Set<Client> clients = Collections.newSetFromMap(new ConcurrentHashMap<Client, Boolean>());
 
-    Server(int port, Handler handler, Files files) throws IOException {
+    Server(int port, Handler handler, Files files, Media media) throws IOException {
+        this.media = media;
         this.handler = handler;
         this.files = files;
         socket = new ServerSocket();
@@ -58,7 +60,15 @@ final class Server implements Closeable {
         OutputStream out = new BufferedOutputStream(s.getOutputStream());
         if (first.length < 2 || !first[0].equals("GET")) { reply(out, "405 Method Not Allowed", "text/plain", "GET only".getBytes()); s.close(); return; }
         String key = h.get("sec-websocket-key");
-        if (key == null) { page(out, first[1]); s.close(); return; }
+        if (key == null) {
+            if (first[1].startsWith("/media/") || first[1].startsWith("/k/media/")) {
+                // Only this robot's own page. A browser leaves Origin out when a page reads from where it came from.
+                String o = h.get("origin"), host = h.get("host");
+                if (host == null || !(o == null ? sameHost("http://" + host, host) : sameHost(o, host))) reply(out, "403 Forbidden", "text/plain", "wrong origin".getBytes());
+                else media.serve(s, out, first[1]);
+            } else page(out, first[1]);
+            s.close(); return;
+        }
 
         // Another website open in the same browser must not be able to reach the robot.
         String origin = h.get("origin");
@@ -143,7 +153,7 @@ final class Server implements Closeable {
         return b.toByteArray();
     }
 
-    @Override public void close() { quiet(socket); for (Client c : clients) c.close(); }
+    @Override public void close() { quiet(socket); media.close(); for (Client c : clients) c.close(); }
 
     final class Client {
         private final Socket s;

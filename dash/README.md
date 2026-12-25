@@ -28,6 +28,10 @@ Before a match, K Dash must be off. The `K Dash on/off` OpMode is a switch: pres
 
 Your telemetry shows up as `telemetry/...` signals. It reads what goes to the Driver Station, keeps at most 200 telemetry signals, and was not tried with Panels' own telemetry. `KDash.showTelemetry(false);` turns it off.
 
+## Camera and Limelight
+
+[Camera](../site/content/docs/dash/camera.mdx) and [Limelight](../site/content/docs/dash/limelight.mdx) panels. In the simulator the picture is drawn and the Limelight is a stand-in (`sim/.../FakeLimelight.java`). **No real camera or Limelight has been tried.** Pictures go over plain HTTP from the same port (`core/.../Media.java`), one at a time, newest only.
+
 ## Connect your agent
 
 Run these in the `ksuite` folder. The first line is needed once.

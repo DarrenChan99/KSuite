@@ -14,6 +14,9 @@ public class Main {
         final File web = new File(a.length > 0 ? a[0] : "ui/dist");
         int port = a.length > 1 ? Integer.parseInt(a[1]) : KDash.PORT;
         KDash.constants(FlywheelConstants.class, DriveConstants.class);
+        System.setProperty("java.awt.headless", "true");
+        FakeLimelight limelight = new FakeLimelight();
+        KDash.limelight("127.0.0.1", limelight.apiPort(), limelight.videoPort());
         KDash.start(new KDash.Robot() {
             public List<Map<String, Object>> opModes() {
                 List<Map<String, Object>> l = new ArrayList<>();
@@ -28,6 +31,13 @@ public class Main {
         s.dir(new File(Main.class.getProtectionDomain().getCodeSource().getLocation().toURI()));
         KDash.uses(s.result());
         System.out.println("K Dash simulator: http://localhost:" + KDash.port() + "/k");
+        // The pretend webcam. It draws only while a page has the Camera panel open.
+        Thread camera = new Thread(() -> {
+            try { while (true) { if (KDash.cameraWanted()) KDash.camera(FakeLimelight.picture(1200, 15, 0, false)); Thread.sleep(66); } }
+            catch (IOException | InterruptedException e) { System.out.println("The pretend camera stopped: " + e); }
+        });
+        camera.setDaemon(true);
+        camera.start();
         double volts = 12.9;
         for (long last = System.nanoTime(); ; ) {
             Thread.sleep(18);

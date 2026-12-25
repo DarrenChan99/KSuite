@@ -1,0 +1,56 @@
+---
+title: See the camera
+description: Put your webcam's picture in K Dash with one line.
+aliases: [webcam, VisionPortal, video, stream, picture]
+tested: Simulated camera only. No real camera or Control Hub has been tried. The robot code compiles against FTC SDK 11.0.
+---
+
+## Add one line
+
+```java title="After building your VisionPortal"
+import org.ksuite.dash.ftc.KDashCamera;
+
+KDashCamera.show(portal);
+```
+
+A `VisionPortal` can hand out frames, and so can anything else that is a `CameraStreamSource`. It stops when the OpMode stops.
+
+Press **Add**, then **Camera**.
+
+<Shot src="/docs/dash/camera.jpg" alt="K Dash with a Camera panel showing a drawn floor and a square tag, marked SIMULATED, with a crosshair.">
+The simulator's drawn scene. It is not a camera.
+</Shot>
+
+The buttons under the picture draw a crosshair, freeze it and save it as a file.
+
+**How you know it worked:** wave a hand in front of the camera. The picture should follow, with a number of `fps` under it.
+
+## When it isn't live
+
+A picture older than 1.5 seconds turns gray and says how old it is. **No picture yet** means none has arrived: check the line above, and that your OpMode is in Init or running.
+
+## Smaller or faster
+
+```java title="Pictures a second, width, JPEG quality"
+KDash.cameraLimits(15, 640, 60);
+```
+
+Those are the defaults. Lower numbers use less Wi-Fi and less of the hub's processor.
+
+## Sending your own frames
+
+```java title="From any thread but your loop"
+byte[] jpeg = null; // your picture as a JPEG, up to 512 KB
+if (KDash.cameraWanted() && jpeg != null) KDash.camera(jpeg);
+```
+
+Make the JPEG only while `cameraWanted()` is true, which is while a page has the panel open.
+
+## What it costs
+
+- Nothing is encoded or sent unless a page has the panel open and on screen.
+- Only the newest picture is kept. A slow laptop skips pictures.
+- Pictures travel apart from the graphs. In a test, 20 laptops that read nothing delayed neither the loop nor the samples.
+- **Unknown:** the processor and Wi-Fi cost on a real hub, and whether it gets in the way of the Driver Station's own camera view. Time your loop with the panel open and closed.
+
+Turning K Dash [off for matches](/docs/dash/matches/) stops the video too.

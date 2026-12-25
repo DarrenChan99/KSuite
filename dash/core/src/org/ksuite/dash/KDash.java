@@ -69,6 +69,9 @@ public final class KDash {
     private volatile boolean enabled = true, showCost;
     private int proposal;
     private final Telemetry telemetry = new Telemetry();
+    private volatile String llHost;
+    private int llApi = 5807, llStream = 5800;
+    private volatile int cameraFps = 15, cameraWidth = 640, cameraQuality = 60;
     private volatile boolean showTelemetry = true;
     /** Null unless a team turned recording on and the adapter said where. Written under {@link #lock}. */
     private volatile Recorder recorder;
@@ -148,13 +151,40 @@ public final class KDash {
 
     public static void log(String level, String tag, String text) { I.addLog(level, tag, text); }
 
+    // ---- camera and Limelight ----
+
+    /** One camera picture, as JPEG bytes (up to 512 KB). Only the newest is kept. Make the JPEG off your loop, and only while cameraWanted(). */
+    public static void camera(byte[] jpeg) {
+        Server s = I.server;
+        // A little under the cap's gap, so a sender that keeps time is not halved.
+        if (s != null) s.media.camera.put(jpeg, 900 / I.cameraFps);
+    }
+
+    /** True while a page has the Camera panel open. False when K Dash is off. */
+    public static boolean cameraWanted() { Server s = I.server; return s != null && s.media.camera.wanted(); }
+
+    /** Defaults: 15 pictures a second, 640 pixels wide, JPEG quality 60. */
+    public static void cameraLimits(int maxFps, int maxWidth, int quality) {
+        I.cameraFps = Math.max(1, Math.min(30, maxFps));
+        I.cameraWidth = Math.max(80, Math.min(1280, maxWidth));
+        I.cameraQuality = Math.max(10, Math.min(95, quality));
+    }
+    public static int cameraFps() { return I.cameraFps; }
+    public static int cameraWidth() { return I.cameraWidth; }
+    public static int cameraQuality() { return I.cameraQuality; }
+
+    /** Where the Limelight is, or null for none. The adapter sets 172.29.0.1. Call before start(). */
+    public static void limelight(String host) { limelight(host, 5807, 5800); }
+    /** Other ports, for a stand-in. */
+    public static synchronized void limelight(String host, int apiPort, int streamPort) { I.llHost = host; I.llApi = apiPort; I.llStream = streamPort; }
+
     // ---- what the adapter calls ----
 
     public static synchronized void start(Robot robot, String name, int port, FileSource files) throws IOException {
         stop();
         I.robot = robot;
         I.name = name;
-        I.server = new Server(port, I.new Talk(), files == null ? null : files::open);
+        I.server = new Server(port, I.new Talk(), files == null ? null : files::open, new Media(I.llHost, I.llApi, I.llStream));
         I.postState();
         final Server mine = I.server;
         Thread t = new Thread(() -> I.sendLoop(mine), "k-dash batch");
@@ -462,6 +492,11 @@ public final class KDash {
             } else if (k.equals("chat")) {
                 if (!agentHere()) throw new IllegalArgumentException("No agent is connected");
                 chat(str(m, "code"), str(m, "text"), m.get("context"));
+            } else if (k.equals("limelight")) {
+                // Only web pages get here: a program that isn't one was turned away above.
+                Server s = server;
+                if (s == null || s.media.limelight == null) throw new IllegalArgumentException("No Limelight is set up");
+                s.media.limelight.command(m);
             } else throw new IllegalArgumentException("unknown message " + k);
         }
 

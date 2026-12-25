@@ -1,3 +1,5 @@
+import { pretendCommand } from './tiles/pretend';
+
 /**
  * A pretend robot inside the page, for the website. Same messages as dash/core and the same physics as dash/sim.
  * The wheel uses kS, kV and kA from Kalipso's run on 2026-12-23. The ball dip and the driving are invented.
@@ -52,6 +54,7 @@ export function startDemo(out: (m: any) => void) {
     }, 50);
   });
   return (m: any) => {
+    if (m.k === 'limelight') pretendCommand(m);
     if (m.k === 'set') { C[m.id] = m.value; out({ k: 'const', id: m.id, value: m.value, t }); }
     if (m.k === 'op') { if (m.cmd === 'init') go(m.name); if (m.cmd === 'start') start(); if (m.cmd === 'stop') { phase = 'stopped'; state(); } }
     if (m.k === 'chat' && !talked) {
