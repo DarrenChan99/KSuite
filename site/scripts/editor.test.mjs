@@ -1,7 +1,7 @@
 // The editor must never damage a page. Every real page, odd text and random edits go through it and back.
-import assert from 'node:assert/strict'; import { existsSync, readdirSync, readFileSync } from 'node:fs'; import { compile } from '@mdx-js/mdx'; import remarkMath from 'remark-math'; import remarkGfm from 'remark-gfm';
+import assert from 'node:assert/strict'; import { readdirSync, readFileSync } from 'node:fs'; import { compile } from '@mdx-js/mdx'; import remarkMath from 'remark-math'; import remarkGfm from 'remark-gfm';
 import { open, save, toBlocks } from '../lib/page-doc.mjs';
-const dir = new URL('../content/library/', import.meta.url), src = ['figures', 'labs'].map(f => new URL(`../components/${f}.tsx`, import.meta.url)).filter(f => existsSync(f)).map(f => readFileSync(f, 'utf8')).join(''), F = ['Pages', ...[...src.matchAll(/^export function (\w+)/gm)].map(m => m[1])];
+const dir = new URL('../content/library/', import.meta.url), parts = new URL('../components/', import.meta.url), src = readdirSync(parts).filter(f => /^(figures.*|labs)\.tsx$/.test(f)).map(f => readFileSync(new URL(f, parts), 'utf8')).join(''), F = ['Pages', ...[...src.matchAll(/^export function (\w+)/gm)].map(m => m[1])];
 let n = 0; const ok = async (name, f) => { await f(); n++; console.log('ok  ' + name); }, files = readdirSync(dir).filter(f => f.endsWith('.mdx')), page = f => readFileSync(new URL(f, dir), 'utf8');
 const builds = t => compile(t.replace(/^---[\s\S]*?---\n/, ''), { remarkPlugins: [remarkGfm, remarkMath] });
 const P = (...c) => ({ type: 'paragraph', content: c.map(x => typeof x === 'string' ? { type: 'text', text: x } : x) }), empty = '---\ntitle: T\n---\n', body = doc => save(empty, open(empty, F).head, { type: 'doc', content: doc }, F), again = async doc => { const t = body(doc); await builds(t); const back = open(t, F).doc.content; assert.deepEqual(back, doc, t); return t; };
