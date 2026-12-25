@@ -4,7 +4,7 @@
 
 Sends new team code to an FTC robot without a full install. If the upload dies, the power goes or the new code crashes the app, the robot goes back to code that worked.
 
-**Not ready for a robot yet.** Tested on a laptop with a pretend robot, never on a Control Hub. An independent check found problems that need fixing first, such as old code winning over a fresh install of the same app. They are listed as task T0 in [`HANDOFF.md`](../HANDOFF.md).
+**Not ready for a robot yet.** Tested on a laptop with a pretend robot, never on a Control Hub. An independent check found nine problems, such as old code winning over a fresh install of the same app. They are fixed on a laptop, and nobody else has checked the fixes yet. See task T0 in [`HANDOFF.md`](../HANDOFF.md).
 
 ## Install
 
@@ -37,7 +37,13 @@ After that, this sends your code:
 ./gradlew kload
 ```
 
-It says "Running on the robot" only after the robot said so itself. If an OpMode is running, the new code waits for it to stop. If the Wi-Fi breaks at a bad moment, it says "I can't tell which code will run". Then check the robot before you drive.
+It says "Running on the robot" only after the robot said so itself. If an OpMode is running, the new code waits for it to stop. It says "NOT running yet" only while the robot is still answering. If the Wi-Fi or the robot's storage breaks at a bad moment, it says "I can't tell which code will run". Then check the robot before you drive.
+
+When the robot starts hot loaded code, the Driver Station shows a warning that says so. A normal install from Android Studio, even of the same app, goes back to the installed code.
+
+If it says something is different from the robot's app right after a normal install, wait until the app is up and send again.
+
+K Load does not work with Gradle's configuration cache. With the cache on, even a normal build fails. Keep `org.gradle.configuration-cache` off in `gradle.properties`.
 
 If `./gradlew` stops with `Unsupported class file major version`, your Java is too new for your project's Gradle. Point `JAVA_HOME` at JDK 17 and run it again.
 
@@ -70,7 +76,7 @@ Then follow Install. K Load never reads the old `/sdcard/FIRST/dairy` folder.
 
 Only `org.firstinspires.ftc.teamcode`. Change it with `kload.hot=your.package` in `gradle.properties`, then do a full install. It refuses packages that would reach the SDK or K Dash.
 
-You need a full install when you change a library, an asset, `res`, the manifest, anything in `FtcRobotController`, a hardware driver, or code outside that package. You don't have to remember this. K Load compares fingerprints and refuses.
+You need a full install when you change a library, an asset, a Java resource file, `res`, the manifest, anything in `FtcRobotController`, a hardware driver, or code outside that package. You don't have to remember this. K Load compares fingerprints and refuses.
 
 FTC Dashboard's `@Config` values follow the new code. Other tools can do the same with `KLoad.addListener`.
 
@@ -80,7 +86,9 @@ FTC Dashboard's `@Config` values follow the new code. Other tools can do the sam
 ./check.sh
 ```
 
-About four minutes on a busy 4-core machine. `./check.sh --mutants` breaks the Java 15 ways, one at a time, and prints which test caught each. `./check.sh --full` adds the big model, the broken variants and the Sloth bugs. That needs `GRADLE_HOME`.
+About six minutes on a 10-core Mac held to 6 cores, with the `kload.gradle` part. `./check.sh --mutants` breaks the Java 21 ways, one at a time, and prints which test caught each. `./check.sh --full` adds the big model, the broken variants and the Sloth bugs. That needs `GRADLE_HOME`, set to Gradle 8.13. With 8.9, Sloth's own source does not compile.
+
+With `ANDROID_HOME` and `GRADLE_HOME` set, both also build a small FTC app with `kload.gradle` and send code from it to the pretend robot. `--full` fails without them. The first run downloads the Android Gradle plugin and the SDK libraries.
 
 | Claim | How it was checked |
 | --- | --- |
@@ -89,8 +97,10 @@ About four minutes on a busy 4-core machine. `./check.sh --mutants` breaks the J
 | It never gets stuck | Model checked: 5,340,104 states with 2 bundles and 1 full install |
 | The model can fail | 13 broken versions of it, all caught |
 | The Java does the same | **Tested**: 3,864 power cuts at every storage step, 4,019 runs with a second cut during recovery, random lives, every truncation and bit flip of a bundle, errors from full private and shared storage, 6 laptops at once |
-| The Java tests can fail | 15 broken versions of the Java, all caught |
-| The deploy command doesn't say false things | Tested through a stand-in adb. The link breaks at each of its first 9 calls, in 3 ways, with and without an OpMode: 81 runs. Each time the answer is compared with what the robot runs |
+| The Java tests can fail | 21 broken versions of the Java, all caught |
+| The deploy command doesn't say false things | Tested through a stand-in adb. The link breaks at each of its first 9 calls, in 3 ways, with and without an OpMode: 81 runs. Each time the answer is compared with what the robot runs. Also with robot storage that fails at each step (176 runs) and a link that drops for a while (162 runs) |
+| A normal install beats hot code, even of the same APK | The real `KLoad.java`, on SDK 11.0.0 and 12.0.0, with stand-ins for Android and the robot, on a laptop. Whether a real hub changes the install time is not tested |
+| `kload.gradle` builds, fingerprints and sends | A small FTC app made by the check, SDK 11.0.0, Android Gradle plugin 8.7.0, Gradle 8.9 and 8.13, pretend robot |
 | A broken log never breaks a load | Tested: the engine tests all run with a log that throws, and the command runs without a usable log folder on either side |
 | OpModes swap correctly | Tested on the real `RegisteredOpModes` class from SDK 11.0.0 and 12.0.0, on a laptop |
 | It builds | Kalipso's real app, SDK 11.0.0, Android Gradle plugin 8.13.2, Sloth removed |
@@ -128,16 +138,17 @@ Everything that needs a hub:
 A person does this, robot on blocks. After each step, note what you saw. Stop at the first surprise. **Then send the newest file from `kload-logs/`.** If a step didn't use `kload`, run `./gradlew kloadLog` first.
 
 1. Full install. Run `./gradlew kloadLog`. It should say `running the installed app`, with no `K Load is off`.
-2. Change some telemetry text and run `./gradlew kload`. Start the OpMode and look for the new text.
+2. Change some telemetry text and run `./gradlew kload`. Start the OpMode and look for the new text. Restart the robot and look for the hot code warning on the Driver Station.
 3. Restart the robot from the Driver Station. The new text should still be there. Power it off and on, and look again.
 4. Add a new OpMode, send it, and find it on the Driver Station. Delete it, send again, and check it's gone.
 5. Start an OpMode and send code. It should say `unchecked`, and swap only after you stop.
 6. Turn off the laptop's Wi-Fi in the middle of a send. The robot should keep its old code, also after a restart.
 7. Pull the robot's power in the middle of a send. Same.
-8. Send a `@Config` class with `public static int x = 1;` and `static { System.exit(1); }`. The app should go back by itself after two starts. Take it out again.
-9. Change a value in FTC Dashboard after a send, and check that the robot uses it.
-10. Send 20 times in a row and watch for slowdowns.
-11. Send all the files in `kload-logs/`. The step times and the robot's `loaded in` lines are the first real speed numbers.
+8. Send a change, then press Run in Android Studio without changing anything. The new text should be gone, and the Driver Station should show no hot code warning.
+9. Send a `@Config` class with `public static int x = 1;` and `static { System.exit(1); }`. The app should go back by itself after two starts. Take it out again.
+10. Change a value in FTC Dashboard after a send, and check that the robot uses it.
+11. Send 20 times in a row and watch for slowdowns.
+12. Send all the files in `kload-logs/`. The step times and the robot's `loaded in` lines are the first real speed numbers.
 
 ## Sloth
 
