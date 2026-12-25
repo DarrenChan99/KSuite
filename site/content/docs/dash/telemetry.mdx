@@ -1,0 +1,37 @@
+---
+title: Show your telemetry
+description: The Driver Station's lines on your laptop, with the numbers you care about made big.
+aliases: [telemetry, driver station, addData, big numbers, pin]
+tested: Simulated robot. The code that reads telemetry was run against FTC SDK 11 on a laptop, not on a hub.
+---
+
+Press **Add** at the top right, then **Telemetry**.
+
+<Shot src="/docs/dash/telemetry.jpg" alt="K Dash with a Telemetry panel. Speed and Balls shot are pinned as big numbers, each with a small line below. Other lines are listed underneath.">
+Pinned numbers are big. The line under each one is its last 10 seconds.
+</Shot>
+
+You don't need new code. It shows what your OpMode already sends to the Driver Station:
+
+```java title="Your ordinary telemetry"
+telemetry.addData("Speed", 31.5);
+telemetry.update();
+```
+
+- `"Speed"` is the name. Keep it the same every loop.
+- The number after it is the value.
+- Nothing is sent until `telemetry.update()`.
+
+## Use it
+
+- **Pin** a line to make it big. This computer remembers your pins.
+- **Drag** a number onto a graph to see it over time.
+
+**How you know it worked:** the panel shows the same lines as the Driver Station.
+
+## Good to know
+
+- New lines arrive as often as the SDK sends them, about 4 times a second. For something fast, use [`KDash.put`](/docs/dash/first-signal).
+- It shows at most 100 lines. Passwords are replaced with `[hidden]`.
+- After Stop, the last lines stay and the panel says so.
+- `KDash.showTelemetry(false);` turns it off.

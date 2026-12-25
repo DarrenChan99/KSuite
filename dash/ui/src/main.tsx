@@ -100,7 +100,7 @@ function App() {
       {S.phase !== 'stopped' && <button className="btn stop" title={`Stop (${STOP})`} aria-keyshortcuts="Shift+Space" onClick={() => op_('stop')}><Square size={14} />Stop</button>}
       <span className={'phase ' + S.phase}>{S.phase === 'running' ? 'Running' : S.phase === 'init' ? 'Ready' : 'Stopped'}</span>
       <span className="sp" />
-      <button className="btn ghosty" aria-haspopup="menu" aria-expanded={!!adding} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setAdding({ x: r.left, y: r.bottom + 4 }); }}><Plus size={15} /><span>Add</span></button>
+      <button className="btn ghosty" aria-label="Add" aria-haspopup="menu" aria-expanded={!!adding} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setAdding({ x: r.right - 180, y: r.bottom + 4 }); }}><Plus size={15} /><span>Add</span></button>
       {adding && <Menu x={adding.x} y={adding.y} name="Add to the grid" close={() => setAdding(null)} items={[{ label: 'Graph', icon: <LineChart size={15} />, run: () => addGraph([]) }, ...Object.entries(TILES).map(([id, { name, icon: I }]) => ({ label: name, icon: <I size={15} />, run: () => addTile(id) }))]} />}
     </header>
     <div className="mid">{stripe('left')}{tool('left')}

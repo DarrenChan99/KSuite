@@ -2,7 +2,7 @@
   "pages": [
     "index",
     "---K Dash---",
-    "dash/index", "dash/install", "dash/first-signal", "dash/graphs", "dash/tune", "dash/logs", "dash/runs", "dash/field", "dash/keys", "dash/matches", "dash/troubleshooting",
+    "dash/index", "dash/install", "dash/first-signal", "dash/graphs", "dash/tune", "dash/logs", "dash/telemetry", "dash/runs", "dash/field", "dash/keys", "dash/matches", "dash/troubleshooting",
     "---K Load---",
     "kload/index", "kload/install", "kload/first-time", "kload/messages", "kload/remove", "kload/troubleshooting",
     "---The rest---",

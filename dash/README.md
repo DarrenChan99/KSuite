@@ -22,7 +22,7 @@ Open http://localhost:8003. The flywheel uses kS, kV and kA measured on Kalipso'
 
 ## Use it
 
-The docs for people are in [`site/content/docs/dash`](../site/content/docs/dash), shown at `/docs/dash` on the site: [install](../site/content/docs/dash/install.mdx), [first signal](../site/content/docs/dash/first-signal.mdx), [graphs](../site/content/docs/dash/graphs.mdx), [tuning](../site/content/docs/dash/tune.mdx), [logs](../site/content/docs/dash/logs.mdx), [saved runs](../site/content/docs/dash/runs.mdx), [field](../site/content/docs/dash/field.mdx), [keys](../site/content/docs/dash/keys.mdx), [matches](../site/content/docs/dash/matches.mdx) and [troubleshooting](../site/content/docs/dash/troubleshooting.mdx).
+The docs for people are in [`site/content/docs/dash`](../site/content/docs/dash), shown at `/docs/dash` on the site: [install](../site/content/docs/dash/install.mdx), [first signal](../site/content/docs/dash/first-signal.mdx), [graphs](../site/content/docs/dash/graphs.mdx), [tuning](../site/content/docs/dash/tune.mdx), [logs](../site/content/docs/dash/logs.mdx), [telemetry](../site/content/docs/dash/telemetry.mdx), [saved runs](../site/content/docs/dash/runs.mdx), [field](../site/content/docs/dash/field.mdx), [keys](../site/content/docs/dash/keys.mdx), [matches](../site/content/docs/dash/matches.mdx) and [troubleshooting](../site/content/docs/dash/troubleshooting.mdx).
 
 Before a match, K Dash must be off. The `K Dash on/off` OpMode is a switch: press Init, read whether it is on, and press Start only if it says ON. The 2026-27 manual's R704.D bans extra streaming tools on the robot's Wi-Fi. Read the current manual yourself.
 

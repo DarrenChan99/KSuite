@@ -47,6 +47,7 @@ public final class Bot {
     private static void command(String c) {
         if (c.startsWith("log ")) KDash.log("W", "Test", c.substring(4));
         else if (c.startsWith("say ")) { String[] p = c.split(" ", 4); KDash.log(p[1], p[2], p[3]); }
+        else if (c.startsWith("screen ")) KDash.telemetry(Arrays.asList(c.substring(7).split("~")), " : ", " | ");
         else if (c.startsWith("many ")) for (int i = Integer.parseInt(c.substring(5)); i > 0; i--) KDash.log("I", "Many", "kind " + Integer.toString(i, 36).replaceAll("[0-9]", "z") + "-" + Integer.toBinaryString(i).replace('0', 'a').replace('1', 'b'));
         else if (c.startsWith("burst ")) for (int i = Integer.parseInt(c.substring(6)); i > 0; i--) KDash.log("I", "Burst", "line " + i);
         else if (c.startsWith("soak ")) { for (int i = Integer.parseInt(c.substring(5)); i > 0; i--) { KDash.put("arm/speed", i % 100); KDash.update(); if (i % 4 == 0) try { Thread.sleep(1); } catch (InterruptedException e) { return; } } System.gc(); System.out.println("soaked " + (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / 1000000); }

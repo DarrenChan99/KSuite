@@ -70,6 +70,12 @@ public final class KDash {
     private int proposal;
     private final Telemetry telemetry = new Telemetry();
     private volatile boolean showTelemetry = true;
+    /** What the Driver Station shows now. Only the newest goes out, so a fast sender costs no more than a slow one. */
+    private volatile Map<String, Object> screen = screen(Collections.<String>emptyList(), " : ", " | ");
+    /** The one last sent, and its text with passwords taken out. Only with {@link #sending} held. */
+    private Map<String, Object> sentScreen = screen;
+    private String shown = Json.write(screen);
+    private static final int SCREEN_LINES = 100;
     /** Null unless a team turned recording on and the adapter said where. Written under {@link #lock}. */
     private volatile Recorder recorder;
     private boolean wantRecord;
@@ -129,6 +135,7 @@ public final class KDash {
     /** The lines on their way to the Driver Station, from the adapter. They don't count as the loop's update(). */
     public static void telemetry(Iterable<String> lines, String captionSeparator, String itemSeparator) {
         if (!I.showTelemetry || !I.enabled && I.recorder == null) return;
+        if (I.enabled) I.screen = screen(lines, captionSeparator, itemSeparator);
         Map<String, Double> values = new LinkedHashMap<>();
         List<String> text = new ArrayList<>();
         I.telemetry.read(lines, captionSeparator, itemSeparator, values, text);
@@ -144,6 +151,12 @@ public final class KDash {
             }
             if (n > 0) I.emit(new Frame(I.clock(), Arrays.copyOf(ids, n), Arrays.copyOf(v, n)));
         }
+    }
+
+    private static Map<String, Object> screen(Iterable<String> lines, String captionSeparator, String itemSeparator) {
+        List<Object> l = new ArrayList<>();
+        for (String s : lines) { if (l.size() == SCREEN_LINES) break; if (s != null) l.add(s.length() > 1000 ? s.substring(0, Character.isHighSurrogate(s.charAt(999)) ? 999 : 1000) + "..." : s); }
+        return Json.obj("k", "screen", "l", l, "c", captionSeparator, "i", itemSeparator);
     }
 
     public static void log(String level, String tag, String text) { I.addLog(level, tag, text); }
@@ -179,7 +192,7 @@ public final class KDash {
     public static void uses(Map<String, List<String>> map) { synchronized (I.lock) { I.uses = new LinkedHashMap<>(map); } I.helloAll = true; I.postState(); }
 
     public static void state(String opMode, String phase) {
-        if (phase.equals("init")) I.telemetry.reset();
+        if (phase.equals("init")) { I.telemetry.reset(); I.screen = screen(Collections.<String>emptyList(), " : ", " | "); }
         synchronized (I.applying) {
             synchronized (I.lock) {
                 I.opMode = opMode; I.phase = phase;
@@ -303,6 +316,7 @@ public final class KDash {
                 synchronized (sending) {
                     if (server != mine) return;
                     sendWaiting(mine, n % 10 == 0);
+                    sendScreen(mine);
                     if (ops != null) { helloAll = false; for (Server.Client c : mine.clients) if (c.ready) greet(c, ops); }
                 }
             } catch (Throwable e) { /* On Android this would close the robot app. The next round tries again. */ }
@@ -333,6 +347,16 @@ public final class KDash {
         send(to, said, at, Long.MAX_VALUE, frames);
     }
 
+    private void sendScreen(Server to) {
+        Map<String, Object> now = screen;
+        if (now == sentScreen) return;
+        sentScreen = now;
+        List<Object> l = new ArrayList<>();
+        for (Object s : (List<?>) now.get("l")) l.add(Line.hide((String) s));
+        String text = Json.write(Json.obj("k", "screen", "l", l, "c", now.get("c"), "i", now.get("i")));
+        if (!text.equals(shown)) to.sendAll(shown = text);
+    }
+
     /** The log lines up to a moment, then the samples. Returns where the next line is. */
     private int send(Server to, List<Line> said, int at, long until, List<Frame> frames) {
         int end = at;
@@ -356,6 +380,7 @@ public final class KDash {
         c.send(new Hello(Json.obj("k", "hello", "v", 1, "robot", name, "names", all, "ops", ops, "constants", constants.json()), said, history.all()));
         c.ready = true;
         if (lastState != null) c.send(lastState);
+        c.send(shown);
     }
 
     private Object opModes() { try { return robot.opModes(); } catch (RuntimeException e) { return new ArrayList<>(); } }

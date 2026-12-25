@@ -3,13 +3,13 @@
  * The wheel uses kS, kV and kA from Kalipso's run on 2026-12-23. The ball dip and the driving are invented.
  */
 export function startDemo(out: (m: any) => void) {
-  const names = ['flywheel/target', 'flywheel/speed', 'flywheel/error', 'flywheel/power', 'robot/battery', 'robot/loopMs', 'pose/x', 'pose/y', 'pose/heading', 'drive/headingError', 'drive/speed'];
+  const names = ['flywheel/target', 'flywheel/speed', 'flywheel/error', 'flywheel/power', 'robot/battery', 'robot/loopMs', 'pose/x', 'pose/y', 'pose/heading', 'drive/headingError', 'drive/speed', 'telemetry/Speed', 'telemetry/Target', 'telemetry/Balls shot', 'telemetry/Next corner', 'telemetry/Heading'];
   const pkg = 'org.firstinspires.ftc.teamcode.sim.';
   const C: Record<string, number | boolean> = { 'Flywheel.kS': 0, 'Flywheel.kV': 0.0118, 'Flywheel.kP': 0.02, 'Flywheel.target': 33, 'Drive.heading.kP': 2, 'Drive.heading.kD': 0.1, 'Drive.maxSpeed': 1.2, 'Drive.slowNearTarget': true };
   const owner = (id: string) => { const [g, f] = id.split('.'); return `${pkg}${g}Constants#${f}`; };
   const constants = Object.entries(C).map(([id, v]) => ({ id, group: id.split('.')[0], owner: owner(id), name: id.slice(id.indexOf('.') + 1), type: typeof v === 'boolean' ? 'bool' : 'num', value: v, start: v, options: null }));
   const uses = { 'Flywheel Tuner': constants.filter(c => c.group === 'Flywheel').map(c => c.owner), 'Drive Square': constants.filter(c => c.group === 'Drive').map(c => c.owner) };
-  let op = '', phase = 'stopped', t = 0, began = 0, volts = 12.9, load = 0, n = 0, talked = false;
+  let op = '', phase = 'stopped', t = 0, began = 0, volts = 12.9, load = 0, n = 0, talked = false, said = -1e9;
   let speed = 0, shot = 0, x = 1.2, y = -1.2, h = 0, w = 0, v = 0, at = 0;
   const P = [[1.2, 1.2], [-1.2, 1.2], [-1.2, -1.2], [1.2, -1.2]];
   const g = () => (Math.random() + Math.random() + Math.random() - 1.5) * 0.16;
@@ -35,10 +35,13 @@ export function startDemo(out: (m: any) => void) {
       put('pose/x', x); put('pose/y', y); put('pose/heading', h); put('drive/headingError', e * 180 / Math.PI); put('drive/speed', v); load = Math.abs(v) / 2;
     }
     if (phase === 'running') put('robot/loopMs', dt * 1000);
+    if (phase === 'running' && t - said >= 250) { said = t; const tell = (l: [string, number, number][], first: string[]) => { for (const [n, v] of l) put('telemetry/' + n, v); out({ k: 'screen', c: ' : ', i: ' | ', l: [...first, ...l.map(([n, v, d]) => `${n} : ${v.toFixed(d)}`)] }); };
+      if (op === 'Flywheel Tuner') tell([['Speed', speed, 1], ['Target', num('Flywheel.target'), 1], ['Balls shot', shot, 0]], [Math.abs(num('Flywheel.target') - speed) < 1 ? 'Ready to shoot' : 'Spinning up']);
+      else tell([['Next corner', at + 1, 0], ['Heading', h * 180 / Math.PI, 0]], [`Pose | x : ${x.toFixed(2)} | y : ${y.toFixed(2)}`]); }
     volts += (12.9 - 1.1 * load - volts) * Math.min(1, dt / 0.3); put('robot/battery', volts);
     return f;
   }
-  const go = (name: string) => { op = name; speed = 0; shot = 0; phase = 'init'; state(); };
+  const go = (name: string) => { op = name; speed = 0; shot = 0; phase = 'init'; out({ k: 'screen', l: [], c: ' : ', i: ' | ' }); state(); };
   const start = () => { if (phase !== 'init') return; phase = 'running'; began = t; state(); log('OpMode', `${op} running`); };
   queueMicrotask(() => {
     out({ k: 'hello', robot: 'Simulated robot', names, ops: Object.keys(uses).map(name => ({ name, kind: 'TeleOp' })), constants, uses, logs: [], f: [] });

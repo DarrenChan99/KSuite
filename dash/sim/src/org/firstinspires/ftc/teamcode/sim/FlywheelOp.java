@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode.sim;
 
-import java.util.Random;
+import java.util.*;
 import org.ksuite.dash.KDash;
 
 /**
@@ -13,6 +13,7 @@ public class FlywheelOp implements SimOp {
     private final Random noise = new Random(1);
     private double speed, power;
     private int shot;
+    private double said = -1;
 
     public void loop(double t, double dt, double volts) {
         double target = FlywheelConstants.target;
@@ -25,6 +26,8 @@ public class FlywheelOp implements SimOp {
         KDash.put("flywheel/speed", seen);
         KDash.put("flywheel/error", target - seen);
         KDash.put("flywheel/power", power);
+        // What a team's ordinary telemetry would send, at the SDK's pace.
+        if (t - said >= 0.25) { said = t; KDash.telemetry(Arrays.asList(Math.abs(target - seen) < 1 ? "Ready to shoot" : "Spinning up", String.format(Locale.US, "Speed : %.1f", seen), String.format(Locale.US, "Target : %.1f", target), "Balls shot : " + shot), " : ", " | "); }
     }
 
     public double load() { return power; }

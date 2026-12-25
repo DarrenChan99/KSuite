@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.sim;
 
+import java.util.*;
 import org.ksuite.dash.KDash;
 
 /** Drives a square between four points. Invented physics. */
@@ -8,6 +9,7 @@ public class DriveOp implements SimOp {
     private static final double[][] P = {{1.2, 1.2}, {-1.2, 1.2}, {-1.2, -1.2}, {1.2, -1.2}};
     private double x = 1.2, y = -1.2, h, w, v;
     private int at;
+    private double said = -1;
 
     public void loop(double t, double dt, double volts) {
         double dx = P[at][0] - x, dy = P[at][1] - y, d = Math.hypot(dx, dy);
@@ -20,6 +22,7 @@ public class DriveOp implements SimOp {
         KDash.pose(x, y, h);
         KDash.put("drive/headingError", Math.toDegrees(e));
         KDash.put("drive/speed", v);
+        if (t - said >= 0.25) { said = t; KDash.telemetry(Arrays.asList("Next corner : " + (at + 1), String.format(Locale.US, "Pose | x : %.2f | y : %.2f", x, y), String.format(Locale.US, "Heading : %.0f", Math.toDegrees(h))), " : ", " | "); }
     }
 
     public double load() { return Math.abs(v) / 2; }

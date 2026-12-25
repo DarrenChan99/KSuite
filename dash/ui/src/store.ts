@@ -32,6 +32,8 @@ export const S = {
   t: [] as number[], names: [] as string[], cols: new Map<string, Num[]>(),
   /** Typed but not sent, by constant. It stays here until you save it or throw it away, also when the panel is closed. */
   drafts: new Map<string, string>(),
+  /** What the Driver Station shows now. `c` sits between a caption and its value, `i` between items on one line. */
+  screen: { l: [] as string[], c: ' : ', i: ' | ' },
   marks: [] as Mark[], runs: [] as Run[], ghost: null as number | null, runStart: null as number | null,
   /** The part of the log that belongs to the current run, or the last one. It starts at Init and ends just after Stop. */
   logFrom: 0, logTo: Infinity,
@@ -224,7 +226,9 @@ export function receive(m: any) {
     if (same) { S.logFrom = now!.from; S.logTo = now!.to ?? Infinity; } else { S.logFrom = 0; S.logTo = Infinity; }
     if (!isDemo) { if (!same) now = { robot: m.robot, epoch: Date.now() - clock(), last: '', at: -1, op: '', phase: 'stopped', start: null, late: false, from: 0, to: null }; heard(m.f); }
     restore(m.robot);
-  } else if (m.k === 'name') S.names[m.id] = m.name;
+    S.screen = { l: [], c: ' : ', i: ' | ' };
+  } else if (m.k === 'screen') S.screen = m;
+  else if (m.k === 'name') S.names[m.id] = m.name;
   else if (m.k === 'state') {
     const was = fresh && S.phase === 'stopped' && same && now && now.op === m.op ? now : null, joined = fresh && S.phase !== 'running' && m.phase === 'running' && S.t.length > 0; fresh = false;
     if (joined) {
