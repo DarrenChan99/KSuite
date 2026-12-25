@@ -113,7 +113,7 @@ public class BundleTest {
             Bundle.open(good, Keys.parse("# nothing yet\n"));
             fail();
         } catch (Refused expected) {
-            assertTrue(expected.getMessage().contains("signature"));
+            assertTrue(expected.getMessage().contains("does not trust this laptop"));
         }
     }
 }

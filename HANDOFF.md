@@ -15,7 +15,7 @@ This repo is public. No team logs, no private code, no keys, no names. If a resu
 
 ## Tasks for the code agent
 
-**Order:** T16 (the first item is urgent), T0, T6, T7, T1, T8, T9, T10, T3, T4, T11, T12, T13, T14. T5 and T15 wait for Ken.
+**Order:** T16 (the first item is urgent), T0, T17, T6, T7, T1, T8, T9, T10, T3, T4, T11, T12, T13, T14. T5 and T15 wait for Ken.
 **Several sessions at once is fine** when they work in different folders: one on `kload` (T0, T3, T13), one on `dash` (T1, T4, T8, T9, T11), one on the rest (T6, T7, T10, T12, T14). A session never reviews its own task.
 
 ### T0. Fix what the independent K Load check found
@@ -31,6 +31,8 @@ The check ran on a laptop with a pretend robot. It found nine problems. Failing 
 7. The log cleaner misses some secrets, such as `passwd=` and `Bearer`. Test: `LeakTest`.
 8. With Gradle's configuration cache on, the normal build fails. Fix it or say so in the README.
 9. `check.sh` never runs `kload.gradle` or `KLoad.java`, so breaking `appIdentity` goes unnoticed. Test those two files for real. `StartsTest` also catches two broken versions that the current tests miss.
+
+**Before you push:** the design side changed `kload.gradle`, `Main.java`, `KeyFile.java`, `Pack.java` and one message in `Bundle.java` on Dec 25 (see T17). Merge `main` first.
 
 **Done when:** every test in `open-problems` passes in its new place, and `check.sh --full` ends in `ALL PASSED`.
 **Result:**
@@ -159,6 +161,17 @@ Merge `main` into the branch first. `HANDOFF.md` conflicts: keep both sides.
 **Done when:** each item has a test that fails before the fix, or the reason it can't have one, and a session that didn't write the fixes looks at them.
 **Result:**
 
+### T17. Review K Load's automatic setup and the `try/` folder
+**open** · `kload`, `try` · needs a session that didn't write it (the design side did)
+Ken wants K Load to work for anyone who has the repo. Now every debug build runs `kloadSetup`: it makes the laptop's key in `~/.kload` if there is none, and adds the public half to `kload.keys`. `kloadKey` is gone. `kload.keys` no longer counts in the fingerprint, so a teammate's new line doesn't force a full install on everyone.
+- Try to get a private key, a user name or a home folder into the repo, the APK or a log.
+- Check the claim behind the fingerprint change: a hot load can never change which laptops the robot trusts.
+- Try odd starts: a read-only home folder, a half-made key, a home folder that is a git repo, two builds at the same moment, no `assets` folder, a Kotlin project, Windows.
+- `try/`: start both on a real Mac by double-clicking. The K Load page compiles and runs code, so try to reach it from another website and from another computer.
+
+**Done when:** each point has what you ran and saw, and any hole has a failing test.
+**Result:**
+
 ### T15. One line to install
 **waiting for Ken** · needs a license and a place to publish
 Today a team clones this repo and builds the page by hand. Later it should be one Gradle line. Don't publish anything. Do find out what's needed: which host, how versions work, how the built page gets into the Android library, and what a team without internet does.
@@ -172,6 +185,8 @@ Today a team clones this repo and builds the page by hand. Later it should be on
 - K Library's editor: changes after Ken has tried it.
 
 ## Notes
+- Dec 25, design: `dash/ui/dist` is in git now, so nobody needs Node to use K Dash. **After a change in `dash/ui/src`, run `npm run build` and commit `dist` with it.** If a merge conflicts there, take either side and build again.
+- Dec 25, design: `try/` starts K Dash and a K Load test page with a double-click. `design/helpers/stub/` is a studio for Stub, the helper Ken is shaping. It isn't in K Dash yet, so don't wire it in.
 
 Newest first. Start with the date and who you are.
 

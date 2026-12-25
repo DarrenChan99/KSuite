@@ -5,6 +5,8 @@ node_modules/
 out/
 !tools/k-draw/out/
 dist/
+# K Dash's page comes built, so a robot or the try/ folder needs no Node.
+!dash/ui/dist/
 build/
 .gradle/
 .source/

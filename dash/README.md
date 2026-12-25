@@ -8,26 +8,19 @@ A live dashboard for an FTC robot. Graphs in the middle, tools on the sides, log
 
 ## Try it without a robot
 
-```bash
-cd dash/ui && npm install && cd ../agent && npm install && cd .. && ./check.sh
-```
+Double-click `Try K Dash.command` in the [`try`](../try) folder (`Try K Dash.bat` on Windows). It needs Java, and Android Studio brings one.
 
-```bash
-java -cp build/classes org.firstinspires.ftc.teamcode.sim.Main
-```
-
-Open http://localhost:8003. The flywheel uses kS, kV and kA measured on Kalipso's wheel. The dip when a ball goes through is invented.
+It opens http://localhost:8003. The flywheel uses kS, kV and kA measured on Kalipso's wheel. The dip when a ball goes through is invented.
 
 ## Put it on your robot
 
-1. Build the page once: `cd dash/ui && npm install && npm run build`
-2. Add this to the bottom of `TeamCode/build.gradle`, with your own path:
+1. Add this to the bottom of `TeamCode/build.gradle`, with your own path:
 
 ```groovy
 apply from: '../ksuite/dash/kdash.gradle'
 ```
 
-3. Send numbers from any OpMode:
+2. Send numbers from any OpMode:
 
 ```java
 KDash.put("target", target);
@@ -35,7 +28,7 @@ KDash.put("speed", speed);
 KDash.update();   // once per loop
 ```
 
-4. Make constants tunable. **Already using `@Config` (FTC Dashboard) or `@Configurable` (Panels)? Skip this, K Dash reads both.** Otherwise:
+3. Make constants tunable. **Already using `@Config` (FTC Dashboard) or `@Configurable` (Panels)? Skip this, K Dash reads both.** Otherwise:
 
 ```java
 @KTune
@@ -77,6 +70,10 @@ The SDK writes the hub's Wi-Fi password in the log. K Dash replaces passwords an
 ## What the agent can do
 
 It can read signals, constants and logs, and suggest a change. **It can't change a constant or start an OpMode.** The robot refuses both.
+
+## Change the page
+
+`dash/ui/dist` is the built page, and it is in git so nobody needs Node to use K Dash. After a change in `dash/ui/src`, run `npm run build` in `dash/ui` and commit `dist` with it.
 
 ## Before a match
 

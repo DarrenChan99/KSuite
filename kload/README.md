@@ -14,14 +14,8 @@ Sends new team code to an FTC robot without a full install. If the upload dies, 
 apply from: '../ksuite/kload/kload.gradle'
 ```
 
-2. Make this laptop's key. Give every laptop its own name. The private half goes in `~/.kload` and must never go in a repo.
-
-```bash
-./gradlew kloadKey -Pkload.laptop=pit-laptop-1
-```
-
-3. Put the line it prints in `TeamCode/src/main/assets/kload.keys`. One line per laptop. These are public, so commit them.
-4. Do one normal install from Android Studio.
+2. Do one normal install from Android Studio (the Run button).
+3. Commit `TeamCode/src/main/assets/kload.keys` and the small `.gitattributes` next to it.
 
 After that, this sends your code:
 
@@ -30,6 +24,16 @@ After that, this sends your code:
 ```
 
 It says "Running on the robot" only after the robot said so itself. If an OpMode is running, the new code waits for it to stop. If the Wi-Fi breaks at a bad moment, it says "I can't tell which code will run". Then check the robot before you drive.
+
+### A new laptop
+
+Pull the repo, press Run once, commit `kload.keys`. That's all. There is no password to share.
+
+The first build makes a key pair for that laptop. The private half stays in `~/.kload` in its home folder. Only the public half goes in `kload.keys`, and that list is safe in a public repo. The robot runs only code signed by a laptop on the list in its installed app.
+
+- **Why not one key for the team?** It would have to be in the repo or in a chat, and then anyone who reads it can sign code for your robot.
+- **"This robot does not trust this laptop yet"** means the last full install came from a laptop that didn't have your line. Pull, press Run once, and commit.
+- **Lost laptop?** Delete its line and do a full install. Until that install, the robot still trusts it.
 
 ## Logs
 

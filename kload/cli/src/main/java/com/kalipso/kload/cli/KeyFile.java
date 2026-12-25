@@ -74,7 +74,7 @@ public final class KeyFile {
     }
 
     public static PrivateKey read(Path file) throws IOException, GeneralSecurityException {
-        if (!Files.exists(file)) throw new IOException("no signing key at " + file + ". Make one with: kload keygen <laptop-name>");
+        if (!Files.exists(file)) throw new IOException("no signing key at " + file + ". Make one with: gradlew kloadSetup");
         byte[] der = Bytes.unhex(new String(Files.readAllBytes(file), Bytes.UTF8).trim());
         return KeyFactory.getInstance("EC").generatePrivate(new PKCS8EncodedKeySpec(der));
     }

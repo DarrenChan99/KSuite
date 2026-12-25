@@ -1,5 +1,5 @@
 // Add to the bottom of TeamCode/build.gradle:   apply from: '../ksuite/kload/kload.gradle'
-// Then "gradlew kload" compiles the team's code, sends it, and waits until the robot says it runs.
+// Do one normal install. After that "gradlew kload" compiles the team's code, sends it, and waits until the robot says it runs.
 // Every run leaves a log in kload-logs/ next to gradlew. "gradlew kloadLog" only fetches the robot's log.
 // Works on the debug build. Optional settings in gradle.properties or with -P:
 //   kload.hot=org.firstinspires.ftc.teamcode   the package that is hot loaded
@@ -82,11 +82,27 @@ android.applicationVariants.all { v ->
             { written(android.sourceSets.main.assets.srcDirs + android.sourceSets.main.res.srcDirs + android.sourceSets.main.jniLibs.srcDirs
                     + android.sourceSets.debug.assets.srcDirs + android.sourceSets.debug.res.srcDirs) },
             { [android.sourceSets.main.manifest.srcFile].findAll { it.exists() } })
+    // Runs in every debug build, so the first install already trusts this laptop. Never stops a build.
+    def keyList = { written(android.sourceSets.main.assets.srcDirs).collect { new File(it, 'kload.keys') }.find { it.exists() } }
+    def setup = tasks.register('kloadSetup', JavaExec) {
+        group = 'K Load'
+        description = "Makes this laptop's key and adds the public half to kload.keys. Builds do this by themselves."
+        onlyIf('a build server is not a laptop') { !System.getenv('CI') }
+        classpath = files(tool)
+        mainClass = 'com.kalipso.kload.cli.Main'
+        ignoreExitValue = true
+        doFirst {
+            args = ['setup', '--list', (keyList() ?: file('src/main/assets/kload.keys')).path]
+            if (findProperty('kload.laptop')) args '--name', findProperty('kload.laptop')
+            if (findProperty('kload.key')) args '--key', findProperty('kload.key')
+        }
+    }
     def common = { ['--hot', hot, '--classes', classes.files.join(sep), '--fixed', fixed.files.join(sep)] }
 
     def libsTask = tasks.register('kloadLibs', JavaExec) {
-        dependsOn compile, classes, fixed
+        dependsOn compile, classes, fixed, setup
         inputs.files(classes, fixed)
+        inputs.files { keyList() ?: [] }
         inputs.property('hot', hot)
         outputs.dir(gen)
         classpath = files(tool)
@@ -94,8 +110,8 @@ android.applicationVariants.all { v ->
         doFirst {
             def sloth = v.runtimeConfiguration.incoming.resolutionResult.allComponents.find { it.moduleVersion?.group == 'dev.frozenmilk.sinister' }
             if (sloth) throw new GradleException("K Load and Sloth both swap team code, so only one can be installed. Remove ${sloth.moduleVersion} and slothboard. See the K Load README.")
-            def keys = written(android.sourceSets.main.assets.srcDirs).collect { new File(it, 'kload.keys') }.find { it.exists() }
-            if (!keys) logger.warn('K Load will be off on the robot: there is no kload.keys in the assets folder. Run: gradlew kloadKey -Pkload.laptop=<name>')
+            def keys = keyList()
+            if (!keys) logger.warn('K Load will be off on the robot: there is no kload.keys in the assets folder. Run: gradlew kloadSetup')
             def f = new File(temporaryDir, 'args')
             // UTF-8 by name, because Windows would use its own and break on folders like José.
             f.setText((common() + ['--out', "${gen.get().asFile}/kload.libs"] + (keys ? ['--keys', keys] : [])).join('\n'), 'UTF-8')
@@ -107,7 +123,7 @@ android.applicationVariants.all { v ->
     tasks.register('kload', JavaExec) {
         group = 'K Load'
         description = 'Hot loads the team code and waits for the robot to confirm it.'
-        dependsOn compile, classes, fixed // Built first, so the check never reads old libraries.
+        dependsOn compile, classes, fixed, setup // Built first, so the check never reads old libraries.
         classpath = files(tool)
         mainClass = 'com.kalipso.kload.cli.Main'
         doFirst {
@@ -135,17 +151,5 @@ tasks.register('kloadLog', JavaExec) {
         if (runLog) a += ['--log', runLog.path]
         if (findProperty('kload.serial')) a += ['--serial', findProperty('kload.serial')]
         args = a
-    }
-}
-
-tasks.register('kloadKey', JavaExec) {
-    group = 'K Load'
-    description = "Makes this laptop's signing key and prints the public line for kload.keys."
-    classpath = files(tool)
-    mainClass = 'com.kalipso.kload.cli.Main'
-    doFirst {
-        // Every laptop needs its own name, or the robot can't tell the keys apart.
-        if (!findProperty('kload.laptop')) throw new GradleException('Give this laptop a name: gradlew kloadKey -Pkload.laptop=pit-laptop-1')
-        args = ['keygen', findProperty('kload.laptop')]
     }
 }

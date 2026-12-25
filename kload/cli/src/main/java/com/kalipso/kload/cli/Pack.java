@@ -54,7 +54,11 @@ public final class Pack {
             }
             TreeMap<String, String> inside = new TreeMap<>();
             for (Path f : filesIn(p)) {
-                inside.put(p.relativize(f).toString().replace('\\', '/'), Bytes.sha256(Files.readAllBytes(f)));
+                String name = p.relativize(f).toString().replace('\\', '/');
+                // The robot only believes the list inside its installed app. So a teammate's new line
+                // needs no full install on every other laptop.
+                if (name.equals("kload.keys") || name.equals(".gitattributes")) continue;
+                inside.put(name, Bytes.sha256(Files.readAllBytes(f)));
             }
             all.add(Bytes.sha256(inside.toString().getBytes(Bytes.UTF8)));
         }
