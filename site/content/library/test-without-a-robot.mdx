@@ -6,23 +6,31 @@ status: draft
 notTested: The check shown has not been run through Android Studio.
 ---
 
-There is one robot and it is in pieces. Your code doesn't have to wait for it.
+Keep the thinking in plain Java classes that never mention a motor. A laptop can then check it in seconds, even while the robot is in pieces.
 
-Most bugs are in the thinking: a flipped sign, a wrong angle, a state that never ends. That part needs only numbers, so any laptop can run it. Keep it in classes that never mention a motor.
+<NumbersFlow />
 
-<Auto>
-  <TestShell />
-</Auto>
+Most bugs are in the thinking: a flipped sign, a wrong angle, a state that never ends.
 
 ## Split it
 
-Take one job: working out the short way to turn. It needs a number in and a number out, so it goes in its own class, `Angles`, with no SDK in it.
+Take one job: working out the short way to turn. A number in, a number out, so it goes in its own class, `Angles`, with no SDK in it.
 
 $$
 w = \big((e + 180) \bmod 360\big) - 180
 $$
 
 $e$ is any angle in degrees and $w$ is the same direction, from −180 up to 180. Here mod means the remainder, counted from 0 up to 360.
+
+```java title="The whole class"
+class Angles {
+    static double wrap(double e) {
+        return ((e + 180) % 360 + 360) % 360 - 180;
+    }
+}
+```
+
+Java's `%` can give a negative remainder, so the `+ 360` and second `% 360` turn it back into the mod above.
 
 ## Test it
 
@@ -34,13 +42,7 @@ Write one test for each case, with the answer worked out by hand:
 | −340 | 20 | The short way, turning left. Catches the sign of `%` |
 | 45 | 45 | A small angle must not change |
 
-One check looks like this:
-
-```java
-assertEquals(-20, Angles.wrap(170 - (-170)), 1e-9);
-```
-
-The robot is at −170° and wants 170°. The answer must be 20° to the right, so −20. Work the answer out by hand first. A test copied from the code's own output only proves the code hasn't changed.
+The robot is at −170° and wants 170°. The answer must be 20° to the right, so the JUnit check is `assertEquals(-20, Angles.wrap(170 - (-170)), 1e-9);`. The first number is yours, worked out by hand, and `1e-9` is how close the two must be. A test copied from the code's own output only proves the code hasn't changed.
 
 ## Set it up in Android Studio
 
