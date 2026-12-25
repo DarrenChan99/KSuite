@@ -1,0 +1,66 @@
+---
+title: Motor current as a sensor
+description: A motor that is stuck pulls much more current. That can find a hard stop or a jam with no extra parts.
+status: draft
+notTested: The curve is invented to show the shape. Record your own motor first.
+---
+
+A motor pulls more current the harder it has to push. Moving freely, it pulls a little. Pushing on a hard stop, it pulls the most it can. This is called a **stall**. So current can tell you that a mechanism has reached the end or that a game piece is stuck.
+
+There is one catch. A motor also pulls a lot for a moment when it **starts**.
+
+<StallFinder />
+
+## The rule
+
+$$
+\text{stuck} = \left(I > I_\text{limit}\right) \text{ for longer than } t_\text{hold}
+$$
+
+$I$ is the motor current in amps. $I_\text{limit}$ sits between the moving current and the stalled current. $t_\text{hold}$ is longer than the start-up spike.
+
+gm0 lists about 11 A at stall for a bare goBILDA or REV HD Hex motor at 12 V. At lower power the stall current is lower too, roughly in proportion. At 30% power that is about 3.3 A, so a 5 A limit would never trip.
+
+## On an FTC robot
+
+```java
+lift.setPower(-0.3);
+ElapsedTime total = new ElapsedTime(), over = new ElapsedTime();
+boolean found = false;
+while (opModeIsActive() && !found && total.seconds() < 2) {
+    if (lift.getCurrent(CurrentUnit.AMPS) < 2.0) over.reset();
+    found = over.milliseconds() > 150;
+}
+lift.setPower(0);
+```
+
+If the time ran out, `found` is false. Treat that as a fault and tell the driver.
+
+`getCurrent()` asks the hub every time, so it adds to your loop. If you only need yes or no, set a limit once with `setCurrentAlert(4, CurrentUnit.AMPS)` and read `isOverCurrent()`. With bulk caching on, that answer comes in the same read as the hub's encoders.
+
+## Pick the numbers
+
+1. Log the current while the mechanism moves freely, loaded and empty, at the power you will use.
+2. Log it pushing on the stop for a moment. Keep it short, because a stalled motor gets hot.
+3. Put the limit in the middle and make the hold time longer than the spike.
+4. Try it again with a tired battery.
+
+## Jams
+
+For an intake, use the same rule. When it trips, run backwards for a moment and then try again. Count the tries and give up after two or three.
+
+## Common mistakes
+
+- **No time limit.** If the current never reaches the limit, the motor keeps pushing.
+- **Homing at full power.** Hit the stop gently. Low power is easier on gears.
+- **One limit for every power.** Change the power and you need a new limit.
+
+## Read next
+
+[Switches and homing](/library/switches-and-beam-breaks) is more certain when you have room for a switch.
+
+## Sources
+
+- [gm0: motor power and stall current](https://gm0.org/en/latest/docs/power-and-electronics/motor-guide/motor-power.html)
+- [SDK 12 core source](https://repo1.maven.org/maven2/org/firstinspires/ftc/RobotCore/12.0.0/RobotCore-12.0.0-sources.jar), in `DcMotorEx.java`
+- [SDK 12 hardware source](https://repo1.maven.org/maven2/org/firstinspires/ftc/Hardware/12.0.0/Hardware-12.0.0-sources.jar), in `LynxDcMotorController.java`

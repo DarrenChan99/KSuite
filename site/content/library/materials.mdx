@@ -1,0 +1,71 @@
+---
+title: Pick a material
+description: Stiff, light, tough or easy to make. Pick two, and use shape to get the rest.
+status: draft
+notTested: No plates or prints were tested for this page.
+---
+
+Most robot parts fail by bending or cracking, not by being pulled apart. So ask two questions. How much may it bend? Will it get hit?
+
+**Stiff** means it doesn't bend much. **Tough** means it bends or dents instead of cracking. They are not the same thing.
+
+<PlateBend />
+
+## The math
+
+For a flat plate held at one end with a load at the other:
+
+$$
+\begin{gathered}
+\delta = \frac{F L^3}{3 E I} \\[6pt]
+I = \frac{b\,t^3}{12}
+\end{gathered}
+$$
+
+- $\delta$ is how far the end moves, $F$ is the load and $L$ is the length.
+- $E$ is the stiffness of the material, from its datasheet.
+- $b$ is the width and $t$ is the thickness.
+
+Length and thickness are cubed. Twice as thick bends one eighth as much. Twice as long bends eight times as much. So shorter and thicker usually beats a fancier material.
+
+Shape helps too. A tube or a channel puts its material far from the middle, so it is much stiffer than a flat strip of the same weight.
+
+## What to use where
+
+| Material | Good for | Watch out |
+| --- | --- | --- |
+| Aluminum channel, tube, angle | Frames and anything that carries load | Heavier than plastic |
+| Aluminum plate | Drivetrain and side plates | Bends sideways without standoffs |
+| Polycarbonate | Guards, ramps, parts that get hit | Flexes, costs more |
+| Acetal (Delrin) | Gears, sliding parts | Hard to bend, costs more |
+| Plywood | Fast first tries | Swells when damp |
+| Acrylic | Covers only | Cracks when hit |
+
+This follows gm0's materials guide. Teams disagree about 3D printed structure. Some build whole drivetrains with it and others keep it for brackets.
+
+## 3D prints
+
+- **PLA** is stiff and easy to print, but it can crack when hit and it goes soft in a hot car.
+- **PETG** bends more before it breaks, and it takes heat better.
+- **TPU** is rubbery. Use it for grip and bumpers.
+
+A print is weakest between its layers. Turn the part so the load runs along the layers, not across them. Printed holes often come out small, so [print a test piece](/library/cad-habits) first.
+
+## Do it
+
+1. Write down the load, the length and how much it may move.
+2. Make it from something cheap and push on it by hand.
+3. Look where it bends. Shorten that part, hold it at both ends, or make it thicker there.
+4. Weigh the part. Weight high up costs [balance](/library/center-of-mass).
+
+## Common mistakes
+
+- **Making everything thicker.** Add a second support first. It weighs less.
+- **Cutting big holes near bolts.** Cracks start there.
+- **Cutting carbon fiber without protection.** The dust is dangerous. gm0 says not to unless you know how.
+
+## Sources
+
+- [gm0: materials guide](https://gm0.org/en/latest/docs/custom-manufacturing/materials-guide.html)
+- [FTC Docs: common filaments](https://ftc-docs.firstinspires.org/en/latest/manufacturing/3d_printing/filament_choice/common_filaments/common_filaments.html)
+- [FTC Docs: tolerances in prints](https://ftc-docs.firstinspires.org/en/latest/manufacturing/3d_printing/designing_and_slicing/tolerancing/tolerancing.html)

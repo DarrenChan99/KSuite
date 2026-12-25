@@ -1,0 +1,76 @@
+---
+title: Distance sensors and what fools them
+description: They time an echo of light or sound. Anything that spoils the echo spoils the number.
+status: draft
+notTested: No sensor was tested for this page.
+---
+
+A distance sensor sends something out and waits for it to come back. A **time of flight** sensor sends light. An **ultrasonic** sensor sends sound. Both work out distance from the wait.
+
+Neither one looks at a single point. The beam spreads into a cone, and the sensor reports whatever sent the echo back.
+
+<DistanceFools />
+
+## The math
+
+$$
+\begin{gathered}
+d = \frac{c\,t}{2} \\[6pt]
+\text{spot} = 2\,d\,\tan\frac{\beta}{2} \\[6pt]
+d_\text{floor} = \frac{h}{\tan(\beta / 2)}
+\end{gathered}
+$$
+
+- $c$ is the speed of light or sound and $t$ is the time there and back. The 2 is there because the trip is made twice.
+- $\beta$ is the full angle of the cone. It is in the sensor's datasheet, often called field of view.
+- The spot is how wide the cone is at distance $d$.
+- $d_\text{floor}$ is where a level cone first touches the floor, if the sensor sits at height $h$.
+
+For example, a 25° cone at 500 mm covers a spot 222 mm wide. Mounted 100 mm up, it touches the floor 451 mm out.
+
+## Light or sound
+
+| | Light | Sound |
+| --- | --- | --- |
+| Clear panels | Often wrong, light goes through | Sees them |
+| Foam and cloth | Usually fine | Can soak up the echo |
+| Steep walls | Weak echo | Echo bounces away |
+| Speed | Depends on the model | Slower. The SDK's MaxBotix driver waits 50 ms by default |
+
+FTC Docs warns that field panels often give bad readings with light sensors.
+
+## On an FTC robot
+
+```java
+DistanceSensor front = hardwareMap.get(DistanceSensor.class, "front");
+double cm = front.getDistance(DistanceUnit.CM);
+boolean good = cm > 2 && cm < 200; // pick limits you have checked yourself
+if (good) lastGood = cm;
+```
+
+Always check the range. In the SDK, the REV 2m sensor answers 65,535 mm when it isn't ready. That is a normal looking number, not an error.
+
+These sensors are on I2C, a shared set of wires that is read one device at a time. Each read slows your loop, so read only when you need it.
+
+## Make it reliable
+
+1. Take the middle value of the last few readings. One bad echo then does nothing.
+2. Throw away jumps the robot can't make.
+3. Mount it high enough that the cone misses the floor at the distance you care about.
+4. Test on the real target, on the real field, from the angle you will use.
+
+## Common mistakes
+
+- **Two ultrasonic sensors at once.** One hears the other's ping. Take turns.
+- **A bracket in the cone.** The reading sticks at a few centimeters.
+- **Using it for position on the whole field.** Other robots drive through the beam.
+
+## Read next
+
+[When a sensor lies](/library/sensors) has rules for every sensor.
+
+## Sources
+
+- [FTC Docs: sensors](https://ftc-docs.firstinspires.org/en/latest/control_hard_compon/rc_components/sensors/sensors.html)
+- [SDK sample: REV 2m distance sensor](https://github.com/FIRST-Tech-Challenge/FtcRobotController/blob/master/FtcRobotController/src/main/java/org/firstinspires/ftc/robotcontroller/external/samples/SensorREV2mDistance.java)
+- [SDK 12 hardware source](https://repo1.maven.org/maven2/org/firstinspires/ftc/Hardware/12.0.0/Hardware-12.0.0-sources.jar), in `VL53L0X.java` and `MaxSonarI2CXL.java`

@@ -1,0 +1,70 @@
+---
+title: "Points per second: what to build"
+description: Count the seconds in one cycle. Then work on the part that wins the most points for your time.
+status: draft
+notTested: The game in the picture is invented. Use the current manual for real points.
+---
+
+Every robot repeats a **cycle**: get a game piece, go, score, come back. Your score is mostly how many cycles fit in a match and how often they work. That gives you a way to choose what to build that isn't just an opinion.
+
+<CycleWorth />
+
+## The math
+
+$$
+\begin{gathered}
+\text{points} = \frac{T}{t_c}\,p\,v \\[6pt]
+t_c = t_\text{get} + t_\text{go} + t_\text{score} + t_\text{back}
+\end{gathered}
+$$
+
+- $T$ is the scoring time in seconds and $t_c$ is the time for one cycle.
+- $p$ is the share of tries that work, from 0 to 1.
+- $v$ is the points for one success.
+
+To compare two improvements, look at the change in percent. Going from 8 s to 7 s is 14% more points. Going from 75% to 85% success is 13% more. They are nearly equal, so build the easier one.
+
+This gives an average. In a real match only whole cycles count, and the last one often doesn't finish.
+
+## Find the slow part
+
+1. Film a few practice matches.
+2. Write down when each part of each cycle starts.
+3. Average each part.
+
+| Part | Seconds (example) | Share |
+| --- | --- | --- |
+| Get | 3.0 | 38% |
+| Go | 1.5 | 19% |
+| Score | 2.0 | 25% |
+| Back | 1.5 | 19% |
+
+The numbers above are made up. Here, making the drive 20% faster saves 0.6 s. Making the pickup 20% faster also saves 0.6 s, and may be easier to build. Look for that kind of tie.
+
+## Before you build anything
+
+1. Read the scoring part of the current manual twice.
+2. List every way to score, with points and a guess at the seconds.
+3. Divide. Put points per second in one column.
+4. Add a column for how hard it is to build, and one for whether another team's robot can stop you.
+5. Pick one thing to be great at. Add a second only when the first works every time.
+
+gm0 gives the same advice: do one thing well before you add another.
+
+<Write about="how you chose what to build this season" />
+
+## Common mistakes
+
+- **Using your best cycle.** Plan with the average, and count the misses.
+- **Forgetting limits.** A goal can fill up, or a piece can run out. Then more speed is worth nothing.
+- **Ignoring your partner.** If you both need the same spot, neither of you gets your practice cycle time.
+- **Adding a mechanism late.** Weeks of driver practice may win more than a new part.
+
+## Read next
+
+[Test a change fairly](/library/fair-tests) and [Scouting](/library/scouting).
+
+## Sources
+
+- The sums are worked out on this page.
+- [gm0: design strategy](https://gm0.org/en/latest/docs/design-skills/design-strategy.html)
