@@ -61,7 +61,7 @@ public final class LoopTest {
         check(worst < 100_000_000L, "the robot loop never waits for a page that connects, even if listing OpModes takes 150 ms");
         for (Page p : pages) { p.want("hello"); }
         sleep(300);
-        boolean fine = true; for (Page p : pages) fine &= !p.closed && ordered(p);
+        boolean fine = true; for (Page p : pages) { boolean good = !p.closed && ordered(p); if (!good) System.out.println("      page " + pages.indexOf(p) + (p.closed ? " was dropped" : " is open") + ", in order with over 1000 loops: " + ordered(p)); fine &= good; }
         check(fine, "every page got every loop once, in order"); for (Page p : pages) p.close();
     }
     private static void loop(int i) { for (int k = 0; k < 30; k++) KDash.put("sig/" + word(k), Math.sin(i / 50.0 + k)); KDash.update(); }
@@ -138,7 +138,7 @@ public final class LoopTest {
         Thread t = new Thread(() -> { while (!stop[0]) { KDash.put("sig/x", 1); KDash.update(); sleep(5); } }); t.start();
         for (int i = 0; i < 20; i++) { Page p = new Page(true); KDash.start(ROBOT, "t", 0, null); if (i % 5 == 0) { KDash.setEnabled(false); KDash.setEnabled(true); KDash.start(ROBOT, "t", 0, null); } }
         sleep(1500); stop[0] = true; t.join();
-        check(threads("k-dash batch") == 1 && threads("k-dash accept") == 1 && threads("k-dash send") == 0 && threads("k-dash client") == 0, "after 24 restarts there is one of each thread and no old page");
+        check(threads("k-dash batch") == 1 && threads("k-dash accept") == 1 && threads("k-dash send") == 0 && threads("k-dash client") == 0, "after 24 restarts there is one of each thread and no old page: batch " + threads("k-dash batch") + ", accept " + threads("k-dash accept") + ", send " + threads("k-dash send") + ", client " + threads("k-dash client"));
         KDash.setEnabled(false); sleep(300);
         check(threads("k-dash") == 0, "turned off, no K Dash thread is left");
     }

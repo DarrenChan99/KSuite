@@ -3,7 +3,7 @@
 #   ./check.sh         about four minutes, plus downloads the first time (180 MB into build/)
 #   ./check.sh --mutants  only the broken variants of the Java
 #   ./check.sh --full  adds the big model, the broken variants and the Sloth bugs. Allow two hours.
-# --full needs GRADLE_HOME for the Sloth part. Needs JDK 11 to 21, curl, unzip and python3.
+# --full needs GRADLE_HOME for the Sloth part. Needs JDK 11 to 21, curl and python3.
 set -u
 cd "$(dirname "$0")"
 unset JAVA_TOOL_OPTIONS _JAVA_OPTIONS
@@ -14,7 +14,10 @@ case "${1:-}" in
   --mutants) MUTANTS=1 ;;
   *) echo "Usage: ./check.sh [--full | --mutants]"; exit 2 ;;
 esac
-LIB="$PWD/build/lib"; OUT="$(mktemp -d)"; mkdir -p "$LIB" "$OUT"/{core,coret,cli,clit,native}
+# Windows' Java wants ; between paths and D:/ paths. Git Bash has both cygpath and uname.
+SEP=:; native() { echo "$1"; }
+case "$(uname -s)" in MINGW*|MSYS*) SEP=';'; native() { cygpath -m "$1"; } ;; esac
+LIB="$(native "$PWD/build/lib")"; OUT="$(native "$(mktemp -d)")"; mkdir -p "$LIB" "$OUT"/{core,coret,cli,clit,native}
 BAD=0
 step() { echo; echo "== $1"; }
 fail() { echo "FAILED  $1"; BAD=1; }
@@ -29,10 +32,10 @@ get() {
 M=https://maven-central.storage-download.googleapis.com/maven2   # Google's official mirror of Maven Central
 get junit.jar    8e495b634469d64fb8acfa3495a065cbacc8a0fff55ce1e31007be4c16dc57d3 $M/junit/junit/4.13.2/junit-4.13.2.jar
 get hamcrest.jar 66fdef91e9739348df7a096aa384a5685f4e875584cce89386a7a47251c4d8e9 $M/org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.jar
-JUNIT="$LIB/junit.jar:$LIB/hamcrest.jar"
+JUNIT="$LIB/junit.jar$SEP$LIB/hamcrest.jar"
 core_tests() {
-  javac -Xlint:all,-options --release 8 -d "$OUT/core" core/src/main/java/com/kalipso/kload/*.java &&
-  javac -Xlint:-options --release 8 -cp "$OUT/core:$JUNIT" -d "$OUT/coret" core/src/test/java/com/kalipso/kload/*.java
+  javac -encoding utf-8 -Xlint:all,-options --release 8 -d "$OUT/core" core/src/main/java/com/kalipso/kload/*.java &&
+  javac -encoding utf-8 -Xlint:-options --release 8 -cp "$OUT/core$SEP$JUNIT" -d "$OUT/coret" core/src/test/java/com/kalipso/kload/*.java
 }
 if [ -n "$MUTANTS" ]; then
   core_tests && core/mutants.sh "$JUNIT" "$OUT/coret"
@@ -46,7 +49,7 @@ get dashboard-core.jar a08bcc14ef1704a41ff61ef1b9c20aa0a700424a602ba3831962b8798
 while read -r v name hash; do
   get "$name-$v.aar" "$hash" "$M/org/firstinspires/ftc/$name/$v/$name-$v.aar"
   mkdir -p "$LIB/sdk-$v/$name"
-  [ -f "$LIB/sdk-$v/$name/classes.jar" ] || unzip -qo "$LIB/$name-$v.aar" -d "$LIB/sdk-$v/$name"
+  [ -f "$LIB/sdk-$v/$name/classes.jar" ] || (cd "$LIB/sdk-$v/$name" && jar xf "$LIB/$name-$v.aar")
 done <<'L'
 12.0.0 FtcCommon 9a59782b3c1e25d627134b65314a8f5ed1b97e8cc3a711269e86a0d5fbc7da2a
 12.0.0 Hardware aac18059bb25bcd839c2ecd58b1cd3a320a9deec7515ab1182fc0b02b9b19613
@@ -61,24 +64,24 @@ units() { java "$@" 2>&1 | grep -vE '^\s+at |^$|^Time|^JUnit|robot says' | tee "
 
 step "The engine, on a disk that loses power"
 core_tests &&
-java -Dkload.lives="${LIVES:-300}" -cp "$OUT/core:$OUT/coret:$JUNIT" com.kalipso.kload.AllTests || fail "engine"
+java -Dkload.lives="${LIVES:-300}" -cp "$OUT/core$SEP$OUT/coret$SEP$JUNIT" com.kalipso.kload.AllTests || fail "engine"
 
 step "The laptop side, through a stand-in adb, with the real D8"
-javac -Xlint:all,-options --release 11 -cp "$OUT/core" -d "$OUT/cli" cli/src/main/java/com/kalipso/kload/cli/*.java &&
-javac -Xlint:-options --release 11 -cp "$OUT/core:$OUT/cli:$JUNIT" -d "$OUT/clit" cli/src/test/java/com/kalipso/kload/cli/*.java &&
+javac -encoding utf-8 -Xlint:all,-options --release 11 -cp "$OUT/core" -d "$OUT/cli" cli/src/main/java/com/kalipso/kload/cli/*.java &&
+javac -encoding utf-8 -Xlint:-options --release 11 -cp "$OUT/core$SEP$OUT/cli$SEP$JUNIT" -d "$OUT/clit" cli/src/test/java/com/kalipso/kload/cli/*.java &&
 units -Dfake.adb="$PWD/cli/src/test/fake-adb.sh" -Dd8.jar="$LIB/r8.jar" -Dandroid.jar="$LIB/sdk-12.0.0/RobotServer/assets/java/android.jar" \
-  -cp "$OUT/core:$OUT/cli:$OUT/clit:$JUNIT" org.junit.runner.JUnitCore com.kalipso.kload.cli.DeployTest com.kalipso.kload.cli.PackTest com.kalipso.kload.cli.LogTest || fail "laptop side"
+  -cp "$OUT/core$SEP$OUT/cli$SEP$OUT/clit$SEP$JUNIT" org.junit.runner.JUnitCore com.kalipso.kload.cli.DeployTest com.kalipso.kload.cli.PackTest com.kalipso.kload.cli.LogTest || fail "laptop side"
 
 step "The robot side, compiled and run against the real FTC SDK classes"
 # The SDK loads its native library as soon as it is touched. An empty one is enough here.
 echo 'int kload_empty;' > "$OUT/native/e.c"
-(cd "$OUT/native" && cc -shared -o libRobotCore.so e.c && cp libRobotCore.so libRobotCore.dylib) || fail "no C compiler for the empty library"
+(cd "$OUT/native" && cc -shared -o libRobotCore.so e.c && cp libRobotCore.so libRobotCore.dylib && cp libRobotCore.so RobotCore.dll) || fail "no C compiler for the empty library"
 for v in 11.0.0 12.0.0; do
   echo "SDK $v"; mkdir -p "$OUT/a$v" "$OUT/t$v"
-  L="$OUT/core:$(find "$LIB/sdk-$v" -name classes.jar -o -name 'gson-2*.jar' | tr '\n' ':')$LIB/android.jar:$JUNIT:$LIB/threeten.jar:$LIB/dashboard-core.jar"
-  javac -nowarn -Xlint:-options --release 8 -cp "$L" -d "$OUT/a$v" android/src/main/java/com/kalipso/kload/android/*.java 2>&1 | grep -A3 error:
-  javac -nowarn -Xlint:-options --release 8 -cp "$OUT/a$v:$L" -d "$OUT/t$v" $(find android/src/test -name '*.java') 2>&1 | grep -A3 error:
-  units -Djava.library.path="$OUT/native" -cp "$OUT/t$v:$OUT/a$v:$L" org.junit.runner.JUnitCore \
+  L="$OUT/core$SEP$(find "$LIB/sdk-$v" -name classes.jar -o -name 'gson-2*.jar' | tr '\n' "$SEP")$LIB/android.jar$SEP$JUNIT$SEP$LIB/threeten.jar$SEP$LIB/dashboard-core.jar"
+  javac -encoding utf-8 -nowarn -Xlint:-options --release 8 -cp "$L" -d "$OUT/a$v" android/src/main/java/com/kalipso/kload/android/*.java 2>&1 | grep -A3 error:
+  javac -encoding utf-8 -nowarn -Xlint:-options --release 8 -cp "$OUT/a$v$SEP$L" -d "$OUT/t$v" $(find android/src/test -name '*.java') 2>&1 | grep -A3 error:
+  units -Djava.library.path="$OUT/native" -cp "$OUT/t$v$SEP$OUT/a$v$SEP$L" org.junit.runner.JUnitCore \
     com.kalipso.kload.android.OpModeListTest com.kalipso.kload.android.DashboardLinkTest || fail "robot side on SDK $v"
 done
 # The Control Hub runs Android 7, which lacks these.

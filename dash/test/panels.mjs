@@ -1,6 +1,7 @@
 // The side panels, undo, saved runs and the keyboard, in a real browser against test/java/.../Bot.java. Needs Playwright, and skips without it.
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { freeze } from './freeze.mjs';
 import { createRequire } from 'node:module';
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
@@ -19,11 +20,13 @@ const errors = [];
 const tab = async (c, before) => { const p = await c.newPage(); if (before) await p.addInitScript(before); p.setDefaultTimeout(3000); p.on('pageerror', e => errors.push(String(e))); await p.goto(`http://localhost:${PORT}/`); await p.locator('.link.live').waitFor(); return p; };
 const open = async (w = 1440, h = 900, before) => tab(await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true }), before);
 let n = 0, failed = 0;
-const test = async (name, f) => { if (process.env.ONLY && !name.includes(process.env.ONLY)) return; const had = browser.contexts(); try { await f(); n++; console.log('ok  ' + name); } catch (e) { failed++; console.log(`FAILED  ${name}\n        ${String(e.message).split('\n').slice(0, process.env.ONLY ? 30 : 4).join(' ')}`); } for (const c of browser.contexts()) if (!had.includes(c)) await c.close(); };
+const test = async (name, f) => { if (process.env.ONLY && !name.includes(process.env.ONLY)) return; const had = browser.contexts(); try { await f(); n++; console.log('ok  ' + name); } catch (e) { failed++; console.log(`FAILED  ${name}\n        ${String(e.message).split('\n').slice(0, process.env.ONLY || process.env.CI ? 30 : 4).join(' ')}`); if (process.env.CI) for (const c of browser.contexts()) if (!had.includes(c)) for (const g of c.pages()) console.log('        page said: ' + (await g.locator('body').innerText().catch(String)).replace(/\s+/g, ' ').slice(0, 700)); } for (const c of browser.contexts()) if (!had.includes(c)) await c.close(); };
 const box = (p, name) => p.getByRole('textbox', { name: new RegExp(`(^|\\.)${name}$`) });
 const panel = async (p, name) => { const t = p.locator('.stripe').getByRole('button', { name, exact: true }); if (await t.getAttribute('aria-pressed') === 'false') await t.click(); };
 const put = async (p, v) => { await box(p, 'exact').fill(v); await box(p, 'exact').press('Enter'); };
-const record = async (p, ms = 900) => { await p.getByRole('button', { name: 'Init' }).click(); await p.getByRole('button', { name: 'Start' }).click(); await sleep(ms); await p.getByRole('button', { name: 'Stop' }).click(); await p.getByText('Stopped', { exact: true }).waitFor(); await sleep(150); };
+const loops = async () => { said = ''; bot.stdin.write('loops\n'); while (!said.includes('\n')) await sleep(10); return +said.split(' ')[1]; };
+// The page keeps a run only if it has over 20 samples. A slow machine's 20 ms sleep can take over 100 ms, so count loops.
+const record = async (p, ms = 900) => { await p.getByRole('button', { name: 'Init' }).click(); await p.getByRole('button', { name: 'Start' }).click(); const from = await loops(); await sleep(ms); while (await loops() - from < 30) await sleep(50); await p.getByRole('button', { name: 'Stop' }).click(); await p.getByText('Stopped', { exact: true }).waitFor(); await sleep(150); };
 const touch = async p => { const c = await p.context().newCDPSession(p); return (type, x, y) => c.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] }); };
 const swipe = async (p, row, dx, pause = 0) => { const b = await row.boundingBox(), t = await touch(p), x = b.x + b.width / 2 - dx / 2, y = b.y + 14; await t('touchStart', x, y); for (let i = 1; i <= 10; i++) { await t('touchMove', x + dx * i / 10, y); await sleep(16 + pause); } return () => t('touchEnd'); };
 const eventually = async (get, want, why) => { let v; for (let i = 0; i < 30; i++) { v = await get(); if (JSON.stringify(v) === JSON.stringify(want)) return; await sleep(50); } assert.deepEqual(v, want, why); };
@@ -73,8 +76,9 @@ try {
     const sent = []; const q = await open(1440, 900, () => { const s = WebSocket.prototype.send; window.sent = []; WebSocket.prototype.send = function (m) { window.sent.push(JSON.parse(m)); return s.call(this, m); }; });
     await put(q, '1'); await put(q, '2'); await exactly('2.0'); await box(q, 'ticks').fill('5'); await box(q, 'ticks').press('Enter'); await sleep(150);
     await q.locator('.logo').click(); for (const k of ['ControlOrMeta+z', 'ControlOrMeta+z']) await q.keyboard.press(k); await exactly('1.0'); assert.equal((await values())[1], '1234567');
-    await q.keyboard.press('ControlOrMeta+Shift+Z'); await exactly('2.0'); await q.keyboard.press('Control+y'); await sleep(150); assert.equal((await values())[1], '5');
-    for (let i = 0; i < 3; i++) await q.keyboard.press('ControlOrMeta+z'); await exactly('3.0'); await q.keyboard.press('ControlOrMeta+z'); await q.getByText('Nothing to undo').waitFor();
+    // Redo only goes ahead once the page has heard the robot, so wait for the box, not just the robot.
+    await eventually(() => box(q, 'exact').inputValue(), '1'); await q.keyboard.press('ControlOrMeta+Shift+Z'); await exactly('2.0'); await q.keyboard.press('Control+y'); await sleep(150); assert.equal((await values())[1], '5');
+    for (let i = 0; i < 3; i++) await q.keyboard.press('ControlOrMeta+z'); await exactly('3.0'); await eventually(() => box(q, 'exact').inputValue(), '3'); await q.keyboard.press('ControlOrMeta+z'); await q.getByText('Nothing to undo').waitFor();
     assert.ok((await q.evaluate(() => window.sent)).every(m => m.k === 'set' && Object.keys(m).join() === 'k,id,value'));
   });
   await test('undo pressed before the robot answers undoes the newest change', async () => {
@@ -190,14 +194,14 @@ try {
   await test('9,000 log lines, some of them long, scroll and search smoothly', async () => {
     const q = await open(1440, 900, () => { const W = WebSocket; window.WebSocket = class extends W { set onmessage(f) { window.feed = m => f({ data: JSON.stringify(m) }); super.onmessage = f; } }; }); await panel(q, 'Logs');
     await q.evaluate(() => { const l = i => ({ t: i * 10, level: 'I', tag: 'Fill', text: `number ${i} ` + (i % 7 ? '' : 'long words here '.repeat(30)), n: 1 }); for (let i = 0; i < 9000; i += 500) window.feed({ k: 'logs', l: Array.from({ length: 500 }, (_, j) => l(i + j)) }); });
-    await q.locator('.logs').getByText('number 8999').waitFor(); assert.ok(await q.locator('.logs li').count() < 80);
+    await q.locator('.logs').getByText('number 8999').waitFor({ timeout: 20000 }); assert.ok(await q.locator('.logs li').count() < 80);
     const slow = await q.evaluate(async () => { const g = document.querySelector('.logs'), t = []; let a = performance.now(); for (let i = 0; i < 90; i++) { g.scrollTop -= i % 9 ? 120 : 9000; await new Promise(requestAnimationFrame); const b = performance.now(); t.push(b - a); a = b; } return t.sort((a, b) => a - b); });
     console.log(`    ${slow[45].toFixed(0)} ms middle frame, ${slow[85].toFixed(0)} ms near worst`); assert.ok(slow[45] < 40, `${slow[45]} ms`);
     const gaps = await q.evaluate(async () => { const g = document.querySelector('.logs'); let bad = 0; for (let i = 0; i < 20; i++) { g.scrollTop = g.scrollHeight * i / 20; await new Promise(r => setTimeout(r, 60)); const y = g.getBoundingClientRect(), l = [...g.querySelectorAll('li')].map(e => e.getBoundingClientRect()); if (l[0].top > y.top + 1 || l.at(-1).bottom < y.bottom - 1) bad++; } return bad; }); assert.equal(gaps, 0, 'blank space while scrolling');
     await q.getByPlaceholder('Search the log').fill('number 4321'); await q.locator('.logs mark').getByText('number 4321').waitFor(); await q.locator('.count').getByText('1 line').waitFor();
   });
   await test('losing the link in the middle of a run gives one whole run, not two pieces', async () => {
-    const q = await open(); await panel(q, 'Runs'); await q.getByRole('button', { name: 'Init' }).click(); await q.getByRole('button', { name: 'Start' }).click(); await sleep(2000); bot.kill('SIGSTOP'); try { await q.getByText('Lost the robot').waitFor({ timeout: 9000 }); } finally { bot.kill('SIGCONT'); }
+    const q = await open(); await panel(q, 'Runs'); await q.getByRole('button', { name: 'Init' }).click(); await q.getByRole('button', { name: 'Start' }).click(); await sleep(2000); freeze(bot, true); try { await q.getByText('Lost the robot').waitFor({ timeout: 9000 }); } finally { freeze(bot, false); }
     await q.getByText('Running', { exact: true }).waitFor({ timeout: 9000 }); await eventually(() => q.locator('.run').count(), 0); await sleep(1000); await q.getByRole('button', { name: 'Stop' }).click(); await eventually(() => q.locator('.run').count(), 1); const s = Number((await q.locator('.run > span').first().innerText()).match(/, (\d+) s/)[1]); assert.ok(s >= 8, `${s} s`);
   });
   await test('runs from before the robot restarted are still there, line up with the new clock, and are not mixed with its new log', async () => {

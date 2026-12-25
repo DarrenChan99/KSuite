@@ -1,11 +1,13 @@
 // Runs the real Java server and the real agent bridge against each other. Start with: node dash/test/test.mjs
 import { spawn } from 'node:child_process';
 import net from 'node:net';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 const root = fileURLToPath(new URL('..', import.meta.url)), req = createRequire(root + 'agent/package.json');
-const WebSocket = req('ws'), { Client } = await import(req.resolve('@modelcontextprotocol/sdk/client/index.js').replace('/cjs/', '/esm/')), { StdioClientTransport } = await import(req.resolve('@modelcontextprotocol/sdk/client/stdio.js').replace('/cjs/', '/esm/'));
+// A file: address, because Windows refuses to import a bare D:\ path.
+const esm = f => pathToFileURL(req.resolve(`@modelcontextprotocol/sdk/client/${f}.js`).replace(/([\\/])cjs\1/, '$1esm$1')).href;
+const WebSocket = req('ws'), { Client } = await import(esm('index')), { StdioClientTransport } = await import(esm('stdio'));
 const PORT = 18003, sleep = ms => new Promise(r => setTimeout(r, ms));
 const sim = spawn('java', ['-cp', root + 'build/classes', 'org.firstinspires.ftc.teamcode.sim.Main', root + 'ui/dist', PORT], { stdio: ['ignore', 'pipe', 'ignore'] });
 await new Promise(r => sim.stdout.once('data', r));

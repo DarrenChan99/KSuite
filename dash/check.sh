@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")"
 rm -rf build/classes; mkdir -p build/classes
-javac --release 8 -Xlint:-options -d build/classes $(find core/src sim/src test/java -name '*.java')
+javac -encoding utf-8 --release 8 -Xlint:-options -d build/classes $(find core/src sim/src test/java -name '*.java')
 (cd ui && npm run -s build >/dev/null)
 java -cp build/classes org.ksuite.dash.Scan build/scan.txt build/classes 2>/dev/null
 grep -q 'use Flywheel Tuner' build/scan.txt

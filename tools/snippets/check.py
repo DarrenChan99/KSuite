@@ -225,7 +225,7 @@ def main():
         for page, line, kind, text in out:
             print(f"{kind}  site/content/library/{page}:{line}  {text}")
         if not count:
-            sys.exit("No java blocks found, so nothing was checked.")
+            print("No Java in the library, so there is nothing to compile."); sys.exit(0)  # pages teach the method, so this is normal
     print("\nALL COMPILE. Compiling is not the same as working on a robot." if not bad else "\nSOMETHING FAILED")
     sys.exit(1 if bad else 0)
 

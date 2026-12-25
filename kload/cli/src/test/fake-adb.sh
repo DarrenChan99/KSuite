@@ -33,7 +33,10 @@ case "$1" in
     case "$FAKE_MODE" in
       cut) head -c 100 "$2" > "$to"; echo "adb: error: failed to copy: connection reset"; exit 1 ;;
       cut-quietly) head -c 100 "$2" > "$to" ;;
-      flip) cp "$2" "$to"; printf 'X' | dd of="$to" bs=1 seek=200 conv=notrunc 2>/dev/null ;;
+      flip)
+        # The byte written must differ from the one there, which is X about once in 256 bundles.
+        c=X; [ "$(dd if="$2" bs=1 skip=200 count=1 2>/dev/null)" = X ] && c=Y
+        cp "$2" "$to"; printf %s "$c" | dd of="$to" bs=1 seek=200 conv=notrunc 2>/dev/null ;;
       hang) exec sleep 60 ;;
       *) cp "$2" "$to" ;;
     esac

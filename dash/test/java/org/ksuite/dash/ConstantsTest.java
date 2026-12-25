@@ -37,7 +37,7 @@ public final class ConstantsTest {
         restart();
 
         // Pass a folder of compiled classes to check a real robot app instead of the simulator.
-        Scan s = new Scan(); s.dir(new java.io.File(a.length > 0 ? a[0] : here.getPath()));
+        Scan s = new Scan(); s.dir(a.length > 0 ? new java.io.File(a[0]) : new java.io.File(here.toURI()));
         java.util.List<String> tune = new java.util.ArrayList<>();
         java.util.Map<String, java.util.List<String>> back = Scan.parse(new java.io.StringReader(s.text()), tune);
         check(!tune.isEmpty() && !back.isEmpty() && back.equals(s.result()), "the robot reads back the same list the laptop wrote: " + tune.size() + " classes, " + back.size() + " OpModes");

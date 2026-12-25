@@ -1,6 +1,7 @@
 // Drives the built page in a real browser against test/java/.../Bot.java. Needs Playwright, and skips without it.
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { freeze } from './freeze.mjs';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 let chromium;
@@ -59,7 +60,7 @@ try {
     assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('k-dash-copy-1')).folder), '/Users/me/My Robot/');
     await p.getByRole('button', { name: 'Choose what to copy' }).click(); await p.keyboard.press('Escape'); assert.equal(await p.locator('.sheet').count(), 0);
   });
-  await test('a frozen robot is reported, and the page recovers by itself', async () => { await p.getByRole('button', { name: 'Init' }).click(); await p.getByRole('button', { name: 'Start' }).click(); await p.getByText('Running').waitFor(); bot.kill('SIGSTOP'); try { await p.getByText('Lost the robot').waitFor({ timeout: 8000 }); } finally { bot.kill('SIGCONT'); } await p.getByText('Test robot').waitFor({ timeout: 8000 }); });
+  await test('a frozen robot is reported, and the page recovers by itself', async () => { await p.getByRole('button', { name: 'Init' }).click(); await p.getByRole('button', { name: 'Start' }).click(); await p.getByText('Running').waitFor(); freeze(bot, true); try { await p.getByText('Lost the robot').waitFor({ timeout: 8000 }); } finally { freeze(bot, false); } await p.getByText('Test robot').waitFor({ timeout: 8000 }); });
   await test('a robot that restarts mid-run is found again, and the run is kept', async () => { await sleep(1500); if (!await p.getByText('Running').count()) await p.getByText('Running').waitFor({ timeout: 3000 }); bot.kill('SIGKILL'); await p.getByText('Lost the robot').waitFor(); await robot(); await p.getByText('Test robot').waitFor({ timeout: 8000 }); await p.locator('.stripe').getByRole('button', { name: 'Runs' }).click(); assert.ok(await p.locator('.run').count() >= 1); });
   await test('a drag that the system cancels lets go of the constant', async () => {
     const q = await open(), l = q.locator('.nm.drag').first(), b = await l.boundingBox(), c = await q.context().newCDPSession(q), at = x => [{ x: b.x + x, y: b.y + 8 }], v = () => q.locator('.num input').first().inputValue(), was = await v();
