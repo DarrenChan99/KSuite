@@ -47,7 +47,10 @@ The gain stops the robot from chasing one noisy run. The filter stops it from le
 Take the simplest mechanism, where the output is $p$ times the command. Put that into the rule and the miss becomes
 
 $$
-e_{k+1} = (1 - \gamma p)\,e_k \quad\Rightarrow\quad \text{shrinks when } |1 - \gamma p| < 1
+\begin{gathered}
+e_{k+1} = (1 - \gamma p)\,e_k \\
+\text{shrinks when } |1 - \gamma p| < 1
+\end{gathered}
 $$
 
 A real mechanism lags, so the test is made at every frequency $\omega$:

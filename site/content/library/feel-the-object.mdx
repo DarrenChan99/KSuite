@@ -94,7 +94,10 @@ The start spike mostly cancels, never fully: a different battery, more friction 
 **CUSUM, a running total.** Add up how far each reading is above normal, and don't let the total go below zero:
 
 $$
-S_k = \max\big(0,\; S_{k-1} + (r_k - \mu_0 - \kappa)\,\Delta t\big), \qquad \text{fire when } S_k > h
+\begin{gathered}
+S_k = \max\big(0,\; S_{k-1} + (r_k - \mu_0 - \kappa)\,\Delta t\big) \\
+\text{fire when } S_k > h
+\end{gathered}
 $$
 
 $\Delta t$ is the time between readings, $\mu_0$ is the normal value of $r$, $\kappa$ an allowance (NIST's handbook uses half the step you want to catch) and $h$ the level that fires. A small, steady push adds up and fires where a threshold would miss it. After a steady step of $\Delta$ amps above $\mu_0$, it fires about $h/(\Delta - \kappa)$ seconds later: with $h = 0.08$ A·s and $\kappa = 0.5$ A, a 1.5 A step takes 80 ms. A step smaller than $\kappa$ never adds up.

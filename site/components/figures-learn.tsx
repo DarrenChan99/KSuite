@@ -62,7 +62,7 @@ export function IlcRuns() {
     <Curve p={line(M.WANT)} color={AMBER} width={1.8} dash="7 6" />
     {runs.slice(0, upto).map((r, k) => <g key={k} opacity={k ? 0.12 + 0.05 * k : 0.8}><Curve p={line(r.y)} color={k ? BLUE : CORAL} width={1.4} /></g>)}
     <Curve p={line(runs[upto].y)} color={upto ? BLUE : CORAL} />
-    <Label x={a.X(1.02)} y={a.Y(1.32)} size={16} color={AMBER}>dashes: wanted</Label>
+    <Label x={phone ? a.R : a.X(1.02)} y={a.Y(1.32)} anchor={phone ? 'end' : undefined} size={16} color={AMBER}>dashes: wanted</Label>
     <Label x={a.L} y={a.T + 30} anchor="start" size={16} color={CORAL}>run 0</Label><Label x={a.L + 58} y={a.T + 30} anchor="start" size={16} color={BLUE}>run {upto}</Label>
     <Axes a={b} xs={[0, 2, 4, 6, 8, 10]} ys={[0]} xl="run" yl="miss" />
     {runs.map((r, k) => <rect key={k} x={b.X(k - 0.3)} width={b.X(0.3) - b.X(-0.3)} y={b.Y(Math.min(2, r.miss))} height={b.B - b.Y(Math.min(2, r.miss))} rx={3} fill={k === upto ? (k ? BLUE : CORAL) : '#4a4a4a'} opacity={k <= upto ? 1 : 0.35} />)}
