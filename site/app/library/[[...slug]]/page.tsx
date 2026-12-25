@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { Pencil } from 'lucide-react';
 import { DocsBody, DocsPage } from 'fumadocs-ui/layouts/docs/page';
 import defaults from 'fumadocs-ui/mdx';
-import { iconFor, neighbours, source } from '@/lib/source';
+import { iconFor, neighbours, slugOf, source } from '@/lib/source';
 import * as diagrams from '@/components/diagrams';
 import { Icon } from '@/components/icons';
 import { Pages } from '@/components/shelf';
@@ -27,7 +27,7 @@ export default async function Page({ params }: P) {
     <DocsBody><Body components={{ ...defaults, Pages } as any} /></DocsBody>
   </DocsPage>;
   return <DocsPage toc={toc} tableOfContent={{ style: 'clerk' }} footer={{ items: neighbours(page.url) }}>
-    <div className="lib-head"><Icon name={iconFor(page)} /><h1>{d.title}{d.status === 'draft' && <span className="draft">Draft</span>}</h1><p>{d.description}</p><Byline d={d} />
+    <div className="lib-head"><Icon name={iconFor(page)} page={slugOf(page)} /><h1>{d.title}{d.status === 'draft' && <span className="draft">Draft</span>}</h1><p>{d.description}</p><Byline d={d} />
       <div className="lib-do">{process.env.K_WRITE && <a className="lib-edit" href={`${process.env.K_WRITE}/#${page.slugs.join('/')}`}><Pencil />Edit</a>}</div></div>
     <DocsBody><CopySelection /><Body components={{ ...defaults, ...diagrams, span, Write, Pages } as any} /></DocsBody>
     <Testing d={d} />

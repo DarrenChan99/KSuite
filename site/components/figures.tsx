@@ -115,15 +115,6 @@ export function RezeroGates() {
   </Figure>;
 }
 
-export function FiveChecks() {
-  const { ref, w, phone } = useWidth(), c = [['Compiles', 'agent', 'valid Java'], ['Laptop test', 'agent', 'the logic'], ['Replay', 'agent', 'the bad run'], ['Bench', 'you', 'wheels up'], ['Robot run', 'you', 'the number']];
-  const look = (who: string, i: number) => ({ stroke: who === 'you' ? AMBER : BLUE, fill: who === 'you' ? '#2b2619' : '#1d2a33', seed: i + 2 });
-  if (phone) return <Figure svg={ref} w={w} h={352} label="Five checks, each proving more than the last">{c.map(([n, who, what], i) => { const k = w * (0.52 + i * 0.12) - 6, y = 8 + (4 - i) * 54; return <g key={n}><Box x={3} y={y} w={k} h={48} {...look(who, i)} /><Label x={16} y={y + 21} anchor="start" size={17}>{n}</Label><Label x={16} y={y + 40} size={14} anchor="start" color="#a8a8a8">{what}</Label></g>; })}
-    <Label x={4} y={308} color={BLUE} anchor="start" size={17}>blue: your agent can do it</Label><Label x={4} y={334} color={AMBER} anchor="start" size={17}>amber: a person has to</Label></Figure>;
-  return <Figure svg={ref} h={270} label="Five checks, each proving more than the last">{c.map(([n, who, what], i) => { const x = 14 + i * 132, y = 178 - i * 34; return <g key={n}><Box x={x} y={y} w={120} h={250 - y} {...look(who, i)} /><Label x={x + 60} y={y + 27}>{n}</Label><Label x={x + 60} y={y + 50} size={15} color="#a8a8a8">{what}</Label></g>; })}
-    <Label x={16} y={36} color={BLUE} anchor="start">blue: your agent can do it</Label><Label x={16} y={62} color={AMBER} anchor="start">amber: a person has to</Label></Figure>;
-}
-
 /** Two ways to handle a sensor that dies mid-run. */
 export function SensorLies() {
   const { ref, w, phone } = useWidth(), [mode, set] = useState(0), a = useAxes(0, 6, -40, 100, w, 320), truth = (t: number) => 60 * Math.sin(t / 1.9), bad = (t: number) => t > 3.2;

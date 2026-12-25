@@ -28,8 +28,7 @@ ok('lift states: a press while busy is forgotten, and a jam either way ends', ()
   // The SDK latches a press until it is asked about (GamepadStateChanges).
   const run = ask => { let latch = false, s = 0; const wasPressed = () => { const p = latch; latch = false; return p; }; for (let i = 0; i < 9; i++) { if (i === 0 || i === 2) latch = true; const p = ask === 'always' ? wasPressed() : s === 0 && wasPressed(); if (s === 0) { if (p) s = 1; } else if (i % 2 === 0) s = (s + 1) % 4; } return s; };
   assert.equal(run('always'), 0); assert.notEqual(run('only when waiting'), 0);
-  const java = page('state-machines'); assert.ok(java.indexOf('gamepad2.xWasPressed()') < java.indexOf('switch (state)')); assert.equal(java.split('inState.seconds() > 2.0').length, 3);
-  assert.match(readFileSync(new URL('../components/figures-code.tsx', import.meta.url), 'utf8'), /'took too long', \[null, 3, null, 0\]/);
+  const java = page('state-machines'); assert.ok(java.indexOf('gamepad2.xWasPressed()') < java.indexOf('switch (state)')); assert.ok(java.split('inState.seconds() > 2.0').length >= 3, 'both moving states need a time limit');
 });
 ok('jam: letting go must last, or the motor sits at stall nearly all the time', () => {
   const stalled = latch => { let since = 0, jam = false, on = true, hot = 0; for (let i = 0; i < 500; i++) { if (!on) since = 0; const over = since > 0.3; jam = latch ? jam || over : over; on = !jam; if (on) hot++; since += 0.02; } return hot / 500; };

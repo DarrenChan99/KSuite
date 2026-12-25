@@ -1,12 +1,13 @@
 # K Design
 
-The parts of an FTC robot as a tree: Robot in the middle, then subsystems, then the questions inside each, then the ways to answer them. Open a component to see it move, put in your own numbers, see how it breaks, and set two or three side by side. The longer reading is folded under More. It never picks for you.
+The parts of an FTC robot as a tree of small drawings: Robot in the middle, then the subsystems, then every part, grouped on its branch. Any part is two clicks from the start. Open one to see it move, put in your own numbers, read what it gives and costs and how it breaks, and set two or three side by side. The longer reading is folded. It never picks for you.
 
 Double-click `index.html`. It also works hosted on its own at `/k-design/`. No build, no network, no packages.
 
 ## Using it
-- Click or press Enter to open. Arrow keys go round in order (right opens, left goes back). Esc or Backspace goes up, Home goes to Robot, `/` searches.
-- Every place has its own address: `index.html#casc`, `index.html#compare=cont,casc`.
+- Point at a picture, or Tab to it, and it moves and says what it is. Click, tap or press Enter to open.
+- Arrow keys step through the pictures. Esc or Backspace goes up, Home goes to Robot, `/` searches.
+- Every place has its own address: `index.html#casc`, `index.html#compare=cont,casc`. The start of a name works too (`#cascade`), and a branch (`#strung`) opens its subsystem there.
 - Drawings play by themselves until you touch the slider. With "reduce motion" on, they wait.
 - "Reverse stringing" means continuous stringing here, and search finds it.
 
@@ -14,7 +15,8 @@ Double-click `index.html`. It also works hosted on its own at `/k-design/`. No b
 | Path | What | Who changes it |
 |---|---|---|
 | `core/data.js` | the tree, the words, the sources | us |
-| `core/scenes.js` | the drawings | us |
+| `core/scenes.js` | the moving drawings | us |
+| `core/art.js` | the small pictures: a drawing cropped, or its own | us |
 | `core/geom.js` | mechanism math the drawings use | us |
 | `core/calc.js` | "try your numbers" math | us |
 | `core/app.js`, `style.css`, `tex.js`, `ink.js` | the page | us |
@@ -29,7 +31,7 @@ Slider names for `values` and `robot.json` are the `key` fields in `core/calc.js
 - The calculators are simple statics and a straight line motor model. Nothing here has been tested on a robot.
 
 ## Check
-`node check.mjs` tests the data, that lift strings keep their length, stage and gear ratios, that both lifts conserve energy, every calculator against a number worked out by hand and at the ends of every slider, and the files. It does not open a browser.
+`node check.mjs` tests the data, that every subsystem and part has a picture and a label of three words or fewer, that lift strings keep their length, stage and gear ratios, that both lifts conserve energy, every calculator against a number worked out by hand and at the ends of every slider, and the files. It does not open a browser.
 
 Physics and how to test it live in K Library; components link to `/library/<page>`.
 

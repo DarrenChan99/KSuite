@@ -6,15 +6,11 @@ status: draft
 notTested: The example is a sketch. It has not run on a robot.
 ---
 
-A lift that raises, dumps and lowers has steps. Writing them with `sleep()` freezes the rest of the robot. A state machine doesn't wait. It remembers which step it is on, checks once a loop whether to move on, and lets the loop continue.
+A state machine remembers which step it is on, checks once a loop whether to move on, and never waits. That way a lift can raise, dump and lower while you keep driving. With `sleep()`, everything else freezes.
 
-It has three parts: a list of states, what to do in each one, and what ends each one.
+<LiftRun />
 
-<Auto>
-  <LiftStates />
-</Auto>
-
-Press the events in a strange order. A state ignores anything it isn't waiting for, and that is what makes this safe when a driver mashes buttons.
+A state ignores any event it isn't waiting for, so a driver mashing buttons does no harm. Try it with the buttons.
 
 ## The steps
 
@@ -32,13 +28,24 @@ Keep two things between loops: which state you are in (WAITING, RAISING, DUMPING
 
 The lift motor is already in `RUN_TO_POSITION`, so it needs only a target and a power. It moves as soon as it has both. Start low, as here, and keep hands clear. The power, 20 ticks, 0.5 s and 2 s are examples. Pick yours by watching the lift.
 
+```java title="Two ways out of RAISING"
+String state = "RAISING"; // keep between loops
+ElapsedTime inState = new ElapsedTime(); // too
+// inside case RAISING, and nowhere else:
+boolean there =
+    Math.abs(motor.getCurrentPosition() - 1000) < 20;
+if (there) { state = "DUMPING"; inState.reset(); }
+else if (inState.seconds() > 2.0) {
+    state = "LOWERING"; inState.reset(); }
+```
+
+`1000` is the top in ticks and `20` is close enough. Change both for your lift. The `else if` is the way out when the lift jams.
+
 The SDK remembers a press until you ask about it. If only WAITING asked, an X pressed while the lift is moving would wait, then raise the lift again by itself.
 
 ## Give every wait a way out
 
-Each state that moves something should end two ways: it got there, or it took too long. Without the 2 second limit, a jammed lift stays in RAISING and pushes for the rest of the match.
-
-Decide what "too long" does. Here a jam on the way up brings the lift down, and a jam on the way down turns the motor off. Whatever you choose, show it to the driver and put it in the log.
+Each state that moves something ends two ways: it got there, or it took too long. Without the limit, a jammed lift stays in RAISING and pushes for the rest of the match. Here a jam going up brings the lift down, and a jam going down turns the motor off. Show the driver, and put it in the log.
 
 ## When you don't need one
 

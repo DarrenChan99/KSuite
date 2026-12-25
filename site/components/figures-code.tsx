@@ -9,46 +9,6 @@ function Card({ x, y, w, h, a, b, size = 17, stroke = INK, fill = FILL, seed, co
   const m = x + w / 2, c = y + h / 2; return <><Box x={x} y={y} w={w} h={h} stroke={stroke} fill={fill} seed={seed} /><Label x={m} y={b ? c - 3 : c + 6} size={size} color={color}>{a}</Label>{b && <Label x={m} y={c + 17} size={14} color={SOFT}>{b}</Label>}</>;
 }
 
-/** Sense, decide, act, and round again. */
-export function RobotLoop() {
-  const { ref, w, phone } = useWidth(), S = [['Sense', 'read each sensor once', BLUE, '#22303a'], ['Decide', 'turn numbers into powers', INK, FILL], ['Act', 'send the powers', GREEN, '#1f3329']], label = 'A loop: sense, decide, act, then the robot moves and it all starts again';
-  if (phone) { const bw = Math.min(210, w - 90), x = 10; return <Figure svg={ref} w={w} h={330} label={label}>
-    {S.map(([a, b, c, f], i) => <g key={a}><Card x={x} y={14 + i * 100} w={bw} h={64} a={a} b={b} stroke={c} fill={f} seed={i + 3} />{i < 2 && <Arrow a={[x + bw / 2, 80 + i * 100]} b={[x + bw / 2, 111 + i * 100]} />}</g>)}
-    <Path d={`M${x + bw + 4} 246 H${x + bw + 34} V46`} stroke={DIM} /><Arrow a={[x + bw + 34, 46]} b={[x + bw + 5, 46]} stroke={DIM} /><Label x={x + bw / 2} y={308} size={16} color={SOFT}>the robot moves, then again</Label>
-  </Figure>; }
-  return <Figure svg={ref} h={200} label={label}>
-    {S.map(([a, b, c, f], i) => <g key={a}><Card x={14 + i * 232} y={26} w={188} h={76} a={a} b={b} stroke={c} fill={f} size={20} seed={i + 3} />{i < 2 && <Arrow a={[205 + i * 232, 64]} b={[243 + i * 232, 64]} />}</g>)}
-    <Path d="M572 104 V158 H108" stroke={DIM} /><Arrow a={[108, 158]} b={[108, 106]} stroke={DIM} /><Label x={340} y={184} size={16} color={SOFT}>the robot moves, and the loop runs again</Label>
-  </Figure>;
-}
-
-/** Two sets of axes FTC teams meet. The Pinpoint sample uses the first, the FTC field definition the second. */
-export function RobotSigns() {
-  const { ref, w, phone } = useWidth(), pw = phone ? w : 340, one = (ox: number, oy: number, robot: boolean) => { const cx = ox + pw / 2, cy = oy + 150, L = 88, r = 58, at = (d: number): [number, number] => [cx + r * Math.cos(d * Math.PI / 180), cy - r * Math.sin(d * Math.PI / 180)], s = at(200), e = at(318);
-    return <g><Label x={cx} y={oy + 22} color={SOFT} size={16}>{robot ? 'on the robot (Pinpoint)' : 'on the field, from the red wall'}</Label>
-      {robot ? <><Box x={cx - 27} y={cy - 27} w={54} h={54} fill={FILL} /><Line p={[[cx - 9, cy + 6], [cx, cy - 9], [cx + 9, cy + 6]]} /></> : <><Box x={cx - 112} y={cy - 94} w={224} h={188} stroke="#5a5a5a" /><Line p={[[cx - 104, cy + 94], [cx + 104, cy + 94]]} stroke={CORAL} width={4} /></>}
-      <Arrow a={[cx, cy - (robot ? 32 : 0)]} b={[cx, cy - L]} stroke={BLUE} width={2.4} /><Arrow a={robot ? [cx - 32, cy] : [cx, cy]} b={[robot ? cx - L : cx + L, cy]} stroke={GREEN} width={2.4} />
-      <Label x={cx + 12} y={cy - L + 8} anchor="start" color={BLUE} size={16}>{robot ? '+x forward' : '+y away'}</Label><Label x={robot ? cx - L - 6 : cx + 82} y={robot ? cy + 26 : cy + 24} anchor={robot ? 'middle' : 'end'} color={GREEN} size={16}>{robot ? '+y left' : '+x right'}</Label>
-      <Path d={`M${s[0]} ${s[1]} A${r} ${r} 0 0 0 ${e[0]} ${e[1]}`} stroke={AMBER} width={2.2} /><Arrow a={at(308)} b={at(322)} stroke={AMBER} width={2.2} /><Label x={cx} y={cy + 82} color={AMBER} size={16}>+ turn</Label></g>; };
-  return <Figure svg={ref} w={w} h={phone ? 530 : 262} label="Two sets of axes. On the robot x is forward and y is left. On the FTC field x is right and y points away from the red wall. Both turn counterclockwise">
-    {one(0, 0, true)}{phone ? one(0, 264, false) : one(340, 0, false)}
-  </Figure>;
-}
-
-/** What the SDK calls, and when. */
-export function OpModeLife() {
-  const { ref, w, phone } = useWidth(), P = [['init()', 'once', 'before'], ['init_loop()', 'again and again', 'waitForStart()'], ['start()', 'once', 'after'], ['loop()', 'again and again', 'waitForStart()'], ['stop()', 'once', 'runOpMode() ends']], B = [['INIT', 0], ['START', 2], ['STOP', 4]] as [string, number][], label = 'INIT calls init once, then init_loop again and again. START calls start once, then loop again and again. STOP calls stop once';
-  if (phone) { const x = 94, bw = w - x - 8; return <Figure svg={ref} w={w} h={372} label={label}>
-    {P.map(([a, b], i) => { const y = 14 + i * 72; return <g key={a}><Card x={x} y={y} w={bw} h={54} a={a} b={b} stroke={b === 'once' ? INK : BLUE} fill={b === 'once' ? FILL : '#22303a'} seed={i + 2} />{i < 4 && <Arrow a={[x + bw / 2, y + 55]} b={[x + bw / 2, y + 70]} />}</g>; })}
-    {B.map(([n, i]) => <g key={n}><Label x={4} y={14 + i * 72 + 33} anchor="start" color={AMBER} size={16}>{n}</Label><Arrow a={[64, 14 + i * 72 + 27]} b={[90, 14 + i * 72 + 27]} stroke={AMBER} /></g>)}
-  </Figure>; }
-  const W = [92, 136, 92, 136, 92], X = W.map((_, i) => 14 + W.slice(0, i).reduce((s, v) => s + v + 26, 0));
-  return <Figure svg={ref} h={150} label={label}>
-    {P.map(([a, b], i) => <g key={a}><Card x={X[i]} y={64} w={W[i]} h={64} a={a} b={b} stroke={b === 'once' ? INK : BLUE} fill={b === 'once' ? FILL : '#22303a'} seed={i + 2} />{i < 4 && <Arrow a={[X[i] + W[i] + 3, 96]} b={[X[i + 1] - 4, 96]} />}</g>)}
-    {B.map(([n, i]) => <g key={n}><Label x={X[i] + W[i] / 2} y={26} color={AMBER}>{n}</Label><Arrow a={[X[i] + W[i] / 2, 34]} b={[X[i] + W[i] / 2, 60]} stroke={AMBER} /></g>)}
-  </Figure>;
-}
-
 /** What the driver's thumb gives, and what the robot gets. */
 export function StickShape() {
   const { ref, w } = useWidth(), [dead, setD] = useState(0.05), [curve, setC] = useState(2), a = useAxes(0, 1, 0, 1, w, 310), half = stick(0.5, dead, curve);
@@ -72,55 +32,6 @@ export function LoopBudget() {
   </Figure>;
 }
 
-const STATES = ['WAITING', 'RAISING', 'DUMPING', 'LOWERING'], EVENTS: [string, (number | null)[]][] = [['X pressed', [1, null, null, null]], ['at the top', [null, 2, null, null]], ['0.5 s passed', [null, null, 3, null]], ['at the bottom', [null, null, null, 0]], ['took too long', [null, 3, null, 0]]];
-/** Press an event and see whether this state cares. */
-export function LiftStates() {
-  const { ref, w, phone } = useWidth(), [s, set] = useState(0), [said, say] = useState('Start by pressing X.'), bw = phone ? 102 : 150, bh = 56, xl = phone ? 4 : 90, xr = w - bw - xl, yt = 18, yb = 176, at: [number, number][] = [[xl, yt], [xr, yt], [xr, yb], [xl, yb]], mid = w / 2, sz = phone ? 14 : 16;
-  const press = (i: number) => { const to = EVENTS[i][1][s]; if (to === null) say(`${STATES[s]} doesn't listen for "${EVENTS[i][0]}", so nothing happens.`); else { say(`"${EVENTS[i][0]}" moved it from ${STATES[s]} to ${STATES[to]}.`); set(to); } };
-  return <Figure svg={ref} w={w} h={252} label="Four states of a lift: waiting, raising, dumping and lowering, with the event that moves it on" controls={<div className="toggles" role="group" aria-label="Events">{EVENTS.map(([n], i) => <button key={n} className="btn" onClick={() => press(i)}>{n}</button>)}</div>} note={<span aria-live="polite">{said}</span>}>
-    {STATES.map((n, i) => <Card key={n} x={at[i][0]} y={at[i][1]} w={bw} h={bh} a={n} size={phone ? 15 : 18} stroke={i === s ? BLUE : '#6a6a6a'} fill={i === s ? '#22303a' : '#1f1f1f'} color={i === s ? INK : SOFT} seed={i + 4} />)}
-    <Arrow a={[xl + bw + 5, yt + 28]} b={[xr - 5, yt + 28]} /><Label x={mid} y={yt + 18} size={sz}>X pressed</Label>
-    <Arrow a={[xr + bw * (phone ? 0.78 : 0.6), yt + bh + 5]} b={[xr + bw * (phone ? 0.78 : 0.6), yb - 5]} /><Label x={xr + bw * (phone ? 0.78 : 0.6) - 8} y={yt + bh + (phone ? 38 : 56)} anchor="end" size={sz}>at the top</Label>
-    <Arrow a={[xr - 5, yb + 28]} b={[xl + bw + 5, yb + 28]} /><Label x={mid} y={yb + 48} size={sz}>0.5 s passed</Label>
-    <Arrow a={[xl + bw * 0.3, yb - 5]} b={[xl + bw * 0.3, yt + bh + 5]} /><Label x={xl + bw * 0.3 + 8} y={yt + bh + (phone ? 38 : 56)} anchor="start" size={sz}>at the bottom</Label><Label x={xl + bw * 0.3 + 8} y={yt + bh + (phone ? 56 : 76)} anchor="start" size={sz} color={CORAL}>or too long</Label>
-    <Arrow a={[xr - 2, yt + bh + 3]} b={[xl + bw + 3, yb - 4]} stroke={CORAL} dash="6 6" /><Label x={mid + (phone ? 6 : 20)} y={yb - (phone ? 12 : 22)} anchor="start" size={sz} color={CORAL}>took too long</Label>
-  </Figure>;
-}
-
-/** The same two jobs, with a sleep and without. */
-export function SideBySide() {
-  const { ref, w, phone } = useWidth(), x0 = phone ? 52 : 74, R = w - 10, X = (v: number) => x0 + v * (R - x0), bar = (a: number, b: number, y: number, c: string, f: string, t?: string, seed = 3) => <><Box x={X(a)} y={y} w={X(b) - X(a)} h={32} stroke={c} fill={f} seed={seed} />{t && <Label x={(X(a) + X(b)) / 2} y={y + 22} size={16}>{t}</Label>}</>;
-  const rows = (y: number) => <><Label x={x0 - 10} y={y + 22} anchor="end" size={16} color={SOFT}>drive</Label><Label x={x0 - 10} y={y + 62} anchor="end" size={16} color={SOFT}>arm</Label></>;
-  return <Figure svg={ref} w={w} h={286} label="With sleep the drive stops while the arm moves. Without it both run at once">
-    <Label x={10} y={24} anchor="start" size={17} color={CORAL}>with sleep()</Label>{rows(38)}{bar(0, 0.3, 38, BLUE, '#22303a')}{bar(0.72, 1, 38, BLUE, '#22303a', undefined, 5)}{bar(0.3, 0.72, 78, GREEN, '#1f3329', 'arm moves')}<Line p={[[X(0.31), 54], [X(0.71), 54]]} stroke={CORAL} dash="5 6" /><Label x={X(0.51)} y={46} size={phone ? 14 : 15} color={CORAL}>sticks ignored</Label>
-    <Label x={10} y={166} anchor="start" size={17} color={GREEN}>checked every loop</Label>{rows(180)}{bar(0, 1, 180, BLUE, '#22303a', 'driver still has control', 6)}{bar(0.3, 0.72, 220, GREEN, '#1f3329', 'arm moves', 8)}
-    <Arrow a={[x0, 270]} b={[R, 270]} stroke={DIM} /><Label x={x0 - 10} y={275} anchor="end" size={14} color={SOFT}>time</Label>
-  </Figure>;
-}
-
-/** Who may touch what. */
-export function CodeLayers() {
-  const { ref, w, phone } = useWidth(), g = phone ? 8 : 24, bw = (w - 8 - 2 * g) / 3, X = (i: number) => 4 + i * (bw + g), mid = w / 2, rw = phone ? 150 : 200;
-  return <Figure svg={ref} w={w} h={332} label="OpModes use one Robot object. The Robot holds the parts, and only the parts touch motors and sensors">
-    <Card x={mid - rw - g / 2} y={10} w={rw} h={48} a="TeleOp" stroke={BLUE} fill="#22303a" /><Card x={mid + g / 2} y={10} w={rw} h={48} a="Auto" stroke={BLUE} fill="#22303a" seed={4} />
-    <Arrow a={[mid - rw / 2, 60]} b={[mid - 34, 92]} /><Arrow a={[mid + rw / 2, 60]} b={[mid + 34, 92]} /><Card x={mid - 75} y={96} w={150} h={48} a="Robot" seed={5} />
-    {['Drive', 'Lift', 'Intake'].map((n, i) => <g key={n}><Arrow a={[mid + (i - 1) * 46, 146]} b={[X(i) + bw / 2, 180]} /><Card x={X(i)} y={184} w={bw} h={48} a={n} seed={i + 6} /><Arrow a={[X(i) + bw / 2, 234]} b={[X(i) + bw / 2, 264]} stroke={GREEN} /></g>)}
-    <Card x={4} y={268} w={w - 8} h={48} a="motors, servos and sensors" stroke={GREEN} fill="#1f3329" seed={9} />
-  </Figure>;
-}
-
-/** An invented fault. Three lines on one clock show which came first. */
-export function LogStory() {
-  const { ref, w, phone } = useWidth(), v = (t: number) => t < 2 ? 0 : t < 4 ? 1 - Math.exp(-(t - 2) / 0.25) : Math.exp(-(t - 4) / 0.3), volts = (t: number) => 12.6 - 2.6 * v(t), power = (t: number) => Math.min(1, 0.78 * 12.6 / volts(t)), speed = (t: number) => 40 * Math.min(1, 0.985 - 0.03 * v(t) + 0.015 * Math.sin(t * 9) * 0.4), T = range(0, 6, 181);
-  const a = useAxes(0, 6, 34, 42, w, 128, 0, 0), b = useAxes(0, 6, 0.45, 1.05, w, 128, 0, 104), c = useAxes(0, 6, 9, 13, w, 128, 0, 208), row = (x: typeof a, ys: number[], name: string, f: (t: number) => number, col: string, up: number) => <><path d={`M${x.L} ${x.B}H${x.R}`} stroke="#3a3a3a" />{ys.map(y => <text key={y} x={x.L - 8} y={x.Y(y) + 4} className="tick" textAnchor="end">{y}</text>)}<Curve p={T.map(t => [x.X(t), x.Y(f(t))])} color={col} width={2.3} /><Label x={x.L + 6} y={x.Y(f(0.4)) + up} anchor="start" size={15} color={col}>{name}</Label></>;
-  return <Figure svg={ref} w={w} h={352} label="Speed, power and battery voltage on one time line. The voltage drops first" note="An invented example. Speed alone looks like a bad kP. With voltage on the same clock, you can see the battery sag when the lift runs.">
-    <rect x={a.X(2)} y={a.T - 6} width={a.X(4) - a.X(2)} height={c.B - a.T + 6} fill={CORAL} opacity={0.08} />
-    {row(a, [36, 40], 'speed', speed, BLUE, 26)}{row(b, [0.7, 1], 'power', power, GREEN, 24)}{row(c, [10, 12], phone ? 'volts' : 'battery volts', volts, AMBER, 24)}
-    <Label x={(a.X(2) + a.X(4)) / 2} y={c.Y(12.15)} size={phone ? 13 : 15} color={CORAL}>{phone ? 'lift runs' : 'the lift is running'}</Label>
-    {[0, 2, 4, 6].map(t => <text key={t} x={c.X(t)} y={c.B + 20} className="tick" textAnchor="middle">{t}</text>)}<Label x={(c.L + c.R) / 2} y={c.B + 40} size={15} color={SOFT}>seconds</Label>
-  </Figure>;
-}
-
 /** Halve the list until one commit is left. */
 export function BisectSteps() {
   const N = 16, { ref, w } = useWidth(), [bad, set] = useState(11), { tried, found } = bisect(N, bad), k = (w - 20) / N, X = (i: number) => 10 + k * (i - 0.5), r = Math.min(11, k * 0.36);
@@ -129,32 +40,6 @@ export function BisectSteps() {
     <Label x={10} y={24} anchor="start" size={16} color={SOFT}>oldest</Label><Label x={w - 10} y={24} anchor="end" size={16} color={SOFT}>newest, broken</Label><path d={`M${X(1)} 84H${X(N)}`} stroke="#4a4a4a" strokeWidth={1.4} />
     {range(1, N, N).map(i => { const n = tried.findIndex(t => t.at === i), t = tried[n], c = t ? t.ok ? GREEN : CORAL : '#6a6a6a'; return <g key={i}><Circle x={X(i)} y={84} r={r} stroke={c} fill={t ? t.ok ? '#1f3329' : '#3a2620' : '#1f1f1f'} seed={i} />{t && <Label x={X(i)} y={62} size={16} color={c}>{n + 1}</Label>}</g>; })}
     <Arrow a={[X(found), 134]} b={[X(found), 100]} stroke={CORAL} /><Label x={Math.max(66, Math.min(w - 66, X(found)))} y={154} size={16} color={CORAL}>first broken one</Label>
-  </Figure>;
-}
-
-/** Keep the thinking apart from the hardware, and a laptop can check it. */
-export function TestShell() {
-  const { ref, w, phone } = useWidth(), label = 'Sensors feed numbers to plain Java, which gives numbers to motors. A laptop test feeds the same plain Java';
-  if (phone) { const x = 6, bw = 150, m = x + bw / 2; return <Figure svg={ref} w={w} h={300} label={label}>
-    <Card x={x} y={10} w={bw} h={52} a="read sensors" b="needs a robot" /><Arrow a={[m, 64]} b={[m, 108]} /><Label x={m + 10} y={92} anchor="start" size={15} color={SOFT}>numbers</Label>
-    <Card x={x} y={112} w={bw} h={64} a="plain Java" b="decides" stroke={GREEN} fill="#1f3329" seed={4} /><Arrow a={[m, 178]} b={[m, 222]} /><Label x={m + 10} y={206} anchor="start" size={15} color={SOFT}>numbers</Label><Card x={x} y={226} w={bw} h={52} a="set power" b="needs a robot" seed={5} />
-    <Card x={w - 106} y={112} w={102} h={64} a="test" b="on a laptop" stroke={BLUE} fill="#22303a" seed={6} /><Arrow a={[w - 109, 144]} b={[x + bw + 5, 144]} stroke={BLUE} />
-  </Figure>; }
-  return <Figure svg={ref} h={206} label={label}>
-    <Card x={10} y={20} w={168} h={66} a="read sensors" b="needs a robot" /><Arrow a={[181, 53]} b={[252, 53]} /><Label x={216} y={42} size={15} color={SOFT}>numbers</Label>
-    <Card x={256} y={20} w={168} h={66} a="plain Java" b="decides" stroke={GREEN} fill="#1f3329" seed={4} /><Arrow a={[427, 53]} b={[498, 53]} /><Label x={462} y={42} size={15} color={SOFT}>numbers</Label><Card x={502} y={20} w={168} h={66} a="set power" b="needs a robot" seed={5} />
-    <Card x={256} y={134} w={168} h={58} a="test" b="on a laptop" stroke={BLUE} fill="#22303a" seed={6} /><Arrow a={[340, 131]} b={[340, 90]} stroke={BLUE} />
-  </Figure>;
-}
-
-/** One branch for one job, merged when it works. */
-export function BranchFlow() {
-  const { ref, w, phone } = useWidth(), X = (v: number) => (phone ? 20 : 40) + v * (w - (phone ? 40 : 80)), y = 70, yb = 150, dot = (x: number, yy: number, c: string, s: number) => <Circle key={x + '-' + yy} x={X(x)} y={yy} r={9} stroke={c} fill={c === GREEN ? '#1f3329' : '#22303a'} seed={s} />;
-  return <Figure svg={ref} w={w} h={206} label="A branch leaves main, gets three commits, is tested on the robot and merges back. A tag marks the code used at an event">
-    <Line p={[[X(0), y], [X(1), y]]} stroke={GREEN} /><Curve color={BLUE} width={2} p={[[X(0.14), y], [X(0.27), yb], [X(0.65), yb], [X(0.8), y]]} />
-    {[0, 0.14, 0.8, 1].map((v, i) => dot(v, y, GREEN, i + 2))}{[0.27, 0.46, 0.65].map((v, i) => dot(v, yb, BLUE, i + 7))}
-    <Label x={X(0.45)} y={y - 14} color={GREEN} size={17}>main: always runs</Label><Label x={X(0.46)} y={yb + 36} color={BLUE} size={17}>lift-timeout: one job</Label>
-    <Line p={[[X(1), y - 12], [X(1), y - 32]]} stroke={AMBER} /><Label x={w - 4} y={y - 40} anchor="end" color={AMBER} size={16}>tag: event-1</Label><Label x={X(0.82)} y={y + 50} color={SOFT} size={15} anchor="start">merge</Label>
   </Figure>;
 }
 
