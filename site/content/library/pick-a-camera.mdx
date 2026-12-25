@@ -44,9 +44,10 @@ A global shutter takes every row at once. A rolling shutter reads row by row, so
 | Limelight 3A | rolling, color, smart | 54.5° across, 42° up | Yes, its own SDK support |
 | DFRobot HuskyLens | smart, plugs into I2C | unknown | Yes, has an SDK sample |
 | Thrifty Cam | global, black and white | 80° diagonal, 71° across with the default lens | **Unknown.** Test it |
-| Arducam USB global shutter boards | global, color by model | read the model's page | **Unknown.** Test it |
+| Arducam OV9281 USB | global, black and white | 70° (FTC Docs) | FTC Docs lists it as tested. No built-in calibration |
+| Other Arducam USB boards | varies by model | read the model's page | **Unknown.** Test it |
 
-The Thrifty Cam is 1600 by 1304 at 60 frames a second over USB 3.0. The maker writes it up for coprocessors, not the Control Hub. Its earlier lens was 55°, so check which one you have. Arducam sells many UVC boards, including global shutter ones. We could not open its product pages, so take resolution, angle and color from the page of the exact model you buy. Black and white cameras cannot find colors.
+The Thrifty Cam is 1600 by 1304 at 60 frames a second over USB 3.0. The maker writes it up for coprocessors, not the Control Hub. Its earlier lens was 55°, so check which one you have. FTC Docs tested one Arducam, the OV9281 "Global Shutter 120 FPS": it needs SDK 9.0 or later, and two of them at once have been seen to misbehave. That says nothing about other Arducam models. Black and white cameras cannot find colors.
 
 For the C270 and C920 we found no maker statement about the shutter. Assume rolling.
 

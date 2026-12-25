@@ -137,7 +137,8 @@ export function EchoTime() {
 /** A reflectance sensor crosses the edge of a tape. */
 export function LineScan() {
   const { ref, w, phone } = useWidth(), [x, setX] = useState(-10), [mm, setMm] = useState(5), a = useAxes(-20, 20, 0, 1, w, 210, 0, 110);
-  const v = M.reflect(x, mm), r = 1 + mm * 0.45, X = a.X(x), px = (a.R - a.L) / 40, floor = 90, sy = floor - 12 - mm * 1.3;
+  // reflect() takes where the tape edge is, seen from the spot: the opposite sign of the sensor's position.
+  const v = M.reflect(-x, mm), r = 1 + mm * 0.45, X = a.X(x), px = (a.R - a.L) / 40, floor = 90, sy = floor - 12 - mm * 1.3;
   return <Figure svg={ref} w={w} h={320} label="A sensor slides across a tape edge. The reading rises smoothly as more of its spot lands on the tape"
     controls={<><Slide name="Sensor position" value={x} set={setX} min={-20} max={20} step={0.5} unit=" mm" digits={1} /><Slide name="Sensor height" value={mm} set={setMm} min={3} max={40} step={1} unit=" mm" /></>}
     note={<>Reading <b>{v.toFixed(2)}</b>. Halfway between tile and tape is the edge itself, which is what a line follower steers to. Higher up, the spot is wider and the whole curve flattens. The model is invented.</>}>
@@ -145,7 +146,7 @@ export function LineScan() {
     <Label x={a.R} y={floor - 8} anchor="end" size={15} color={SOFT}>tape</Label><Label x={a.L} y={floor - 8} anchor="start" size={15} color={SOFT}>tile</Label>
     <path d={`M${X} ${sy}L${X - r * px} ${floor}H${X + r * px}Z`} fill={AMBER} opacity={0.2} /><Box x={X - 16} y={sy - 20} w={32} h={20} fill="#262626" />
     <Axes a={a} xs={[-20, -10, 0, 10, 20]} ys={[0, 0.5, 1]} xl="position, mm (edge at 0)" yl="reading" />
-    <Curve p={range(-20, 20, 161).map(u => [a.X(u), a.Y(M.reflect(u, mm))])} color={BLUE} /><circle cx={X} cy={a.Y(v)} r={6} fill={AMBER} />
+    <Curve p={range(-20, 20, 161).map(u => [a.X(u), a.Y(M.reflect(-u, mm))])} color={BLUE} /><circle cx={X} cy={a.Y(v)} r={6} fill={AMBER} />
   </Figure>;
 }
 
@@ -199,7 +200,7 @@ export function VoltageTrace() {
   const P = (xs: number[]) => xs.map((v, i) => [a.X(i), a.Y(v)] as [number, number]);
   return <Figure svg={ref} w={w} h={260} label="Battery voltage dips while motors pull current. A filter removes noise but follows the dip late"
     controls={<Slide name="Share of each new reading" value={al} set={setA} min={0.02} max={1} step={0.02} digits={2} />}
-    note={<>Small share: smooth and late. Share of 1: no filter at all. Invented trace: 13 V at rest, 0.1 ohm, motors on for the middle third.</>}>
+    note={<>Small share: smooth and late. Share of 1: no filter at all. Invented trace: 13 V with no load, 0.1 ohm, motors on for the middle third.</>}>
     <Axes a={a} xs={[0, 50, 100, 150, 199]} ys={[9, 10, 11, 12, 13, 14]} xl="reading number" yl="volts" />
     <Curve p={P(raw)} color={DIM} width={1.2} /><Curve p={P(out)} color={BLUE} />
     <Label x={a.R} y={a.Y(9.5)} anchor="end" size={15} color={BLUE}>filtered</Label><Label x={a.R} y={a.Y(10.1)} anchor="end" size={15} color={DIM}>raw</Label>
@@ -209,10 +210,10 @@ export function VoltageTrace() {
 /** Speed from whole counts moves in steps. */
 export function SpeedSteps() {
   const { ref, w, phone } = useWidth(), [ms, setMs] = useState(50), [rpm, setRpm] = useState(300), N = 28;
-  const step = speedStep(N, ms), exact = rpm / step, x0 = 16, x1 = w - 16, q = (x1 - x0) / Math.max(10, Math.ceil(exact) + 1), end = x0 + exact * q;
+  const step = speedStep(N, ms), exact = Math.round(rpm / step * 1e6) / 1e6, x0 = 16, x1 = w - 16, q = (x1 - x0) / Math.max(10, Math.ceil(exact) + 1), end = x0 + exact * q;
   return <Figure svg={ref} w={w} h={150} label="Counts that fit in one timing window. Only whole counts are seen, so the speed reading jumps between two values"
     controls={<><Slide name="Real speed" value={rpm} set={setRpm} min={20} max={600} step={5} unit=" rpm" /><Slide name="Counting time" value={ms} set={setMs} min={10} max={100} step={5} unit=" ms" /></>}
-    note={<>One count is worth <b>{step.toFixed(0)} rpm</b>. The hub can only report {(Math.floor(exact) * step).toFixed(0)} or {(Math.ceil(exact) * step).toFixed(0)} rpm here. 28 counts per turn, a bare motor shaft.</>}>
+    note={<>One count is worth <b>{step.toFixed(0)} rpm</b>. The hub can only report {(Math.floor(exact) * step).toFixed(0)}{Number.isInteger(exact) ? '' : ` or ${(Math.ceil(exact) * step).toFixed(0)}`} rpm here. 28 counts per turn, a bare motor shaft.</>}>
     <rect x={x0} y={48} width={end - x0} height={36} rx={5} fill={BLUE} opacity={0.18} /><Flat d={`M${x0} 66H${x1}`} />
     {range(1, Math.floor((x1 - x0) / q), Math.floor((x1 - x0) / q)).map(i => <path key={i} d={`M${x0 + i * q} 52v28`} stroke={i <= exact ? AMBER : DIM} strokeWidth={i <= exact ? 3 : 1.4} />)}
     <Label x={x0} y={36} anchor="start" size={16}>one counting window: {Math.floor(exact)} whole counts</Label><Label x={x0} y={116} anchor="start" size={15} color={SOFT}>marks: counts</Label>

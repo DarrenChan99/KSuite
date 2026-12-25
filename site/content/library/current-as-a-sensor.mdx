@@ -29,7 +29,7 @@ $$
 
 $I$ is the motor current in amps. $I_\text{limit}$ sits between the moving current and the stalled current. $t_\text{hold}$ is longer than the start-up spike.
 
-gm0 lists about 11 A at stall for a bare goBILDA or REV HD Hex motor at 12 V. At lower power the stall current is lower too, roughly in proportion. At 30% power that is about 3.3 A, so a 5 A limit would never trip.
+gm0 lists about 11 A at stall for a bare goBILDA or REV HD Hex motor at 12 V. REV's own page says 8.5 A for the HD Hex, so measure yours. At lower power the stall current is lower too, roughly in proportion. At 30% power that is about 3.3 A, so a 5 A limit would never trip.
 
 ## In code
 
@@ -83,5 +83,6 @@ Run the homing move once with the robot on blocks. It should stop on the stop, w
 ## Sources
 
 - [gm0: motor power and stall current](https://gm0.org/en/latest/docs/power-and-electronics/motor-guide/motor-power.html)
+- [REV: HD Hex motor](https://docs.revrobotics.com/duo-build/actuators/motors/hd-hex-motor), stall current
 - [SDK 12 core source](https://repo1.maven.org/maven2/org/firstinspires/ftc/RobotCore/12.0.0/RobotCore-12.0.0-sources.jar), in `DcMotorEx.java`
 - [SDK 12 hardware source](https://repo1.maven.org/maven2/org/firstinspires/ftc/Hardware/12.0.0/Hardware-12.0.0-sources.jar), in `LynxDcMotorController.java`

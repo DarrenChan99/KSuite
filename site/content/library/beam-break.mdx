@@ -29,7 +29,7 @@ $t$ is how long the beam is blocked in ms, $c$ the length of ball that crosses t
 
 ## Wiring
 
-The receiver of the common Adafruit pair pulls its wire to ground while it sees light, and lets go when blocked. Something has to pull the wire back up: a pull-up resistor. So check the meaning on your own robot instead of trusting `true`: read the port with the beam clear, then with a finger in it. Hub ports are 3.3 V logic. Adafruit lists under 2 ms response and about 25 cm of range, with more at 5 V power.
+The receiver of the common Adafruit pair pulls its wire to ground while it sees light, and lets go when blocked. Something has to pull the wire back up: a pull-up resistor. So check the meaning on your own robot instead of trusting `true`: read the port with the beam clear, then with a finger in it. Hub ports are 3.3 V logic: never pull the signal wire up to 5 V. Adafruit lists under 2 ms response and about 25 cm of range, with more at 5 V power.
 
 ## In code
 

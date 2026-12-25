@@ -48,7 +48,7 @@ For the VL53L0X, ST gives typical range with a 33 ms reading of 200 cm or more o
 
 - The REV sensor answers 65,535 mm when it has stopped responding. Reject it.
 - The SDK waits for the next new reading, so one call can hold your [loop](/library/loop-time) for tens of milliseconds. Read it only when you need it.
-- It shares I2C address 0x52 with the REV [color sensor](/library/color-sensors), so use different buses.
+- REV says it has the same I2C address as the REV [color sensor](/library/color-sensors), so put them on different buses.
 
 ## In code
 
@@ -85,7 +85,7 @@ Hold a board at two marked distances and read both on the driver screen. Look fo
 ## Sources
 
 - [ST VL53L0X datasheet](https://www.st.com/resource/en/datasheet/vl53l0x.pdf)
-- [REV: 2m Distance Sensor](https://docs.revrobotics.com/rev-crossover-products/sensors/2m-distance/specs)
+- [REV: 2m Distance Sensor](https://docs.revrobotics.com/rev-crossover-products/sensors/2m-distance/specs) and [color sensor application notes](https://docs.revrobotics.com/rev-crossover-products/sensors/color-sensor/application-examples), shared address
 - [MaxBotix I2CXL-MaxSonar-EZ datasheet](https://maxbotix.com/cdn/shop/files/I2CXL-MaxSonar-EZ_Datasheet.pdf)
 - [OpenStax: speed of sound](https://openstax.org/books/university-physics-volume-1/pages/17-2-speed-of-sound)
 - [Imperial College robotics lecture 3](https://www.doc.ic.ac.uk/~ajd/Robotics/RoboticsResources/lecture3.pdf), sonar
