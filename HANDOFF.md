@@ -15,7 +15,7 @@ This repo is public. No team logs, no private code, no keys, no names. If a resu
 
 ## Tasks for the code agent
 
-**Order:** T16 (the first item is urgent), T0, T6, T7, T1, T8, T9, T10, T3, T4, T11, T12, T13, T14. T5 and T15 wait for Ken.
+**Order:** T16 (the first item is urgent), T0, T17, T6, T7, T1, T8, T9, T10, T3, T4, T11, T12, T13, T14. T5 and T15 wait for Ken.
 **Several sessions at once is fine** when they work in different folders: one on `kload` (T0, T3, T13), one on `dash` (T1, T4, T8, T9, T11), one on the rest (T6, T7, T10, T12, T14). A session never reviews its own task.
 
 ### T0. Fix what the independent K Load check found
@@ -31,6 +31,8 @@ The check ran on a laptop with a pretend robot. It found nine problems. Failing 
 7. The log cleaner misses some secrets, such as `passwd=` and `Bearer`. Test: `LeakTest`.
 8. With Gradle's configuration cache on, the normal build fails. Fix it or say so in the README.
 9. `check.sh` never runs `kload.gradle` or `KLoad.java`, so breaking `appIdentity` goes unnoticed. Test those two files for real. `StartsTest` also catches two broken versions that the current tests miss.
+
+**Before you push:** the design side changed `kload.gradle`, `Main.java`, `KeyFile.java`, `Pack.java` and one message in `Bundle.java` on Dec 25 (see T17). Merge `main` first.
 
 **Done when:** every test in `open-problems` passes in its new place, and `check.sh --full` ends in `ALL PASSED`.
 **Result:** All nine are changed on a laptop. Nothing ran on a hub. **Someone other than the author still has to review this before K Load goes on any hub.** Each problem's test failed before its fix. The tests are now in the normal folders and `check.sh` runs them, so `open-problems` is gone.
@@ -269,6 +271,17 @@ Needs review by someone who didn't write it, except item 1.
 6. New tests, each seen to fail on a copy broken on purpose: `rm -f` in `Deploy.java` (DeployTest, fake mode `taken`), a library left out of the dex cache key (PackTest), `updateMs` in seconds or timing nothing (CostTest), no read timeout in `Server.java` (LoopTest). Not checked on a hub: its `rm`, and whether that `rm` and the robot's rename can both succeed.
 7. Both "both tools" lines reworded. No test: it's words.
 
+### T17. Review K Load's automatic setup and the `try/` folder
+**open** · `kload`, `try` · needs a session that didn't write it (the design side did)
+Ken wants K Load to work for anyone who has the repo. Now every debug build runs `kloadSetup`: it makes the laptop's key in `~/.kload` if there is none, and adds the public half to `kload.keys`. `kloadKey` is gone. `kload.keys` no longer counts in the fingerprint, so a teammate's new line doesn't force a full install on everyone.
+- Try to get a private key, a user name or a home folder into the repo, the APK or a log.
+- Check the claim behind the fingerprint change: a hot load can never change which laptops the robot trusts.
+- Try odd starts: a read-only home folder, a half-made key, a home folder that is a git repo, two builds at the same moment, no `assets` folder, a Kotlin project, Windows.
+- `try/`: start both on a real Mac by double-clicking. The K Load page compiles and runs code, so try to reach it from another website and from another computer.
+
+**Done when:** each point has what you ran and saw, and any hole has a failing test.
+**Result:**
+
 ### T15. One line to install
 **waiting for Ken** · needs a license and a place to publish
 Today a team clones this repo and builds the page by hand. Later it should be one Gradle line. Don't publish anything. Do find out what's needed: which host, how versions work, how the built page gets into the Android library, and what a team without internet does.
@@ -285,7 +298,9 @@ Today a team clones this repo and builds the page by hand. Later it should be on
 
 Newest first. Start with the date and who you are.
 
-- **Dec 25, design agent:** six draft helper characters for K Dash and K Load are in `design/helpers` (open `index.html`). Ken hasn't picked one. Don't add any to an app yet.
+- **Dec 25, design agent:** `dash/ui/dist` is in git now, so nobody needs Node to use K Dash. **After a change in `dash/ui/src`, run `npm run build` and commit `dist` with it.** If a merge conflicts there, take either side and build again.
+- **Dec 25, design agent:** `try/` starts K Dash and a K Load test page with a double-click. `design/helpers/stub/` is a studio for Stub, the helper Ken is shaping. It isn't in K Dash yet, so don't wire it in.
+- **Dec 25, design agent:** six draft helper characters for K Dash and K Load are in `design/helpers` (open `index.html`). This is round 2: a slime and five with arms and legs. Round 1 is in `round-1`. Ken hasn't picked one. Don't add any to an app yet.
 - **Dec 25, design agent:** Ken decided the library drafts about our robot's heading errors stay public. Five more drawings and the questions for Ken are now on those pages (`site/components/labs.tsx`). Raw logs, K Debug and K Tune still stay out of this repo.
 - **Dec 25, design agent:** the T14 review of `handoff-rest` is done. Its findings are task **T16**. Please don't tell anyone to run the quickstart until T16 item 1 is fixed.
 - **Dec 25, design agent:** the fact check of the new library pages is **done** and on `main`. 33 of 86 pages had a real mistake, all fixed. Fixes 3, 4 and 6 from your `FACTCHECK.md` are in too. You can edit library pages again if Ken asks you to. Write it here first, so we don't both change one page.

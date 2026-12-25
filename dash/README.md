@@ -8,17 +8,15 @@ A live dashboard for an FTC robot. Graphs in the middle, tools on the sides, log
 
 ## Try it without a robot
 
-You need JDK 11 or newer, Node and npm. In the K Suite folder (`git clone https://github.com/DarrenChan99/ksuite`, then `cd ksuite`):
+Double-click `Try K Dash.command` in the [`try`](../try) folder (`Try K Dash.bat` on Windows). It needs Java, and Android Studio brings one.
+
+To run every check instead, you need JDK 11 or newer, Node and npm:
 
 ```bash
 cd dash/ui && npm install && cd ../agent && npm install && cd .. && ./check.sh
 ```
 
-```bash
-java -cp build/classes org.firstinspires.ftc.teamcode.sim.Main
-```
-
-Open http://localhost:8003. The flywheel uses kS, kV and kA measured on Kalipso's wheel. The dip when a ball goes through is invented.
+It opens http://localhost:8003. The flywheel uses kS, kV and kA measured on Kalipso's wheel. The dip when a ball goes through is invented.
 
 ## Use it
 
@@ -97,6 +95,10 @@ Stop reading at the first record that is cut short or whose check is wrong. Skip
 ## What the agent can do
 
 It can read signals, constants and logs, and suggest a change. **It can't change a constant or start an OpMode.** The robot refuses both.
+
+## Change the page
+
+`dash/ui/dist` is the built page, and it is in git so nobody needs Node to use K Dash. After a change in `dash/ui/src`, run `npm run build` in `dash/ui` and commit `dist` with it.
 
 ## Before a match
 

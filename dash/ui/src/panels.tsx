@@ -6,6 +6,7 @@ import { S, useStore, show, exact, last, used, edited, unsaved, full, draft, sav
 import { color, dragSignal } from './Graph';
 import { copy, Empty, Find, useMenu, type Item } from './bits';
 import { plus, step, stride } from './calc';
+import { Guy } from './Guy';
 export { copy } from './bits';
 export { Runs } from './Runs';
 export { Logs } from './Logs';
@@ -89,5 +90,5 @@ export function Agent() {
       {S.chat.map((m, i) => m.from === 'propose' ? <div className="prop" key={i}><p>{m.why}</p><div><code>{m.id}</code><span>{exact(m.old)}</span><b>{exact(m.to)}</b></div>{m.done ? <em>{m.done === 'applied' ? <><Check size={14} />Applied</> : 'Dismissed'}</em> : <div><button className="btn main" onClick={() => { m.sent = S.link === 'live'; cmd.set(m.id, m.to, { say: true }); changed(); }}>Apply</button><button className="btn" onClick={() => { m.done = 'dismissed'; changed(); }}>Dismiss</button></div>}</div>
         : <p key={i} className={'m ' + m.from}>{m.from === 'read' ? `Read ${m.text}` : m.text}</p>)}
     </div>
-    {S.agent && !need && <form className="ask" onSubmit={e => { e.preventDefault(); ask(text); }}><textarea rows={2} aria-label="Ask about this run" placeholder="Ask about this run" value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(text); } }} /><button className="ic" aria-label="Send" disabled={!text.trim()}><Send size={16} /></button></form>}</>;
+    {S.agent && !need && <form className="ask" onSubmit={e => { e.preventDefault(); ask(text); }}><Guy typing={!!text.trim()} /><textarea rows={2} aria-label="Ask about this run" placeholder="Ask about this run" value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(text); } }} /><button className="ic" aria-label="Send" disabled={!text.trim()}><Send size={16} /></button></form>}</>;
 }

@@ -16,8 +16,8 @@ import java.util.regex.Pattern;
 
 /** The kload command. */
 public final class Main {
-    private static final String HELP = "kload keygen <laptop-name>\n"
-            + "    Makes this laptop's signing key and prints the line for assets/kload.keys\n"
+    private static final String HELP = "kload setup --list <assets/kload.keys> [--name <laptop>] [--key <file>]\n"
+            + "    Makes this laptop's key if it has none, and adds the public half to the list\n"
             + "kload libs <build options> --out <file> [--keys <file>]\n"
             + "    Writes the fingerprint of everything a hot load can't change\n"
             + "kload deploy <build options> --d8 <jar> --android <jars> --classpath <jars> --cache <folder> [--note <text>] [--adb <path>] [--serial <id>] [--key <file>] [--wait <seconds>]\n"
@@ -40,13 +40,7 @@ public final class Main {
 
     static int run(String[] args) {
         try {
-            if (args.length == 2 && args[0].equals("keygen")) {
-                String line = KeyFile.create(KeyFile.standard(), args[1]);
-                System.err.println("Private key saved in " + KeyFile.standard() + ". Never share or commit it.");
-                System.err.println("Add this line to TeamCode/src/main/assets/kload.keys, then do a full install:");
-                System.out.println(line);
-                return 0;
-            }
+            if (args.length > 1 && args[0].equals("setup")) return setup(options(args, "list", "name", "key"));
             if (args.length > 1 && args[0].equals("libs")) return libs(options(args, "hot", "classes", "fixed", "out", "keys"));
             if (args.length > 1 && args[0].equals("deploy")) {
                 return deploy(options(args, "hot", "classes", "fixed", "d8", "android", "classpath", "cache", "note", "adb", "serial", "key", "wait", "log"));
@@ -66,12 +60,20 @@ public final class Main {
         }
     }
 
+    private static int setup(Map<String, String> o) throws Exception {
+        Path key = o.containsKey("key") ? Path.of(o.get("key")) : KeyFile.standard();
+        if (Setup.run(key, Path.of(need(o, "list")), o.get("name"))) {
+            System.err.println("K Load: added this laptop to kload.keys. Commit that file. The robot trusts this laptop after a normal install from it.");
+        }
+        return 0;
+    }
+
     private static int libs(Map<String, String> o) throws Exception {
         if (o.containsKey("keys")) {
             // The robot would turn K Load off for a bad file. Better to hear it before the install.
             try {
                 if (Keys.parse(new String(Files.readAllBytes(Path.of(o.get("keys"))), Bytes.UTF8)).isEmpty()) {
-                    throw new GeneralSecurityException("it has no keys. Run: gradlew kloadKey -Pkload.laptop=<name>");
+                    throw new GeneralSecurityException("it has no keys. Run: gradlew kloadSetup");
                 }
             } catch (GeneralSecurityException e) {
                 throw new IllegalStateException("kload.keys is not usable: " + e.getMessage() + ". Each line needs its own laptop name");

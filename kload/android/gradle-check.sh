@@ -67,9 +67,10 @@ drive 1
 javac -Xlint:-options --release 11 -d "$W/tool" "$KLOAD"/core/src/main/java/com/kalipso/kload/*.java \
   "$KLOAD"/cli/src/main/java/com/kalipso/kload/cli/*.java "$KLOAD"/cli/src/test/java/com/kalipso/kload/cli/FakeRobot.java \
   || die "compile the tool"
-java -Duser.home="$W/home" -cp "$W/tool" com.kalipso.kload.cli.Main keygen check > "$T/src/main/assets/kload.keys" 2> "$W/out" || die keygen
+java -Duser.home="$W/home" -cp "$W/tool" com.kalipso.kload.cli.Main setup --list "$T/src/main/assets/kload.keys" --name check > "$W/out" 2>&1 || die setup
 
-gradle() { (cd "$P" && "$GRADLE_HOME/bin/gradle" --console=plain "$@") > "$W/out" 2>&1; }
+# Every debug build makes a key if there is none, so every call names the throwaway one.
+gradle() { (cd "$P" && env -u CI "$GRADLE_HOME/bin/gradle" --console=plain -Pkload.key="$W/home/.kload/signing.key" "$@") > "$W/out" 2>&1; }
 libs() { gradle :TeamCode:kloadLibs || die "kloadLibs"; head -1 "$T/build/generated/kload/kload.libs"; }
 
 gradle assembleDebug || die "a normal build"
@@ -101,7 +102,7 @@ java -cp "$W/tool" com.kalipso.kload.cli.FakeRobot "$W/robot" "$T/src/main/asset
 ROBOT=$!
 for _ in $(seq 100); do grep -q ready "$W/robot.log" && break; sleep 0.1; done
 printf '#!/bin/sh\nFAKE_ROOT="%s" exec "%s" "$@"\n' "$W/robot/shared" "$KLOAD/cli/src/test/fake-adb.sh" > "$W/adb"; chmod +x "$W/adb"
-send() { gradle "$@" -Pkload.adb="$W/adb" -Pkload.key="$W/home/.kload/signing.key"; }
+send() { gradle "$@" -Pkload.adb="$W/adb"; }
 send kload || die "gradlew kload"
 grep -q '^Running on the robot: ' "$W/out" || die "gradlew kload did not say it runs"
 LOG="$(ls "$P"/kload-logs/*.log | tail -1)"
@@ -113,6 +114,8 @@ echo 'x' > "$T/src/main/assets/new.txt"
 send kload && die "kload sent code although an asset changed"
 grep -q 'wait until the app is up' "$W/out" || die "the refusal does not say what to do"
 echo "ok  a change that needs a full install is refused"
-gradle kloadKey && die "kloadKey without a laptop name"
-grep -q 'Give this laptop a name' "$W/out" || die "kloadKey does not ask for a name"
-echo "ok  gradlew kloadKey asks for a laptop name"
+cp "$T/src/main/assets/kload.keys" "$W/keys"; rm "$T/src/main/assets/kload.keys"
+gradle kloadLibs || die "a build without kload.keys"
+[ "$(grep -v '^#' "$T/src/main/assets/kload.keys")" = "$(grep -v '^#' "$W/keys")" ] || die "a build did not put this laptop back on the list"
+[ ! -e "$W/home/.kload/signing.key" ] && die "the throwaway key is gone"
+echo "ok  a build adds this laptop to kload.keys by itself"

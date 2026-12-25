@@ -124,7 +124,7 @@ public final class Bundle {
         at += 2;
         if (raw.length < at + sigSize) throw new Refused("the upload was cut off");
         String signer = keys.signer(raw, 0, signed, Arrays.copyOfRange(raw, at, at + sigSize));
-        if (signer == null) throw new Refused("the signature does not match any key this robot trusts");
+        if (signer == null) throw new Refused("this robot does not trust this laptop yet. Do a normal install from it, and commit kload.keys so the next install from another laptop keeps it");
         at += sigSize;
 
         // The manifest is now known to be ours. It is still parsed strictly.

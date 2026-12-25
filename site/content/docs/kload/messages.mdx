@@ -26,7 +26,7 @@ Do: keep clear and stop the OpMode. **The next Init may run the new code.** Chec
 | The reason says | Do |
 | --- | --- |
 | `the libraries changed since the last full install` | Do a normal install |
-| `the signature does not match any key this robot trusts` | Add this laptop's line to `kload.keys`, then do a normal install |
+| `this robot does not trust this laptop yet` | Do a normal install from this laptop, then commit `kload.keys` |
 | `could not write to storage`, `could not store` or `restart the robot first` | Restart the robot, then send again. After a restart the code may run |
 | `it did not stay up after ... starts`, or a Java error | Your code broke the app or would not load. Fix it and send again |
 | `a newer deploy took its place, or ...` | Check the robot. Someone sent after you, or the code would not load |

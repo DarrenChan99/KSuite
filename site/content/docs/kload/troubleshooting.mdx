@@ -20,13 +20,13 @@ Remove Sloth. The steps are under [Install](/docs/kload/install/).
 
 ## The build warns "K Load will be off on the robot"
 
-There is no `kload.keys` file.
+There is no `kload.keys` file. Builds make it by themselves, so read the K Load lines above the warning for the reason. To try again:
 
 ```bash title="Make a key"
-./gradlew kloadKey -Pkload.laptop=pit-laptop-1
+./gradlew kloadSetup
 ```
 
-Put the printed line in `TeamCode/src/main/assets/kload.keys`, then do a normal install.
+Then do a normal install.
 
 ## Even a normal build fails
 

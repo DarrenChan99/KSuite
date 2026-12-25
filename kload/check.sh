@@ -72,7 +72,7 @@ javac -encoding utf-8 -Xlint:all,-options --release 11 -cp "$OUT/core" -d "$OUT/
 javac -encoding utf-8 -Xlint:-options --release 11 -cp "$OUT/core$SEP$OUT/cli$SEP$JUNIT" -d "$OUT/clit" cli/src/test/java/com/kalipso/kload/cli/*.java &&
 units -Dfake.adb="$PWD/cli/src/test/fake-adb.sh" -Dd8.jar="$LIB/r8.jar" -Dandroid.jar="$LIB/sdk-12.0.0/RobotServer/assets/java/android.jar" \
   -cp "$OUT/core$SEP$OUT/cli$SEP$OUT/clit$SEP$JUNIT" org.junit.runner.JUnitCore com.kalipso.kload.cli.DeployTest com.kalipso.kload.cli.PackTest com.kalipso.kload.cli.LogTest \
-  com.kalipso.kload.cli.ClaimTest com.kalipso.kload.cli.LeakTest || fail "laptop side"
+  com.kalipso.kload.cli.ClaimTest com.kalipso.kload.cli.LeakTest com.kalipso.kload.cli.SetupTest || fail "laptop side"
 
 step "The robot side, compiled and run against the real FTC SDK classes"
 # The SDK loads its native library as soon as it is touched. An empty one is enough here.

@@ -86,6 +86,10 @@ try {
     const q = await open(1440, 900, () => { const d = Object.getOwnPropertyDescriptor(WebSocket.prototype, 'onmessage'); Object.defineProperty(WebSocket.prototype, 'onmessage', { ...d, set(f) { d.set.call(this, f && (e => setTimeout(() => f.call(this, e), 300))); } }); });
     await put(q, '7'); await exactly('7.0'); await sleep(500); await put(q, '8'); await q.keyboard.press('ControlOrMeta+z'); await sleep(900); await exactly('7.0'); await q.keyboard.press('ControlOrMeta+Shift+Z'); await exactly('8.0'); await put(q, '3'); await exactly('3.0');
   });
+  await test('redo pressed before the robot answers an undo redoes that same change', async () => {
+    const q = await open(1440, 900, () => { const d = Object.getOwnPropertyDescriptor(WebSocket.prototype, 'onmessage'); Object.defineProperty(WebSocket.prototype, 'onmessage', { ...d, set(f) { d.set.call(this, f && (e => setTimeout(() => f.call(this, e), 300))); } }); });
+    await put(q, '5'); await exactly('5.0'); await sleep(500); await put(q, '6'); await exactly('6.0'); await sleep(500); await q.locator('.logo').click(); await q.keyboard.press('ControlOrMeta+z'); await exactly('5.0'); await q.keyboard.press('ControlOrMeta+Shift+Z'); await sleep(900); await exactly('6.0'); await put(q, '3'); await exactly('3.0');
+  });
   await test('ten minutes at 100 loops a second stay on the page and it still moves, and a late log line lands by its time', async () => {
     const q = await open(1440, 900, () => { const d = Object.getOwnPropertyDescriptor(WebSocket.prototype, 'onmessage'); Object.defineProperty(WebSocket.prototype, 'onmessage', { ...d, set(f) { window.give = m => f?.call(this, { data: JSON.stringify(m) }); d.set.call(this, f && (e => { if (!window.mute) f.call(this, e); })); } }); });
     const ms = await q.evaluate(async () => { mute = true; const T = 1e7; for (let k = 0; k < 40; k++) give({ k: 'name', id: 900 + k, name: 'far/' + k });
@@ -226,6 +230,12 @@ try {
   });
   await test('counts are in brackets', async () => { await panel(p, 'Tune'); await p.getByRole('tab', { name: /^All/ }).click(); assert.match(await p.getByRole('tab', { name: /^All/ }).innerText(), /^All \(\d+\)$/); assert.match(await p.locator('summary .g').first().innerText(), /\(\d+\)$/); });
   await test('saving writes the static field of a class with FTC Dashboard\'s @Config', async () => { bot.stdin.write('config\n'); const q = await open(); await q.getByRole('tab', { name: /^All/ }).click(); for (const [f, v] of [['kP', '2.5'], ['steps[1]', '66']]) { const b = q.locator('.row', { has: q.locator('.nm', { hasText: f }) }).filter({ hasNotText: '.kP' }).locator('input').first(); await b.fill(v); await b.press('Enter'); } await sleep(300); said = ''; bot.stdin.write('shooter\n'); await eventually(async () => said.trim(), 'shooter 2.5 66.0'); await q.context().close(); });
+  await test('the little agent stands on the ask box and shows only what is really happening', async () => {
+    const ws = await new Promise((ok, no) => { const w = new WebSocket(`ws://localhost:${PORT}/`); w.onopen = () => ok(w); w.onerror = no; }), say = m => ws.send(JSON.stringify(m)); say({ k: 'agent', code: '123456' });
+    const q = await open(), act = () => q.locator('.guy').getAttribute('data-act'); await panel(q, 'Agent'); await q.locator('.setup input').fill('123456'); await q.getByRole('button', { name: 'Connect' }).click();
+    const at = q.locator('.ask textarea'); await eventually(act, 'idle'); const g = await q.locator('.guy canvas').boundingBox(), b = await q.locator('.ask').boundingBox(); assert.ok(Math.abs(g.y + 40 - b.y) <= 1.5, `feet at ${g.y + 40}, box at ${b.y}`); assert.ok(g.x > b.x && g.x + 48 < b.x + b.width);
+    await at.fill('Why?'); await eventually(act, 'listening'); await at.press('Enter'); await eventually(act, 'thinking'); say({ k: 'reply', code: '123456', text: 'Because.' }); await eventually(act, 'answering'); await sleep(2300); assert.equal(await act(), 'idle'); ws.close();
+  });
   await test('nothing on the page threw an error', () => assert.deepEqual(errors, []));
 } finally { await browser.close(); bot.kill('SIGKILL'); }
 console.log(`\n${n} panel tests passed${failed ? `, ${failed} FAILED` : ''}. Chromium against a simulator, not a Control Hub.`);

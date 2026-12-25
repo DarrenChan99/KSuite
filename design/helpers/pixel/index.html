@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Pixel studio</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:search" content="Pixel, the purple pixel-art tabby cat helper for K Dash and K Load, with shading, paws and a ringed tail. Play twelve actions, switch between pixels, dots and text characters, dark or light, and see it in a sample dashboard. Six coats: tabby, plain, tuxedo, midnight, siamese, round. Mascot studio, dark page.">
+<style>
+:root{color-scheme:dark;--bg:#191919;--stage:#232228;--up:#2f2e34;--line:#343434;--text:#ededed;--dim:#ababab;--agent:#c7b8ff;--out:cubic-bezier(.23,1,.32,1)}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 Geist,system-ui,sans-serif}h1,h2,h3,p{margin:0}h1{font-size:clamp(34px,4.6vw,50px);line-height:1;letter-spacing:-.03em;font-weight:600}h2{font-size:26px;letter-spacing:-.02em;font-weight:600}h3{font-size:15px;font-weight:500}
+.wrap{max-width:1240px;margin:auto;padding:0 20px}.dim{color:var(--dim)}canvas{display:block;image-rendering:pixelated}
+button{font:inherit;font-size:14px;color:var(--text);background:var(--up);border:0;border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer;transition:transform .14s var(--out)}button:active{transform:scale(.97)}button[aria-pressed=true]{background:var(--text);color:#191919}:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.top{background:var(--stage)}.top .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px 48px;align-items:center;padding-block:32px}#big{width:min(100%,616px);aspect-ratio:1;margin:auto;cursor:pointer}
+.top.day{color:var(--text);background:#efedf5;--text:#1c1a22;--dim:#5d5968;--up:#dedae9}.top.day button[aria-pressed=true]{background:#1c1a22;color:#fff}.top.day :focus-visible{outline-color:#1c1a22}
+.side{display:grid;gap:20px}.vers{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.vers button{padding:4px 2px 9px;height:auto;line-height:1.2}.vers canvas{width:100%;aspect-ratio:1;margin-bottom:4px;pointer-events:none}.vers button[aria-pressed=true]{background:none!important;color:var(--text)!important;outline:2px solid var(--text);outline-offset:-2px}.group{display:grid;gap:8px}.row{display:flex;flex-wrap:wrap;gap:7px}
+section{padding-block:44px 0}section:last-child{padding-bottom:60px}section h2+p{margin-top:6px}
+.app{border:1px solid var(--line);border-radius:14px;overflow:hidden;display:grid;grid-template:minmax(0,1fr)/1fr minmax(300px,36%);height:500px;margin-top:20px;font-size:14px}.plot{padding:14px;border-right:1px solid var(--line);display:flex;flex-direction:column}.plot svg{flex:1;min-height:0;width:100%}
+.chat{display:flex;flex-direction:column;min-height:0}.says{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px}.me{align-self:flex-end;background:var(--up);border-radius:14px 14px 4px 14px;padding:8px 12px}
+#mini{width:150px;aspect-ratio:1;flex:none}.who{display:flex;align-items:center;gap:12px;margin:0 14px 4px}#doing{color:var(--agent);font-weight:500;font-size:15px}.ask{margin:0 12px 12px;display:flex;gap:6px;background:var(--up);border-radius:12px;padding:4px}.ask input{flex:1;font:inherit;font-size:16px;color:var(--text);background:none;border:0;padding:0 10px}.ask button{min-height:40px;background:var(--agent);color:#1c1830;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 18px;margin-top:20px}.grid button{background:none;height:auto;padding:0;text-align:left}.grid canvas{width:100%;aspect-ratio:1;background:var(--stage);border-radius:12px;margin-bottom:8px}.grid b{display:block;font-size:16px;font-weight:500}
+.sizes{display:flex;flex-wrap:wrap;gap:36px;align-items:end;margin-top:20px}.sizes div{display:grid;justify-items:center;gap:6px;font-size:13px;color:var(--dim)}
+@media(max-width:860px){.vers{grid-template-columns:repeat(3,minmax(0,1fr))}.top .wrap{grid-template-columns:minmax(0,1fr)}#big{width:min(100%,350px)}.app{grid-template:minmax(0,1fr)/minmax(0,1fr)}.plot{display:none}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head><body>
+<div class="top" id="top"><div class="wrap"><canvas id="big" role="img" aria-label="Pixel, idle"></canvas><div class="side">
+<div><h1>Pixel</h1><p class="dim" style="margin-top:10px">Click the cat. <span id="when"></span></p></div>
+<div class="group"><h3>Version</h3><div class="vers" id="vers" role="group" aria-label="Version"></div><p class="dim" id="note"></p></div>
+<div class="group"><h3>Drawn with</h3><div class="row" id="looks" role="group" aria-label="Drawn with"></div></div>
+<div class="group"><h3>Actions</h3><div class="row" id="acts" role="group" aria-label="Actions"></div></div>
+<div class="row"><button id="day" aria-pressed="false">Light background</button></div></div></div></div>
+<div class="wrap">
+<section><h2>Watch it work</h2><p class="dim">One job from question to fix, in a sample K Dash. It is a script with made-up numbers, no robot or agent is connected.</p><div class="app"><div class="plot"><div style="display:flex;align-items:center;gap:10px"><span class="dim" style="flex:1">Flywheel speed</span><button id="play">Play again</button></div><svg viewBox="0 0 400 260" preserveAspectRatio="none" aria-hidden="true"><path id="line" fill="none" stroke="#e6e6e6" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></div>
+<div class="chat"><div class="says" id="says" aria-live="polite"><p>Ask me about this run.</p></div><div class="who"><canvas id="mini" role="img" aria-label="Pixel"></canvas><span id="doing" aria-live="polite"></span></div><form class="ask" id="ask"><input id="q" aria-label="Ask" placeholder="Why did the speed dip?" autocomplete="off"><button>Ask</button></form></div></div></section>
+<section><h2>All 12 actions</h2><div class="grid" id="grid"></div></section>
+<section><h2>Real sizes</h2><p class="dim">Below 44 pixels it switches to a simpler drawing, so it stays sharp.</p><div class="sizes" id="sizes"></div></section></div>
+<script src="pixel.js"></script><script>
+const $ = i => document.getElementById(i), el = (t, x) => { const e = document.createElement(t); if (x) e.textContent = x; return e; }, big = Pixel.show($('big')), mini = Pixel.show($('mini')), P = {};
+function pick(a) { big.set(a); for (const k in P) P[k].setAttribute('aria-pressed', k === a); const [n, w] = Pixel.NAMES[a]; $('when').textContent = n + ': ' + w[0].toLowerCase() + w.slice(1) + '.'; $('big').setAttribute('aria-label', 'Pixel, ' + n.toLowerCase()); }
+for (const a in Pixel.NAMES) { const b = P[a] = el('button', Pixel.NAMES[a][0]); b.onclick = () => pick(a); $('acts').append(b); const g = el('button'), c = el('canvas'); g.append(c, el('b', Pixel.NAMES[a][0]), Object.assign(el('span', Pixel.NAMES[a][1]), { className: 'dim' })); g.onclick = () => { pick(a); scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }; $('grid').append(g); Pixel.show(c, a); }
+const VB = Object.entries(Pixel.VERS).map(([n, v]) => { const b = el('button'), c = el('canvas'); b.append(c, n); b.setAttribute('aria-pressed', n === 'Tabby'); b.onclick = () => { Pixel.opt.ver = n; $('note').textContent = v.note + '.'; VB.forEach(x => x.setAttribute('aria-pressed', x === b)); Pixel.redraw(); }; $('vers').append(b); Pixel.show(c).ver = n; return b; }); $('note').textContent = Pixel.VERS.Tabby.note + '.';
+const L = ['Pixels', 'Dots', 'Characters'].map(n => { const b = el('button', n); b.setAttribute('aria-pressed', n === 'Pixels'); b.onclick = () => { Pixel.opt.look = n.toLowerCase(); L.forEach(x => x.setAttribute('aria-pressed', x === b)); Pixel.redraw(); }; $('looks').append(b); return b; });
+$('day').onclick = () => { $('day').setAttribute('aria-pressed', $('top').classList.toggle('day')); Pixel.redraw(); }; $('big').onclick = () => big.poke();
+for (const n of [20, 32, 56, 112, 168]) { const d = el('div'), c = el('canvas'); c.style.width = n + 'px'; d.append(c, el('span', n + ' px')); $('sizes').append(d); Pixel.show(c); }
+// The job: a script, step by step. A new step or a typed question stops the old one.
+let run = 0; const wait = ms => new Promise(r => setTimeout(r, ms)), say = (x, me) => { const p = el('p', x); if (me) p.className = 'me'; $('says').append(p); $('says').scrollTop = 1e6; return p; };
+const doing = (a, x) => { mini.set(a); $('doing').textContent = x || ''; };
+const plot = dip => $('line').setAttribute('d', Array.from({ length: 200 }, (_, i) => { const x = i * 2, d = [90, 190, 290].reduce((s, a) => s + (x > a ? Math.exp(-(x - a) / 18) * dip : 0), 0); return (i ? 'L' : 'M') + x + ' ' + (60 + 190 * Math.exp(-x / 16) + d + Math.sin(i * 1.7) * 1.5).toFixed(1); }).join(''));
+const type = async (t, me, ms = 38) => { const p = say(''); for (let i = 1; i <= t.length; i += 2) { p.textContent = t.slice(0, i + 1); $('says').scrollTop = 1e6; await wait(ms); if (me !== run) { p.textContent = t; return false; } } return true; };
+async function job(q) {
+  const me = ++run, go = async (a, x, ms) => { if (me !== run) return false; doing(a, x); await wait(ms); return me === run; };
+  $('says').replaceChildren(); plot(60);
+  if (!q) { doing('listening', 'Listening'); q = 'Why does the speed dip?'; for (let i = 1; i <= q.length; i++) { $('q').value = q.slice(0, i); await wait(50); if (me !== run) return; } await wait(300); if (me !== run) return; }
+  $('q').value = ''; say(q, 1);
+  if (!await go('thinking', 'Thinking', 1900) || !await go('reading', 'Reading the log', 2600)) return;
+  doing('answering', 'Answering'); if (!await type('The speed drops each time a ball goes through. Feedforward looks low, so I would raise it a little.', me)) return; await wait(900); if (me !== run) return;
+  say('Change it', 1); if (!await go('tuning', 'Changing feedforward', 2800) || !await go('sending', 'Sending code', 2600) || !await go('connecting', 'Reconnecting', 2700)) return;
+  for (let i = 0; i <= 12; i++) { plot(60 - i * 4); await wait(45); if (me !== run) return; }
+  doing('done', 'Done'); await type('Sent. The dips are smaller in this run.', me); if (!await go('done', 'Done', 2000)) return; if (!await go('idle', '', 7000)) return; doing('asleep', 'Asleep');
+}
+$('q').oninput = () => { run++; doing($('q').value ? 'listening' : 'idle', $('q').value ? 'Listening' : ''); };
+$('ask').onsubmit = e => { e.preventDefault(); job($('q').value.trim() || $('q').placeholder); };
+$('play').onclick = () => job(); plot(60);
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { o.disconnect(); if (!run) job(); } }, { threshold: .6 }).observe(document.querySelector('.app'));
+pick('idle');
+</script></body></html>

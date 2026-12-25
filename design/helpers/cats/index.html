@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Eight cats</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:search" content="Eight purple cat mascot drafts for K Dash and K Load, each in a different style: pixel, dots, one line, flat, glossy orb, folded paper, black cat peeking, ceramic with a glass face. Switch between idle, thinking, done and asleep, on dark or light. Character options, gallery, dark page.">
+<style>
+:root{color-scheme:dark;--bg:#191919;--card:#232228;--up:#2c2c2c;--text:#ededed;--dim:#ababab;--out:cubic-bezier(.23,1,.32,1)}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 Geist,system-ui,sans-serif}
+.wrap{max-width:1320px;margin:auto;padding:36px 20px 60px}h1,h2,p{margin:0}h1{font-size:clamp(32px,4vw,44px);line-height:1.05;letter-spacing:-.03em;font-weight:600}h2{font-size:18px;font-weight:500}p{color:var(--dim)}
+header{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between;margin-bottom:26px}.row{display:flex;flex-wrap:wrap;gap:7px}
+button{font:inherit;font-size:14px;color:var(--text);background:var(--up);border:0;border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer;transition:transform .14s var(--out)}button:active{transform:scale(.97)}button[aria-pressed=true]{background:var(--text);color:#191919}:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 18px}figure{margin:0}.stage{position:relative;background:var(--card);border-radius:18px;padding:12%;overflow:hidden}.day .stage{background:#edebf4}.stage svg{display:block;width:100%;aspect-ratio:1}
+.stage.peek7,.day .stage.peek7{background:#a895f3;padding:0}
+figcaption{display:grid;grid-template-columns:1fr auto auto;gap:2px 12px;align-items:center;padding:12px 4px 0}figcaption p{grid-column:1/-1;font-size:14px}.mini svg{display:block;width:32px;height:32px}.mini+.mini svg{width:20px;height:20px}.mini.peek7{background:#a895f3;border-radius:7px;overflow:hidden}
+@media(max-width:980px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* states */
+.happy,.shut,[data-state=done] .open,[data-state=asleep] .open{display:none}[data-state=done] .happy,[data-state=asleep] .shut{display:inline}
+.open{transition:transform .35s var(--out)}[data-state=thinking] .open{transform:translate(4px,-6px)}
+.lids{animation:blink 5.2s infinite}.tail{animation:sway 3.6s ease-in-out infinite alternate}.breathe{transform-origin:100px 170px;animation:breathe 3.8s ease-in-out infinite alternate}.float{animation:float 3.4s ease-in-out infinite alternate}.float.small{animation-name:nod}.shade{animation:shade 3.4s ease-in-out infinite alternate}
+.step{animation-timing-function:steps(2,jump-none)}.peek{transition:transform .6s var(--out)}[data-state=asleep] .peek{transform:translateY(16px)}[data-state=done] .peek{transform:translateY(-10px)}
+[data-state=done] svg{animation:hop .55s var(--out)}[data-state=asleep] .tail{animation-duration:7s}
+[data-state=thinking] .dot{animation:ripple 1.3s ease-in-out infinite}.dot{transform-box:fill-box;transform-origin:center}[data-state=thinking] .trace{stroke-dasharray:100;animation:trace 2.6s ease-in-out infinite}[data-state=thinking] .fold{animation:shine 1.7s ease-in-out infinite}
+.e6,.e7,.nose,[data-state=done] .e8,[data-state=asleep] .e8{fill:#fff;fill-opacity:1}.day .e6,.day .e7,.day .nose,[data-state=done].day .e8,[data-state=asleep].day .e8{fill:#2a2340}[data-state=done] .e7,[data-state=asleep] .e6,[data-state=done].day .e7,[data-state=asleep].day .e6{fill:#c7b8ff;fill-opacity:.8}
+.day .dot:not(.e6,.e7,.e8,.nose),.day .e8,[data-state=done].day .e7,[data-state=asleep].day .e6{fill:#8871e2}.day .trace{stroke:#7a63d8}.hopstep{animation:step 1.8s steps(1) infinite}
+@keyframes step{50%{transform:translateY(-12px)}}@keyframes blink{0%,95%,100%{transform:none}97.5%{transform:scaleY(.08)}}@keyframes sway{from{transform:rotate(-3deg)}to{transform:rotate(5deg)}}@keyframes breathe{to{transform:scale(1.012,.98)}}@keyframes float{from{transform:translateY(3px)}to{transform:translateY(-6px)}}@keyframes nod{to{transform:translateY(2.5px)}}@keyframes shade{to{transform:scale(.86);opacity:.7}}
+@keyframes hop{30%{transform:translateY(-9%)}}@keyframes ripple{50%{transform:scale(.45)}}@keyframes trace{0%{stroke-dashoffset:100}65%,100%{stroke-dashoffset:0}}@keyframes shine{50%{opacity:.62}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+.day .stage .ln [stroke],.day .stage .ln rect{stroke:#7a63d8}.day .stage .ln rect,.day .stage .ln path[fill='#c7b8ff']{fill:#7a63d8;stroke-width:1}
+</style></head><body><div class="wrap"><header><div><h1>Eight cats</h1><p>Pick by number. The small ones show how each reads at 32 and 20 pixels.</p></div><div class="row" id="row" role="group" aria-label="State"></div></header><main class="grid" id="grid" data-state="idle"></main></div>
+<script src="cats.js"></script><script>
+const $ = i => document.getElementById(i), g = $('grid');
+Cats.LIST.forEach(([n, d], i) => { const k = i === 6 ? ' peek7' : '', e = document.createElement('figure'); e.innerHTML = `<div class="stage${k}">${Cats.draw(i)}</div><figcaption><h2>${i + 1}. ${n}</h2><span class="mini${k}">${Cats.draw(i)}</span><span class="mini${k}">${Cats.draw(i)}</span><p>${d}</p></figcaption>`; g.append(e); });
+const st = ['idle', 'thinking', 'done', 'asleep'].map(s => { const b = document.createElement('button'); b.textContent = s[0].toUpperCase() + s.slice(1); b.setAttribute('aria-pressed', s === 'idle'); b.onclick = () => { g.dataset.state = s; st.forEach(x => x.setAttribute('aria-pressed', x === b)); }; $('row').append(b); return b; });
+const day = document.createElement('button'); day.textContent = 'Light background'; day.setAttribute('aria-pressed', false); day.onclick = () => day.setAttribute('aria-pressed', g.classList.toggle('day')); $('row').append(day);
+</script></body></html>

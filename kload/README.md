@@ -12,6 +12,16 @@ The docs for people are in [`site/content/docs/kload`](../site/content/docs/kloa
 
 **Never run on a real hub. Try it first on blocks, with a person present.** Treat every message that isn't "Running on the robot" as "the new code may run". The log in `kload-logs/` leaves out keys, passwords, Wi-Fi names, your name and your home folder, but has class names and error messages from your code.
 
+### A new laptop
+
+Pull the repo, press Run once, commit `kload.keys`. That's all. There is no password to share.
+
+The first build makes a key pair for that laptop. The private half stays in `~/.kload` in its home folder. Only the public half goes in `kload.keys`, and that list is safe in a public repo. The robot runs only code signed by a laptop on the list in its installed app.
+
+- **Why not one key for the team?** It would have to be in the repo or in a chat, and then anyone who reads it can sign code for your robot.
+- **"This robot does not trust this laptop yet"** means the last full install came from a laptop that didn't have your line. Pull, press Run once, and commit.
+- **Lost laptop?** Delete its line and do a full install. Until that install, the robot still trusts it.
+
 ## What it reloads
 
 Only `org.firstinspires.ftc.teamcode`. Change it with `kload.hot=your.package` in `gradle.properties`, then do a full install. It refuses packages that would reach the SDK or K Dash.

@@ -12,4 +12,6 @@ Open tools and tested methods for FTC teams, and the agents they work with. Made
 | [K Tools](https://github.com/DarrenChan99/KTools) | Fusion add-in for FTC parts | Works in Fusion |
 | [K Autos](https://github.com/DarrenChan99/KAutos) | Draws autos and exports Java | Kalipso's code only |
 
+**Try K Dash and K Load without a robot:** open the [`try`](try) folder and double-click one.
+
 Not affiliated with FIRST.

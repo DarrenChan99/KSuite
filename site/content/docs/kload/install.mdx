@@ -1,6 +1,6 @@
 ---
 title: Install K Load
-description: One line in Gradle, one key per laptop, one normal install.
+description: One line in Gradle and one normal install.
 tested: The Gradle file built a small FTC app and a real project on a laptop. Nothing was installed on a hub.
 ---
 
@@ -28,19 +28,17 @@ apply from: '../ksuite/kload/kload.gradle'
 
 Change the path if you cloned K Suite somewhere else. Keep `org.gradle.configuration-cache` off in `gradle.properties`: with it on, even a normal build fails.
 
-## 3. Make this laptop's key
+## 3. Do one normal install
 
-```bash title="Once on each laptop, each with its own name"
-./gradlew kloadKey -Pkload.laptop=pit-laptop-1
-```
+Press Run in Android Studio. The build makes a key for this laptop and adds its public half to `TeamCode/src/main/assets/kload.keys`. You type nothing.
 
-The key proves to the robot that code came from your team. The private half is saved in `~/.kload`. Never share or commit it.
+The key proves to the robot that code came from your team. The private half stays in `~/.kload`. Never share or commit it.
 
-The command prints one line that starts with your laptop's name. Put that line in `TeamCode/src/main/assets/kload.keys`, one line per laptop. Make the `assets` folder if it isn't there. These lines are public, so commit them. After adding a line, do a normal install again.
+## 4. Commit the list
 
-## 4. Do one normal install
+Commit `kload.keys` and the small `.gitattributes` file next to it. They hold only public halves.
 
-Press Run in Android Studio. From now on, `./gradlew kload` sends your code.
+Do the same on each new laptop: pull, press Run once, commit. From now on, `./gradlew kload` sends your code.
 
 ## Moving from Sloth
 
