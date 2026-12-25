@@ -7,7 +7,7 @@ status: draft
 notTested: The readings on this page are made up to show the difference.
 ---
 
-A noisy reading makes a loop twitch. A filter calms it by using older readings too, so its answer is always a little late. A late answer can make a fast loop swing. Use the least filter that works.
+A filter calms a noisy reading by using older ones too, so its answer is always a bit late. Use the least filter that works.
 
 <Auto moves={{ "α": [0.05, 0.8] }}>
 
@@ -15,43 +15,50 @@ A noisy reading makes a loop twitch. A filter calms it by using older readings t
 
 </Auto>
 
-## Two filters worth knowing
-
-**Low pass** moves part of the way to each new reading. It's good for steady fuzz.
-
-$$
-y \leftarrow y + \alpha\,(z - y)
-$$
-
-$z$ is the new reading, $y$ the filtered value and $\alpha$ a number from 0 to 1. Small $\alpha$ is smooth and slow. On a steady move it runs late by
-
-$$
-\text{delay} = \frac{1-\alpha}{\alpha}\,\Delta t
-$$
-
-where $\Delta t$ is the time between readings. With $\alpha$ = 0.2 and 20 ms that is 80 ms.
-
-**Median** sorts the last few readings and takes the middle one. One wild value can't move it much. With $n$ readings it runs late by $\frac{n-1}{2}\Delta t$, so 40 ms for five readings at 20 ms.
-
 | The noise | Use |
 | --- | --- |
 | Small fuzz all the time | Low pass |
 | Mostly good, a wild value now and then | Median |
 | Both | Median first, then low pass |
 
-A median of five, step by step:
+## Low pass
 
-1. Keep the last five readings. Each new one replaces the oldest.
-2. Sort a copy, so you still know which is oldest.
-3. Take the middle one. Before five have arrived, use the ones you have.
+Move part of the way to each new reading:
 
-Test it with 1.0, 1.0, 9.0, 1.0, 1.0. The answer should be 1.0.
+$$
+y \leftarrow y + \alpha\,(z - y) \qquad \text{delay} = \frac{1-\alpha}{\alpha}\,\Delta t
+$$
+
+$z$ is the new reading, $y$ the filtered value, $\alpha$ a number from 0 to 1 and $\Delta t$ the time between readings. The delay is for a steady move: with $\alpha$ = 0.2 and 20 ms it is 80 ms.
+
+```java title="Low pass"
+double lowPass(double y, double z, double alpha) {
+    if (Double.isNaN(z)) return y;
+    return y + alpha * (z - y);
+}
+```
+
+Keep the answer and pass it back as `y` next time. A smaller `alpha` is smoother and later. A NaN reading (not a number) is skipped, or it would stick forever.
+
+## Median
+
+Sort the last few readings and take the middle one, so one wild value can't move it much. With $n$ readings it runs $\frac{n-1}{2}\Delta t$ late: 40 ms for five at 20 ms.
+
+```java title="Middle of the last readings"
+double median(double[] last) {
+    double[] sorted = last.clone();
+    java.util.Arrays.sort(sorted);
+    return sorted[sorted.length / 2];
+}
+```
+
+`last` holds your newest five; each new reading replaces the oldest. `clone` sorts a copy, so you still know which is oldest. Test with 1, 1, 9, 1, 1: the answer is 1.
 
 ## Common mistakes
 
 - **Filtering an angle.** The middle of 179° and -179° isn't 0°. Filter the change, with the wrap removed.
-- **Counting the same reading twice.** If the sensor updates slower than your loop, a median of five may hold one real reading. Only add new ones.
-- **Changing the loop time.** The same $\alpha$ gives a different delay at a different loop speed.
+- **Counting one reading twice.** If the sensor is slower than your loop, only add new ones.
+- **Changing the loop time.** The same $\alpha$ then gives a different delay.
 - **Hiding a dead sensor.** A filter makes bad data look calm. Check it first, as in [when a sensor lies](/library/sensors).
 
 Before you filter, look for the cause: a loose plug, a wire next to a motor, or a speed worked out over too short a time.

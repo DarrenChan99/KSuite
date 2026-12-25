@@ -6,15 +6,9 @@ status: draft
 notTested: The numbers are sums from a motor table, not measurements.
 ---
 
-Gravity never stops pulling, so a hanging load needs power even when it's standing still. PID alone only gives that power after the load has sagged. Add it up front and the load stays put.
+Gravity never stops pulling, so add the holding power up front: the same at every height for a lift, and `kG × cos(angle)` for an arm.
 
-A lift feels the same pull at every height. An arm doesn't: only the sideways distance to the weight counts.
-
-<Auto>
-
-  <ArmGravity />
-
-</Auto>
+<ArmSwing />
 
 ## The math
 
@@ -22,47 +16,51 @@ $$
 \text{lift} = k_G \qquad \text{arm} = k_G \cos\theta
 $$
 
-$k_G$ is the power that holds the load still, from 0 to 1. For an arm it's the power when level. $\theta$ is the arm's angle, with 0° level and 90° straight up.
+$k_G$ is the power that holds the load still, from 0 to 1. For an arm it's the power when level. $\theta$ is the arm's angle: 0° level, 90° straight up.
 
-You can estimate it for a lift:
+To estimate it for a lift:
 
 $$
 k_G \approx \frac{m\,g\,r}{n\,\tau_\text{stall}\,G}
 $$
 
-$m$ is the lifted mass in kg, $g$ is 9.81 m/s², $r$ the spool radius in m, $n$ the number of motors, $\tau_\text{stall}$ the stall torque of the bare motor in N·m and $G$ the gear ratio. For 3 kg on a 20 mm radius spool and one 13.7:1 motor with 0.19 N·m:
+$m$ is the lifted mass in kg, $g$ is 9.81 m/s², $r$ the spool radius in m, $n$ the number of motors, $\tau_\text{stall}$ the bare motor's stall torque in N·m and $G$ the gear ratio. For 3 kg on a 20 mm spool and one 13.7:1 motor with 0.19 N·m:
 
 $$
 \frac{3 \times 9.81 \times 0.020}{0.19 \times 13.7} = 0.23
 $$
 
-## On your robot
+## Find it on your robot
 
 1. Support the load so it can't drop on anyone. Set kP, kI and kD to zero.
-2. For an arm, start level. Raise the power slowly until it just creeps up and write it down.
-3. Lower the power until it just creeps down and write that down too.
+2. For an arm, start level. Raise the power slowly until it just creeps up. Write it down.
+3. Lower it until it just creeps down. Write that down.
 4. The middle of the two is kG. Half the gap between them is kS, since friction helps you hold.
-5. Check an arm again at 45°. It should hold with 0.71 of kG.
+5. Check an arm at 45°. It should hold with 0.71 of kG.
 
-Turn the arm's encoder reading into an angle above level, then take the cosine:
+## Use it
 
-$$
-\theta = \frac{\text{ticks} - \text{ticks}_\text{level}}{\text{ticks per degree}}
-\qquad
-\text{power} = \text{PID} + k_G \cos\theta
-$$
+```java title="Hold an arm at any angle"
+double armPower(double ticks, double levelTicks, double perDegree, double pid) {
+    double degrees = (ticks - levelTicks) / perDegree;
+    if (!(degrees > -30 && degrees < 120)) return 0;
+    double hold = kG * Math.cos(Math.toRadians(degrees));
+    return Range.clip(pid + hold, -1, 1);
+}
+double kG;
+```
 
-$\theta$ is in degrees above level. $\text{ticks}_\text{level}$ is the reading when the center of mass is level with the pivot.
-
-Keep adding the $k_G \cos\theta$ part when the arm is at its target.
+- `levelTicks` is the encoder reading with the arm level, `perDegree` the ticks in one degree.
+- Set -30 and 120 to just past your arm's real travel. An angle outside it means the reading is wrong, so the motor stops. An arm with no power can fall: give it a hard stop.
+- Keep adding `hold` when the arm is at its target.
 
 ## Common mistakes
 
-- **Letting go of it.** kG only works while the code runs. When the OpMode stops or the power goes off, the load can fall. Lower it first and keep people out from under it.
-- **Zero in the wrong place.** If 0° is where the arm rests, the cosine is wrong everywhere. Level means the line from the pivot to the center of mass, which isn't always the tube. Test: straight up should need almost no power.
+- **Letting go of it.** kG only works while the code runs. Lower the load before the OpMode stops, and keep people out from under it.
+- **Zero in the wrong place.** Level means the line from the pivot to the center of mass is level, which isn't always the tube. Test: straight up should need almost no power.
 - **Degrees given to `Math.cos`.** Java wants radians.
-- **One kG for loaded and empty.** Picking something up changes the mass. Use two values.
-- **A lift that changes weight.** On some lifts more stages hang from the string as it rises, so kG can grow with height. See [lifts](/library/lifts).
+- **One kG for loaded and empty.** A game piece changes the mass. Use two values.
+- **A lift that changes weight.** On some lifts more stages hang from the string as it rises, so kG grows with height. See [lifts](/library/lifts).
 
 <Write about="how your team holds a load, and what you do if power is lost" />
 
