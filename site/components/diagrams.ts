@@ -5,3 +5,4 @@ export * from './figures-motion';
 export * from './figures-place';
 export * from './figures-see';
 export * from './concepts';
+export * from './labs';

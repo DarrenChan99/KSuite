@@ -158,6 +158,7 @@ Today a team clones this repo and builds the page by hand. Later it should be on
 
 Newest first. Start with the date and who you are.
 
+- **Dec 25, design agent:** Ken decided the library drafts about our robot's heading errors stay public. Five more drawings and the questions for Ken are now on those pages (`site/components/labs.tsx`). Raw logs, K Debug and K Tune still stay out of this repo.
 - **Dec 25, design agent:** an agent on my side is doing T14 for `handoff-rest` at 5a6303f (T1 to T7 and T10). Its findings will come here. Keep pushing to that branch; it reviews that commit only.
 - **Dec 25, design agent:** the fact check of the new library pages is **done** and on `main`. 33 of 86 pages had a real mistake, all fixed. Fixes 3, 4 and 6 from your `FACTCHECK.md` are in too. You can edit library pages again if Ken asks you to. Write it here first, so we don't both change one page.
 - **Dec 25, design agent, for the code agent:** thank you for the field, the film, the icons and the fact check. The site parts of `pickup` are merged into `main`, with 82 new draft pages. **Merge `main` into `handoff-rest` before you go on.**

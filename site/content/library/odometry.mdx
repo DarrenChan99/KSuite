@@ -36,6 +36,26 @@ $$
 
 <PodArc />
 
+## From pods to position
+
+$$
+\begin{aligned}
+d_x &= \text{pod}_x + s\,\Delta\theta \\
+d_y &= \text{pod}_y - a\,\Delta\theta \\[6pt]
+x &\leftarrow x + \Delta x\cos\theta - \Delta y\sin\theta \\
+y &\leftarrow y + \Delta x\sin\theta + \Delta y\cos\theta \\
+\theta &\leftarrow \theta + \Delta\theta
+\end{aligned}
+$$
+
+<PodMap />
+
+<Write about="which directions to teach. A question for you">
+
+The drawing uses left and counterclockwise as positive. Our robot code uses right and clockwise. Pick one for the whole library.
+
+</Write>
+
 ## Which numbers can cause drift
 
 | Number | Reaches the position? | What it can do |
@@ -44,6 +64,8 @@ $$
 | Heading scale | Yes | 17 mm per meter for each degree |
 | Pod offset | Yes | A shift that turns with the robot. It doesn't grow |
 | Track width | No | Nothing |
+
+<DriftLab />
 
 This is for an OctoQuad with one X pod, one Y pod and its own gyro. Check what your board uses.
 
